@@ -6,8 +6,6 @@ tags: [connection-pool, hikaricp, postgresql, pgbouncer]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-25T00:00:00Z }
 ---
 
-# HikariCP와 PostgreSQL로 설계하고 구현은 분리한다
-
 ## 결정
 
 - 핵심 도구는 HikariCP 5.x(Spring Boot 3.x 기본 풀)와 PostgreSQL 16으로 한다. PgBouncer는 부록으로만 다룬다.
