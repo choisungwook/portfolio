@@ -138,6 +138,7 @@
 124. (실습안함) EXAONE 4.5 MTP와 reasoning 모드 이론 핸즈온: speculative decoding 속도 공식과 손익분기 수용률, reasoning을 끄면 MTP 수용률이 0.8%로 떨어져 0.85배가 되는 이유, vLLM MTP on/off 구성과 GuideLLM 합성 sweep·Mooncake trace replay 비교 테스트 설계 (26.11.22) - [링크](./computer_science/ai/exaone-mtp-reasoning/)
 125. (실습안함) DB 커넥션풀 크기 조절 이론·핸즈온 설계: HikariCP에 desired가 없는 이유, `minimumIdle`이 idle 기준이라 total이 `active + minimumIdle`로 커지는 동작, 단일 스레드 직렬 생성, `connectionTimeout`과 처리량(Little's Law), housekeeper 주기로 늦어지는 축소, PgBouncer min/default/reserve 비교 (26.11.28) - [링크](./computer_science/db_connection_pool/)
 126. (실습안함) Aurora PostgreSQL VPC 이동 핸즈온: 데이터 유지와 앱 쿼리 중단을 VPC peering·RDS 이벤트·CloudWatch로 관찰 (26.11.27) - [링크](./aws/rds/aurora-vpc-move/)
+127. (실습안함) 보안장비 silent drop DB 커넥션 장애 설계: RST 대 DROP의 실패 감지 시간 차이, conntrack idle timeout과 `nf_conntrack_tcp_loose`, Suricata 오탐 drop으로 늘어나는 재연결과 orphan 세션, PostgreSQL failover stale 커넥션, keepalive·`client_connection_check_interval` 완화 비교, Grafana·Loki 관측 (26.11.28) - [링크](./computer_science/firewall_silent_drop_db/)
 
 ## 직접 만든 제품
 
