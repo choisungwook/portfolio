@@ -1,0 +1,10 @@
+{"at":"2026-11-27T12:02:38Z","event":"move_requested"}
+{"at":"2026-11-27T12:02:40Z","event":"api_accepted"}
+{"at":"2026-11-27T12:02:42Z","event":"rds_state","cluster":"available","writer":"available","cluster_at_target":false,"writer_at_target":false,"target_sg_active":false,"same_endpoint":true,"same_resource":true}
+{"at":"2026-11-27T12:02:49Z","event":"rds_state","cluster":"available","writer":"available","cluster_at_target":false,"writer_at_target":false,"target_sg_active":false,"same_endpoint":true,"same_resource":true}
+{"at":"2026-11-27T12:02:55Z","event":"rds_state","cluster":"modifying","writer":"modifying","cluster_at_target":false,"writer_at_target":false,"target_sg_active":false,"same_endpoint":true,"same_resource":true}
+{"at":"2026-11-27T12:03:01Z","event":"rds_state","cluster":"modifying","writer":"modifying","cluster_at_target":false,"writer_at_target":false,"target_sg_active":false,"same_endpoint":true,"same_resource":true}
+{"at":"2026-11-27T12:03:07Z","event":"rds_state","cluster":"modifying","writer":"modifying","cluster_at_target":true,"writer_at_target":true,"target_sg_active":true,"same_endpoint":true,"same_resource":true}
+{"at":"2026-11-27T12:03:14Z","event":"rds_state","cluster":"modifying","writer":"available","cluster_at_target":true,"writer_at_target":true,"target_sg_active":true,"same_endpoint":true,"same_resource":true}
+{"at":"2026-11-27T12:03:20Z","event":"rds_state","cluster":"available","writer":"available","cluster_at_target":true,"writer_at_target":true,"target_sg_active":true,"same_endpoint":true,"same_resource":true}
+{"at":"2026-11-27T12:03:20Z","event":"move_complete"}
