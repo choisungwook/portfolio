@@ -1,0 +1,14 @@
+services:
+  emulator:
+    image: aws-emulator
+    pull_policy: never
+    build: docker
+    user: "${EMULATOR_UID:-1000}:${EMULATOR_GID:-1000}"
+    command: ["-p", "${EMULATOR_PORT:-9297}"]
+    environment:
+      HOME: /home/emulator
+      EMULATOR_TELEMETRY: "off"
+    ports:
+      - "127.0.0.1:${EMULATOR_PORT:-9297}:${EMULATOR_PORT:-9297}"
+    volumes:
+      - "${EMULATOR_STATE_DIR:-${HOME}/.aws/emulator}:/home/emulator/.aws/emulator"
