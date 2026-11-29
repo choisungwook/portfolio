@@ -205,3 +205,38 @@ $('prop-vertical-align').addEventListener('click', (event) => {
 const TEXT_STYLE_KEYS = { b: 'bold', i: 'italic', u: 'underline' };
 
 // --- slide panel ------------------------------------------------------------------------
+
+// --- animation -------------------------------------------------------------
+
+// Every selected shape gets its own copy, so one edit never aliases two
+// shapes. A new animation starts on the slide's next click; several shapes
+// animated at once share that click.
+function applyAnimation(change) {
+  const shapes = selectedShapes().filter((shape) => !shape.locked);
+  if (!shapes.length) return;
+  const next = L.slideClicks(slide()) + 1;
+  for (const shape of shapes) {
+    const merged = change(shape.animation || { effect: 'fade', order: next, duration: 500, from: 'left' });
+    const animation = merged && L.normalizeAnimation(merged);
+    if (animation) shape.animation = animation;
+    else delete shape.animation;
+  }
+  markDirty();
+  renderCanvas();
+  renderThumbs();
+  renderProps();
+}
+
+$('prop-anim-effect').addEventListener('change', (event) => {
+  const effect = event.target.value;
+  applyAnimation((current) => (effect === 'none' ? null : { ...current, effect }));
+});
+$('prop-anim-from').addEventListener('change', (event) => {
+  applyAnimation((current) => ({ ...current, from: event.target.value }));
+});
+$('prop-anim-order').addEventListener('change', (event) => {
+  applyAnimation((current) => ({ ...current, order: Number(event.target.value) }));
+});
+$('prop-anim-duration').addEventListener('change', (event) => {
+  applyAnimation((current) => ({ ...current, duration: Number(event.target.value) }));
+});

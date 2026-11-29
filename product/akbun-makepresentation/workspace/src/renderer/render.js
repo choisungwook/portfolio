@@ -612,6 +612,18 @@ function renderProps() {
     );
   }
 
+  const animation = selection.length ? source.animation : null;
+  $('props-animation').hidden = nothing;
+  $('prop-anim-effect').value = animation ? animation.effect : 'none';
+  $('prop-anim-details').hidden = !animation;
+  $('prop-anim-from-row').hidden = !animation || animation.effect !== 'fly';
+  if (animation) {
+    $('prop-anim-from').value = animation.from;
+    $('prop-anim-order').value = animation.order;
+    $('prop-anim-duration').value = animation.duration;
+    $('prop-anim-duration').disabled ||= animation.effect === 'appear';
+  }
+
   const family = source.fontFamily || S.DEFAULT_FONT_FAMILY;
   rememberFontFamily(family);
   $('font-family-label').textContent = family;

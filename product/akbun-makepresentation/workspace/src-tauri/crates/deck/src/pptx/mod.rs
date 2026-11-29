@@ -8,6 +8,7 @@ mod comments;
 mod common;
 mod notes;
 mod read;
+mod timing;
 mod write;
 
 pub use read::read;

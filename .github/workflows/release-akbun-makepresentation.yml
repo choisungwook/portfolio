@@ -31,7 +31,12 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Run page tests
+      # The MCP server test drives this binary. It is the deck crate only, so
+      # no GTK or WebKit is needed.
+      - name: Build the deck CLI
+        run: cargo build --manifest-path src-tauri/Cargo.toml -p makepresentation-deck --bin makepresentation-cli
+
+      - name: Run page and MCP tests
         run: npm test
 
       - name: Run shared AI runtime tests

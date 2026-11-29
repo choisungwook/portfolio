@@ -25,7 +25,8 @@ One JSON object, identical on both sides (serde mirrors it in Rust):
   "rotation": 0,
   "arrowStart": "none | triangle | arrow | oval | diamond",
   "arrowEnd": "none | triangle | arrow | oval | diamond",
-  "comment": ""
+  "comment": "",
+  "animation": { "effect": "appear | fade | fly | zoom", "order": 1, "duration": 500, "from": "left | right | top | bottom" }
 } ] } ] }
 ```
 
@@ -34,6 +35,8 @@ One JSON object, identical on both sides (serde mirrors it in Rust):
 `notes` is plain text, one paragraph per line, and is omitted from the JSON when empty. It is written as a notes page only for slides that have notes, so a deck without notes produces the same package as before the field existed ([decision](../knowledge/decisions/2026-09-speaker-notes-are-notes-pages.md)).
 
 `comment` is one plain-text note per shape. The page shows it as a badge drawn by `renderCanvas` only, never through `renderSlideSvg`, so thumbnails, presentation mode, PDF/PNG export and the AI picture never carry it. It is written as a standard presentation comment (`pptx/comments.rs`) and matched back to a shape by its top-left position on open ([decision](../knowledge/decisions/2026-11-comments-belong-to-shapes.md)).
+
+`animation` is optional: one entrance effect and the click (`order`, from 1) it plays on. Presentation mode keeps `presentView.build`, the clicks played on the current slide; `renderSlideSvg` with `build` leaves out later shapes and wraps the ones of that click in `<g data-enter>`, and `renderPresent` animates those with `element.animate` because the CSP blocks style attributes. The canvas, thumbnails and exports draw without `build`, so every shape shows. Saved as the slide's `p:timing` (`pptx/timing.rs`); on open only entrance effects are kept and matched to shapes by `spTgt spid` = `cNvPr id` ([decision](../knowledge/decisions/2026-11-entrance-animations-are-p-timing.md)).
 
 `fontFamily` is one plain family name, not a CSS stack, so it maps straight onto the pptx `a:latin` typeface and survives a round trip unchanged. A generic fallback is appended when the SVG is drawn.
 
@@ -132,6 +135,10 @@ Filesystem access stays behind narrow commands. Deck and export paths come from 
 **PDF export**: the page rasterizes each slide (SVG string → blob URL → Image → 1920x1080 canvas → JPEG data URL) and `export_pdf` wraps the JPEGs into PDF pages by hand — JPEG is a native PDF filter, so no PDF library is involved.
 
 **Presentation mode**: a fullscreen overlay that renders the same slide SVG. `presentKey` in `renderer/presentation.js` gets every key while presenting, so no editor shortcut can fire behind the audience. Blank screen, laser, typed slide number and the overview grid live in `presentView`, which is view state only and starts fresh on every entry. Speaker notes are not shown here; a separate presenter window is tracked as its own issue.
+
+## CLI and MCP
+
+`src-tauri/crates/deck/src/bin/makepresentation-cli.rs` reads and writes decks with the same crate the app uses (`summary`, `read`, `write`, `animate`). `workspace/mcp/server.mjs` is a stdio MCP server over that binary; `render_slide` draws with `src/editor.js` and rasterizes with Quick Look on macOS ([decision](../knowledge/decisions/2026-11-cli-and-mcp-over-the-deck-crate.md)). Neither needs the app running.
 
 ## AI integration
 

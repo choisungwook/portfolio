@@ -2,17 +2,30 @@
 
 // View state that exists only while presenting. None of it is part of the
 // deck, and entering the presentation starts it fresh.
-const presentView = { blank: '', laser: false, jump: '', overview: false, overviewIndex: 0 };
+// build is how many animation clicks of the current slide have played.
+const presentView = { blank: '', laser: false, jump: '', overview: false, overviewIndex: 0, build: 0 };
 const presentSlide = $('present-slide');
 const presentOverview = $('present-overview');
 
-function renderPresent() {
+// entering plays the entrance of the shapes whose click was just reached.
+function renderPresent(entering = false) {
   const { width, height } = deckSize();
-  presentSlide.innerHTML = L.renderSlideSvg(state.deck.slides[state.presentIndex], {
+  const current = state.deck.slides[state.presentIndex];
+  presentSlide.innerHTML = L.renderSlideSvg(current, {
     width,
     height,
     number: state.showNumbers ? state.presentIndex + 1 : 0,
+    build: presentView.build,
+    entering,
   });
+  for (const group of presentSlide.querySelectorAll('[data-enter]')) {
+    const { keyframes, duration } = L.entranceKeyframes(current.shapes[Number(group.dataset.enter)], width, height);
+    if (!keyframes.length) continue;
+    // CSSOM, not a style attribute: the CSP blocks inline styles.
+    group.style.transformBox = 'fill-box';
+    group.style.transformOrigin = 'center';
+    group.animate(keyframes, { duration, easing: 'ease-out', fill: 'both' });
+  }
   renderPresentChrome();
 }
 
@@ -32,7 +45,7 @@ let presentationOwnsFullscreen = false;
 
 async function enterPresent() {
   if (state.presenting) return;
-  Object.assign(presentView, { blank: '', laser: false, jump: '', overview: false });
+  Object.assign(presentView, { blank: '', laser: false, jump: '', overview: false, build: 0 });
   state.presenting = true;
   state.presentIndex = state.current;
   present.hidden = false;
@@ -64,15 +77,32 @@ async function exitPresent(restoreWindow = true) {
   }
 }
 
-function presentGo(index) {
+// Jumping to a slide starts it before its first animation click.
+function presentGo(index, build = 0) {
   const next = Math.max(0, Math.min(state.deck.slides.length - 1, index));
-  if (next === state.presentIndex) return;
+  if (next === state.presentIndex && build === presentView.build) return;
   state.presentIndex = next;
+  presentView.build = build;
   renderPresent();
 }
 
+// Forward plays the next animation click before leaving the slide; back
+// undoes one click, and from a slide's start returns to the previous slide
+// with all of its animations shown.
 function presentStep(direction) {
-  presentGo(state.presentIndex + direction);
+  const clicks = L.slideClicks(state.deck.slides[state.presentIndex]);
+  if (direction > 0 && presentView.build < clicks) {
+    presentView.build += 1;
+    renderPresent(true);
+  } else if (direction < 0 && presentView.build > 0) {
+    presentView.build -= 1;
+    renderPresent();
+  } else if (direction < 0) {
+    const previous = Math.max(0, state.presentIndex - 1);
+    if (previous !== state.presentIndex) presentGo(previous, L.slideClicks(state.deck.slides[previous]));
+  } else {
+    presentGo(state.presentIndex + 1);
+  }
 }
 
 // --- overview grid ------------------------------------------------------------

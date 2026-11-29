@@ -35,3 +35,5 @@ akbun-makepresentation 작업 중 내린 의사결정과 이유.
 * [PPTX 표는 셀별 도형으로 가져온다](2026-09-import-tables-as-cell-shapes.md)
 * [텍스트 상자 높이는 글이 정한다](2026-09-text-boxes-are-as-tall-as-their-text.md)
 * [발표자 노트는 PPTX notes page로 저장](2026-09-speaker-notes-are-notes-pages.md)
+* [애니메이션은 도형의 등장 효과 하나이고 PPTX p:timing으로 저장](2026-11-entrance-animations-are-p-timing.md)
+* [CLI와 MCP는 앱 없이 deck crate와 페이지 렌더러를 직접 씀](2026-11-cli-and-mcp-over-the-deck-crate.md)

@@ -1,5 +1,19 @@
 # Development
 
+## CLI and MCP
+
+Build the CLI, then run the tests (the MCP test drives the CLI and skips its deck part when the binary is missing):
+
+```bash
+npm run build:cli && npm test
+```
+
+Check a deck's animations click by click without the app:
+
+```bash
+node -e "import('./mcp/server.mjs').then(m => require('fs').writeFileSync('/tmp/s.png', m.renderSlide(process.argv[1], 1, 0).png))" /path/deck.pptx
+```
+
 ## Build and run
 
 Development run (opens the app with devtools):

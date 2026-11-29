@@ -781,3 +781,40 @@ fn non_hex_colours_read_as_missing() {
         assert!(!color.contains(['"', '<', '>', ' ']), "{color}");
     }
 }
+
+#[test]
+fn animations_round_trip_through_p_timing() {
+    use crate::Animation;
+    let anim = |effect: &str, order: u32, duration: u32, from: &str| {
+        Some(Animation { effect: effect.into(), order, duration, from: from.into() })
+    };
+    let mut shapes = vec![
+        Shape { kind: "rect".into(), w: 100.0, h: 50.0, ..Shape::default() },
+        Shape { kind: "text".into(), x: 200.0, w: 300.0, h: 40.0, text: "second".into(), animation: anim("fly", 2, 700, "bottom"), ..Shape::default() },
+        Shape { kind: "ellipse".into(), x: 400.0, w: 80.0, h: 80.0, animation: anim("fade", 1, 400, "left"), ..Shape::default() },
+        Shape { kind: "image".into(), x: 600.0, w: 10.0, h: 10.0, src: TINY_PNG.into(), stroke: "none".into(), animation: anim("zoom", 2, 500, "left"), ..Shape::default() },
+        Shape { kind: "rect".into(), x: 800.0, w: 10.0, h: 10.0, animation: anim("appear", 3, 500, "left"), ..Shape::default() },
+    ];
+    shapes[0].group_id = String::new();
+    let deck = Deck { slides: vec![Slide { shapes, ..Slide::default() }], ..Deck::default() };
+    let mut buf = Cursor::new(Vec::new());
+    write(&deck, &mut buf).unwrap();
+    buf.set_position(0);
+    let back = read(buf).unwrap();
+    let got: Vec<_> = back.slides[0].shapes.iter().map(|s| s.animation.clone()).collect();
+    let want: Vec<_> = deck.slides[0].shapes.iter().map(|s| s.animation.clone()).collect();
+    assert_eq!(got, want);
+    assert!(back.slides[0].shapes.iter().all(|s| s.pptx_id == 0));
+}
+
+#[test]
+fn a_slide_without_animation_has_no_timing() {
+    let deck = Deck { slides: vec![Slide { shapes: vec![Shape::default()], ..Slide::default() }], ..Deck::default() };
+    let mut buf = Cursor::new(Vec::new());
+    write(&deck, &mut buf).unwrap();
+    buf.set_position(0);
+    let mut zip = zip::ZipArchive::new(buf).unwrap();
+    let mut xml = String::new();
+    std::io::Read::read_to_string(&mut zip.by_name("ppt/slides/slide1.xml").unwrap(), &mut xml).unwrap();
+    assert!(!xml.contains("p:timing"));
+}

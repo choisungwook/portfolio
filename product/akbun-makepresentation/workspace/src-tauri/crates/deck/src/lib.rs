@@ -156,6 +156,38 @@ pub struct Shape {
     /// comment and matched back to the shape by position on open.
     #[serde(default)]
     pub comment: String,
+    /// Entrance animation played in presentation mode, saved as the slide's
+    /// `p:timing` so PowerPoint and Keynote play it too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animation: Option<Animation>,
+    /// The `p:cNvPr id` the shape had in the file it was read from. Only the
+    /// reader uses it, to point `p:timing` targets back at shapes.
+    #[serde(skip)]
+    pub pptx_id: u32,
+}
+
+/// One entrance effect. Shapes with the same `order` appear on the same click.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Animation {
+    /// appear | fade | fly | zoom
+    pub effect: String,
+    /// 1-based click step.
+    pub order: u32,
+    /// Milliseconds; ignored by appear.
+    #[serde(default = "default_animation_duration")]
+    pub duration: u32,
+    /// left | right | top | bottom, the side a fly comes in from.
+    #[serde(default = "default_animation_from")]
+    pub from: String,
+}
+
+pub fn default_animation_duration() -> u32 {
+    500
+}
+
+pub fn default_animation_from() -> String {
+    "left".into()
 }
 
 pub fn default_arrow_end() -> String {
@@ -243,6 +275,8 @@ impl Default for Shape {
             code_callouts: Vec::new(),
             show_line_numbers: true,
             comment: String::new(),
+            animation: None,
+            pptx_id: 0,
         }
     }
 }

@@ -94,7 +94,33 @@ const ENUM_FIELDS = {
   arrowEnd: ARROW_ENDS,
 };
 
+// Entrance animation: { effect, order, duration, from }. Shapes with the same
+// order appear on the same click in presentation mode; pptx keeps it as
+// p:timing. Anything malformed becomes no animation.
+const ANIMATION_EFFECTS = ['appear', 'fade', 'fly', 'zoom'];
+const ANIMATION_SIDES = ['left', 'right', 'top', 'bottom'];
+
+function normalizeAnimation(value) {
+  if (!value || typeof value !== 'object' || !ANIMATION_EFFECTS.includes(value.effect)) return null;
+  const order = Math.round(Number(value.order));
+  const duration = Math.round(Number(value.duration ?? 500));
+  return {
+    effect: value.effect,
+    order: Number.isFinite(order) && order >= 1 && order <= 999 ? order : 1,
+    duration: Number.isFinite(duration) && duration >= 1 && duration <= 60_000 ? duration : 500,
+    from: ANIMATION_SIDES.includes(value.from) ? value.from : 'left',
+  };
+}
+
+// How many clicks the slide's animations take: the highest order.
+function slideClicks(slide) {
+  return slide.shapes.reduce((max, shape) => Math.max(max, shape.animation ? shape.animation.order : 0), 0);
+}
+
 function sanitizeShape(shape) {
+  const animation = normalizeAnimation(shape.animation);
+  if (animation) shape.animation = animation;
+  else delete shape.animation;
   shape.stroke = safeColor(shape.stroke, ['image', 'text'].includes(shape.kind) ? 'none' : DEFAULT_STYLE.stroke);
   shape.fill = safeColor(shape.fill, DEFAULT_STYLE.fill);
   shape.textColor = safeColor(shape.textColor, DEFAULT_STYLE.textColor);
@@ -194,6 +220,8 @@ function normalizeClipboardShape(value) {
   shape.codeCallouts = normalizeLineNumbers(value.codeCallouts);
   if (typeof value.showLineNumbers === 'boolean') shape.showLineNumbers = value.showLineNumbers;
   if (typeof value.comment === 'string' && value.comment.length <= 100_000) shape.comment = value.comment;
+  const animation = normalizeAnimation(value.animation);
+  if (animation) shape.animation = animation;
   return shape;
 }
 
@@ -297,6 +325,10 @@ function setCrop(shape, side, fraction) {
 // Which resize handles a shape offers, with their positions.
 
   return {
+    ANIMATION_EFFECTS,
+    ANIMATION_SIDES,
+    normalizeAnimation,
+    slideClicks,
     createShape,
     sanitizeShape,
     sanitizeDeck,
