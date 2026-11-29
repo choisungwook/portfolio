@@ -18,7 +18,7 @@ AWS에서 요청 하나는 세 단계를 거칩니다. 서명으로 누가 보�
 - 리전과 계정을 받기는 하지만 리소스를 리전이나 계정별로 나누지 않습니다. 리전마다 emulator를 따로 띄우라고 합니다.
 - 모든 상태가 메모리에만 있고, 프로세스가 끝나면 사라집니다.
 
-이번 실습은 이 문장들을 실제로 확인했고, 두 곳에서 문서와 다른 결과가 나왔습니다. 버킷 정책의 명시적 Deny는 v1.0.322에서 평가했습니다. SQS와 DynamoDB는 리전별로 나뉘었습니다. 문서가 "보장하지 않는다"고 쓴 것을 "항상 틀린다"로 읽으면 안 되고, 반대로 이번에 맞았다고 다음 release에서도 맞는다고 가정해도 안 됩니다.
+이번 실습은 이 문장들을 실제로 확인했고, 두 곳에서 문서와 다른 결과가 나왔습니다. 버킷 정책의 명시적 Deny는 v1.0.322에서 평가했습니다. SQS와 DynamoDB는 리전별로 나뉘었습니다. 2026-11-29에 v1.0.823으로 다시 실행했을 때는 v1.0.322가 통과시키던 정책 없는 사용자의 요청까지 실제 AWS와 같은 `AccessDenied`로 거부했습니다. 문서가 "보장하지 않는다"고 쓴 것을 "항상 틀린다"로 읽으면 안 되고, 반대로 이번에 맞았다고 다음 release에서도 맞는다고 가정해도 안 됩니다.
 
 ### 용어
 
@@ -38,7 +38,7 @@ AWS에서 요청 하나는 세 단계를 거칩니다. 서명으로 누가 보�
 | 확인하려는 것 | emulator | 실제 AWS | 권장 |
 |---|---|---|---|
 | API 호출 순서와 오류 처리 | 맞음 | 맞음 | emulator |
-| identity 정책 누락 | 못 잡음 | 잡음 | 실제 AWS, IAM Access Analyzer |
+| identity 정책 누락 | v1.0.322는 못 잡음, v1.0.823은 정책이 하나도 없는 경우를 잡음 | 잡음 | 실제 AWS, IAM Access Analyzer |
 | 버킷 정책 Deny | v1.0.322는 잡음 | 잡음 | 실제 AWS(release마다 바뀔 수 있음) |
 | 리전 간 복제, cross-account | 지원하지 않음 | 됨 | 실제 AWS |
 | 테스트 간 상태 격리 | 프로세스 하나에 공유 | 계정 하나에 공유 | emulator를 테스트마다 재시작하거나 embedded mode |
@@ -61,7 +61,8 @@ flowchart LR
   S -->|"emulator 키 아님"| X["InvalidClientTokenId"]
   S -->|"emulator 키"| P{"정책 평가"}
   P -->|"버킷 정책 명시적 Deny (v1.0.322)"| D["AccessDenied"]
-  P -->|"identity 정책은 보지 않음"| SVC["서비스 동작"]
+  P -->|"identity 정책 없음 (v1.0.823)"| D2["AccessDenied"]
+  P -->|"허용"| SVC["서비스 동작"]
   SVC --> M["메모리 상태 (재시작 시 소멸)"]
 ```
 
@@ -99,7 +100,17 @@ list-buckets as no-policy-user-1794466248 (no policy):
 cleanup done: no-policy-user-1794466248
 ```
 
-emulator는 identity 기반 정책을 평가하지 않았습니다.
+v1.0.322는 identity 기반 정책을 평가하지 않았습니다.
+
+v1.0.823(2026-11-29)에서 같은 스크립트를 실행하면 결과가 달라집니다. 메시지의 계정 ID가 `000000000000`인 것을 빼면 실제 AWS와 같은 거부 응답입니다.
+
+```text
+list-buckets as no-policy-user-1795955302 (no policy):
+  aws: [ERROR]: An error occurred (AccessDenied) when calling the ListBuckets operation: User: arn:aws:iam::000000000000:user/no-policy-user-1795955302 is not authorized to perform: s3:ListAllMyBuckets because no identity-based policy allows the s3:ListAllMyBuckets action
+cleanup done: no-policy-user-1795955302
+```
+
+이 결과가 증명하는 것은 "정책이 하나도 없으면 거부한다"는 암묵적 Deny 하나입니다. Condition 키, permission boundary, SCP, 여러 정책이 겹칠 때의 평가 순서는 확인하지 않았고, 공식 문서도 여전히 IAM 정책을 AWS처럼 평가하지 않는다고 적고 있습니다.
 
 ### 2. 버킷 정책 Deny 후 GetObject
 
@@ -109,7 +120,7 @@ emulator는 identity 기반 정책을 평가하지 않았습니다.
 ./probes/deny_policy.sh
 ```
 
-출력은 양쪽이 같았습니다. 버킷 이름의 숫자는 실행 시각이라 달라집니다.
+출력은 양쪽이 같았고, v1.0.823에서도 같았습니다. 버킷 이름의 숫자는 실행 시각이라 달라집니다. `aws s3 cp`는 GetObject 전에 HeadObject를 먼저 호출하고, HEAD 응답에는 본문이 없어 오류 코드 대신 상태 코드인 `403 Forbidden`만 보입니다.
 
 ```text
 get-object after Deny policy:
@@ -222,7 +233,7 @@ emulator는 이번 실행에서 만든 키로 서명한 요청만 받습니다. 
 
 ## 부록. 실무에서 얻는 것
 
-- IAM 정책은 emulator 테스트로 검증하지 않습니다. 정책이 없어도 요청이 성공하므로, 권한 누락은 배포한 뒤에 처음 드러납니다. 정책은 실제 AWS 통합 테스트나 IAM Access Analyzer의 정책 검증으로 확인합니다.
+- IAM 정책은 emulator 테스트로 검증하지 않습니다. v1.0.322는 정책이 없어도 요청을 통과시켰고, v1.0.823은 그 단순한 경우를 거부하기 시작했지만 IAM 평가 전체를 재현한다는 근거는 아직 없습니다. 정책은 실제 AWS 통합 테스트나 IAM Access Analyzer의 정책 검증으로 확인합니다.
 - 버킷 Deny처럼 emulator가 맞게 동작한 경우도 있지만, skill 문서는 여전히 "평가하지 않는다"고 적고 있습니다. 문서와 동작이 다를 때는 둘 다 믿지 말고 내 release에서 다시 확인합니다.
 - emulator에는 reset API가 없습니다. 깨끗한 상태가 필요한 테스트는 emulator를 재시작하거나, 포트를 달리해 여러 개 띄우거나, Rust라면 테스트마다 상태가 분리되는 embedded mode를 씁니다.
 - 재시작하면 인증서가 바뀝니다. 인증서를 시스템 키체인이나 Java truststore에 복사해 쓰면 재시작마다 다시 복사해야 하므로, `AWS_CA_BUNDLE`처럼 경로를 가리키는 설정이 낫습니다.
