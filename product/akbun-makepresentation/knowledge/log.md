@@ -1,5 +1,10 @@
 # Knowledge Update Log
 
+## 2026-11-29
+
+* **Creation**: [애니메이션은 도형의 등장 효과 하나이고 PPTX p:timing으로 저장](decisions/2026-11-entrance-animations-are-p-timing.md) 결정 기록.
+* **Creation**: [CLI와 MCP는 앱 없이 deck crate와 페이지 렌더러를 직접 씀](decisions/2026-11-cli-and-mcp-over-the-deck-crate.md) 결정 기록.
+
 ## 2026-11-25
 
 * **Update**: 번들 index의 okf_version을 0.3으로 변경. 0.1 형식 concept 21개의 `timestamp`와 `## Citations`를 `generated`와 `sources`로 변환. 작성자를 알 수 없어 `generated.by`는 `claude-code/unknown`으로 둠.

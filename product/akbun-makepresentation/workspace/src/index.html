@@ -332,6 +332,37 @@
           <button type="button" data-shape-distribute="y" title="Space three or more objects evenly from top to bottom">Vertically</button>
         </span>
       </div>
+      <div id="props-animation">
+        <div class="prop-row">
+          <label for="prop-anim-effect">Animation</label>
+          <select id="prop-anim-effect" title="Entrance animation in presentation mode">
+            <option value="none">None</option>
+            <option value="appear">Appear</option>
+            <option value="fade">Fade</option>
+            <option value="fly">Fly in</option>
+            <option value="zoom">Zoom</option>
+          </select>
+        </div>
+        <div id="prop-anim-details">
+          <div class="prop-row" id="prop-anim-from-row">
+            <label for="prop-anim-from">From</label>
+            <select id="prop-anim-from">
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+              <option value="top">Top</option>
+              <option value="bottom">Bottom</option>
+            </select>
+          </div>
+          <div class="prop-row">
+            <label for="prop-anim-order">Click</label>
+            <input id="prop-anim-order" type="number" min="1" max="999" step="1" title="Shapes with the same click number appear together">
+          </div>
+          <div class="prop-row">
+            <label for="prop-anim-duration">Duration (ms)</label>
+            <input id="prop-anim-duration" type="number" min="50" max="60000" step="50">
+          </div>
+        </div>
+      </div>
       <div class="btn-set">
         <button id="btn-group">Group</button>
         <button id="btn-ungroup">Ungroup</button>

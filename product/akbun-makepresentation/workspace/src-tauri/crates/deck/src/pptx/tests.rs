@@ -781,3 +781,71 @@ fn non_hex_colours_read_as_missing() {
         assert!(!color.contains(['"', '<', '>', ' ']), "{color}");
     }
 }
+
+#[test]
+fn animations_round_trip_through_p_timing() {
+    use crate::Animation;
+    let anim = |effect: &str, order: u32, duration: u32, from: &str| {
+        Some(Animation { effect: effect.into(), order, duration, from: from.into() })
+    };
+    let mut shapes = vec![
+        Shape { kind: "rect".into(), w: 100.0, h: 50.0, ..Shape::default() },
+        Shape { kind: "text".into(), x: 200.0, w: 300.0, h: 40.0, text: "second".into(), animation: anim("fly", 2, 700, "bottom"), ..Shape::default() },
+        Shape { kind: "ellipse".into(), x: 400.0, w: 80.0, h: 80.0, animation: anim("fade", 1, 400, "left"), ..Shape::default() },
+        Shape { kind: "image".into(), x: 600.0, w: 10.0, h: 10.0, src: TINY_PNG.into(), stroke: "none".into(), animation: anim("zoom", 2, 500, "left"), ..Shape::default() },
+        Shape { kind: "rect".into(), x: 800.0, w: 10.0, h: 10.0, animation: anim("appear", 3, 500, "left"), ..Shape::default() },
+    ];
+    shapes[0].group_id = String::new();
+    let deck = Deck { slides: vec![Slide { shapes, ..Slide::default() }], ..Deck::default() };
+    let mut buf = Cursor::new(Vec::new());
+    write(&deck, &mut buf).unwrap();
+    buf.set_position(0);
+    let back = read(buf).unwrap();
+    let got: Vec<_> = back.slides[0].shapes.iter().map(|s| s.animation.clone()).collect();
+    let want: Vec<_> = deck.slides[0].shapes.iter().map(|s| s.animation.clone()).collect();
+    assert_eq!(got, want);
+    assert!(back.slides[0].shapes.iter().all(|s| s.pptx_id == 0));
+}
+
+#[test]
+fn a_slide_without_animation_has_no_timing() {
+    let deck = Deck { slides: vec![Slide { shapes: vec![Shape::default()], ..Slide::default() }], ..Deck::default() };
+    let mut buf = Cursor::new(Vec::new());
+    write(&deck, &mut buf).unwrap();
+    buf.set_position(0);
+    let mut zip = zip::ZipArchive::new(buf).unwrap();
+    let mut xml = String::new();
+    std::io::Read::read_to_string(&mut zip.by_name("ppt/slides/slide1.xml").unwrap(), &mut xml).unwrap();
+    assert!(!xml.contains("p:timing"));
+}
+
+#[test]
+fn grouped_shapes_are_not_timing_targets() {
+    use crate::Animation;
+    let fade = Some(Animation { effect: "fade".into(), order: 1, duration: 500, from: "left".into() });
+    let shapes = vec![
+        Shape { kind: "rect".into(), w: 10.0, h: 10.0, group_id: "g1".into(), animation: fade.clone(), ..Shape::default() },
+        Shape { kind: "rect".into(), x: 20.0, w: 10.0, h: 10.0, group_id: "g1".into(), ..Shape::default() },
+    ];
+    let deck = Deck { slides: vec![Slide { shapes, ..Slide::default() }], ..Deck::default() };
+    let mut buf = Cursor::new(Vec::new());
+    write(&deck, &mut buf).unwrap();
+    buf.set_position(0);
+    let back = read(buf).unwrap();
+    assert!(back.slides[0].shapes.iter().all(|s| s.animation.is_none()));
+}
+
+#[test]
+fn an_emphasis_only_click_still_counts() {
+    let xml = "<p:sld xmlns:p=\"p\"><p:timing><p:tnLst><p:par><p:cTn id=\"1\"><p:childTnLst><p:seq><p:cTn id=\"2\" nodeType=\"mainSeq\"><p:childTnLst>\
+<p:par><p:cTn id=\"3\"><p:stCondLst><p:cond delay=\"indefinite\"/></p:stCondLst><p:childTnLst><p:par><p:cTn id=\"4\"><p:childTnLst>\
+<p:par><p:cTn id=\"5\" presetID=\"10\" presetClass=\"entr\" nodeType=\"clickEffect\"><p:childTnLst><p:animEffect><p:cBhvr><p:cTn id=\"6\" dur=\"400\"/><p:tgtEl><p:spTgt spid=\"7\"/></p:tgtEl></p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par>\
+</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>\
+<p:par><p:cTn id=\"8\"><p:stCondLst><p:cond delay=\"indefinite\"/></p:stCondLst><p:childTnLst><p:par><p:cTn id=\"9\"><p:childTnLst>\
+<p:par><p:cTn id=\"10\" presetID=\"32\" presetClass=\"emph\" nodeType=\"clickEffect\"><p:childTnLst><p:set><p:cBhvr><p:cTn id=\"11\" dur=\"1\"/><p:tgtEl><p:spTgt spid=\"8\"/></p:tgtEl></p:cBhvr></p:set></p:childTnLst></p:cTn></p:par>\
+<p:par><p:cTn id=\"12\" presetID=\"10\" presetClass=\"entr\" nodeType=\"withEffect\"><p:childTnLst><p:animEffect><p:cBhvr><p:cTn id=\"13\" dur=\"400\"/><p:tgtEl><p:spTgt spid=\"9\"/></p:tgtEl></p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par>\
+</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>\
+</p:childTnLst></p:cTn></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing></p:sld>";
+    let found = super::timing::parse_timing(xml);
+    assert_eq!(found.iter().map(|f| (f.spid, f.animation.order, f.animation.duration)).collect::<Vec<_>>(), vec![(7, 1, 400), (9, 2, 400)]);
+}

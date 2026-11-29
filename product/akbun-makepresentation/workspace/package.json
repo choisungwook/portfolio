@@ -1,16 +1,19 @@
 {
   "name": "akbun-makepresentation",
-  "version": "0.32.1",
+  "version": "0.33.0",
   "private": true,
   "description": "Desktop slide deck editor: shapes, text, pptx open/save, pdf export, presentation mode",
   "author": "akbun",
   "license": "MIT",
   "scripts": {
     "start": "tauri dev",
-    "test": "node --test test/*.test.js",
+    "test": "node --test test/*.test.js test/*.test.mjs",
     "test:rust": "cargo test --manifest-path ../../../crates/akbun-ai/Cargo.toml && cargo test --manifest-path src-tauri/Cargo.toml -p makepresentation-deck && cargo test --manifest-path src-tauri/Cargo.toml -p makepresentation-desktop",
     "dist": "tauri build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build:cli": "cargo build --release --manifest-path src-tauri/Cargo.toml -p makepresentation-deck --bin makepresentation-cli",
+    "cli": "cargo run --quiet --release --manifest-path src-tauri/Cargo.toml -p makepresentation-deck --bin makepresentation-cli --",
+    "mcp": "node mcp/server.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

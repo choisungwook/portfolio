@@ -78,6 +78,17 @@
         "demo"
       ],
       "port": 4599
+    },
+    {
+      "name": "akbun-edithtmlvideo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "product/akbun-edithtmlvideo/workspace/server.mjs",
+        "product/akbun-edithtmlvideo/workspace/examples/vllm-steps",
+        "--port",
+        "5180"
+      ],
+      "port": 5180
     }
   ]
 }

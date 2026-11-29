@@ -158,6 +158,7 @@ pub fn read<R: Read + Seek>(input: R) -> Result<Deck, String> {
         shapes.extend(layout.visible);
         // Comments belong to the slide's own shapes, not to master artwork.
         let mut own = slide.visible;
+        super::timing::attach(&mut own, &super::timing::parse_timing(&xml));
         if let Some(xml) = relation_target(&rels, "2006/relationships/comments")
             .and_then(|path| part(&mut archive, &path))
         {
@@ -182,6 +183,10 @@ pub fn read<R: Read + Seek>(input: R) -> Result<Deck, String> {
             } else {
                 i += 1;
             }
+        }
+        // File ids only matter while matching timing targets above.
+        for shape in &mut shapes {
+            shape.pptx_id = 0;
         }
         let notes = relation_target(&rels, "/notesSlide")
             .and_then(|path| part(&mut archive, &path))

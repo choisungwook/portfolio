@@ -62,6 +62,7 @@ struct Pending {
     ph_type: Option<String>,
     ph_idx: Option<String>,
     code_shape: Option<Shape>,
+    pptx_id: u32,
 }
 
 #[derive(Clone, Default)]
@@ -263,12 +264,16 @@ fn handle_element(
                 .any(|name| matches!(get(name).as_deref(), Some("1" | "true")));
         }
         "cNvPr" if p.is_pic => {
+            p.pptx_id = get(b"id").and_then(|v| v.parse().ok()).unwrap_or(0);
             p.code_shape = get(b"descr")
                 .and_then(|description| description.strip_prefix("akbun-code:").map(str::to_string))
                 .and_then(|encoded| base64::engine::general_purpose::STANDARD.decode(encoded).ok())
                 .and_then(|json| serde_json::from_slice::<Shape>(&json).ok());
         }
-        "cNvPr" => p.is_callout = get(b"descr").as_deref() == Some("akbun-callout"),
+        "cNvPr" => {
+            p.pptx_id = get(b"id").and_then(|v| v.parse().ok()).unwrap_or(0);
+            p.is_callout = get(b"descr").as_deref() == Some("akbun-callout");
+        }
         "cNvSpPr" => {
             if get(b"txBox").as_deref() == Some("1") {
                 p.tx_box = true;
@@ -589,6 +594,14 @@ fn apply_text_properties(shape: &mut Shape, p: &Pending) {
 }
 
 fn finish(p: Pending, ctx: &SlideCtx, default: Option<&Shape>) -> Option<Shape> {
+    let pptx_id = p.pptx_id;
+    finish_shape(p, ctx, default).map(|mut shape| {
+        shape.pptx_id = pptx_id;
+        shape
+    })
+}
+
+fn finish_shape(p: Pending, ctx: &SlideCtx, default: Option<&Shape>) -> Option<Shape> {
     let code_shape = p.code_shape.clone();
     let mut shape = default.cloned().unwrap_or_default();
     shape.text.clear();

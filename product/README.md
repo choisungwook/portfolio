@@ -6,6 +6,7 @@
 
 | 디렉터리 | 설명 |
 |---|---|
+| [akbun-edithtmlvideo](./akbun-edithtmlvideo/) | HTML canvas 장면을 프레임 단위로 렌더해 ffmpeg로 MP4·SRT·DaVinci Resolve용 FCPXML을 내보내고, 영상 위 영역 댓글로 리뷰하는 Tauri 데스크톱·웹 앱 |
 | [akbun-piano-teacher](./akbun-piano-teacher/) | 악보 사진·MusicXML·MIDI를 가져와 악보 커서와 함께 재생하고, 2D 건반이나 손가락이 따라 치는 3D 피아노로 보여 주는 피아노 연습 Electron 데스크톱 앱 |
 | [akbun-keychain](./akbun-keychain/) | AI agent가 값을 보지 않고 쓰도록 비밀 값을 암호화해 로컬 JSON 파일에 보관하는 CLI, MCP, 로컬 페이지 키 관리 도구 |
 | [akbun-aimemory](./akbun-aimemory/) | Claude Code·Codex·Kiro·Antigravity hook이 남긴 대화를 SQLite에 모아 AI 모델 없이 하이브리드 검색하고 CLI와 웹 UI로 관리하는 AI 메모리 |

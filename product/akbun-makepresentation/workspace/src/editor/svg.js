@@ -476,15 +476,23 @@ function arrowSvg(shape) {
 
 // A whole slide as standalone SVG markup, used for thumbnails, the
 // presentation view, and rasterizing pages for the pdf export.
+// options.build is the click reached in presentation mode: shapes whose
+// animation order is later are left out, and with options.entering the ones
+// of exactly that click are wrapped in <g data-enter="i"> for the page to
+// animate. No inline style here, because the app's CSP blocks style attributes.
 function renderSlideSvg(slide, options) {
   const width = Number(options && options.width) || SLIDE_W;
   const height = Number(options && options.height) || SLIDE_H;
+  const build = options && Number.isFinite(options.build) ? options.build : Infinity;
   let shapes = slide.shapes
-    .map((shape, i) =>
-      renderShapeSvg(shape, {
+    .map((shape, i) => {
+      const order = shape.animation ? shape.animation.order : 0;
+      if (order > build) return '';
+      const markup = renderShapeSvg(shape, {
         hideText: options && options.hideTextIndex === i,
-      })
-    )
+      });
+      return options && options.entering && order === build ? `<g data-enter="${i}">${markup}</g>` : markup;
+    })
     .join('');
   if (options && options.number) {
     shapes += renderShapeSvg(slideNumberShape(options.number, width, height));
@@ -498,6 +506,25 @@ function renderSlideSvg(slide, options) {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">` +
     `${background}${shapes}</svg>`
   );
+}
+
+// Web Animations keyframes for a shape's entrance. fly starts just outside
+// the slide on its side; zoom grows from the shape's own centre, which the
+// caller sets up with transform-box: fill-box.
+function entranceKeyframes(shape, width, height) {
+  const a = shape.animation;
+  if (!a || a.effect === 'appear') return { keyframes: [], duration: 0 };
+  if (a.effect === 'fade') return { keyframes: [{ opacity: 0 }, { opacity: 1 }], duration: a.duration };
+  if (a.effect === 'zoom') {
+    return { keyframes: [{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'scale(1)' }], duration: a.duration };
+  }
+  const b = shapeBBox(shape);
+  const dx = a.from === 'left' ? -(b.x + b.w) : a.from === 'right' ? width - b.x : 0;
+  const dy = a.from === 'top' ? -(b.y + b.h) : a.from === 'bottom' ? height - b.y : 0;
+  return {
+    keyframes: [{ transform: `translate(${Math.round(dx)}px, ${Math.round(dy)}px)` }, { transform: 'translate(0px, 0px)' }],
+    duration: a.duration,
+  };
 }
 
 function shapeImageBBox(shape) {
@@ -556,6 +583,7 @@ function renderShapesSvg(shapes) {
     textBox,
     renderShapeSvg,
     renderSlideSvg,
+    entranceKeyframes,
     renderShapesSvg,
     recoloredSvgSource,
   };

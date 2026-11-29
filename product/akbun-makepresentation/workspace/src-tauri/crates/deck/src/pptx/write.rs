@@ -321,6 +321,9 @@ fn slide_xml(
     let mut next_rid = 2u64;
     let mut next_id = 2u64;
     let mut open_group = String::new();
+    // (shape, its cNvPr id) for every shape actually written, so the timing
+    // part can target it.
+    let mut written: Vec<(&Shape, u64)> = Vec::new();
     for shape in &slide.shapes {
         if shape.group_id != open_group {
             if !open_group.is_empty() {
@@ -344,6 +347,11 @@ fn slide_xml(
             // An image whose data URL cannot be decoded is dropped rather
             // than written as a broken relationship.
             if let Some(name) = media.intern(&shape.src) {
+                // PowerPoint animates a group as one object, so a child is
+                // never a timing target.
+                if shape.group_id.is_empty() {
+                    written.push((shape, id));
+                }
                 shapes.push_str(&pic_xml(shape, id, next_rid));
                 rels.push_str(&format!(
                     "<Relationship Id=\"rId{next_rid}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"../media/{name}\"/>"
@@ -351,6 +359,9 @@ fn slide_xml(
                 next_rid += 1;
             }
         } else {
+            if shape.group_id.is_empty() {
+                written.push((shape, id));
+            }
             shapes.push_str(&shape_xml(shape, id));
         }
     }
@@ -360,8 +371,9 @@ fn slide_xml(
     let xml = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
 <p:sld{NS}><p:cSld>{}<p:spTree>{EMPTY_TREE_HEADER}{shapes}</p:spTree></p:cSld>\
-<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>",
-        background_xml(&slide.background)
+<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>{}</p:sld>",
+        background_xml(&slide.background),
+        super::timing::timing_xml(&written)
     );
     let rels = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\

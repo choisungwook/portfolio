@@ -36,7 +36,9 @@ Desktop slide deck editor for the slides actually used in blog posts and talks: 
 - Comments: one note per shape, shown as a badge beside the shape in the editor only and saved as standard presentation comments. Toggle from the toolbar or View → Comments, add from the right-click menu
 - Remove Background for raster pictures from the right-click menu: clears the background that touches the picture's border, in one undo step
 - Speaker notes for each slide in a box under the canvas, saved as the notes pages PowerPoint and Keynote read
+- Animations: an entrance effect per shape (appear, fade, fly in from a side, zoom) with a click number and duration, from the Inspector. Presentation mode plays them click by click, and they are saved as standard pptx animations
 - Presentation mode: fullscreen with arrow keys, jump to a slide by number, black or white screen, a laser pointer and an all-slides grid
+- CLI and MCP server for agents: summarize a deck, write one from JSON, set animations, render a slide at any click as an image. See [For agents](#for-agents-cli-and-mcp)
 - Self update from Settings, Updates
 - AI panel backed by a separately installed Codex CLI and its ChatGPT subscription login
 - Streaming text, generated images, and non-destructive slide edits from an app-owned conversation
@@ -93,6 +95,36 @@ While presenting:
 | O | All slides as a grid; arrows and Enter or a click pick one |
 | Esc | Leave the presentation, or the grid |
 | Typing over a selected shape | Starts writing in it. The tool letters come back once nothing is selected |
+
+## For agents: CLI and MCP
+
+Both work on .pptx files directly; the app does not have to be running. Build the CLI once (Rust toolchain):
+
+```bash
+cd product/akbun-makepresentation/workspace && npm run build:cli
+```
+
+The CLI prints JSON. Slide and shape numbers are 1-based, as `summary` lists them:
+
+```bash
+src-tauri/target/release/makepresentation-cli summary deck.pptx
+src-tauri/target/release/makepresentation-cli animate deck.pptx 1 3 fly --from bottom --order 2
+```
+
+| Command | Does |
+|---|---|
+| `summary <pptx>` | Slides, shapes (number, kind, box, text), animations, clicks per slide |
+| `read <pptx>` | The whole deck JSON |
+| `write <json or -> <pptx>` | Writes a deck JSON as pptx |
+| `animate <pptx> <slide> <shape> <effect> [--order N] [--duration MS] [--from SIDE]` | Sets an entrance animation; `none` removes it |
+
+Register the MCP server with Claude Code (absolute path; needs node 22+):
+
+```bash
+claude mcp add akbun-makepresentation -- node /path/to/portfolio/product/akbun-makepresentation/workspace/mcp/server.mjs
+```
+
+Tools: `deck_summary`, `write_deck`, `set_animation`, `render_slide` (the slide at a click as a PNG on macOS, SVG elsewhere).
 
 ## Directory layout
 
