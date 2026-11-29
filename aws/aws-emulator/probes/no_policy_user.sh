@@ -15,7 +15,8 @@ read -r KEY_ID SECRET <<<"$(aws iam create-access-key --user-name "$USER_NAME" -
 sleep "${IAM_PROPAGATION_SECONDS:-0}"
 
 # 4. 새 키로 list-buckets 호출
-# default 프로파일과 키 파일을 치워야 새 키로 서명한다. AWS_ENDPOINT_URL은 그대로라 대상은 바뀌지 않는다
+# 환경 변수 키가 우선하지만, 다른 프로파일 설정이 섞이지 않도록 프로파일과 키 파일 변수를 함께 비운다
+# AWS_ENDPOINT_URL은 그대로라 요청 대상은 바뀌지 않는다
 echo "list-buckets as $USER_NAME (no policy):"
 env -u AWS_PROFILE -u AWS_SHARED_CREDENTIALS_FILE AWS_ACCESS_KEY_ID="$KEY_ID" AWS_SECRET_ACCESS_KEY="$SECRET" \
   aws s3api list-buckets --query 'length(Buckets)' 2>&1 | sed 's/^/  /'

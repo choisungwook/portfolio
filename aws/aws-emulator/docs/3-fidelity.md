@@ -88,7 +88,7 @@ uv run probes/error_cases.py > err-aws.txt
 diff err-emulator.txt err-aws.txt
 ```
 
-출력은 다음과 같습니다. 다른 줄은 마지막 하나뿐입니다.
+v1.0.322의 출력은 다음과 같습니다. 다른 줄은 마지막 하나뿐입니다. v1.0.823 이후 버전으로 빌드했다면 3-1절처럼 이 줄도 같아져 diff 출력이 비어 있습니다.
 
 ```text
 7c7
