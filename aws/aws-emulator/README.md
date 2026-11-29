@@ -16,7 +16,6 @@
 | [6-local-integration.md](docs/6-local-integration.md) | DynamoDB 항목 쓰기·조회·삭제, Lambda 업데이트, SNS 추가 실습 |
 | [7-emulator-infrastructure.md](docs/7-emulator-infrastructure.md) | Terraform CloudFront·S3 정적 파일 서빙과 EC2 API 확인 |
 | [troubleshooting.md](docs/troubleshooting.md) | 실습 중 겪은 문제와 해결 |
-| [발표 PDF](docs/aws-emulator-lab.pdf) | DynamoDB·Lambda, CloudFront·S3, EC2·SSM 검증 요약 |
 
 ## 실습 코드
 
