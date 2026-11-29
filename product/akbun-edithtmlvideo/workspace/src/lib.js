@@ -1,6 +1,10 @@
 // Pure logic shared by the page, server.mjs and the node tests.
 (function () {
   const STILL_SECONDS = 5;
+  // Entry files of a scene folder, first match wins. An edit folder from
+  // akbun-edit-deck-motion holds render.html (one still per step) and
+  // video.html (the timed scene), so video.html comes first.
+  const SCENE_FILES = ['video.html', 'render.html', 'index.html'];
 
   function frameCount(duration, fps) {
     return Math.max(1, Math.round(duration * fps));
@@ -115,7 +119,7 @@
   }
 
   const exported = {
-    STILL_SECONDS, frameCount, srtTime, toSrt, fileUrl, toFcpxml, ffmpegArgs,
+    STILL_SECONDS, SCENE_FILES, frameCount, srtTime, toSrt, fileUrl, toFcpxml, ffmpegArgs,
     normalizeRect, addComment, removeComment, readComments, commentsFile, clock,
   };
   if (typeof module !== 'undefined' && module.exports) {

@@ -3,8 +3,10 @@
 
 use std::path::{Component, Path, PathBuf};
 
-/// Entry files looked for in a scene folder, in order.
-pub const SCENE_FILES: [&str; 2] = ["render.html", "index.html"];
+/// Entry files looked for in a scene folder, in order. Keep in step with
+/// SCENE_FILES in src/lib.js. video.html first: an edit folder from
+/// akbun-edit-deck-motion also holds render.html, which is a still renderer.
+pub const SCENE_FILES: [&str; 3] = ["video.html", "render.html", "index.html"];
 
 pub fn scene_entry(dir: &Path) -> Option<PathBuf> {
     SCENE_FILES.iter().map(|f| dir.join(f)).find(|p| p.is_file())
@@ -119,6 +121,17 @@ pub fn inject_bridge(html: &str, bridge: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn video_html_wins_over_render_html() {
+        let dir = std::env::temp_dir().join(format!("edithtmlvideo-entry-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("render.html"), "").unwrap();
+        assert_eq!(scene_entry(&dir), Some(dir.join("render.html")));
+        std::fs::write(dir.join("video.html"), "").unwrap();
+        assert_eq!(scene_entry(&dir), Some(dir.join("video.html")));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn export_paths_use_the_folder_name() {

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import readline from 'node:readline';
 import * as ops from '../cli/ops.mjs';
 
-const dir = { type: 'string', description: 'Scene folder holding render.html or index.html (absolute path)' };
+const dir = { type: 'string', description: 'Scene folder holding video.html, render.html or index.html (absolute path)' };
 const TOOLS = [
   {
     name: 'scene_info',

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const lib = require('../src/lib.js');
 const here = path.dirname(fileURLToPath(import.meta.url));
-const SCENE_FILES = ['render.html', 'index.html'];
+const { SCENE_FILES } = lib;
 
 function sceneDir(dir) {
   const full = path.resolve(dir);

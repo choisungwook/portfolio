@@ -108,7 +108,7 @@ pub fn finish_launch(app: AppHandle, ok: bool, message: String) {
 #[tauri::command]
 pub fn open_project(state: State<AppState>, dir: String) -> Result<Project, String> {
     let dir = PathBuf::from(dir);
-    let entry = scene_entry(&dir).ok_or_else(|| format!("No render.html or index.html in {}", dir.display()))?;
+    let entry = scene_entry(&dir).ok_or_else(|| format!("No video.html, render.html or index.html in {}", dir.display()))?;
     let comments = std::fs::read_to_string(dir.join("comments.json"))
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())

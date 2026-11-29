@@ -2,6 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const lib = require('../src/lib.js');
 
+test('video.html is the first entry looked for', () => {
+  assert.deepEqual(lib.SCENE_FILES, ['video.html', 'render.html', 'index.html']);
+});
+
 test('frameCount rounds and never returns zero', () => {
   assert.equal(lib.frameCount(10, 30), 300);
   assert.equal(lib.frameCount(1.01, 30), 30);

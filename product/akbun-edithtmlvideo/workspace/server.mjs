@@ -26,7 +26,7 @@ if (!sceneArg) {
   process.exit(1);
 }
 const sceneDir = path.resolve(sceneArg);
-const SCENE_FILES = ['render.html', 'index.html'];
+const { SCENE_FILES } = lib;
 const entryName = SCENE_FILES.find((f) => fs.existsSync(path.join(sceneDir, f)));
 if (!entryName) {
   console.error(`no ${SCENE_FILES.join(' or ')} in ${sceneDir}`);

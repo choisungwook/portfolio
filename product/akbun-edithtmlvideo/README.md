@@ -8,7 +8,7 @@ Editing is not here. Writing the scene, its timing and its captions is the job o
 
 | Feature | How it works |
 |---|---|
-| Open a scene | A folder holding `render.html` (or `index.html`). The desktop app opens it from Open Folder… or the command line; the web app takes it as the server argument |
+| Open a scene | A folder holding `video.html`, `render.html` or `index.html`, first match wins. An edit folder made by akbun-edit-deck-motion (`motion.py build`) opens through its `video.html`, which implements the scene contract below. The desktop app opens it from Open Folder… or the command line; the web app takes it as the server argument |
 | Play and scrub | Play, pause, the seek bar and Space. An animated scene is driven through `window.akbunScene.seek(t)`; a scene without it is a still frame |
 | Area comments | Pause, drag over the picture, type, Save. The time, the rectangle in scene pixels and the text go to `comments.json` in the scene folder, where an agent reads them. A click without a drag comments on the whole frame |
 | Export | FPS 24, 25, 30 or 60. Writes `export/<folder>.mp4` (H.264, yuv420p), `.srt` from the scene's captions, and `.fcpxml` with the mp4 as one clip on a timeline of the same length |
