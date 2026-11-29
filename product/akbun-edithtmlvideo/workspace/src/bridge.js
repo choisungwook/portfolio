@@ -59,7 +59,7 @@
     });
   });
 
-  waitReady().then(function () {
+  waitReady().catch(function () {}).then(function () {
     var scene = window.akbunScene || {};
     var c = canvas();
     host.postMessage({

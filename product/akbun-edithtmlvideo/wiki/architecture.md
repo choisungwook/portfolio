@@ -27,6 +27,8 @@ The bridge waits for `akbunScene.ready`, or for load plus `document.fonts.ready`
 
 ## Export
 
+One export, from the first seek to the files on disk:
+
 ```mermaid
 sequenceDiagram
   participant P as page
@@ -72,6 +74,8 @@ The ffmpeg argument list exists twice, in `crates/core` and `lib.js`, each with 
 `findApp()` looks at `AKBUN_EDITHTMLVIDEO_BIN`, `/Applications`, `~/Applications`, `%LOCALAPPDATA%\akbun-edithtmlvideo`, then the dev build under `src-tauri/target/release`.
 
 ## comments.json
+
+The file the review writes and the agent reads:
 
 ```json
 { "version": 1, "size": { "width": 1920, "height": 1080 },

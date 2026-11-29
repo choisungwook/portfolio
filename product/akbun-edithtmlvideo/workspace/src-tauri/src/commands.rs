@@ -97,6 +97,11 @@ pub fn save_snapshot(request: Request<'_>) -> Result<String, String> {
 #[tauri::command]
 pub fn finish_launch(app: AppHandle, ok: bool, message: String) {
     if ok { println!("{message}") } else { eprintln!("{message}") }
+    // A Windows release build has no console, so stdout goes nowhere there;
+    // the CLI names a file for the result instead.
+    if let Ok(path) = std::env::var("AKBUN_EDITHTMLVIDEO_RESULT") {
+        let _ = std::fs::write(path, &message);
+    }
     app.exit(if ok { 0 } else { 1 });
 }
 
@@ -185,16 +190,24 @@ pub fn export_start(state: State<AppState>, fps: u32, width: u32, height: u32) -
 #[tauri::command]
 pub async fn export_frame(state: State<'_, AppState>, request: Request<'_>) -> Result<(), String> {
     let InvokeBody::Raw(bytes) = request.body() else { return Err("frame must be sent as raw bytes".into()) };
-    let mut job = state.job.lock().unwrap();
-    let job = job.as_mut().ok_or("No export in progress.")?;
-    if bytes.len() != job.frame_bytes {
-        return Err(format!("frame is {} bytes, expected {}", bytes.len(), job.frame_bytes));
-    }
-    let stdin = job.stdin.as_mut().ok_or("ffmpeg input is closed")?;
-    stdin.write_all(bytes).map_err(|_| {
-        let tail = job.stderr.lock().unwrap().trim().to_string();
+    // The pipe is taken out of the job for the write, so export_cancel can
+    // still lock the job and kill ffmpeg while a write is blocked.
+    let (mut stdin, stderr) = {
+        let mut guard = state.job.lock().unwrap();
+        let job = guard.as_mut().ok_or("No export in progress.")?;
+        if bytes.len() != job.frame_bytes {
+            return Err(format!("frame is {} bytes, expected {}", bytes.len(), job.frame_bytes));
+        }
+        (job.stdin.take().ok_or("ffmpeg input is closed")?, job.stderr.clone())
+    };
+    let result = stdin.write_all(bytes).map_err(|_| {
+        let tail = stderr.lock().unwrap().trim().to_string();
         if tail.is_empty() { "ffmpeg stopped reading frames".to_string() } else { tail }
-    })
+    });
+    if let Some(job) = state.job.lock().unwrap().as_mut() {
+        job.stdin = Some(stdin);
+    }
+    result
 }
 
 #[tauri::command]

@@ -47,6 +47,8 @@ Tools: `scene_info`, `list_comments`, `add_comment`, `delete_comment`, `render_f
 
 ## Scene contract
 
+What a scene page may define, all of it optional:
+
 ```js
 // all optional; without it the page is exported as a 5 s still
 window.akbunScene = {

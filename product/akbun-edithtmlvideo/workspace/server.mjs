@@ -20,7 +20,7 @@ const bridge = fs.readFileSync(path.join(pageDir, 'bridge.js'), 'utf8');
 const args = process.argv.slice(2);
 const portAt = args.indexOf('--port');
 const port = portAt >= 0 ? Number(args[portAt + 1]) : 5180;
-const sceneArg = args.find((a, i) => !a.startsWith('--') && i !== portAt + 1);
+const sceneArg = args.find((a, i) => !a.startsWith('--') && !(portAt >= 0 && i === portAt + 1));
 if (!sceneArg) {
   console.error('usage: node server.mjs <scene folder> [--port 5180]');
   process.exit(1);

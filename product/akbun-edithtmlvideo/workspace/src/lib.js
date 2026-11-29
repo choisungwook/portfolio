@@ -32,7 +32,7 @@
   function fileUrl(path) {
     let p = path.replace(/\\/g, '/');
     if (!p.startsWith('/')) p = '/' + p;
-    return 'file://' + encodeURI(p);
+    return 'file://' + p.split('/').map((seg) => (/^[A-Za-z]:$/.test(seg) ? seg : encodeURIComponent(seg))).join('/');
   }
 
   // FCPXML 1.9 with the rendered mp4 as one clip on a sequence of the same

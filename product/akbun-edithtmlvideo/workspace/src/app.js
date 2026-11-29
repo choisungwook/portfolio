@@ -22,6 +22,7 @@
   let nextId = 1;
   const waiting = new Map();
   let inFlight = false;
+  let wanted = null; // a time asked for while a seek was in flight
 
   window.addEventListener('message', (event) => {
     if (event.source !== ui.scene.contentWindow) return;
@@ -112,9 +113,19 @@
     ui.seek.value = String(state.t);
     ui.time.textContent = `${lib.clock(state.t)} / ${lib.clock(duration())}`;
     drawBoxes();
-    if (!state.meta || !state.meta.animated || inFlight) return;
+    if (!state.meta || !state.meta.animated) return;
+    if (inFlight) {
+      wanted = state.t; // drawn once the current seek answers, so the last request always lands
+      return;
+    }
     inFlight = true;
-    seekScene(state.t, false).catch((err) => setStatus(String(err.message || err))).finally(() => { inFlight = false; });
+    seekScene(state.t, false).catch((err) => setStatus(String(err.message || err))).finally(() => {
+      inFlight = false;
+      if (wanted !== null) {
+        wanted = null;
+        goto(state.t);
+      }
+    });
   }
 
   function setPlaying(on) {

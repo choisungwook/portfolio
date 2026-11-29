@@ -347,7 +347,11 @@ fn slide_xml(
             // An image whose data URL cannot be decoded is dropped rather
             // than written as a broken relationship.
             if let Some(name) = media.intern(&shape.src) {
-                written.push((shape, id));
+                // PowerPoint animates a group as one object, so a child is
+                // never a timing target.
+                if shape.group_id.is_empty() {
+                    written.push((shape, id));
+                }
                 shapes.push_str(&pic_xml(shape, id, next_rid));
                 rels.push_str(&format!(
                     "<Relationship Id=\"rId{next_rid}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"../media/{name}\"/>"
@@ -355,7 +359,9 @@ fn slide_xml(
                 next_rid += 1;
             }
         } else {
-            written.push((shape, id));
+            if shape.group_id.is_empty() {
+                written.push((shape, id));
+            }
             shapes.push_str(&shape_xml(shape, id));
         }
     }

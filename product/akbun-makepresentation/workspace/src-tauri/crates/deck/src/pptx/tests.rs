@@ -818,3 +818,34 @@ fn a_slide_without_animation_has_no_timing() {
     std::io::Read::read_to_string(&mut zip.by_name("ppt/slides/slide1.xml").unwrap(), &mut xml).unwrap();
     assert!(!xml.contains("p:timing"));
 }
+
+#[test]
+fn grouped_shapes_are_not_timing_targets() {
+    use crate::Animation;
+    let fade = Some(Animation { effect: "fade".into(), order: 1, duration: 500, from: "left".into() });
+    let shapes = vec![
+        Shape { kind: "rect".into(), w: 10.0, h: 10.0, group_id: "g1".into(), animation: fade.clone(), ..Shape::default() },
+        Shape { kind: "rect".into(), x: 20.0, w: 10.0, h: 10.0, group_id: "g1".into(), ..Shape::default() },
+    ];
+    let deck = Deck { slides: vec![Slide { shapes, ..Slide::default() }], ..Deck::default() };
+    let mut buf = Cursor::new(Vec::new());
+    write(&deck, &mut buf).unwrap();
+    buf.set_position(0);
+    let back = read(buf).unwrap();
+    assert!(back.slides[0].shapes.iter().all(|s| s.animation.is_none()));
+}
+
+#[test]
+fn an_emphasis_only_click_still_counts() {
+    let xml = "<p:sld xmlns:p=\"p\"><p:timing><p:tnLst><p:par><p:cTn id=\"1\"><p:childTnLst><p:seq><p:cTn id=\"2\" nodeType=\"mainSeq\"><p:childTnLst>\
+<p:par><p:cTn id=\"3\"><p:stCondLst><p:cond delay=\"indefinite\"/></p:stCondLst><p:childTnLst><p:par><p:cTn id=\"4\"><p:childTnLst>\
+<p:par><p:cTn id=\"5\" presetID=\"10\" presetClass=\"entr\" nodeType=\"clickEffect\"><p:childTnLst><p:animEffect><p:cBhvr><p:cTn id=\"6\" dur=\"400\"/><p:tgtEl><p:spTgt spid=\"7\"/></p:tgtEl></p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par>\
+</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>\
+<p:par><p:cTn id=\"8\"><p:stCondLst><p:cond delay=\"indefinite\"/></p:stCondLst><p:childTnLst><p:par><p:cTn id=\"9\"><p:childTnLst>\
+<p:par><p:cTn id=\"10\" presetID=\"32\" presetClass=\"emph\" nodeType=\"clickEffect\"><p:childTnLst><p:set><p:cBhvr><p:cTn id=\"11\" dur=\"1\"/><p:tgtEl><p:spTgt spid=\"8\"/></p:tgtEl></p:cBhvr></p:set></p:childTnLst></p:cTn></p:par>\
+<p:par><p:cTn id=\"12\" presetID=\"10\" presetClass=\"entr\" nodeType=\"withEffect\"><p:childTnLst><p:animEffect><p:cBhvr><p:cTn id=\"13\" dur=\"400\"/><p:tgtEl><p:spTgt spid=\"9\"/></p:tgtEl></p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par>\
+</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>\
+</p:childTnLst></p:cTn></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing></p:sld>";
+    let found = super::timing::parse_timing(xml);
+    assert_eq!(found.iter().map(|f| (f.spid, f.animation.order, f.animation.duration)).collect::<Vec<_>>(), vec![(7, 1, 400), (9, 2, 400)]);
+}

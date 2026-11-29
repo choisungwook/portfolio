@@ -100,7 +100,7 @@ function presentStep(direction) {
   } else if (direction < 0) {
     const previous = Math.max(0, state.presentIndex - 1);
     if (previous !== state.presentIndex) presentGo(previous, L.slideClicks(state.deck.slides[previous]));
-  } else {
+  } else if (direction > 0 && state.presentIndex < state.deck.slides.length - 1) {
     presentGo(state.presentIndex + 1);
   }
 }

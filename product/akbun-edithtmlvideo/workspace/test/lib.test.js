@@ -26,6 +26,7 @@ test('toFcpxml uses exact frame durations and a file URL', () => {
   assert.match(xml, /src="file:\/\/\/x%20y\/a.mp4"/);
   assert.match(xml, /name="a&amp;b"/);
   assert.equal(lib.fileUrl('C:\\v\\a.mp4'), 'file:///C:/v/a.mp4');
+  assert.equal(lib.fileUrl('/talk#1/a?.mp4'), 'file:///talk%231/a%3F.mp4');
 });
 
 test('ffmpegArgs pipes rgba in and writes yuv420p h264', () => {

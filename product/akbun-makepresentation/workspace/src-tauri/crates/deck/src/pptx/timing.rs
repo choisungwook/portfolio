@@ -166,7 +166,9 @@ pub(super) fn parse_timing(slide_xml: &str) -> Vec<Found> {
     let mut reader = Reader::from_str(slide_xml);
     let mut found: Vec<(Found, u32, u32)> = Vec::new(); // (effect, preset, max dur)
     let mut open = false;
-    let mut step = 0u32;
+    // Every click group starts with cond delay="indefinite", whatever effect
+    // it holds, so counting those numbers the clicks.
+    let mut clicks = 0u32;
     loop {
         let e = match reader.read_event() {
             Ok(Event::Start(e)) | Ok(Event::Empty(e)) => e,
@@ -180,9 +182,7 @@ pub(super) fn parse_timing(slide_xml: &str) -> Vec<Found> {
                     if !open {
                         continue;
                     }
-                    if attr(&e, b"nodeType").as_deref() == Some("clickEffect") || step == 0 {
-                        step += 1;
-                    }
+                    let step = clicks.max(1);
                     let preset = attr(&e, b"presetID").and_then(|v| v.parse().ok()).unwrap_or(APPEAR);
                     let subtype: u32 = attr(&e, b"presetSubtype").and_then(|v| v.parse().ok()).unwrap_or(0);
                     let (effect, from) = match preset {
@@ -205,6 +205,7 @@ pub(super) fn parse_timing(slide_xml: &str) -> Vec<Found> {
                     }
                 }
             }
+            b"cond" if attr(&e, b"delay").as_deref() == Some("indefinite") => clicks += 1,
             b"spTgt" if open => {
                 if let Some(last) = found.last_mut() {
                     if last.0.spid == 0 {

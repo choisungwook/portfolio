@@ -47,9 +47,24 @@ export function findApp() {
   return found;
 }
 
+// The app writes its result line to stdout and to AKBUN_EDITHTMLVIDEO_RESULT;
+// the file is what works on Windows, where the release build has no console.
 function runApp(args, timeoutMs = 10 * 60 * 1000) {
+  const resultFile = path.join(os.tmpdir(), `akbun-edithtmlvideo-result-${process.pid}-${Date.now()}.txt`);
+  const readResult = () => {
+    try {
+      const text = fs.readFileSync(resultFile, 'utf8').trim();
+      fs.rmSync(resultFile, { force: true });
+      return text;
+    } catch {
+      return '';
+    }
+  };
   return new Promise((resolve, reject) => {
-    const child = spawn(findApp(), args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(findApp(), args, {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, AKBUN_EDITHTMLVIDEO_RESULT: resultFile },
+    });
     let out = '';
     let err = '';
     child.stdout.on('data', (d) => { out += d; });
@@ -58,8 +73,9 @@ function runApp(args, timeoutMs = 10 * 60 * 1000) {
     child.on('error', (e) => { clearTimeout(timer); reject(e); });
     child.on('close', (code) => {
       clearTimeout(timer);
-      if (code === 0) resolve(out.trim().split('\n').pop());
-      else reject(new Error(err.trim().split('\n').pop() || `app exited with ${code}`));
+      const result = readResult();
+      if (code === 0) resolve(result || out.trim().split('\n').pop());
+      else reject(new Error(result || err.trim().split('\n').pop() || `app exited with ${code}`));
     });
   });
 }

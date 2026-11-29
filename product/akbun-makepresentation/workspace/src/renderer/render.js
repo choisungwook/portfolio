@@ -613,7 +613,8 @@ function renderProps() {
   }
 
   const animation = selection.length ? source.animation : null;
-  $('props-animation').hidden = nothing;
+  // Grouped shapes are not animated: pptx animates a group as one object.
+  $('props-animation').hidden = nothing || selection.some((shape) => shape.groupId);
   $('prop-anim-effect').value = animation ? animation.effect : 'none';
   $('prop-anim-details').hidden = !animation;
   $('prop-anim-from-row').hidden = !animation || animation.effect !== 'fly';
