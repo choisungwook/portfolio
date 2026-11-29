@@ -17,7 +17,7 @@ AWS CLI와 SDK는 요청을 `https://<서비스>.<리전>.amazonaws.com`으로 �
 오해하기 쉬운 경계는 다음과 같습니다.
 
 - 다루는 것: API의 요청 형식, 응답, 오류 코드와 메시지, 리소스 상태(만들면 남고 지우면 사라짐). AWS가 공개한 API 모델(Smithy)을 그대로 써서 만들었습니다.
-- 다루지 않는 것: 권한 판단 전체, 성능과 부하, 장기 실행. 이번 실습에서 IAM identity 정책은 평가하지 않는 것을 확인했습니다([4-limits.md](4-limits.md)).
+- 다루지 않는 것: 권한 판단 전체, 성능과 부하, 장기 실행. v1.0.322는 IAM identity 정책을 평가하지 않았고, v1.0.823은 정책이 하나도 없는 사용자를 거부하기 시작했습니다([4-limits.md](4-limits.md)).
 - LocalStack이나 moto와의 차이: 같은 종류의 도구이지만, AWS가 직접 만들고 실제 AWS에 대해 검증한 테스트(fidelity test) 결과를 release마다 공개합니다. 서비스마다 얼마나 맞는지를 숫자로 볼 수 있습니다.
 - AI agent가 만든 도구: 발표에 따르면 수천 개의 자율 AI agent가 서비스별 crate를 만들고 고칩니다. release 노트의 변경 항목도 `fix: <서비스>-<동작>` 형태로 하루에 여러 번 쌓입니다.
 
@@ -27,10 +27,10 @@ AWS CLI와 SDK는 요청을 `https://<서비스>.<리전>.amazonaws.com`으로 �
 |---|---|---|
 | server mode | emulator를 별도 프로세스로 띄우고 HTTPS로 요청을 받는 방식. macOS는 Docker로만 됩니다 | `docker run ... aws-emulator -p 9297` |
 | embedded mode | Rust 테스트 프로세스 안에 emulator를 넣는 방식. 테스트마다 상태가 분리됩니다 | 이번 실습에서 하지 않음 |
-| fidelity | emulator가 실제 AWS와 같은 결과와 오류를 내는 정도 | 오류 7건 중 6건 일치([3-fidelity.md](3-fidelity.md)) |
+| fidelity | emulator가 실제 AWS와 같은 결과와 오류를 내는 정도 | 오류 7건 중 v1.0.322는 6건, v1.0.823은 7건 일치([3-fidelity.md](3-fidelity.md)) |
 | fidelity test (trace) | 실제 AWS에서 검증한 boto3 프로그램. 결과, 상태, 오류를 assert합니다 | `sqs/send-receive-delete-lifecycle` |
 | fidelity score | 서비스별로 통과한 fidelity test 수 / 전체 수. release마다 `scores.json.gz`로 공개됩니다 | v1.0.322에서 S3 1,763/2,814 |
-| `NotImplemented` | 아직 구현하지 않은 operation의 응답. HTTP 501이고 SDK가 재시도하지 않습니다 | IAM `TagMFADevice` |
+| `NotImplemented` | 아직 구현하지 않은 operation의 응답. HTTP 501이고 SDK가 재시도하지 않습니다 | v1.0.322의 IAM `TagMFADevice`(v1.0.823에서 구현됨) |
 | `aws-emulator` skill | AI coding agent에게 설치, 연결, 호환성 점검 절차를 가르치는 문서 묶음 | `~/.claude/skills/aws-emulator/` |
 
 ## 시스템이 이 기능을 제공해야 하는 이유

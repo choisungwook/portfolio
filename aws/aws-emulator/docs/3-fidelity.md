@@ -88,7 +88,7 @@ uv run probes/error_cases.py > err-aws.txt
 diff err-emulator.txt err-aws.txt
 ```
 
-출력은 다음과 같습니다. 다른 줄은 마지막 하나뿐입니다.
+v1.0.322의 출력은 다음과 같습니다. 다른 줄은 마지막 하나뿐입니다. v1.0.823 이후 버전으로 빌드했다면 3-1절처럼 이 줄도 같아져 diff 출력이 비어 있습니다.
 
 ```text
 7c7
@@ -107,6 +107,16 @@ diff err-emulator.txt err-aws.txt
 | 대문자와 `_`가 든 버킷 이름 | 400 `InvalidBucketName` | The specified bucket is not valid. |
 | 없는 큐에 `GetQueueUrl` | 400 `AWS.SimpleQueueService.NonExistentQueue` | The specified queue does not exist. |
 | 없는 secret 조회 | 400 `ResourceNotFoundException` | Secrets Manager can't find the specified secret. |
+
+### 3-1. 새 release에서 다시 실행한 결과
+
+2026-11-29에 빌드한 v1.0.823(commit `16d61922`)으로 같은 7건을 다시 실행했더니, v1.0.322에서 유일하게 달랐던 `TagMFADevice`가 실제 AWS와 같은 `404 NoSuchEntity`를 돌려줬습니다. 나머지 6건은 상태 코드, 오류 코드, 메시지 모두 그대로였습니다. 실제 AWS 쪽은 2026-11-12에 받은 결과와 비교했습니다.
+
+| 요청 | v1.0.322 | v1.0.823 | 실제 AWS |
+|---|---|---|---|
+| 없는 MFA 장치에 `TagMFADevice` | 501 `NotImplemented` | 404 `NoSuchEntity` | 404 `NoSuchEntity` |
+
+17일 사이에 구현되지 않았던 operation이 채워졌습니다. 같은 핸즈온이라도 어느 release에서 측정했느냐에 따라 "emulator로 테스트해도 되는 범위"가 달라지므로, 판단의 근거가 된 버전을 결과와 함께 남겨야 합니다.
 
 ### 4. v1.0.322 서비스별 점수 계산
 
@@ -150,6 +160,7 @@ CloudFormation                     795/4206  19%
 
 - 흔한 오류(없는 리소스, 이름 규칙 위반)는 상태 코드와 메시지까지 실제 AWS와 같았습니다. 이런 오류에 분기하는 코드는 emulator로 테스트할 만합니다.
 - 구현하지 않은 operation은 그럴듯한 가짜 응답 대신 `501 NotImplemented`를 돌려줍니다. SDK가 재시도하지 않으므로 테스트가 바로 실패하고, 실제 AWS와 다른 결과를 조용히 통과하는 일은 없습니다. 다만 "없는 리소스면 404"를 기대하는 오류 처리 테스트는 emulator에서 다른 이유로 실패합니다.
+- `501`은 영구적인 한계가 아니라 release 시점의 상태입니다. v1.0.322에서 501이던 `TagMFADevice`는 v1.0.823에서 구현됐습니다. 501을 만난 operation은 새 release에서 다시 확인할 가치가 있습니다.
 - 점수 60%대는 "60%의 확률로 동작한다"는 뜻이 아닙니다. 실패한 test는 대부분 경계 조건과 드문 기능이고, 내 앱이 쓰는 호출이 그중에 있는지는 앱마다 다릅니다. 이 판단은 [5-agent-skill.md](5-agent-skill.md)의 호환성 점검이 operation 단위로 합니다.
 - 서비스 점수는 test 수가 늘면 같이 움직입니다. 같은 fidelity test 버전끼리만 비교해야 합니다.
 - CloudFormation(19%)처럼 IaC 경로는 아직 낮습니다. 공식 문서도 control plane이 가장 정확하고 IaC 지원은 서비스마다 다르다고 적고 있습니다.
