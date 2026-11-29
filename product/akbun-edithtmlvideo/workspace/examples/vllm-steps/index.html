@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// 그림체 토큰: 색·선·글꼴·배경 무늬만 고정한다. 구도는 넣지 않는다.
+// 공통 역할: bg 배경, panel 상자 안 채움, panelStroke 선, outer 바깥 경계, chip 작은 상자 채움, chipText,
+// dim/dimText 비활성, focus GPU 상자, accent 핵심 강조(1개), problem 문제, text/sub 글자, pFill/pText prefill 블록.
+const BASE = { line:3, radius:0, dash:[12,10], jitter:0, flat:false, pattern:null, grid:null, font:'Pretendard', titleFont:null };
+const STYLES = {
+  akbun:   { bg:'#252525', panel:null, panelStroke:'#FFFFFF', outer:'#FFFFFF', chip:'#252525', chipText:'#EBEBEB', dim:'#5a5a5a', dimText:'#8a8a8a', focus:'#FFFFFF', accent:'#FFC000', problem:'#FF0000', text:'#FFFFFF', sub:'#EBEBEB', pFill:'#FFFFFF', pText:'#000000' },
+};
+const S = Object.assign({}, BASE, STYLES.akbun);
+const c = document.getElementById('c'), g = c.getContext('2d');
+
+const rnd = (x,y,k)=>{ const s=Math.sin(x*12.9898+y*78.233+k*37.719)*43758.5453; return (s-Math.floor(s))-0.5; };
+function line(x1,y1,x2,y2){ const j=S.jitter; g.beginPath(); g.moveTo(x1+rnd(x1,y1,1)*j,y1+rnd(x1,y1,2)*j);
+  const mx=(x1+x2)/2+rnd(x1,x2,3)*j*2, my=(y1+y2)/2+rnd(y1,y2,4)*j*2; g.quadraticCurveTo(mx,my,x2+rnd(x2,y2,5)*j,y2+rnd(x2,y2,6)*j); g.stroke(); }
+// flat 그림체: 외곽선을 지우고 면으로 그린다. 강조·문제 선만 남긴다.
+function rect(x,y,w,h,{stroke,fill,dash,lw}={}){
+  if(S.flat){ const keep = stroke===S.accent || stroke===S.problem; if(!fill && !keep) fill = S.panel; if(!keep) stroke=null; dash=null; }
+  g.save(); g.lineWidth=lw||S.line; g.setLineDash(dash||[]);
+  if(fill){ g.fillStyle=fill; g.beginPath(); g.roundRect(x,y,w,h,S.radius); g.fill(); }
+  if(stroke){ g.strokeStyle=stroke;
+    if(S.jitter){ line(x,y,x+w,y); line(x+w,y,x+w,y+h); line(x+w,y+h,x,y+h); line(x,y+h,x,y); }
+    else { g.beginPath(); g.roundRect(x,y,w,h,S.radius); g.stroke(); } }
+  g.restore(); }
+const USED=new Set();
+function text(s,x,y,{size=28,color=S.text,align='left',weight=600,title=false}={}){
+  USED.add(s); const f = title&&S.titleFont ? S.titleFont : S.font;
+  g.save(); g.fillStyle=color; g.textAlign=align; g.textBaseline='middle';
+  g.font=`${f==='Gaegu'?700:weight} ${f==='Gaegu'?size*1.15:size}px '${f}'`; g.fillText(s,x,y); g.restore(); }
+function arrow(x1,y1,x2,y2,color=S.panelStroke){
+  if(S.flat && color===S.panelStroke) color = S.sub;
+  g.save(); g.strokeStyle=color; g.fillStyle=color; g.lineWidth=Math.max(S.line,2); line(x1,y1,x2,y2);
+  const a=Math.atan2(y2-y1,x2-x1), L=14; g.beginPath(); g.moveTo(x2,y2);
+  g.lineTo(x2-L*Math.cos(a-0.45),y2-L*Math.sin(a-0.45)); g.lineTo(x2-L*Math.cos(a+0.45),y2-L*Math.sin(a+0.45)); g.closePath();
+  if(S.jitter){ g.fillStyle=S.bg; g.fill(); g.stroke(); } else g.fill(); g.restore(); }
+function background(){
+  g.fillStyle=S.bg; g.fillRect(0,0,1920,1080);
+  if(!S.pattern) return; g.save(); g.strokeStyle=S.grid; g.lineWidth=1;
+  if(S.pattern==='grid'){ for(let x=0;x<=1920;x+=24){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,1080); g.stroke(); } for(let y=0;y<=1080;y+=24){ g.beginPath(); g.moveTo(0,y); g.lineTo(1920,y); g.stroke(); } }
+  if(S.pattern==='hatch'){ for(let k=-1080;k<1920;k+=22){ g.beginPath(); g.moveTo(k,1080); g.lineTo(k+1080,0); g.stroke(); } }
+  g.restore(); }
+
+// 장면: akbun-presentation 고정 위치(헤더 66/56, 메시지 108/166, 다이어그램 y 280~940)를 따른다.
+// 선은 박스 2px·흐름 3px, 글자는 기본 500, 강조만 700~800.
+// t is seconds. Step k runs from t=k-1 to t=k; the "now" column slides to the
+// next step in the first 0.4 s of each second.
+const DURATION = 10;
+function draw(t){
+  const step = Math.min(DURATION - 1, Math.max(0, t));
+  const k0 = Math.floor(step), f = Math.min(1, (step - k0) / 0.4);
+  const ease = f*f*(3-2*f);
+  background();
+  const B=2, F=3, L=26;               // 박스 선, 흐름 선, 라벨 글자
+  text('줄은 스케줄러에, 계산은 GPU에서 한 스텝씩', 66, 56+28, {size:56, weight:600, title:true});
+  text('• 요청이 몰리면 줄은 GPU가 아니라 vLLM 스케줄러에 생긴다', 108, 166+17, {size:34, color:S.sub, weight:500});
+  text('• GPU는 한 step 안에서 여러 요청의 prefill과 decode를 함께 계산한다', 108, 220+17, {size:34, color:S.sub, weight:500});
+
+  // Client
+  text('Client', 66, 300, {size:L, color:S.sub, weight:500});
+  const cy=[330,420,510,600,690,780];
+  cy.forEach((y,i)=>{ rect(66,y,150,70,{stroke:S.panelStroke, fill:S.chip, lw:B}); text('사용자 '+(i+1),141,y+35,{size:24,align:'center',weight:500,color:S.chipText}); });
+
+  // vLLM 서버
+  rect(280,300,560,560,{stroke:S.outer, dash:S.dash, lw:B});
+  text('vLLM 서버 (CPU)', 816, 336, {size:L, color:S.sub, align:'right', weight:500});
+  rect(310,370,190,84,{stroke:S.panelStroke, fill:S.chip, lw:B});
+  text('API 서버',405,412,{size:L,align:'center',weight:500,color:S.chipText});
+  g.save(); g.lineWidth=F; cy.forEach(y=>arrow(216,y+35,308,412)); g.restore();
+  rect(310,500,500,320,{stroke:S.panelStroke, lw:B});
+  text('스케줄러', 334, 540, {size:L, weight:500});
+  arrow(405,454,405,498);
+  text('대기열 (waiting)', 334, 590, {size:24, color:S.sub, weight:500});
+  [['R6',7],['R5',14],['R4',9]].forEach(([id,n],i)=>{ const x=334+i*150, front=i===2;
+    rect(x,620,130,120,{stroke: front?S.problem:S.dim, fill:S.chip, lw: front?F:B});
+    text(id,x+65,660,{size:30,weight: front?800:500,align:'center',color:S.chipText});
+    text(n+'토큰',x+65,705,{size:24,align:'center',weight:500,color:S.sub}); });
+  text('줄 맨 앞', 334+300+65, 775, {size:24, align:'center', color:S.problem, weight:700});
+
+  // 서버 → GPU
+  arrow(842,660,950,660);
+  text('step마다', 901, 612, {size:24, align:'center', color:S.sub, weight:500});
+  text('배치', 901, 708, {size:24, align:'center', color:S.sub, weight:500});
+
+  // GPU: x 시간(step), y 요청
+  const gx=960, gy=300, gw=894, gh=640;
+  rect(gx,gy,gw,gh,{stroke:S.focus, lw:B});
+  text('GPU', gx+gw-24, gy+38, {size:L, align:'right', weight:600});
+  const ox=gx+130, oy=gy+120, cw=70, rh=78, steps=10, now=1+k0, pad=4;
+  text('step', ox-24, oy-30, {size:24, align:'right', color:S.sub, weight:500});
+  for(let k=1;k<=steps;k++) text(String(k), ox+(k-1)*cw+cw/2, oy-30, {size:24, align:'center', color: k===now?S.accent:S.sub, weight: k===now?800:500});
+  const nx=ox+Math.max(0, k0-1+ease)*cw;
+  rect(nx+6, oy-92, cw-12, 36, {fill:S.accent, stroke:S.accent});
+  text('지금', nx+cw/2, oy-74, {size:24, align:'center', weight:800, color:'#000000'});
+  rect(nx, oy-54, cw, rh*3+62, {stroke:S.accent, lw:F});
+  const plan={R1:[1,2,9], R2:[3,4,10], R3:[6,7,10]};
+  ['R1','R2','R3'].forEach((id,i)=>{ const y=oy+i*rh, p=plan[id];
+    text(id, ox-24, y+rh/2, {size:28, weight:600, align:'right'});
+    for(let k=1;k<=steps;k++){ const x=ox+(k-1)*cw+pad, w=cw-pad*2, h=rh-pad*2, past=k<=now;
+      const isP=k===p[0], isD=k>=p[1]&&k<=p[2]; if(!isP&&!isD) continue;
+      if(isP) rect(x,y+pad,w,h,{fill: past?S.pFill:null, stroke: past?S.pFill:S.dim, lw:B});
+      else rect(x,y+pad,w,h,{stroke: past?S.panelStroke:S.dim, lw:B});
+      text(isP?'P':'D', x+w/2, y+rh/2, {size:26, align:'center', weight: isP?800:500, color: isP&&past?S.pText:(past?S.chipText:S.dimText)}); } });
+  text('R4·R5는 아직 GPU에 없음', ox, oy+rh*3+44, {size:24, color:S.dimText, weight:500});
+  const ly=oy+rh*3+104;
+  rect(ox,ly-15,30,30,{fill:S.pFill, stroke:S.pFill}); text('prefill: 프롬프트 전체를 한 번에', ox+44, ly, {size:24, color:S.sub, weight:500});
+  rect(ox+430,ly-15,30,30,{stroke:S.panelStroke, lw:B}); text('decode: 토큰 하나', ox+474, ly, {size:24, color:S.sub, weight:500});
+  const ky=ly+66; text('GPU 메모리 KV 블록', ox, ky, {size:24, color:S.sub, weight:500});
+  for(let i=0;i<12;i++){ const o='R'+(1+Math.floor(i/4)), x=ox+i*58; rect(x,ky+24,52,52,{stroke:S.panelStroke, lw:B}); text(o,x+26,ky+50,{size:24,align:'center',weight:500,color:S.chipText}); }
+
+}
+const CAPTIONS = [
+  { start: 0, end: 3, text: 'GPU는 시간을 step 단위로 쪼개 계산한다' },
+  { start: 3, end: 6.5, text: '한 step 안에서 R3의 prefill과 R1·R2의 decode가 함께 계산된다' },
+  { start: 6.5, end: 10, text: 'R4는 GPU 앞이 아니라 스케줄러 대기열에서 KV 블록이 비기를 기다린다' },
+];
+// Contract read by akbun-edithtmlvideo: seek(t) draws the frame at t seconds.
+draw(0);
+const all=[...USED].join('');
+window.akbunScene = {
+  duration: DURATION,
+  captions: CAPTIONS,
+  seek: (t) => draw(t),
+  ready: Promise.all([document.fonts.load(`700 30px '${S.font}'`, all), document.fonts.load(`400 30px '${S.font}'`, all)])
+    .then(() => document.fonts.ready).then(() => { draw(0); document.title = 'ready'; }),
+};
+</script></body></html>

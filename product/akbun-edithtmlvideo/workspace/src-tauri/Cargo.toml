@@ -1,0 +1,35 @@
+[workspace]
+members = ["crates/core"]
+
+[package]
+name = "akbun-edithtmlvideo"
+version = "0.1.0"
+description = "Render an HTML canvas scene to MP4, SRT and FCPXML with ffmpeg"
+authors = ["akbun"]
+license = "MIT"
+edition = "2021"
+
+# The version that ships is the one in ../package.json, which tauri.conf.json
+# points at. The number here is only present because cargo requires it.
+
+[lib]
+# The _lib suffix keeps the library name from colliding with the binary name
+# on Windows. See rust-lang/cargo#8519.
+name = "akbun_edithtmlvideo_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+edithtmlvideo-core = { path = "crates/core" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-process = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"

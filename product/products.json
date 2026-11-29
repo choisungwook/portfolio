@@ -1,7 +1,21 @@
 {
   "repoBase": "https://github.com/choisungwook/portfolio/tree/master/product",
-  "updated": "2026-11-25",
+  "updated": "2026-11-29",
   "products": [
+    {
+      "id": "akbun-edithtmlvideo",
+      "name": "akbun-edithtmlvideo",
+      "description": "HTML canvas 장면을 프레임 단위로 렌더해 ffmpeg로 MP4·SRT·DaVinci Resolve용 FCPXML을 내보내고, 영상 위 영역 댓글로 리뷰하는 Tauri 데스크톱·웹 앱",
+      "kind": "desktop",
+      "tags": [
+        "tauri",
+        "rust",
+        "ffmpeg",
+        "video",
+        "mcp"
+      ],
+      "released": "2026-11-29"
+    },
     {
       "id": "akbun-piano-teacher",
       "name": "akbun-piano-teacher",

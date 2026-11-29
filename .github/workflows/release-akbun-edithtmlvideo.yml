@@ -1,0 +1,134 @@
+name: release-akbun-edithtmlvideo
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'product/akbun-edithtmlvideo/**'
+  pull_request:
+    paths:
+      - 'product/akbun-edithtmlvideo/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: product/akbun-edithtmlvideo/workspace
+
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Run page and MCP tests
+        run: npm test
+
+      # edithtmlvideo-core has no tauri dependency, so this needs no GTK or
+      # WebKit on the runner.
+      - name: Run core tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml -p edithtmlvideo-core
+
+  build:
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            bundles: app,dmg
+          - os: windows-latest
+            bundles: nsis
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: product/akbun-edithtmlvideo/workspace/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: product/akbun-edithtmlvideo/workspace/src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Both jobs publish into the same release; the action merges each
+      # platform into latest.json.
+      - uses: tauri-apps/tauri-action@action-v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Without these no .sig is produced, and the action then skips
+          # latest.json without failing.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_EDITHTMLVIDEO }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_EDITHTMLVIDEO_PASSWORD }}
+        with:
+          projectPath: product/akbun-edithtmlvideo/workspace
+          args: --bundles ${{ matrix.bundles }}
+          tagName: akbun-edithtmlvideo-v__VERSION__
+          releaseName: akbun-edithtmlvideo-v__VERSION__
+          # A draft is not reachable by the updater endpoint.
+          releaseDraft: false
+          prerelease: false
+          updaterJsonPreferNsis: true
+          releaseBody: |
+            ## About
+
+            - Renders an HTML canvas scene to MP4, SRT and a DaVinci Resolve FCPXML with ffmpeg, and reviews it with area comments.
+
+            ## Install
+
+            - Needs ffmpeg: `brew install ffmpeg` on macOS, `winget install ffmpeg` on Windows.
+            - macOS (Apple Silicon): the dmg. Unsigned build, so after dragging the app to Applications run once in Terminal: `xattr -cr /Applications/akbun-edithtmlvideo.app`
+            - Windows x64: the exe installer, no administrator rights needed. Unsigned build, so SmartScreen warns. Choose "More info" then "Run anyway".
+            - After that, Check for Updates in the toolbar fetches newer versions.
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # tauri-action has no --generate-notes equivalent, so the commit list is
+      # appended to the body the action wrote.
+      - name: Append the change list to the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="akbun-edithtmlvideo-v$(node -p "require('./package.json').version")"
+          gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/notes.md"
+          bash "$GITHUB_WORKSPACE/.github/scripts/release-notes.sh" "$TAG" product/akbun-edithtmlvideo >> "$RUNNER_TEMP/notes.md"
+          gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+
+      # releases/latest is repository-wide, so the app polls a fixed tag that
+      # only this step moves, after both platforms are in latest.json.
+      - name: Publish updater manifest to the fixed tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          gh release download "akbun-edithtmlvideo-v${VERSION}" --pattern latest.json --dir "$RUNNER_TEMP"
+          gh release create akbun-edithtmlvideo-updater \
+            --title "akbun-edithtmlvideo updater manifest" \
+            --notes "Fixed tag the installed app polls for updates. Do not delete." \
+            --latest=false || true
+          gh release upload akbun-edithtmlvideo-updater "$RUNNER_TEMP/latest.json" --clobber

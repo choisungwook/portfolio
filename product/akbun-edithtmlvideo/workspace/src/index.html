@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>akbun-edithtmlvideo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="toolbar">
+    <strong>akbun-edithtmlvideo</strong>
+    <button id="open-folder" hidden>Open Folder…</button>
+    <button id="reload" disabled>Reload</button>
+    <span id="folder" class="muted"></span>
+    <span class="spacer"></span>
+    <label>FPS
+      <select id="fps">
+        <option>24</option><option>25</option><option selected>30</option><option>60</option>
+      </select>
+    </label>
+    <button id="export" class="primary" disabled>Export</button>
+    <button id="check-updates" hidden>Check for Updates…</button>
+  </header>
+
+  <main>
+    <section id="stage">
+      <div id="frame-box">
+        <iframe id="scene" title="scene" sandbox="allow-scripts allow-same-origin"></iframe>
+        <div id="overlay"></div>
+      </div>
+      <p id="empty" class="muted">Open a folder that holds render.html or index.html.</p>
+    </section>
+    <aside id="comments">
+      <h2>Comments <span id="comment-count" class="muted"></span></h2>
+      <form id="comment-form" hidden>
+        <p class="muted" id="comment-where"></p>
+        <textarea id="comment-body" rows="4" placeholder="What should change in this area?"></textarea>
+        <div class="row">
+          <button type="submit" class="primary">Save</button>
+          <button type="button" id="comment-cancel">Cancel</button>
+        </div>
+      </form>
+      <p class="muted hint">Pause, then drag over the picture to comment on an area.</p>
+      <ol id="comment-list"></ol>
+    </aside>
+  </main>
+
+  <footer id="transport">
+    <button id="play" disabled aria-label="Play">▶</button>
+    <input id="seek" type="range" min="0" max="1" step="0.001" value="0" disabled>
+    <span id="time" class="mono">0:00.0 / 0:00.0</span>
+    <span id="status" class="muted"></span>
+    <progress id="progress" max="1" value="0" hidden></progress>
+    <button id="cancel-export" hidden>Cancel</button>
+  </footer>
+
+  <script src="lib.js"></script>
+  <script src="backend.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

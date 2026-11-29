@@ -1,0 +1,9 @@
+[package]
+name = "edithtmlvideo-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+# No tauri dependency, so `cargo test -p edithtmlvideo-core` runs on a bare
+# runner without GTK or WebKit.
+[dependencies]
