@@ -13,8 +13,6 @@ sources:
     title: agentgateway vLLM Semantic Router integration
 ---
 
-# 모델 선택은 Envoy 계열 + ext_proc로 설계한다
-
 ## 결정
 
 Semantic Router는 kgateway Envoy proxy에 `GatewayExtension`(ExtProc)과 `TrafficPolicy`로 붙이는 구성을 기본안으로 둔다. Envoy 쪽 연동이 동작하지 않으면 agentgateway로 바꾼다. 이 결정은 Envoy 계열 대 agentgateway만 정한다. kgateway와 Envoy Gateway 중 무엇을 쓸지는 아직 정하지 않았고, 문서의 kgateway는 가정이다.
