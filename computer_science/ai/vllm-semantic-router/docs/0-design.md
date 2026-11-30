@@ -1,4 +1,4 @@
-# 0. 설계: kgateway, vLLM Semantic Router, vllm bench, vLLM 워밍업
+# 0. 설계: kgateway와 vLLM Semantic Router로 만드는 LLM 라우팅과 지연 시간 측정
 
 이 문서는 구현 전 설계입니다. 아래 시나리오와 기대 결과는 가설이며, 구현 세션에서 측정해 확인하거나 고칩니다. 버전별 동작은 2026년 11월 공식 문서 기준입니다.
 
@@ -40,22 +40,22 @@
 
 ```mermaid
 flowchart LR
-  bench["vllm bench serve (3)"] -->|"POST /v1/chat/completions"| gw["kgateway Envoy proxy (1)"]
-  gw <-->|"ext_proc gRPC"| vsr["Semantic Router (2)"]
+  bench["vllm bench serve"] -->|"POST /v1/chat/completions"| gw["kgateway Envoy proxy"]
+  gw <-->|"ext_proc gRPC"| vsr["Semantic Router"]
   gw -->|"선택된 모델"| small["vLLM small model"]
   gw -->|"선택된 모델"| large["vLLM large model"]
-  cp["kgateway controller (1)"] -.->|"xDS"| gw
+  cp["kgateway controller"] -.->|"xDS"| gw
   bench -.->|"직접 호출 비교군"| small
-  warm["워밍업 스크립트 (4)"] -.->|"Ready 전 더미 요청"| large
+  warm["워밍업 스크립트"] -.->|"Ready 전 더미 요청"| large
 ```
 
 | 기능 | 도구 | 문서 |
 |---|---|---|
-| Gateway API로 트래픽 수신, 경로별 라우팅 | kgateway | [1](1-kgateway.md) |
-| 프롬프트 분류와 모델 선택 | vLLM Semantic Router | [2](2-semantic-router-vllm.md) |
-| 모델 서빙 | vLLM | [2](2-semantic-router-vllm.md) |
-| 지연 시간과 처리량 측정 | `vllm bench serve` | [3](3-vllm-benchmark.md) |
-| 첫 요청 비용 제거와 readiness 판단 | 워밍업 스크립트, `startupProbe`, `readinessProbe` | [4](4-vllm-warmup.md) |
+| Gateway API로 트래픽 수신, 경로별 라우팅 | kgateway | [kgateway 이론](../../../../kubernetes/kgateway/docs/1-kgateway.md) |
+| 프롬프트 분류와 모델 선택 | vLLM Semantic Router | [Semantic Router 설계](1-semantic-router-vllm.md) |
+| 모델 서빙 | vLLM | [Semantic Router 설계](1-semantic-router-vllm.md) |
+| 지연 시간과 처리량 측정 | `vllm bench serve` | [vllm bench 동작 원리](../../vllm-bench/docs/1-vllm-bench.md) |
+| 첫 요청 비용 제거와 readiness 판단 | 워밍업 스크립트, `startupProbe`, `readinessProbe` | [vLLM 워밍업](../../vllm-warmup/docs/1-vllm-warmup.md) |
 
 ## 시나리오 순서
 

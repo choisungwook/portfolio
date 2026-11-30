@@ -1,6 +1,6 @@
-# 3. vllm bench 동작 원리: 클라이언트가 스트리밍 chunk 시각으로 계산하는 지연 시간
+# 1. vllm bench 동작 원리: 클라이언트가 스트리밍 chunk 시각으로 계산하는 지연 시간
 
-`vllm bench serve`는 OpenAI 호환 서버에 비동기 HTTP 요청을 보내고, 스트리밍 응답의 chunk가 도착한 시각을 기록해 TTFT, TPOT, ITL을 계산하는 클라이언트입니다. 모든 값이 클라이언트에서 측정되므로 게이트웨이와 라우터를 거친 시간까지 포함됩니다. 이 성질 덕분에 설계의 시나리오 4에서 경유 계층별 비용을 비교할 수 있지만, 같은 이유로 늘어난 시간이 Envoy, 라우터, vLLM 중 어디서 생겼는지는 bench 결과만으로 나눌 수 없습니다. 옵션 의미는 vLLM 버전마다 바뀌므로 설치한 버전의 문서로 확인합니다.
+`vllm bench serve`는 OpenAI 호환 서버에 비동기 HTTP 요청을 보내고, 스트리밍 응답의 chunk가 도착한 시각을 기록해 TTFT, TPOT, ITL을 계산하는 클라이언트입니다. 모든 값이 클라이언트에서 측정되므로 게이트웨이와 라우터를 거친 시간까지 포함됩니다. 이 성질 덕분에 [vLLM Semantic Router 설계](../../vllm-semantic-router/docs/0-design.md)의 시나리오 4에서 경유 계층별 비용을 비교할 수 있지만, 같은 이유로 늘어난 시간이 Envoy, 라우터, vLLM 중 어디서 생겼는지는 bench 결과만으로 나눌 수 없습니다. 옵션 의미는 vLLM 버전마다 바뀌므로 설치한 버전의 문서로 확인합니다.
 
 ## 이 시나리오의 목표
 
@@ -9,7 +9,7 @@
 | 기능 | 온라인 서빙의 지연 시간과 처리량 측정 |
 | 쓰는 도구 | `vllm bench serve` |
 | 입력 | 데이터셋(`random`, `custom`, Mooncake trace), `--request-rate`, `--max-concurrency`, `--num-prompts` |
-| 작업 | 설계의 시나리오 3, 4 |
+| 작업 | [vLLM Semantic Router 설계](../../vllm-semantic-router/docs/0-design.md)의 시나리오 3, 4 |
 | 달성할 것 | 출력에 나오는 각 지표가 어떤 시각의 차이인지 설명하고, 경유 계층별 차이를 해석할 수 있음 |
 
 ## vllm bench가 재는 것과 재지 않는 것

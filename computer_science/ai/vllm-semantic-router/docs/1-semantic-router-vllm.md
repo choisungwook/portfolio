@@ -1,4 +1,4 @@
-# 2. vLLM Semantic Router 설계: 프롬프트를 읽고 모델을 고르는 ext_proc 서버
+# 1. vLLM Semantic Router 설계: 프롬프트를 읽고 모델을 고르는 ext_proc 서버
 
 vLLM Semantic Router는 Envoy의 External Processing(ext_proc) 서버입니다. Envoy가 요청 본문을 gRPC로 넘기면 라우터가 프롬프트를 분류해 모델을 고르고, 헤더와 본문의 `model` 필드를 바꿔 돌려줍니다. Envoy는 바뀐 헤더로 라우트를 다시 골라 해당 vLLM으로 요청을 보냅니다. 이 문서는 설계이며, 헤더 이름과 설정 키는 2026년 11월 공식 문서 기준이라 구현 시 버전에 맞춰 확인합니다.
 
@@ -9,7 +9,7 @@ vLLM Semantic Router는 Envoy의 External Processing(ext_proc) 서버입니다. 
 | 기능 | 프롬프트 내용 기반 모델 선택 |
 | 쓰는 도구 | kgateway Envoy proxy, vLLM Semantic Router, vLLM 2개 |
 | 입력 | `model: "auto"`인 수학 프롬프트와 잡담 프롬프트 |
-| 작업 | 설계의 시나리오 2 |
+| 작업 | [설계](0-design.md)의 시나리오 2 |
 | 달성할 것 | 두 프롬프트가 서로 다른 vLLM으로 가는 것을 응답의 `model` 필드와 라우터 헤더로 확인 |
 
 ## Semantic Router가 하는 일과 하지 않는 일
