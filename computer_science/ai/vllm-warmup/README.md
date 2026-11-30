@@ -8,4 +8,4 @@ vLLM이 기동 중에 실행하는 메모리 프로파일링, `torch.compile`, C
 
 | 번호 | 문서 | 내용 |
 |---|---|---|
-| 1 | [vLLM 워밍업](docs/1-vllm-warmup.md) | 엔진 내부 워밍업과 애플리케이션 워밍업, readiness 설계, 테스트 설계 |
+| 1 | [vLLM 워밍업](docs/1-vllm-warmup.md) | 첫 실행이 느린 원리, 워밍업을 하지 않을 때 달라지는 것, 엔진 내부 워밍업과 애플리케이션 워밍업, readiness 설계, 테스트 설계 |
