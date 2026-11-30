@@ -139,6 +139,7 @@
 125. (실습안함) DB 커넥션풀 크기 조절 이론·핸즈온 설계: HikariCP에 desired가 없는 이유, `minimumIdle`이 idle 기준이라 total이 `active + minimumIdle`로 커지는 동작, 단일 스레드 직렬 생성, `connectionTimeout`과 처리량(Little's Law), housekeeper 주기로 늦어지는 축소, PgBouncer min/default/reserve 비교 (26.11.28) - [링크](./computer_science/db_connection_pool/)
 126. (실습안함) Aurora PostgreSQL VPC 이동 핸즈온: 데이터 유지와 앱 쿼리 중단을 VPC peering·RDS 이벤트·CloudWatch로 관찰 (26.11.27) - [링크](./aws/rds/aurora-vpc-move/)
 127. (실습안함) 보안장비 silent drop DB 커넥션 장애 설계: RST 대 DROP의 실패 감지 시간 차이, conntrack idle timeout과 `nf_conntrack_tcp_loose`, Suricata 오탐 drop으로 늘어나는 재연결과 orphan 세션, PostgreSQL failover stale 커넥션, keepalive·`client_connection_check_interval` 완화 비교, Grafana·Loki 관측 (26.11.28) - [링크](./computer_science/firewall_silent_drop_db/)
+128. (실습안함) kgateway·vLLM Semantic Router·vllm bench·vLLM 워밍업 이론과 설계: Gateway API를 Envoy xDS로 번역하는 kgateway와 v2.2 agentgateway 분리, ext_proc로 프롬프트를 분류해 모델을 고르는 Semantic Router와 route cache, `vllm bench serve`의 도착 시각 생성·TTFT/TPOT/ITL 계산·기본 데이터셋·Mooncake trace 재생, vLLM 엔진 내부 워밍업과 readiness 설계 (26.11.30) - [링크](./computer_science/ai/kgateway-semantic-router-vllm/)
 
 ## 직접 만든 제품
 
