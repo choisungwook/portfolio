@@ -53,23 +53,23 @@
 
 ## 기본 제공 데이터셋
 
-`--dataset-name`이 정하는 것은 "어떤 프롬프트를, 어떤 입력·출력 길이로 보낼지"입니다. 도착 시각은 앞 절의 `--request-rate`가 따로 정하므로, 데이터셋을 바꿔도 부하 모양은 바뀌지 않습니다(trace를 재생하는 경우는 예외로 아래 Mooncake 절에서 다룹니다). 기본값은 `random`입니다. 아래 목록은 v0.22.1 문서 기준이고, 버전마다 항목이 늘거나 deprecated로 바뀌므로 설치한 버전의 `vllm bench serve --help`로 확인합니다.
+`--dataset-name`이 정하는 것은 "어떤 프롬프트를, 어떤 입력·출력 길이로 보낼지"입니다. 도착 시각은 앞 절의 `--request-rate`가 따로 정하므로, 데이터셋을 바꿔도 요청이 도착하는 패턴은 바뀌지 않습니다(trace를 재생하는 경우는 예외로 아래 Mooncake 절에서 다룹니다). 다만 입력·출력 길이가 바뀌면 요청 하나가 쓰는 prefill과 decode 계산량이 바뀌므로, 같은 요청률이라도 서버가 받는 부담은 데이터셋마다 다릅니다. 데이터셋을 바꾼 측정끼리는 요청률만 같다고 같은 부하로 보지 않습니다. 기본값은 `random`입니다. 아래 목록은 v0.22.1 문서 기준이고, "v0.14 이후 추가"와 "deprecated" 표기는 다른 버전 문서와 대조한 내용이라 정확한 도입·폐기 버전은 확인 필요입니다. 버전마다 항목이 늘거나 deprecated로 바뀌므로 설치한 버전의 `vllm bench serve --help`로 확인합니다.
 
 | 이름 | 프롬프트 출처 | 이 핸즈온에서 쓰는 경우 |
 |---|---|---|
 | `random` | 무작위 토큰. `--random-input-len`, `--random-output-len`, `--random-range-ratio`로 길이 분포 지정 | 시나리오 3 기준선. 길이를 통제하기 쉬움 |
 | `random-mm` | 무작위 토큰에 이미지 같은 멀티모달 입력 추가 | 사용하지 않음 |
 | `random-rerank` | rerank 모델용 무작위 query·document 쌍 | 사용하지 않음 |
-| `sharegpt` | ShareGPT 대화 JSON(`--dataset-path`로 파일 지정). 실제 대화의 길이 분포 | 실제 대화에 가까운 길이 분포가 필요할 때 |
-| `burstgpt` | BurstGPT trace의 입력·출력 길이 | 길이 분포만 운영 trace를 따를 때 |
-| `sonnet` | 셰익스피어 소네트를 이어 붙인 프롬프트. 최신 문서에서 deprecated | 사용하지 않음 |
+| `sharegpt` | ShareGPT 대화 JSON(`--dataset-path`로 파일 지정). 사람이 나눈 대화의 길이 분포 | 사람의 대화에 가까운 길이 분포가 필요할 때. 공개 시점의 ChatGPT 사용 패턴이라 이 핸즈온의 트래픽을 대표하지는 않음 |
+| `burstgpt` | BurstGPT trace의 입력·출력 길이. trace의 도착 시각까지 쓰는지는 확인 필요 | 길이 분포만 공개 운영 trace를 따를 때 |
+| `sonnet` | 셰익스피어 소네트를 이어 붙인 프롬프트. 2026년 11월 latest 문서에서 deprecated로 표기 | 사용하지 않음 |
 | `hf` | Hugging Face Hub 데이터셋(`--dataset-path`에 HF ID) | 공개 평가셋을 프롬프트로 쓸 때 |
 | `custom` | 로컬 JSONL. 한 줄에 `prompt` 하나 | Semantic Router용 자연어 프롬프트 묶음(수학, 잡담) |
 | `custom_audio`, `custom_image`, `custom_mm` | 멀티모달 입력을 담은 로컬 JSONL. v0.14 이후 추가 | 사용하지 않음 |
 | `prefix_repetition` | 공통 prefix를 반복하는 합성 프롬프트 | prefix caching 효과를 일부러 보려 할 때. 경유 계층 비교에서는 피함 |
 | `spec_bench`, `speed_bench` | speculative decoding 평가용 프롬프트. `speed_bench`는 v0.14 이후 추가 | 사용하지 않음 |
 
-데이터셋을 고를 때 기준은 두 가지입니다. 측정하려는 값이 길이에만 의존하면(`random`) 길이를 통제할 수 있는 쪽이 비교에 유리하고, 프롬프트 내용이 결과를 바꾸면(Semantic Router 분류, prefix caching) 내용을 통제할 수 있는 `custom`이 맞습니다.
+데이터셋을 고를 때 이 핸즈온의 기준은 두 가지입니다. 측정하려는 값이 길이에만 의존하면(`random`) 길이를 통제할 수 있는 쪽이 비교에 유리하고, 프롬프트 내용이 결과를 바꾸면(Semantic Router 분류, prefix caching) 내용을 통제할 수 있는 `custom`이 맞습니다.
 
 ## Mooncake trace 연동
 
@@ -80,15 +80,19 @@ Mooncake는 Moonshot AI가 Kimi 서빙 구조를 공개한 프로젝트이고, F
 | Mooncake trace | 운영 요청의 도착 시각, 입력·출력 길이, prefix 블록 hash를 담은 JSONL | 벤치마크 입력. 이 절의 대상 |
 | Mooncake Transfer Engine, Mooncake Store | prefill과 decode를 나눈 구성에서 KV cache를 노드 사이로 전송·저장하는 엔진 | vLLM의 KV connector로 연동. 이 핸즈온의 범위 밖 |
 
-trace 한 줄은 다음 형태입니다. 프롬프트 원문은 개인정보라 없고, 길이와 hash만 있습니다.
+trace 한 줄은 다음 형태입니다. 프롬프트 원문은 공개되지 않았고(개인정보 보호 때문으로 추정), 길이와 hash만 있습니다.
 
 ```json
 {"timestamp": 0, "input_length": 655, "output_length": 52, "hash_ids": [0, 1, 2]}
 ```
 
-`timestamp`는 요청 도착 시각(ms)이고, `hash_ids`는 프롬프트를 고정 크기 토큰 블록으로 나눴을 때 각 블록의 hash입니다. 두 요청의 `hash_ids` 앞부분이 같으면 프롬프트 앞부분이 같다는 뜻이라, prefix caching이 운영에서 얼마나 맞는지를 원문 없이 재현할 수 있습니다. 블록 크기는 Mooncake trace 문서 기준 512 토큰으로 알고 있으나 확인 필요입니다.
+`timestamp`는 요청 도착 시각(ms)이고, `hash_ids`는 프롬프트를 고정 크기 토큰 블록으로 나눴을 때 각 블록의 hash입니다. 두 요청의 `hash_ids` 앞부분이 같으면 프롬프트 앞부분이 같다는 뜻이라, 원문 없이도 요청 사이의 prefix 공유 구조를 재현할 수 있습니다. 블록 크기는 Mooncake trace 문서 기준 512 토큰으로 알고 있으나 확인 필요입니다.
 
-Mooncake trace를 쓰는 이유는 앞에서 본 gamma 분포 도착과 무작위 프롬프트가 운영 트래픽의 두 가지 성질을 재현하지 못하기 때문입니다. 운영 요청은 시간대별로 몰리는 패턴이 있고, 같은 system prompt나 대화 기록을 공유하는 요청이 많습니다. trace를 재생하면 도착 패턴과 prefix 공유율이 운영값을 따르므로, prefix caching과 라우팅이 운영 부하에서 어떻게 동작하는지 볼 수 있습니다.
+다만 재현되는 것은 공유 구조이지 cache hit률 자체는 아닙니다. trace의 블록이 vLLM의 KV cache 블록(기본 16 토큰으로 알고 있음, 확인 필요)보다 훨씬 크면, 블록 중간까지만 같은 프롬프트의 공유분은 trace에 드러나지 않습니다. hit률은 서버의 KV cache 용량과 eviction에도 좌우되므로, Kimi 클러스터와 GPU 1장의 hit률이 같다고 볼 수 없습니다.
+
+Mooncake trace를 쓰는 이유는 앞에서 본 gamma 분포 도착과 무작위 프롬프트가 운영 트래픽의 두 가지 성질을 재현하지 못하기 때문입니다. 운영 요청은 시간대별로 몰리는 패턴이 있고, 같은 system prompt나 대화 기록을 공유하는 요청이 많습니다. trace를 재생하면 도착 패턴과 prefix 공유 구조가 공개된 운영 데이터를 따르므로, prefix caching이 운영에 가까운 부하에서 어떻게 동작하는지 볼 수 있습니다.
+
+이때 "운영값"은 Kimi 서비스의 운영값이지 이 핸즈온이 가정하는 서비스의 값이 아닙니다. 모델, 사용자, 프롬프트 길이 분포가 다른 서비스의 trace이므로, 결과는 "이런 모양의 부하에서는 이렇게 동작한다"는 근거이지 우리 트래픽의 예측이 아닙니다. 또 trace는 대규모 클러스터가 받은 요청률이라 GPU 1장에 그대로 재생하면 곧바로 과부하가 됩니다. 시간축을 늘리거나 일부 구간만 잘라 써야 하고, 그렇게 바꾼 만큼 도착 패턴이 원본과 달라지므로 바꾼 방법을 결과와 함께 적습니다.
 
 `vllm bench serve`로 재생하려면 두 가지를 해결해야 합니다.
 
@@ -146,7 +150,7 @@ sequenceDiagram
 - chunk는 토큰과 같지 않습니다. 서버가 한 chunk에 토큰 여러 개를 담으면(speculative decoding 등) ITL은 chunk 간격이라 커지고, TPOT은 토큰 수로 나누므로 작아집니다. ITL과 TPOT이 어긋나면 먼저 chunk당 토큰 수를 의심합니다.
 - 같은 프롬프트를 반복하면 vLLM의 prefix caching이 prefill을 건너뛰어 TTFT가 캐시 없는 요청보다 작게 측정됩니다. 경유 계층 비교에서는 모든 측정이 같은 조건이면 상대 비교는 유지되지만, 절대값은 운영 기준으로 쓰기 어렵습니다.
 - 요청률이 높으면 클라이언트 CPU가 먼저 포화되어 요청을 보내는 시각이 밀립니다. 이때 TTFT 증가는 서버가 아니라 클라이언트에서 생긴 지연입니다. bench Pod의 CPU 사용률을 함께 기록합니다.
-- 출력 토큰 수를 서버의 `usage` 값으로 셀지 클라이언트 tokenizer로 셀지는 버전마다 다릅니다. 게이트웨이가 모델 이름을 바꾸는 구성에서는 bench가 쓰는 tokenizer와 응답한 모델의 tokenizer가 다를 수 있으므로 `--tokenizer`를 명시합니다. 요청의 `model` 값이 `auto`이면 bench가 모델 이름으로 tokenizer를 찾는 기본 동작과 충돌할 수 있어서, 요청에 넣는 모델 이름과 tokenizer를 따로 지정하는 옵션이 설치한 버전에 있는지 확인 필요입니다.
+- 출력 토큰 수를 서버의 `usage` 값으로 셀지 클라이언트 tokenizer로 셀지는 버전마다 다릅니다. 게이트웨이가 모델 이름을 바꾸는 구성에서는 bench가 쓰는 tokenizer와 응답한 모델의 tokenizer가 다를 수 있으므로 `--tokenizer`를 명시합니다. 요청의 `model` 값이 `auto`이면 bench가 모델 이름으로 tokenizer를 찾는 기본 동작과 충돌할 수 있어서, 요청의 `model` 값은 `--served-model-name`, tokenizer는 `--tokenizer`로 따로 지정합니다. `--served-model-name auto`일 때 bench가 tokenizer를 찾는 동작은 설치한 버전에서 확인 필요입니다.
 - 경유 계층이 더하는 시간은 몇 ms 수준일 수 있고, 같은 조건을 반복해도 p99는 실행마다 흔들립니다. 실행 1번의 차이로 결론을 내리지 않고, 같은 조건을 여러 번 반복해 실행 간 편차보다 계층 간 차이가 큰지 먼저 봅니다. 반복 횟수는 구현 시 편차를 보고 정합니다.
 
 ## 참고 문서

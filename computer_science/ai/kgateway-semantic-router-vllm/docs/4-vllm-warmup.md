@@ -89,7 +89,7 @@ sequenceDiagram
   W->>V: 더미 요청 N건 (여러 프롬프트 길이, 스트리밍)
   V-->>W: 응답
   W->>W: 완료 표시 파일 생성
-  K->>V: readinessProbe (파일 확인)
+  K->>V: readinessProbe (완료 파일과 /health 확인)
   K->>S: Ready, endpoint 등록
 ```
 
@@ -99,7 +99,7 @@ sequenceDiagram
 
 1. vLLM 컨테이너의 entrypoint를 감싸는 스크립트를 만듭니다. vLLM을 백그라운드로 띄우고, `/health`가 200이 될 때까지 기다린 뒤 워밍업 요청을 보냅니다. 이때 스크립트가 PID 1이 되므로 두 가지를 직접 처리해야 합니다. 하나는 SIGTERM을 vLLM에 전달하는 일이고, 전달하지 않으면 롤링 배포 때 진행 중인 요청을 정리하지 못하고 `terminationGracePeriodSeconds` 뒤에 강제 종료됩니다. 다른 하나는 vLLM 프로세스가 죽으면 스크립트도 종료하는 일이고, 그러지 않으면 컨테이너가 살아 있는 채로 남습니다. `readinessProbe`가 `/health`도 확인하므로 트래픽은 빠지지만, liveness 판단과 재시작은 따로 설계해야 합니다.
 2. 워밍업 요청은 사용자 트래픽의 모양을 따라야 효과가 있습니다. 짧은 프롬프트와 긴 프롬프트, 동시 요청 몇 건을 섞어 CUDA graph 범위 밖의 배치 크기와 긴 prefill shape를 한 번씩 실행합니다. 공통 system prompt가 있으면 그것을 넣어 prefix cache를 채웁니다.
-3. 워밍업이 끝나면 `/tmp/warmup-done` 같은 파일을 만들고, `readinessProbe`는 이 파일과 `/health`를 함께 확인합니다. 워밍업 요청이 실패하면 파일을 만들지 않아 Pod가 Ready가 되지 않게 합니다. 완료 파일은 컨테이너 파일시스템에 두고 `emptyDir` 볼륨에 두지 않습니다. `emptyDir`은 컨테이너가 재시작돼도 Pod가 살아 있는 동안 유지되므로, 재시작한 vLLM이 워밍업 없이 Ready가 될 수 있습니다.
+3. 워밍업이 끝나면 `/tmp/warmup-done` 같은 파일을 만들고, `readinessProbe`는 이 파일과 `/health`를 함께 확인합니다. probe에는 handler를 하나만 둘 수 있으므로 `exec` probe 하나에서 `test -f`와 `/health` 호출을 함께 실행합니다. 워밍업 요청이 실패하면 파일을 만들지 않아 Pod가 Ready가 되지 않게 합니다. 완료 파일은 컨테이너 파일시스템에 두고 `emptyDir` 볼륨에 두지 않습니다. `emptyDir`은 컨테이너가 재시작돼도 Pod가 살아 있는 동안 유지되므로, 재시작한 vLLM이 워밍업 없이 Ready가 될 수 있습니다.
 4. `startupProbe`의 `failureThreshold × periodSeconds`는 compile cache가 없는 첫 기동 시간보다 길게 잡습니다. 짧으면 kubelet이 엔진 내부 워밍업 중인 컨테이너를 재시작하고, 재시작이 반복되면서 Pod가 CrashLoopBackOff에 빠져 Ready가 되지 않습니다.
 5. `~/.cache/vllm`을 볼륨으로 마운트해 두 번째 기동부터 compile cache를 다시 씁니다.
 
