@@ -9,7 +9,7 @@ kgateway는 Kubernetes Gateway API 구현체입니다. 사용자가 `Gateway`와
 | 기능 | Gateway API 리소스로 외부 트래픽을 클러스터 안 서비스에 연결 |
 | 쓰는 도구 | kgateway controller, Envoy proxy |
 | 입력 | `GatewayClass`, `Gateway`, `HTTPRoute` |
-| 작업 | 설계의 시나리오 1 |
+| 작업 | [vLLM Semantic Router 설계](../../../computer_science/ai/vllm-semantic-router/docs/0-design.md)의 시나리오 1 |
 | 달성할 것 | 리소스 하나를 만들었을 때 controller와 Envoy 사이에서 무슨 일이 일어나는지 설명할 수 있음 |
 
 ## kgateway가 하는 일과 하지 않는 일
@@ -42,7 +42,7 @@ kgateway가 다루지 않는 것도 분명히 해야 합니다. v2.2부터 Envoy
 
 LLM 서버 앞에 게이트웨이가 없으면 라우팅 판단이 클라이언트로 갑니다. 클라이언트가 모델별 endpoint를 알고 있어야 하고, 모델을 바꾸거나 늘릴 때마다 클라이언트 설정을 고쳐야 합니다. 인증, 요청 제한, 관측도 vLLM 인스턴스마다 따로 붙여야 합니다.
 
-게이트웨이를 두면 클라이언트는 endpoint 하나만 알고, 뒤의 모델 구성은 `HTTPRoute`와 정책으로 바뀝니다. 대가도 있습니다. 홉이 하나 늘어 지연 시간이 더해지고, 게이트웨이가 멈추면 모든 모델 호출이 실패하므로 Envoy replica 수와 PodDisruptionBudget을 운영에서 챙겨야 합니다. 이 핸즈온의 단일 노드 환경은 이 가용성 문제를 다루지 않고, 늘어나는 지연 시간만 설계의 시나리오 4에서 잽니다.
+게이트웨이를 두면 클라이언트는 endpoint 하나만 알고, 뒤의 모델 구성은 `HTTPRoute`와 정책으로 바뀝니다. 대가도 있습니다. 홉이 하나 늘어 지연 시간이 더해지고, 게이트웨이가 멈추면 모든 모델 호출이 실패하므로 Envoy replica 수와 PodDisruptionBudget을 운영에서 챙겨야 합니다. 이 핸즈온의 단일 노드 환경은 이 가용성 문제를 다루지 않고, 늘어나는 지연 시간만 [vLLM Semantic Router 설계](../../../computer_science/ai/vllm-semantic-router/docs/0-design.md)의 시나리오 4에서 잽니다.
 
 반대로 클라이언트가 하나뿐이고 모델 endpoint가 거의 바뀌지 않는다면 게이트웨이 없이 Service를 직접 호출하는 편이 단순합니다. 게이트웨이의 이점은 클라이언트와 모델 구성이 많아지고 자주 바뀔수록 커집니다.
 
