@@ -1,0 +1,36 @@
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: repair-demo
+  labels:
+    app.kubernetes.io/part-of: karpenter-v1-15-handson
+spec:
+  template:
+    metadata:
+      labels:
+        handson/nodepool: repair-demo
+    spec:
+      requirements:
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: ["c-4x-amd64-linux"]
+      nodeClassRef:
+        group: karpenter.kwok.sh
+        kind: KWOKNodeClass
+        name: default
+  disruption:
+    consolidationPolicy: WhenEmpty
+    consolidateAfter: 1h
+    budgets:
+      - nodes: "1"
+        reasons: ["Unhealthy"]
+      - nodes: "0"
+        reasons: ["Underutilized", "Empty", "Drifted"]
+  limits:
+    cpu: 100

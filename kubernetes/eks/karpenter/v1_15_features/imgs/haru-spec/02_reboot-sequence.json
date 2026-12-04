@@ -1,0 +1,21 @@
+{
+  "palette": "pastel",
+  "layout": "sequence",
+  "subject": "Karpenter reboot repair: taint and drain the node, call EC2 RebootInstances, then remove the taint when the node reports a new boot ID.",
+  "nodes": [
+    {"id": "kp", "label": ["Karpenter"], "shape": "box"},
+    {"id": "node", "label": ["GPU node"], "shape": "box"},
+    {"id": "ec2", "label": ["EC2 API"], "shape": "box"}
+  ],
+  "edges": [
+    {"from": "node", "to": "kp", "kind": "sync", "label": "XID 63"},
+    {"from": "kp", "to": "node", "kind": "call", "label": "taint + drain", "wait": "10 min"},
+    {"from": "kp", "to": "ec2", "kind": "call", "label": "reboot API"},
+    {"from": "node", "to": "kp", "kind": "sync", "label": "new boot ID", "wait": "reboot"},
+    {"from": "kp", "to": "node", "kind": "call", "label": "remove taint"}
+  ],
+  "notes": [
+    {"edge": 2, "text": "최대 5분, PDB 존중"},
+    {"edge": 4, "text": "20분 안에 Ready 아니면 교체"}
+  ]
+}

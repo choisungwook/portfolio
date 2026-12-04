@@ -1,0 +1,5 @@
+settings:
+  clusterName: <클러스터 이름>
+  enableDRA: true
+  featureGates:
+    nodeRepair: true

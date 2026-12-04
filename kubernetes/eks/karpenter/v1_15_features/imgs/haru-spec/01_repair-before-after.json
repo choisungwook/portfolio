@@ -1,0 +1,24 @@
+{
+  "palette": "pastel",
+  "layout": "split",
+  "subject": "Karpenter node repair before and after v1.15: forced delete that leaves pods pending versus a replacement node launched first and a PDB-respecting drain.",
+  "titles": {"left": "v1.14 legacy", "right": "v1.15 voluntary"},
+  "nodes": [
+    {"id": "kp1", "label": ["Karpenter"], "shape": "box", "half": "left"},
+    {"id": "bad1", "label": ["Unhealthy", "node"], "shape": "box", "half": "left"},
+    {"id": "new1", "label": ["New node"], "shape": "box", "half": "left"},
+    {"id": "kp2", "label": ["Karpenter"], "shape": "box", "half": "right"},
+    {"id": "new2", "label": ["New node"], "shape": "box", "half": "right"},
+    {"id": "bad2", "label": ["Unhealthy", "node"], "shape": "box", "half": "right"}
+  ],
+  "edges": [
+    {"from": "kp1", "to": "bad1", "kind": "call", "label": "force delete", "chip": "pink", "step": 1},
+    {"from": "kp1", "to": "new1", "kind": "call", "label": "launch", "step": 2},
+    {"from": "kp2", "to": "new2", "kind": "call", "label": "pre-spin", "chip": "blue", "step": 1},
+    {"from": "kp2", "to": "bad2", "kind": "call", "label": "drain by PDB", "chip": "blue", "step": 2}
+  ],
+  "notes": [
+    {"node": "bad1", "text": "PDB 무시, 파드 Pending"},
+    {"node": "new2", "text": "Ready 뒤에 drain 시작"}
+  ]
+}

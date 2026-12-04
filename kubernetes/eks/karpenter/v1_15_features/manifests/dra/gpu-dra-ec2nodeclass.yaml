@@ -1,0 +1,16 @@
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: gpu-dra
+  labels:
+    app.kubernetes.io/part-of: karpenter-v1-15-handson
+spec:
+  amiSelectorTerms:
+    - alias: al2023@latest
+  role: <KarpenterNodeRole 이름>
+  subnetSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: <클러스터 이름>
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: <클러스터 이름>
