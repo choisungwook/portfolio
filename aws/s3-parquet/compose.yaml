@@ -1,0 +1,31 @@
+# AWS Emulator 이미지는 aws/aws-emulator 핸즈온의 Dockerfile을 그대로 쓴다
+services:
+  aws-emulator:
+    container_name: s3-parquet-emulator
+    build: ../aws-emulator/docker
+    command: ["-p", "9297"]
+    environment:
+      HOME: ${HOME}
+    ports:
+      - "127.0.0.1:9297:9297"
+    volumes:
+      - ${HOME}/.aws/emulator:${HOME}/.aws/emulator
+    # 객체를 메모리에 두므로 CSV 1GB와 Parquet 사본이 들어갈 만큼 준다
+    mem_limit: 6g
+    memswap_limit: 6g
+
+  # emulator 응답을 늦춰 S3 왕복 지연을 흉내 낸다. 시나리오 5와 6에서만 쓴다
+  latency:
+    profiles: ["latency"]
+    image: alpine:3.22
+    network_mode: service:aws-emulator
+    cap_add: ["NET_ADMIN"]
+    command:
+      - sh
+      - -c
+      - |
+        apk add -q iproute2-tc
+        trap 'tc qdisc del dev eth0 root; exit' TERM
+        tc qdisc replace dev eth0 root netem delay 30ms && echo "delay 30ms on"
+        sleep infinity & wait
+    stop_grace_period: 5s

@@ -1,0 +1,17 @@
+{"palette":"pastel","layout":"columns",
+"subject":"Inside one Parquet object: row groups hold one column chunk per column, and the footer at the end records where every chunk is.",
+"nodes":[
+{"id":"reader","label":["Reader"],"shape":"box","col":1},
+{"id":"footer","label":["Footer"],"shape":"box","col":2},
+{"id":"c1","label":["order_id","chunk"],"shape":"box","col":3},
+{"id":"c2","label":["amount","chunk"],"shape":"box","col":3},
+{"id":"c3","label":["order_id","chunk"],"shape":"box","col":4},
+{"id":"c4","label":["amount","chunk"],"shape":"box","col":4}],
+"groups":[
+{"id":"rg0","label":["Row group 0"],"members":["c1","c2"]},
+{"id":"rg1","label":["Row group 1"],"members":["c3","c4"]},
+{"id":"file","label":["events.parquet"],"members":["footer","rg0","rg1"]}],
+"edges":[
+{"from":"reader","to":"footer","kind":"call","label":"read first"},
+{"from":"footer","to":"rg0","kind":"sync","label":"offset"},{"from":"footer","to":"rg1","kind":"sync","label":"offset"}],
+"notes":[{"node":"footer","text":"min max per chunk"}]}

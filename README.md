@@ -143,6 +143,8 @@
 129. (실습안함) vLLM Semantic Router 설계: `model: "auto"` 요청을 ext_proc로 분류해 vLLM 모델을 고르는 구조, signal과 decision, route cache, kgateway 연동, 라우터가 더하는 TTFT 측정 설계 (26.11.30) - [링크](./computer_science/ai/vllm-semantic-router/)
 130. (실습안함) vllm bench 동작 원리: `vllm bench serve`의 gamma 분포 도착 시각과 `--max-concurrency`, 스트리밍 chunk로 계산하는 TTFT·TPOT·ITL, 기본 데이터셋 목록, Mooncake trace 재생 (26.11.30) - [링크](./computer_science/ai/vllm-bench/)
 131. (실습안함) vLLM 워밍업 설계: 엔진 내부 워밍업(프로파일링, `torch.compile`, CUDA graph) 뒤에 남는 첫 실행 비용, 워밍업 스크립트와 `readinessProbe`, compile cache 영속화, 효과를 재는 테스트 설계 (26.11.30) - [링크](./computer_science/ai/vllm-warmup/)
+132. (실습안함) S3와 Parquet 핸즈온: AWS Emulator에 300만 행을 CSV와 Parquet으로 저장해 footer·row group 구조, 멀티파트 스트리밍 쓰기, encoding별 용량, projection·pruning의 GET 수와 전송량을 재고 작은 파일·한 건 조회·수정 등 불리한 경우 7가지 확인 (26.12.1) - [링크](./aws/s3-parquet/)
+133. (실습안함) SPIFFE 핸즈온: SPIRE 1.16.0으로 join token·Docker label attestation, X.509-SVID 구조, SPIFFE ID 허용 목록 mTLS와 60초 인증서 자동 교체, JWT-SVID audience와 재사용, 두 trust domain federation, 탈취한 SVID·label 위조·entry 삭제·서버 장애로 본 한계 (26.12.2) - [링크](./computer_science/spiffe/)
 
 ## 직접 만든 제품
 

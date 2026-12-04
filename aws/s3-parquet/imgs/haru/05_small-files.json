@@ -1,0 +1,15 @@
+{"palette":"pastel","layout":"split",
+"subject":"The same three million rows read from one Parquet object with 13 GET requests or from 1500 small objects with 3003 GET requests.",
+"titles":{"left":"One object","right":"1500 objects"},
+"nodes":[
+{"id":"e1","label":["DuckDB"],"shape":"box","half":"left"},
+{"id":"f1","label":["3M rows"],"shape":"cylinder","half":"left"},
+{"id":"e2","label":["DuckDB"],"shape":"box","half":"right"},
+{"id":"f2","label":["2K rows"],"shape":"cylinder","half":"right"},
+{"id":"f3","label":["2K rows"],"shape":"cylinder","half":"right"},
+{"id":"f4","label":["2K rows"],"shape":"cylinder","half":"right"}],
+"edges":[
+{"from":"e1","to":"f1","kind":"call","label":"13 GET","chip":"green"},
+{"from":"e2","to":"f2","kind":"call"},
+{"from":"e2","to":"f3","kind":"call","label":"3003 GET","chip":"pink"},
+{"from":"e2","to":"f4","kind":"call"}]}

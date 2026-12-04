@@ -1,0 +1,13 @@
+{"palette":"pastel","layout":"split",
+"subject":"The same SUM of amount reads a whole CSV object of 308 MiB but only one column of a Parquet object, 16 MiB.",
+"titles":{"left":"CSV","right":"Parquet"},
+"nodes":[
+{"id":"e1","label":["DuckDB"],"shape":"box","half":"left"},
+{"id":"r1","label":["All rows","All columns"],"shape":"box","half":"left"},
+{"id":"e2","label":["DuckDB"],"shape":"box","half":"right"},
+{"id":"a","label":["amount"],"shape":"box","half":"right"},
+{"id":"o","label":["8 other","columns"],"shape":"box","half":"right"}],
+"edges":[
+{"from":"e1","to":"r1","kind":"call","label":"308 MiB","chip":"pink"},
+{"from":"e2","to":"a","kind":"call","label":"16 MiB","chip":"green"},
+{"from":"e2","to":"o","kind":"blocked","label":"not read"}]}
