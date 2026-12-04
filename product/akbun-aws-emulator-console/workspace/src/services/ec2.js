@@ -90,6 +90,7 @@
         const ids = boxes.filter((b) => b.checked).map((b) => b.value);
         if (!ids.length) throw new Error('Choose at least one security group.');
         await ec2('ModifyInstanceAttribute', { InstanceId: i.id, ...listParams('GroupId', ids) });
+        flash('success', `Saved security groups of ${i.id}.`);
         ctx.refresh();
         return true;
       },
@@ -364,7 +365,7 @@
       filter: false,
       empty: `No ${title.toLowerCase()}`,
       actions: (sel) => [
-        button('Delete rule', async () => { await ec2(`Revoke${call}`, { GroupId: id, ...perm(sel[0]) }); ctx.refresh(); }, 'normal', { disabled: !sel.length }),
+        button('Delete rule', async () => { await ec2(`Revoke${call}`, { GroupId: id, ...perm(sel[0]) }); flash('success', `Deleted the rule from ${id}.`); ctx.refresh(); }, 'normal', { disabled: !sel.length }),
         button(`Add ${title.toLowerCase().replace(/s$/, '')}`, () => {
           const protocol = select(['tcp', 'udp', 'icmp', 'All traffic'], 'tcp');
           const port = input({ value: '443', 'aria-label': 'Port range' });
@@ -377,6 +378,7 @@
               const [from, to = from] = port.value.split('-').map((x) => x.trim());
               const proto = protocol.value === 'All traffic' ? '-1' : protocol.value;
               await ec2(`Authorize${call}`, { GroupId: id, ...perm({ protocol: proto, from, to, cidr: cidr.value.trim() }) });
+              flash('success', `Added ${title.toLowerCase().replace(/s$/, '')} to ${id}.`);
               ctx.refresh();
               return true;
             },

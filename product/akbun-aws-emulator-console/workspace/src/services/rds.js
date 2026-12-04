@@ -76,13 +76,15 @@
     };
   }
 
+  // Parameter groups whose family belongs to the engine (postgres16 -> postgres); the emulator refuses a wrong major version.
+  const paramGroupNames = async (engine) => ['', ...(await list('DescribeDBParameterGroups', {}, 'DBParameterGroups', 'DBParameterGroup')).filter((g) => own(g, 'DBParameterGroupFamily').replace(/[\d.]+$/, '') === engine).map((g) => own(g, 'DBParameterGroupName'))];
   const subnetGroupNames = async () => ['', ...(await list('DescribeDBSubnetGroups', {}, 'DBSubnetGroups', 'DBSubnetGroup')).map((g) => own(g, 'DBSubnetGroupName'))];
 
   // ---- Databases: instances grouped under their cluster (expand or collapse), then
   // standalone instances, as the console's Databases list shows them ----
   const instanceTabs = [
     { label: 'Connectivity & security', render: (d) => kv([['Endpoint', d.endpoint], ['Port', d.port], ['Availability Zone', own(d.node, 'AvailabilityZone')], ['VPC', at(d.node, 'DBSubnetGroup', 'VpcId')], ['Subnet group', at(d.node, 'DBSubnetGroup', 'DBSubnetGroupName')], ['VPC security groups', kids(d.node, 'VpcSecurityGroups', 'VpcSecurityGroupMembership').map((g) => own(g, 'VpcSecurityGroupId')).join(', ')], ['Publicly accessible', yes(own(d.node, 'PubliclyAccessible'))]]) },
-    { label: 'Configuration', render: (d) => kv([['ARN', d.arn], ['Cluster', d.cluster], ['Engine version', own(d.node, 'EngineVersion')], ['Instance class', d.cls], ['Storage', !d.cluster && own(d.node, 'AllocatedStorage') ? `${own(d.node, 'AllocatedStorage')} GiB ${own(d.node, 'StorageType')}` : ''], ['Multi-AZ', yes(own(d.node, 'MultiAZ'))], ['Master username', own(d.node, 'MasterUsername')], ['Master credentials secret', at(d.node, 'MasterUserSecret', 'SecretArn')], ['DB name', own(d.node, 'DBName')], ['Parameter group', kids(d.node, 'DBParameterGroups', 'DBParameterGroup').map((g) => own(g, 'DBParameterGroupName')).join(', ')], ['Backup retention', `${own(d.node, 'BackupRetentionPeriod') || 0} days`], ['Deletion protection', yes(own(d.node, 'DeletionProtection'))], ['Created', time(own(d.node, 'InstanceCreateTime'))]]) },
+    { label: 'Configuration', render: (d) => kv([['ARN', d.arn], ['Cluster', d.cluster], ['Engine version', own(d.node, 'EngineVersion')], ['Instance class', d.cls], ['Storage', !d.cluster && own(d.node, 'AllocatedStorage') ? `${own(d.node, 'AllocatedStorage')} GiB ${own(d.node, 'StorageType')}` : ''], ['Multi-AZ', yes(own(d.node, 'MultiAZ'))], ['Master username', own(d.node, 'MasterUsername')], ['Master credentials secret', at(d.node, 'MasterUserSecret', 'SecretArn')], ['DB name', own(d.node, 'DBName')], ['Parameter group', kids(d.node, 'DBParameterGroups', 'DBParameterGroup').map((g) => `${own(g, 'DBParameterGroupName')} (${own(g, 'ParameterApplyStatus')})`).join(', ')], ['Backup retention', `${own(d.node, 'BackupRetentionPeriod') || 0} days`], ['Deletion protection', yes(own(d.node, 'DeletionProtection'))], ['Created', time(own(d.node, 'InstanceCreateTime'))]]) },
     tagsTab,
   ];
   const clusterTabs = [
@@ -183,6 +185,8 @@
     const storage = input({ type: 'number', value: '20', min: '20' });
     const dbName = input({ placeholder: 'Optional' });
     const group = select(await subnetGroupNames(), '');
+    const params = select(await paramGroupNames('postgres'), '');
+    const paramsField = field('DB parameter group', params, 'Empty uses the engine default.');
     const cred = credentials();
     const storageField = field('Allocated storage (GiB)', storage, 'Aurora storage grows on its own.');
     const aurora = () => CLUSTER_ENGINES.includes(engine.value);
@@ -190,6 +194,7 @@
       cred.user.value = engine.value.includes('postgres') ? 'postgres' : 'admin';
       storageField.hidden = aurora();
       cls.value = aurora() ? 'db.r5.large' : 'db.t3.micro';
+      paramGroupNames(engine.value).then((names) => params.replaceChildren(...names.map((n) => h('option', { value: n }, n))));
     });
     return modal({
       title: cluster ? `Add reader to ${cluster.id}` : 'Create database', primary: cluster ? 'Add reader' : 'Create database', size: 'wide',
@@ -201,6 +206,7 @@
         cluster ? null : storageField,
         cluster ? null : field('Initial database name', dbName),
         cluster ? null : field('DB subnet group', group, 'Empty uses the default VPC.'),
+        cluster ? null : paramsField,
         ...(cluster ? [] : cred.els)),
       onPrimary: async () => {
         const name = id.value.trim();
@@ -210,10 +216,10 @@
           flash('success', `Adding reader ${name} to ${cluster.id}.`);
         } else if (aurora()) {
           await rds('CreateDBCluster', { DBClusterIdentifier: name, Engine: engine.value, EngineVersion: version.value.trim() || undefined, DatabaseName: dbName.value.trim() || undefined, DBSubnetGroupName: group.value || undefined, ...cred.params() });
-          await rds('CreateDBInstance', { DBInstanceIdentifier: `${name}-instance-1`, Engine: engine.value, DBInstanceClass: cls.value, DBClusterIdentifier: name });
+          await rds('CreateDBInstance', { DBInstanceIdentifier: `${name}-instance-1`, Engine: engine.value, DBInstanceClass: cls.value, DBClusterIdentifier: name, DBParameterGroupName: params.value || undefined });
           flash('success', `Creating cluster ${name} with writer ${name}-instance-1.`);
         } else {
-          await rds('CreateDBInstance', { DBInstanceIdentifier: name, Engine: engine.value, EngineVersion: version.value.trim() || undefined, DBInstanceClass: cls.value, AllocatedStorage: Number(storage.value), DBName: dbName.value.trim() || undefined, DBSubnetGroupName: group.value || undefined, ...cred.params() });
+          await rds('CreateDBInstance', { DBInstanceIdentifier: name, Engine: engine.value, EngineVersion: version.value.trim() || undefined, DBInstanceClass: cls.value, AllocatedStorage: Number(storage.value), DBName: dbName.value.trim() || undefined, DBSubnetGroupName: group.value || undefined, DBParameterGroupName: params.value || undefined, ...cred.params() });
           flash('success', `Creating database ${name}.`);
         }
         ctx.refresh();
@@ -222,7 +228,10 @@
     });
   }
 
-  function modifyInstance(d, ctx) {
+  async function modifyInstance(d, ctx) {
+    const pg = kids(d.node, 'DBParameterGroups', 'DBParameterGroup')[0];
+    const current = pg ? own(pg, 'DBParameterGroupName') : '';
+    const params = select([...new Set([current, ...(await paramGroupNames(own(d.node, 'Engine'))).filter(Boolean)])], current);
     const cls = select([...new Set([d.cls, ...CLASSES])], d.cls);
     const storage = input({ type: 'number', value: own(d.node, 'AllocatedStorage') || '20', min: '20' });
     const backup = input({ type: 'number', value: own(d.node, 'BackupRetentionPeriod') || '1', min: '0', max: '35' });
@@ -234,6 +243,7 @@
       title: `Modify DB instance: ${d.id}`, primary: 'Modify DB instance',
       body: h('div', { class: 'form' },
         field('DB instance class', cls),
+        field('DB parameter group', params, 'A new group applies after a reboot.'),
         inCluster ? null : field('Allocated storage (GiB)', storage, 'Storage can only grow.'),
         inCluster ? null : field('Backup retention period (days)', backup),
         inCluster ? null : field('New master password', password, 'Leave empty to keep the current one.'),
@@ -242,6 +252,7 @@
       onPrimary: async () => {
         const p = { DBInstanceIdentifier: d.id, ApplyImmediately: now.checked, DeletionProtection: protect.checked };
         if (cls.value !== d.cls) p.DBInstanceClass = cls.value;
+        if (params.value !== current) p.DBParameterGroupName = params.value;
         if (!inCluster) {
           if (storage.value !== own(d.node, 'AllocatedStorage')) p.AllocatedStorage = Number(storage.value);
           if (backup.value !== own(d.node, 'BackupRetentionPeriod')) p.BackupRetentionPeriod = Number(backup.value);
@@ -392,7 +403,8 @@
       columns: [{ title: 'Name', cell: (g) => g.id }, { title: 'Family', cell: (g) => g.family }, { title: 'Type', cell: (g) => (isDefault(g) ? 'Default' : 'Custom') }, { title: 'Description', cell: (g) => g.desc }],
       details: { title: (g) => `Parameter group: ${g.id}`, tabs: [{ label: 'Parameters', render: async (g) => {
         const params = (await list('DescribeDBParameters', { DBParameterGroupName: g.id }, 'Parameters', 'Parameter')).map((p) => ({ name: own(p, 'ParameterName'), value: own(p, 'ParameterValue'), apply: own(p, 'ApplyType'), source: own(p, 'Source'), modifiable: own(p, 'IsModifiable') === 'true', desc: own(p, 'Description') }));
-        return table({ title: 'Parameters', items: params, empty: 'No parameters', columns: [{ title: 'Name', cell: (p) => p.name }, { title: 'Value', cell: (p) => p.value || '-' }, { title: 'Apply type', cell: (p) => p.apply }, { title: 'Source', cell: (p) => p.source }, { title: 'Modifiable', cell: (p) => (p.modifiable ? 'Yes' : 'No') }] }).el;
+        const note = isDefault(g) ? h('div', { class: 'alert alert-info' }, 'Default parameter groups cannot be changed, as in AWS. Create a parameter group in the same family, edit it, then choose it under Modify on the database.') : null;
+        return h('div', null, note, table({ title: 'Parameters', items: params, empty: 'No parameters', columns: [{ title: 'Name', cell: (p) => p.name }, { title: 'Value', cell: (p) => p.value || '-' }, { title: 'Apply type', cell: (p) => p.apply }, { title: 'Source', cell: (p) => p.source }, { title: 'Modifiable', cell: (p) => (p.modifiable ? 'Yes' : 'No') }] }).el);
       } }, { label: 'Details', render: (g) => kv([['ARN', g.arn], ['Family', g.family], ['Description', g.desc]]) }] },
       actions: (sel) => {
         const one = sel.length === 1 ? sel[0] : null;

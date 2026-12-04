@@ -46,7 +46,8 @@
       primary: current ? 'Save changes' : 'Create parameter',
       body: h('div', { class: 'form' }, field('Name', name, 'Use / to build a hierarchy.'), field('Type', type), field('Value', value)),
       onPrimary: async () => {
-        await ssm('PutParameter', { Name: name.value.trim(), Type: type.value, Value: value.value, Overwrite: !!current });
+        const r = await ssm('PutParameter', { Name: name.value.trim(), Type: type.value, Value: value.value, Overwrite: !!current });
+        flash('success', current ? `Saved ${name.value.trim()} as version ${r.Version}.` : `Created parameter ${name.value.trim()}.`);
         ctx.refresh();
         return true;
       },
