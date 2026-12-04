@@ -171,7 +171,11 @@
       const beforeCrumbs = [...crumbs.childNodes];
       const y = window.scrollY;
       const error = h('div', { class: 'alert alert-error', hidden: true });
+      // A link to the page under the form changes no hash, so it would do nothing; treat it as Cancel.
+      const onLink = (e) => { const a = e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href') === location.hash) { e.preventDefault(); close(null); } };
+      document.addEventListener('click', onLink, true);
       const close = (v) => {
+        document.removeEventListener('click', onLink, true);
         if (page.contains(form)) { page.replaceChildren(...before); crumbs.replaceChildren(...beforeCrumbs); window.scrollTo(0, y); }
         resolve(v);
       };
@@ -184,7 +188,7 @@
         container(null, body, error),
         h('div', { class: 'form-actions' }, cancel ? button(cancel, () => close(null), 'link') : null, primary ? ok : null));
       const last = crumbs.querySelector('.crumb-current');
-      if (last) last.replaceWith(h('a', { class: 'link', href: location.hash, onclick: (e) => { e.preventDefault(); close(null); } }, last.textContent));
+      if (last) last.replaceWith(h('a', { class: 'link', href: location.hash }, last.textContent));
       crumbs.append(h('span', { class: 'crumb-sep', 'aria-hidden': 'true' }, '›'), h('span', { class: 'crumb-current' }, title));
       page.replaceChildren(form);
       window.scrollTo(0, 0);
