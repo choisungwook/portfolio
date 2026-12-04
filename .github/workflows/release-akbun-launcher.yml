@@ -113,7 +113,8 @@ jobs:
             - Download `akbun-launcher_*_aarch64.dmg` (Apple Silicon) and drag the app to Applications.
             - The build is unsigned, so the first launch fails with "damaged and can't be opened". Remove the quarantine attribute once: `xattr -cr /Applications/akbun-launcher.app`
             - Shortcut: Cmd+Space. Turn off Spotlight's shortcut first in System Settings > Keyboard > Keyboard Shortcuts > Spotlight.
-            - Window commands need akbun-launcher allowed in System Settings > Privacy & Security > Accessibility.
+            - The first open asks for access to Desktop, Documents and Downloads for file search. A denied folder is left out of results.
+            - Window commands need akbun-launcher allowed in System Settings > Privacy & Security > Accessibility and, under Automation, to control System Events.
 
   # Runs once after both platforms uploaded, so latest.json holds both.
   publish-updater-manifest:

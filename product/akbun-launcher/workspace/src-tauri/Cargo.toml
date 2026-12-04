@@ -38,8 +38,14 @@ serde_json = "1"
 url = "2"
 
 # Moves another app's window for the window commands. Already in tauri's tree.
+# Also reads password managers' do-not-record clipboard markers.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_UI_WindowsAndMessaging"] }
+
+# Reads the pasteboard types for the same markers. Already in tauri's tree.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSString"] }
 
 [profile.release]
 codegen-units = 1

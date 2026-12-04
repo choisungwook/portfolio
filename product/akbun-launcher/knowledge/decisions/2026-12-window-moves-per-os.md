@@ -12,4 +12,4 @@ Left, Right, Top and Bottom Half, Maximize and Center compute a rectangle from t
 
 ## Reason
 
-There is no cross-platform API for moving another app's window. On macOS the Accessibility API through AppleScript needs no new crate, and the permission prompt is the same one any window manager needs. On Windows the launcher itself is the foreground window once it shows, so the previous one must be captured first. Wayland forbids moving other apps' windows, so Linux support is limited to X11 and says so in the error.
+There is no cross-platform API for moving another app's window. On macOS the Accessibility API through AppleScript needs no new crate. It costs two permissions, Accessibility and Automation for System Events, and the bundle must declare `NSAppleEventsUsageDescription` or the Automation request is refused without a prompt. On Windows the launcher itself is the foreground window once it shows, so the previous one must be captured first. Wayland forbids moving other apps' windows, so Linux support is limited to X11 and says so in the error.

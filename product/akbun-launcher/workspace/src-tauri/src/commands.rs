@@ -56,8 +56,10 @@ pub fn apps_list(app: AppHandle) -> Vec<App> {
     }
 }
 
-/// Takes the path of an entry from apps_list, never a command line, so the page
-/// cannot run arbitrary programs.
+/// Takes a path, never a command line. On Linux only a .desktop file's own
+/// Exec line runs. On macOS and Windows the path goes to the system opener,
+/// which runs executables too; the page only sends paths from apps_list, and
+/// the CSP keeps any other script out of the page.
 #[tauri::command]
 pub fn app_open(app: AppHandle, path: String) -> Result<(), String> {
     #[cfg(target_os = "linux")]

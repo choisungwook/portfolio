@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Tauri merges this into the bundle's Info.plist. Without it macOS refuses
+       the Apple Events the window commands send to System Events. -->
+  <key>NSAppleEventsUsageDescription</key>
+  <string>akbun-launcher moves and resizes the window you were using.</string>
+</dict>
+</plist>

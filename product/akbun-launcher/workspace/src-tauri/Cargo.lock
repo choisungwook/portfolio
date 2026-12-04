@@ -22,6 +22,8 @@ name = "akbun-launcher"
 version = "0.1.0"
 dependencies = [
  "launcher-core",
+ "objc2-app-kit",
+ "objc2-foundation",
  "serde_json",
  "tauri",
  "tauri-build",

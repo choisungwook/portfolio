@@ -166,6 +166,7 @@ async function activate(index, reveal) {
 }
 
 function update() {
+  if (query.value.trim().length < 2) fileHits = [];
   rows = buildRows(query.value);
   selected = 0;
   render();
@@ -173,15 +174,16 @@ function update() {
 }
 
 async function searchFiles(q) {
-  if (mode !== 'main' || q.length < 2) {
-    fileHits = [];
-    return;
-  }
+  if (mode !== 'main' || q.length < 2) return;
   const hits = await invoke('files_search', { query: q });
   if (mode !== 'main' || query.value.trim() !== q) return;
+  // File rows land above snippets and commands, so keep the row the user
+  // picked selected rather than whatever now sits at its index.
+  const picked = rows[selected];
   fileHits = hits;
   rows = buildRows(q);
-  selected = Math.min(selected, rows.length - 1);
+  const same = rows.findIndex((r) => r.kind === picked?.kind && r.name === picked?.name);
+  selected = same >= 0 ? same : 0;
   render();
 }
 

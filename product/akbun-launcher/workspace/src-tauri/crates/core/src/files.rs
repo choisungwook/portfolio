@@ -6,6 +6,7 @@
 //! never touches the disk.
 
 use serde::Serialize;
+use std::collections::VecDeque;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -54,11 +55,22 @@ impl Index {
         }
     }
 
-    /// Walks `root` at most `depth` levels down and stops at `cap` entries.
-    /// Symlinks are listed but never followed, so a link loop cannot hang it.
+    /// Walks `root` breadth first, at most `depth` levels down, and stops at
+    /// `cap` entries. Breadth first means a cap hit drops the deepest files,
+    /// never a whole top-level folder. Symlinks are listed but not followed,
+    /// so a link loop cannot hang it.
     pub fn build(root: PathBuf, depth: usize, cap: usize) -> Self {
         let mut entries = Vec::new();
-        walk(&root, &root, depth, cap, &mut entries);
+        let mut queue = VecDeque::from([(root.clone(), depth)]);
+        while let Some((dir, left)) = queue.pop_front() {
+            if !list(&root, &dir, cap, &mut entries, |sub| {
+                if left > 0 {
+                    queue.push_back((sub, left - 1));
+                }
+            }) {
+                break;
+            }
+        }
         Index { root, entries }
     }
 
@@ -93,13 +105,15 @@ impl Index {
     }
 }
 
-fn walk(root: &Path, dir: &Path, depth: usize, cap: usize, out: &mut Vec<Entry>) {
+/// Adds `dir`'s children and hands each searchable subdirectory to `descend`.
+/// Returns false once the cap is reached.
+fn list(root: &Path, dir: &Path, cap: usize, out: &mut Vec<Entry>, mut descend: impl FnMut(PathBuf)) -> bool {
     let Ok(read) = fs::read_dir(dir) else {
-        return;
+        return true;
     };
     for entry in read.flatten() {
         if out.len() >= cap {
-            return;
+            return false;
         }
         let name = entry.file_name();
         let name = name.to_string_lossy();
@@ -117,10 +131,11 @@ fn walk(root: &Path, dir: &Path, depth: usize, cap: usize, out: &mut Vec<Entry>)
             rel,
             is_dir,
         });
-        if is_dir && depth > 0 && !SKIP.contains(&&*name) {
-            walk(root, &path, depth - 1, cap, out);
+        if is_dir && !SKIP.contains(&&*name) {
+            descend(path);
         }
     }
+    true
 }
 
 /// 3 exact, 2 prefix, 1 word prefix, 0 anywhere, None for no match.

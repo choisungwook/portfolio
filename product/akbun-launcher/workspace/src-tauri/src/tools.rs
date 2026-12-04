@@ -28,7 +28,9 @@ pub struct Files {
 }
 
 /// Rebuilds the index on a background thread when it is stale. Searches keep
-/// using the old index until the new one is swapped in.
+/// using the old index until the new one is swapped in. Called only when the
+/// launcher opens, so a login start never reads Desktop, Documents or
+/// Downloads, each of which raises its own macOS privacy prompt.
 pub fn refresh_files(app: &AppHandle) {
     let files = app.state::<Files>();
     let fresh = files.built.lock().unwrap().is_some_and(|t| t.elapsed() < INDEX_MAX_AGE);
@@ -87,9 +89,38 @@ pub fn watch_clipboard(app: &AppHandle) {
         let mut last = state.last.lock().unwrap();
         if *last != text {
             *last = text.clone();
-            tools::remember(&mut state.history.lock().unwrap(), text);
+            if !concealed() {
+                tools::remember(&mut state.history.lock().unwrap(), text);
+            }
         }
     });
+}
+
+/// Password managers mark a copied secret so clipboard history tools skip it.
+/// The clipboard plugin cannot see those markers, so each OS is asked directly.
+#[cfg(target_os = "macos")]
+fn concealed() -> bool {
+    let Some(types) = objc2_app_kit::NSPasteboard::generalPasteboard().types() else {
+        return false;
+    };
+    types.iter().any(|t| {
+        let t = t.to_string();
+        t == "org.nspasteboard.ConcealedType" || t == "org.nspasteboard.TransientType"
+    })
+}
+
+#[cfg(target_os = "windows")]
+fn concealed() -> bool {
+    use windows_sys::Win32::System::DataExchange::{IsClipboardFormatAvailable, RegisterClipboardFormatW};
+    let name: Vec<u16> = "ExcludeClipboardContentFromMonitorProcessing\0".encode_utf16().collect();
+    unsafe { IsClipboardFormatAvailable(RegisterClipboardFormatW(name.as_ptr())) != 0 }
+}
+
+// ponytail: X11 and Wayland have a KDE-only password hint that arboard cannot
+// read; Linux keeps every text until someone needs it.
+#[cfg(target_os = "linux")]
+fn concealed() -> bool {
+    false
 }
 
 #[tauri::command]
@@ -183,7 +214,7 @@ fn apply(r: Rect, scale: f64) -> Result<(), String> {
         return Ok(());
     }
     Err(format!(
-        "{}\nAllow akbun-launcher in System Settings > Privacy & Security > Accessibility.",
+        "{}\nAllow akbun-launcher in System Settings > Privacy & Security > Accessibility, and under Automation allow it to control System Events.",
         String::from_utf8_lossy(&out.stderr).trim()
     ))
 }

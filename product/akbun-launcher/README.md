@@ -13,7 +13,7 @@ The page is plain HTML and JavaScript with no build step. App discovery, the fil
 | Ranking | Exact, prefix, word prefix, initials (`vsc` for Visual Studio Code), substring, then letters in order |
 | Files and folders | Names under the home directory, from an in-memory index. Enter opens, Cmd/Ctrl+Enter shows it in its folder |
 | Math | `+ - * / % ^` and parentheses. Enter copies the result |
-| Clipboard history | "Clipboard History" lists the last 50 copied texts, in memory only. Enter copies one back |
+| Clipboard history | "Clipboard History" lists the last 50 copied texts, in memory only. Passwords marked by password managers are skipped on macOS and Windows. Enter copies one back |
 | Snippets | Named texts in `snippets.json`, found by name. Enter copies the text |
 | Window | Left, Right, Top and Bottom Half, Maximize and Center move the window you were in |
 | Web | The last row searches the web for the query |
@@ -64,6 +64,6 @@ Remove the macOS quarantine attribute:
 xattr -cr /Applications/akbun-launcher.app
 ```
 
-The window commands need permission: on macOS allow akbun-launcher in System Settings > Privacy & Security > Accessibility; on Linux install `wmctrl` (X11 sessions only).
+On macOS the first open asks for access to Desktop, Documents and Downloads, which file search reads; a denied folder is left out of results. The window commands need akbun-launcher allowed under System Settings > Privacy & Security > Accessibility and, under Automation, to control System Events. On Linux they need `wmctrl` (X11 sessions only).
 
 Type "Launch at Login" in the launcher to start it with the system, and "Check for Updates" to fetch newer versions.

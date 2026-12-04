@@ -22,8 +22,8 @@ Plugins: single-instance, global-shortcut, autostart, clipboard-manager, dialog,
 
 | Thread | When it runs | Cost |
 |---|---|---|
-| File indexer | At start, then on a show when the index is older than 10 minutes | One walk of the home directory, about 2 s for 180k entries; skips hidden directories and `node_modules`, `target`, `__pycache__`, `venv`, `Library`, `AppData`, `vendor`; at most 12 levels and 300k entries |
-| Clipboard watcher | Every second | Reads the clipboard text and compares it with the last one |
+| File indexer | On the first show, then on a show when the index is older than 10 minutes | One breadth-first walk of the home directory, about 2 s for 180k entries; skips hidden directories and `node_modules`, `target`, `__pycache__`, `venv`, `Library`, `AppData`, `vendor`; at most 12 levels and 300k entries |
+| Clipboard watcher | Every second | Reads the clipboard text and compares it with the last one; skips texts marked by password managers |
 
 The index holds each entry's path relative to home, the offset of its name and a folder flag: about 20 MB for 180k entries. A search scans it with ASCII case ignored and no allocation per entry, about 10 ms, on Tauri's async pool rather than the main thread.
 
@@ -50,7 +50,7 @@ The window commands compute the target rectangle from the work area of the monit
 
 | OS | How | Needs |
 |---|---|---|
-| macOS | `osascript` tells System Events to set position and size of window 1 of the frontmost process, in points | Accessibility permission for akbun-launcher |
+| macOS | `osascript` tells System Events to set position and size of window 1 of the frontmost process, in points | Accessibility and Automation (System Events) permissions |
 | Windows | `SetWindowPos` on the window recorded by `GetForegroundWindow` before the launcher showed | Nothing |
 | Linux | `wmctrl -r :ACTIVE:` removes maximize, then sets the geometry | `wmctrl`, an X11 session |
 

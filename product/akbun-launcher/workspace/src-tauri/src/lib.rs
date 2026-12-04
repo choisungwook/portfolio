@@ -81,7 +81,6 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     if let Err(error) = app.global_shortcut().register(settings.shortcut.as_str()) {
         eprintln!("cannot register {}: {error}", settings.shortcut);
     }
-    tools::refresh_files(app.handle());
     tools::watch_clipboard(app.handle());
     if !std::env::args().any(|a| a == HIDDEN_ARG) {
         toggle(app.handle());
