@@ -23,10 +23,15 @@ defaults:
 jobs:
   # Page tests and the tauri-free core crate only, so the runner needs no GTK
   # or WebKit. The core crate compiles every platform's scanner, so this
-  # covers the macOS and Windows discovery code too.
+  # covers the macOS and Windows discovery code too. Windows runs as well
+  # because the release job tests there, and path separators differ.
   verify:
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
 

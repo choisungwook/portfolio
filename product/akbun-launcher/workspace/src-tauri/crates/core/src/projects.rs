@@ -71,10 +71,12 @@ mod tests {
         ]"#;
         let home = Path::new("/home/me");
         let got = parse_projects(text, home);
-        let names: Vec<_> = got.iter().map(|p| (p.name.as_str(), p.path.as_str())).collect();
+        let names: Vec<_> = got.iter().map(|p| (p.name.as_str(), p.path.clone())).collect();
+        // Joined the OS's way, so Windows expects a backslash before the rest.
+        let under = |rest: &str| home.join(rest).to_string_lossy().into_owned();
         assert_eq!(
             names,
-            [("api", "/work/api"), ("blog", "/home/me/blog"), ("notes", "/home/me/notes")]
+            [("api", "/work/api".to_string()), ("blog", under("blog")), ("notes", under("notes"))]
         );
     }
 

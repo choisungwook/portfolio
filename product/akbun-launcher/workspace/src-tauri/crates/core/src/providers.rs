@@ -131,7 +131,7 @@ mod tests {
     #[test]
     fn home_expands_only_at_the_start() {
         let home = Path::new("/home/me");
-        assert_eq!(expand_home("~/bin/x", home), "/home/me/bin/x");
+        assert_eq!(expand_home("~/bin/x", home), home.join("bin/x").to_string_lossy());
         assert_eq!(expand_home("~", home), "/home/me");
         assert_eq!(expand_home("~other", home), "~other");
         assert_eq!(expand_home("a~/b", home), "a~/b");
