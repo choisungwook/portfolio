@@ -75,7 +75,7 @@ kubectl get nodeclaims -l karpenter.sh/nodepool=static-demo -w
 
 ### 2. gate 없이 condition 주입
 
-시나리오 2와 같은 `KWOKUnhealthy`를 주입합니다. 6개 중 1개라 20% 차단에는 걸리지 않습니다.
+시나리오 2와 같은 `KWOKUnhealthy`를 주입합니다. 노드 6개의 차단 임계값은 2이므로 1개는 차단되지 않습니다.
 
 ```bash
 TARGET=$(kubectl get nodes -l karpenter.sh/nodepool=static-demo -o jsonpath='{.items[0].metadata.name}')

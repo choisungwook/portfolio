@@ -75,7 +75,7 @@ stateDiagram-v2
 
 ### 1. 노드 6개 기동
 
-시나리오 2와 같은 NodePool과 워크로드를 다시 씁니다. 20% 차단을 피하려면 노드가 6개여야 한다는 이유도 같습니다.
+시나리오 2와 같은 NodePool과 워크로드를 다시 씁니다. 노드 6개면 20% 차단 임계값이 2라서 노드 하나에 주는 재부팅 유도는 차단되지 않습니다.
 
 ```bash
 kubectl apply -f manifests/repair/
@@ -88,7 +88,7 @@ kubectl get nodeclaims -l karpenter.sh/nodepool=repair-demo -w
 
 ```bash
 TARGET=$(kubectl get nodes -l karpenter.sh/nodepool=repair-demo -o jsonpath='{.items[0].metadata.name}')
-CLAIM=$(kubectl get node "${TARGET}" -o jsonpath='{.metadata.labels.karpenter\.sh/nodeclaim}')
+CLAIM=$(kubectl get node "${TARGET}" -o jsonpath='{.metadata.labels.kubernetes\.io/hostname}')
 kubectl get node "${TARGET}" -o jsonpath='{.status.nodeInfo.bootID}'; echo
 ```
 
@@ -146,7 +146,7 @@ kubectl get nodeclaims
 
 ## 부록. 실무에서 얻는 것
 
-AWS에서 재부팅을 켜려면 두 가지가 모두 필요합니다. `RebootForRepair` AWS feature gate와 controller role의 `ec2:RebootInstances` 권한입니다. 공식 CloudFormation 정책에는 이미 들어 있지만 IAM을 직접 관리한다면 `ec2:TerminateInstances`와 같은 범위로 추가해야 합니다. 권한이 없으면 재부팅은 즉시 실패하고, 이미 drain이 끝났기 때문에 pre-spin 없이 교체됩니다. 결과만 보면 노드가 바뀌었으니 문제가 없어 보이지만 Pending 시간이 생기므로, `karpenter_nodes_reboots_total{result="failed"}`를 알림으로 걸어 두는 편이 좋습니다.
+AWS에서 재부팅을 켜려면 두 가지가 모두 필요합니다. `RebootForRepair` AWS feature gate와 controller role의 `ec2:RebootInstances` 권한입니다. 공식 CloudFormation 정책에는 이미 들어 있지만 IAM을 직접 관리한다면 `ec2:TerminateInstances`와 같은 범위로 추가해야 합니다. 권한이 없으면 재부팅은 즉시 실패하고, 이미 drain이 끝났기 때문에 pre-spin 없이 교체됩니다. 결과만 보면 노드가 바뀌었으니 문제가 없어 보이지만 Pending 시간이 생기므로, `karpenter_nodes_reboots_total{result!="succeeded"}`를 알림으로 걸어 두는 편이 좋습니다. 실패 값은 `provider_error`(권한 누락 포함), `recovery_timeout`, `invalid_request`로 나뉩니다.
 
 재부팅 동안 drain되지 않은 Pod는 노드에 남아 재부팅 후 제자리에서 다시 시작합니다. kubelet의 `shutdownGracePeriod`가 0이 아니면 graceful node shutdown이 Pod를 종료하고 controller가 다시 만들며, `NotReady`가 300초(`NoExecute` toleration 기본값)를 넘으면 그때 eviction됩니다. GPU 노드 부팅이 5분을 넘기는 AMI라면 남겨 둔 Pod도 결국 쫓겨날 수 있다는 점을 염두에 둡니다.
 

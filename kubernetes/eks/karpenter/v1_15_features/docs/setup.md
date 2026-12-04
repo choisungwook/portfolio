@@ -10,7 +10,7 @@
 | kind | v0.30.0 | 로컬 Kubernetes 클러스터 |
 | kubectl | v1.34 | 클러스터 조작 |
 | helm | v3.14 이상 | Karpenter KWOK chart 설치 |
-| Go | 1.24 이상 | Karpenter KWOK 이미지 빌드 |
+| Go | 1.26 이상 | Karpenter KWOK 이미지 빌드 |
 | ko | v0.18 이상 | Go 소스를 컨테이너 이미지로 빌드해 kind에 바로 적재 |
 
 Karpenter KWOK provider는 공개 이미지로 배포되지 않습니다. 그래서 core 저장소를 받아 `ko`로 직접 빌드하고, `KO_DOCKER_REPO=kind.local`을 주어 레지스트리 없이 kind 노드에 이미지를 넣습니다.

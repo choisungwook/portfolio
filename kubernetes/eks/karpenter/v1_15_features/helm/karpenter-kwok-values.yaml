@@ -2,6 +2,7 @@ settings:
   featureGates:
     nodeRepair: true
     staticCapacity: true
+    capacityBuffer: false
 controller:
   resources:
     requests:

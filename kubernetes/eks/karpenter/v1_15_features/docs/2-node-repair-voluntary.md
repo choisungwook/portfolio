@@ -29,7 +29,7 @@ v1.14까지와 v1.15의 차이는 수리의 실행 방식입니다. 이전에는
 | termination grace period(TGP) | 수리 drain의 상한. 정책 값과 NodeClaim의 `terminationGracePeriod` 중 짧은 쪽 | 45초 |
 | pre-spin | 기존 노드를 지우기 전에 교체 노드를 먼저 띄워 Ready를 기다리는 동작 | 교체 NodeClaim이 먼저 생성됨 |
 | `Unhealthy` budget | 수리로 동시에 disrupt할 수 있는 노드 수 | `repair-demo` NodePool의 `nodes: "1"` |
-| 20% 차단 | NodePool 노드의 20% 초과가 condition을 보고하면 수리를 멈춤 | 노드 6개 중 2개 주입 시 차단 |
+| 20% 차단 | NodePool 노드의 20% 초과가 condition을 보고하면 수리를 멈춤 | 노드 6개면 임계값 ceil(1.2)=2, 3개 주입 시 차단 |
 
 ## 이 기능을 시스템이 제공해야 하는 이유
 
@@ -78,7 +78,7 @@ sequenceDiagram
 
 ### 1. 수리용 NodePool과 워크로드 배포
 
-[repair-nodepool.yaml](../manifests/repair/repair-nodepool.yaml)은 `Unhealthy` reason의 budget을 `nodes: "1"`로 두고, consolidation·drift budget은 `0`으로 막아 노드 변화가 수리에서만 일어나게 합니다. [Deployment](../manifests/repair/repair-workload-deployment.yaml)는 replica 6개를 `topologySpreadConstraints`로 노드마다 하나씩 흩어 노드 6개를 만들게 하고, [PDB](../manifests/repair/repair-workload-pdb.yaml)는 동시에 하나까지만 내려가도록 제한합니다. 노드를 6개로 맞춘 이유는 20% 차단 때문입니다. 노드가 4개면 1개만 고장 나도 25%가 되어 수리가 시작되지 않습니다.
+[repair-nodepool.yaml](../manifests/repair/repair-nodepool.yaml)은 `Unhealthy` reason의 budget을 `nodes: "1"`로 두고, consolidation·drift budget은 `0`으로 막아 노드 변화가 수리에서만 일어나게 합니다. [Deployment](../manifests/repair/repair-workload-deployment.yaml)는 replica 6개를 `topologySpreadConstraints`로 노드마다 하나씩 흩어 노드 6개를 만들게 하고, [PDB](../manifests/repair/repair-workload-pdb.yaml)는 동시에 하나까지만 내려가도록 제한합니다. 노드를 6개로 맞춘 이유는 6단계의 20% 차단 때문입니다. Karpenter는 임계값을 `ceil(노드 수 × 20%)`로 올림하고, condition을 보고하는 노드가 그보다 많을 때만 수리를 멈춥니다. 노드 6개면 임계값이 2라서 1~2개 고장은 수리되고 3개부터 차단되므로, 정상 수리와 차단을 같은 NodePool에서 모두 볼 수 있습니다.
 
 ```bash
 kubectl apply -f manifests/repair/
@@ -120,7 +120,7 @@ curl -s localhost:18080/metrics | grep 'karpenter_voluntary_disruption_decisions
 kubectl get events -A --field-selector involvedObject.name="${TARGET}" --sort-by=.lastTimestamp
 ```
 
-- `decision="replace"`, `reason="unhealthy"` 카운터가 1 늘어야 합니다. label 값이 소문자인 것은 v1.15의 breaking change와 일치합니다.
+- `decision="replace"`, `reason="unhealthy"` 카운터가 1 늘어야 합니다. 이 메트릭의 `reason` label은 이전 버전부터 소문자였고, v1.15에서 소문자로 바뀐 것은 `karpenter_nodepool_allowed_disruptions`와 `karpenter_nodepool_nodes_consuming_budgets`입니다.
 
 ### 5. `karpenter.sh/do-not-repair`로 수리 제외
 
@@ -135,18 +135,25 @@ kubectl get events -A --field-selector involvedObject.name="${KEEP}",reason=Disr
 
 - 1분이 지나도 `${KEEP}`의 NodeClaim이 그대로 있고, `DisruptionBlocked` 이벤트가 남아야 합니다.
 
-### 6. 20% 차단 확인
-
-annotation을 지운 뒤 노드 하나에 더 condition을 주입하면, 6개 중 2개(33%)가 condition을 보고합니다. 이 비율 계산은 toleration이 지나기 전, condition이 붙는 순간부터 셉니다.
+확인이 끝나면 `${KEEP}`의 NodeClaim을 직접 지웁니다. annotation만 지우면 이미 toleration이 지난 노드라 바로 수리되어 6단계의 차단 조건이 흐트러집니다. Deployment가 남아 있으므로 Karpenter가 노드를 하나 새로 띄워 6개로 돌아옵니다.
 
 ```bash
-kubectl annotate node "${KEEP}" karpenter.sh/do-not-repair-
-SECOND=$(kubectl get nodes -l karpenter.sh/nodepool=repair-demo -o jsonpath='{.items[1].metadata.name}')
-./scripts/inject-node-condition.sh "${SECOND}" KWOKUnhealthy
+kubectl delete nodeclaim "$(kubectl get node "${KEEP}" -o jsonpath='{.metadata.labels.kubernetes\.io/hostname}')"
+kubectl get nodeclaims -l karpenter.sh/nodepool=repair-demo -w
+```
+
+### 6. 20% 차단 확인
+
+NodeClaim이 다시 6개가 되면 노드 3개에 condition을 한꺼번에 주입합니다. 임계값 2를 넘는 3개가 condition을 보고하므로 수리가 멈춰야 합니다. 이 개수는 toleration이 지나기 전, condition이 붙는 순간부터 세므로 30초 안에 세 노드 모두 주입하면 됩니다.
+
+```bash
+for node in $(kubectl get nodes -l karpenter.sh/nodepool=repair-demo -o jsonpath='{.items[0:3].metadata.name}'); do
+  ./scripts/inject-node-condition.sh "${node}" KWOKUnhealthy
+done
 kubectl get events -A --field-selector reason=NodeRepairBlocked -w
 ```
 
-- Node, NodeClaim, NodePool에 `NodeRepairBlocked` 경고가 남고 두 노드 모두 교체되지 않아야 합니다. 상관된 장애(나쁜 AMI, AZ 장애)에서 노드를 갈아 끼워 봐야 해결되지 않는다는 판단입니다.
+- Node, NodeClaim, NodePool에 `NodeRepairBlocked` 경고가 남고 세 노드 모두 교체되지 않아야 합니다. 상관된 장애(나쁜 AMI, AZ 장애)에서 노드를 갈아 끼워 봐야 해결되지 않는다는 판단입니다.
 
 ### 7. 정리
 
