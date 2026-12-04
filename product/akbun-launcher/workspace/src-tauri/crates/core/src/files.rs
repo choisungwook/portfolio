@@ -61,6 +61,23 @@ impl Index {
         index
     }
 
+    /// `apply` for a change to a path's contents or metadata rather than its
+    /// existence. A folder already indexed is left alone: Windows reports
+    /// every child change as a write to the parent too, and re-walking
+    /// Documents on each save would hold the index for seconds. A folder
+    /// that really appeared comes as a create or rename and goes to `apply`.
+    pub fn touch(&mut self, path: &Path) {
+        let indexed_dir = path.is_dir()
+            && path.strip_prefix(&self.root).is_ok_and(|rel| {
+                let rel = rel.iter().collect::<PathBuf>();
+                let rel = rel.to_string_lossy();
+                self.entries.iter().any(|e| e.is_dir && *e.rel == *rel)
+            });
+        if !indexed_dir {
+            self.apply(path);
+        }
+    }
+
     fn walk(&mut self, dir: PathBuf, depth: usize) {
         let mut queue = VecDeque::from([(dir, depth)]);
         while let Some((dir, left)) = queue.pop_front() {
@@ -78,7 +95,9 @@ impl Index {
     /// entry and everything under it go, and whatever is there now comes back
     /// in, a new folder with its contents. Paths the walk would not have
     /// listed (hidden, inside a skipped tree, too deep, outside the root) are
-    /// ignored, so a file watcher can pass every event it gets.
+    /// ignored, so a file watcher can pass every event it gets. At the cap
+    /// it keeps what arrives first rather than the shallowest entries a walk
+    /// would keep.
     pub fn apply(&mut self, path: &Path) {
         let Ok(rel) = path.strip_prefix(&self.root) else {
             return;
@@ -277,6 +296,13 @@ mod tests {
         }
         index.apply(Path::new("/elsewhere/file"));
         assert_eq!(names(&index), ["docs", "docs/plan.md", "newer"]);
+
+        // A write to an indexed folder does not re-walk it; a file is applied.
+        fs::write(root.join("docs/late.md"), "").unwrap();
+        index.touch(&root.join("docs"));
+        assert_eq!(names(&index), ["docs", "docs/plan.md", "newer"]);
+        index.touch(&root.join("docs/late.md"));
+        assert_eq!(names(&index), ["docs", "docs/late.md", "docs/plan.md", "newer"]);
         fs::remove_dir_all(&root).unwrap();
     }
 

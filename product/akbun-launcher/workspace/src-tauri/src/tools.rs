@@ -40,6 +40,9 @@ pub struct Files {
 struct Indexed {
     index: Option<Index>,
     building: bool,
+    /// Set when the watcher lost events. Kept here rather than by clearing
+    /// `built`, because a rebuild finishing would overwrite that.
+    rescan: bool,
     pending: Vec<PathBuf>,
 }
 
@@ -54,10 +57,12 @@ pub fn refresh_files(app: &AppHandle) {
     let fresh = files.built.lock().unwrap().is_some_and(|t| watching || t.elapsed() < INDEX_MAX_AGE);
     {
         let mut state = files.index.write().unwrap();
-        if fresh || state.building {
+        if (fresh && !state.rescan) || state.building {
             return;
         }
         state.building = true;
+        // Lost events from here on set it again and survive this rebuild.
+        state.rescan = false;
     }
     let root = app.path().home_dir().unwrap_or_default();
     // Started before the walk, so nothing that changes during it is missed.
@@ -84,28 +89,39 @@ fn watch(app: &AppHandle, root: &Path) -> Option<notify::RecommendedWatcher> {
     use notify::Watcher;
     let app = app.clone();
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
+        use notify::event::{EventKind, ModifyKind};
         let files = app.state::<Files>();
+        let mut state = files.index.write().unwrap();
         let event = match event {
             Ok(e) if !e.need_rescan() => e,
             _ => {
-                *files.built.lock().unwrap() = None;
+                state.rescan = true;
                 return;
             }
         };
-        if matches!(event.kind, notify::EventKind::Access(_)) {
-            return;
-        }
-        let mut state = files.index.write().unwrap();
+        let contents_only = match event.kind {
+            EventKind::Access(_) => return,
+            EventKind::Modify(ModifyKind::Name(_)) => false,
+            EventKind::Modify(_) => true,
+            _ => false,
+        };
         if state.building {
             state.pending.extend(event.paths);
         } else if let Some(index) = state.index.as_mut() {
             for path in &event.paths {
-                index.apply(path);
+                if contents_only {
+                    index.touch(path);
+                } else {
+                    index.apply(path);
+                }
             }
         }
     })
     .ok()?;
-    watcher.watch(root, notify::RecursiveMode::Recursive).ok()?;
+    if let Err(e) = watcher.watch(root, notify::RecursiveMode::Recursive) {
+        eprintln!("file watcher unavailable, index rebuilds every 10 minutes: {e}");
+        return None;
+    }
     Some(watcher)
 }
 
