@@ -1,7 +1,16 @@
 {
   "repoBase": "https://github.com/choisungwook/portfolio/tree/master/product",
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "products": [
+    {
+      "id": "akbun-aws-emulator-console",
+      "name": "akbun-aws-emulator-console",
+      "description": "AWS Emulator의 EC2·VPC·S3·RDS·DynamoDB·Lambda·SQS·SNS·IAM 등 12개 서비스 리소스를 AWS 콘솔 형태로 보고 바꾸는 로컬 전용 Tauri 데스크톱·웹 콘솔",
+      "kind": "desktop",
+      "tags": ["tauri", "rust", "aws", "macos", "windows"],
+      "download": "https://github.com/choisungwook/portfolio/releases?q=akbun-aws-emulator-console",
+      "released": "2026-12-04"
+    },
     {
       "id": "akbun-launcher",
       "name": "akbun-launcher",

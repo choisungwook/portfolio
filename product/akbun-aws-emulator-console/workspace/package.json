@@ -1,0 +1,20 @@
+{
+  "name": "akbun-aws-emulator-console",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local web and desktop console for AWS Emulator",
+  "author": "akbun",
+  "license": "MIT",
+  "scripts": {
+    "start": "tauri dev",
+    "web": "node server.mjs",
+    "mock": "node test/mock-emulator.mjs",
+    "test": "node --test test/*.test.js test/*.test.mjs",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml -p emulator-console-core",
+    "dist": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

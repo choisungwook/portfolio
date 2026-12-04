@@ -1,0 +1,128 @@
+name: verify-akbun-aws-emulator-console
+
+# Weekly: compares AWS Emulator's GitHub releases and CLI reference with
+# workspace/emulator-baseline.json. When something the console uses changed,
+# Claude Code updates the console (edit, add or delete UI, mock, tests),
+# bumps the patch version with a release note, moves the baseline and opens
+# a PR. Nothing merges without review.
+on:
+  schedule:
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: product/akbun-aws-emulator-console/workspace
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.changes.outputs.relevant }}
+      latest: ${{ steps.changes.outputs.latest }}
+      open: ${{ steps.open.outputs.open }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Compare the emulator with the baseline
+        id: changes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/emulator-changes.mjs --out "$RUNNER_TEMP/emulator-changes.md"
+          cat "$RUNNER_TEMP/emulator-changes.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # One update PR at a time; the next run picks up from its baseline.
+      - name: Look for an open update PR
+        id: open
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          n=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --search "head:emulator-update/" --json number --jq length)
+          echo "open=$([ "$n" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: emulator-changes
+          path: ${{ runner.temp }}/emulator-changes.md
+
+  update:
+    needs: check
+    if: needs.check.outputs.relevant == 'true' && needs.check.outputs.open == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: emulator-changes
+          path: ${{ runner.temp }}
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          # Register with: claude setup-token, then gh secret set CLAUDE_CODE_OAUTH_TOKEN
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: >-
+            --max-turns 120
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm test:*),Bash(cargo test:*),Bash(node:*),Bash(git:*),Bash(gh pr create:*),Bash(gh pr view:*)"
+          prompt: |
+            AWS Emulator changed since the console's baseline. The report is at
+            ${{ runner.temp }}/emulator-changes.md (latest release ${{ needs.check.outputs.latest }}).
+
+            Work in product/akbun-aws-emulator-console. Read AGENTS.md, the
+            product's README, wiki/ and knowledge/index.md first.
+
+            1. For every reported change, decide whether the console must change.
+               Most fixes are on the emulator side and need nothing here; say so.
+               When it must: edit, add or delete the affected UI in
+               workspace/src/services/*.js (and app.js or backend.js for CLI
+               options), teach workspace/test/mock-emulator.mjs the same behavior,
+               and add or adjust tests. A removed CLI option or operation means
+               removing its UI, not leaving it dead.
+            2. Bump the patch version in workspace/package.json and write
+               workspace/release-notes/<version>.md (add it to the table in
+               workspace/release-notes/README.md). Name the emulator release:
+               "Checked against AWS Emulator ${{ needs.check.outputs.latest }}".
+            3. Run `node workspace/scripts/emulator-changes.mjs --update` to move
+               the baseline, then `npm test` and
+               `cargo test --manifest-path src-tauri/Cargo.toml -p emulator-console-core`
+               in workspace/ until both pass.
+            4. Update wiki/ and knowledge/ if behavior changed.
+            5. Commit on branch emulator-update/${{ needs.check.outputs.latest }}
+               with an English conventional commit message, push, and open a PR
+               to master that follows .github/pull_request_template.md. List
+               each reported change and what you did about it, including "no
+               console change needed".
+
+      # The PR above is opened with GITHUB_TOKEN, and GitHub starts no
+      # pull_request workflow for it. Dispatch the console's verify job on the
+      # branch so the PR still shows npm test and cargo test results.
+      - name: Verify the update branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: emulator-update/${{ needs.check.outputs.latest }}
+        run: |
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            gh workflow run release-akbun-aws-emulator-console.yml --ref "$BRANCH"
+          else
+            echo "No $BRANCH branch was pushed; nothing to verify."
+          fi

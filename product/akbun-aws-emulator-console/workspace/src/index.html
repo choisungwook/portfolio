@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>akbun Sandbox Console</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header id="top-nav" class="top-nav">
+      <a class="brand" href="#/">akbun Sandbox Console</a>
+      <div class="search">
+        <input id="service-search" class="input" type="search" placeholder="Search services" autocomplete="off" aria-label="Search services" />
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      <div class="nav-right">
+        <span id="endpoint" class="chip" title="Emulator endpoint"><span class="dot"></span><span class="label">127.0.0.1:9297</span></span>
+        <span id="region" class="chip" title="The emulator serves one region">us-east-1</span>
+        <button id="settings-button" class="nav-btn gear" type="button" aria-label="Settings" title="Settings"><span class="gear-icon" aria-hidden="true">⚙</span><span class="gear-label">Settings</span></button>
+        <div class="menu">
+          <button id="identity-button" class="nav-btn" type="button" aria-haspopup="menu">Signed out ▾</button>
+          <div id="identity-menu" class="menu-list" role="menu" hidden>
+            <div id="identity-detail" class="menu-detail"></div>
+            <a role="menuitem" href="#/signin">Switch identity</a>
+            <button id="check-updates" role="menuitem" type="button" hidden>Check for Updates…</button>
+            <button id="sign-out" role="menuitem" type="button">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div class="layout">
+      <nav id="side-nav" class="side-nav" aria-label="Service navigation"></nav>
+      <main class="content">
+        <nav id="breadcrumbs" class="breadcrumbs" aria-label="Breadcrumbs"></nav>
+        <div id="flashbar" class="flashbar"></div>
+        <div id="page"></div>
+      </main>
+    </div>
+    <script src="lib.js"></script>
+    <script src="ui.js"></script>
+    <script src="backend.js"></script>
+    <script src="services/ec2.js"></script>
+    <script src="services/vpc.js"></script>
+    <script src="services/s3.js"></script>
+    <script src="services/dynamodb.js"></script>
+    <script src="services/rds.js"></script>
+    <script src="services/sqs.js"></script>
+    <script src="services/lambda.js"></script>
+    <script src="services/sns.js"></script>
+    <script src="services/secretsmanager.js"></script>
+    <script src="services/ssm.js"></script>
+    <script src="services/logs.js"></script>
+    <script src="services/iam.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

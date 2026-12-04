@@ -6,6 +6,7 @@
 
 | 디렉터리 | 설명 |
 |---|---|
+| [akbun-aws-emulator-console](./akbun-aws-emulator-console/) | AWS Emulator의 EC2·VPC·S3·RDS·DynamoDB·Lambda·SQS·SNS·IAM 등 12개 서비스 리소스를 AWS 콘솔 형태로 보고 바꾸는 로컬 전용 Tauri 데스크톱·웹 콘솔 |
 | [akbun-launcher](./akbun-launcher/) | 단축키 하나로 앱·파일·폴더 검색, 클립보드 히스토리, 스니펫, 창 배치, 계산, 웹 검색을 하는 macOS·Windows·Linux 공용 Tauri 키보드 런처 |
 | [akbun-edithtmlvideo](./akbun-edithtmlvideo/) | HTML canvas 장면을 프레임 단위로 렌더해 ffmpeg로 MP4·SRT·DaVinci Resolve용 FCPXML을 내보내고, 영상 위 영역 댓글로 리뷰하는 Tauri 데스크톱·웹 앱 |
 | [akbun-piano-teacher](./akbun-piano-teacher/) | 악보 사진·MusicXML·MIDI를 가져와 악보 커서와 함께 재생하고, 2D 건반이나 손가락이 따라 치는 3D 피아노로 보여 주는 피아노 연습 Electron 데스크톱 앱 |
