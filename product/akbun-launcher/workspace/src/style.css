@@ -1,0 +1,134 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1d1d1f;
+  --muted: #6e6e73;
+  --line: #e5e5ea;
+  --pick: #0a64d6;
+  --pick-fg: #ffffff;
+  --kind: #f0f0f3;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1f1f23;
+    --fg: #f2f2f7;
+    --muted: #98989f;
+    --line: #34343a;
+    --kind: #2c2c31;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.3 system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif;
+  user-select: none;
+}
+
+/* The bar height and row height are mirrored in app.js to size the window. */
+#bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  padding: 0 18px;
+}
+
+#bar svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+#query {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+}
+
+#query::placeholder {
+  color: var(--muted);
+}
+
+#results {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  border-top: 1px solid var(--line);
+  /* app.js sizes the window to at most nine rows; the rest scroll. */
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+}
+
+#results:empty {
+  display: none;
+}
+
+#results li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  cursor: default;
+}
+
+#results li[aria-selected='true'] {
+  background: var(--pick);
+  color: var(--pick-fg);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.name,
+.sub {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+[aria-selected='true'] .sub {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.kind {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--kind);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+[aria-selected='true'] .kind {
+  background: rgba(255, 255, 255, 0.2);
+  color: inherit;
+}

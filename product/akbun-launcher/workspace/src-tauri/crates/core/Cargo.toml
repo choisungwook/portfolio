@@ -1,0 +1,13 @@
+[package]
+name = "launcher-core"
+version = "0.1.0"
+description = "Pure helpers for akbun-launcher: app discovery, file index, clipboard history, snippets, window snapping, settings"
+edition = "2021"
+license = "MIT"
+
+# Depends on neither tauri nor anything that needs a webview, so the pull
+# request job tests this on Linux in seconds without GTK and WebKit.
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

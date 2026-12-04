@@ -1,7 +1,16 @@
 {
   "repoBase": "https://github.com/choisungwook/portfolio/tree/master/product",
-  "updated": "2026-11-29",
+  "updated": "2026-12-03",
   "products": [
+    {
+      "id": "akbun-launcher",
+      "name": "akbun-launcher",
+      "description": "단축키 하나로 앱·파일·폴더 검색, 클립보드 히스토리, 스니펫, 창 배치, 계산, 웹 검색을 하는 macOS·Windows·Linux 공용 Tauri 키보드 런처",
+      "kind": "desktop",
+      "tags": ["tauri", "rust", "macos", "windows", "linux"],
+      "download": "https://github.com/choisungwook/portfolio/releases?q=akbun-launcher",
+      "released": "2026-12-03"
+    },
     {
       "id": "akbun-edithtmlvideo",
       "name": "akbun-edithtmlvideo",

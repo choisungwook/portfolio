@@ -30,6 +30,11 @@
     "tag_prefix": "akbun-folderview-v",
     "existing_tag": "rebuild"
   },
+  "release-akbun-launcher.yml": {
+    "version_file": "product/akbun-launcher/workspace/package.json",
+    "tag_prefix": "akbun-launcher-v",
+    "existing_tag": "rebuild"
+  },
   "release-akbun-gitdesktop.yml": {
     "version_file": "product/akbun-gitdesktop/package.json",
     "tag_prefix": "gitdesktop-v",
