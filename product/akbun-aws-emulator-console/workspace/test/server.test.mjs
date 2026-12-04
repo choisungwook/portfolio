@@ -91,6 +91,27 @@ test('send refuses a hostname as the emulator host', async () => {
   assert.match(r.json.error, /Invalid host/);
 });
 
+test('RDS changes pass through busy statuses that settle after the delay, as in the emulator', async () => {
+  const slow = await startMock({ home: mock.home, delay: 40 });
+  try {
+    const id = (await call('/api/identity', { port: slow.port })).json;
+    const rds = (params) => aws(id, { service: 'rds', method: 'POST', path: '/', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ Version: '2014-10-31', ...params }).toString() }, slow.port);
+    const status = async () => (await rds({ Action: 'DescribeDBInstances' })).text.match(/<DBInstanceStatus>(\w[\w-]*)</)?.[1] ?? 'gone';
+    const settle = () => new Promise((r) => setTimeout(r, 60));
+    await rds({ Action: 'CreateDBInstance', DBInstanceIdentifier: 'db-1', Engine: 'postgres', DBInstanceClass: 'db.t3.micro', MasterUsername: 'postgres', ManageMasterUserPassword: 'true' });
+    assert.equal(await status(), 'creating');
+    await settle();
+    assert.equal(await status(), 'available');
+    await rds({ Action: 'ModifyDBInstance', DBInstanceIdentifier: 'db-1', DBInstanceClass: 'db.t3.small' });
+    assert.equal(await status(), 'modifying');
+    await settle();
+    await rds({ Action: 'DeleteDBInstance', DBInstanceIdentifier: 'db-1', SkipFinalSnapshot: 'true' });
+    assert.equal(await status(), 'deleting');
+    await settle();
+    assert.equal(await status(), 'gone');
+  } finally { await slow.close(); }
+});
+
 test('aws-emulator -a off: no credentials file, placeholder keys still go through', async () => {
   const off = await startMock({ home: mock.home, auth: 'off' });
   try {

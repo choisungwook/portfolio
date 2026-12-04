@@ -6,7 +6,7 @@
   const ddb = (op, payload) => api.json('dynamodb', `DynamoDB_20120810.${op}`, payload);
 
   const keyOf = (desc, item) => Object.fromEntries(desc.KeySchema.map((k) => [k.AttributeName, lib.marshal(item[k.AttributeName])]));
-  const statusKind = (s) => (s === 'ACTIVE' ? 'success' : s === 'DELETING' ? 'error' : 'pending');
+  const statusKind = (s) => (s === 'ACTIVE' ? 'success' : ['CREATING', 'UPDATING', 'DELETING', 'ARCHIVING'].includes(s) ? 'progress' : 'error');
 
   async function tables(page, ctx) {
     ctx.crumbs([['DynamoDB', '#/dynamodb'], ['Tables']]);
@@ -47,6 +47,7 @@
       ],
     });
     page.replaceChildren(t.el);
+    ctx.poll(items.some((t) => ['CREATING', 'UPDATING', 'DELETING', 'ARCHIVING'].includes(t.TableStatus)));
   }
 
   function editCapacity(t, ctx) {
@@ -120,6 +121,7 @@
     ]));
     const slot = h('div');
     page.replaceChildren(details, slot);
+    ctx.poll(['CREATING', 'UPDATING', 'DELETING', 'ARCHIVING'].includes(desc.TableStatus));
 
     async function load() {
       const r = await ddb('Scan', { TableName: name, Limit: 50, ...(starts[index] ? { ExclusiveStartKey: starts[index] } : {}) });

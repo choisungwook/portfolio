@@ -19,7 +19,7 @@ const now = () => new Date().toISOString();
 const accessKeyId = () => 'AKIA' + crypto.randomBytes(8).toString('hex').toUpperCase();
 const ACCOUNT = '000000000000';
 
-export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(), 'emu-')), auth = 'on' } = {}) {
+export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(), 'emu-')), auth = 'on', delay = 0 } = {}) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'emu-cert-'));
   const f = (n) => path.join(work, n);
   // A CA and a leaf signed by it, as the real emulator does. rustls (the
@@ -158,8 +158,14 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
     }
   }
 
-  // RDS: awsQuery with named list members; state settles at once (no "creating").
+  // RDS: awsQuery with named list members. Like the emulator, a change sets a
+  // busy status that settles on the first call after `delay` ms (0: at once).
   function rds(f) {
+    for (const map of [state.rdsInstances, state.rdsClusters]) {
+      for (const [id, x] of map) if (x.due && Date.now() >= x.due) { if (x.then === null) map.delete(id); else { x.status = x.then; x.due = 0; } }
+    }
+    const go = (x, busy, then) => { if (delay) Object.assign(x, { status: busy, due: Date.now() + delay, then }); else x.status = then; return x; };
+    const drop = (map, id, x) => { if (delay) go(x, 'deleting', null); else map.delete(id); };
     const arn = (kind, id) => `arn:aws:rds:us-east-1:${ACCOUNT}:${kind}:${id}`;
     const list = (prefix) => Object.keys(f).filter((k) => k.startsWith(prefix)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((k) => f[k]);
     const tags = (a) => `<TagList>${[...(state.rdsTags.get(a) || [])].map(([k, v]) => `<Tag><Key>${esc(k)}</Key><Value>${esc(v)}</Value></Tag>`).join('')}</TagList>`;
@@ -185,45 +191,46 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
         if (f.DBClusterIdentifier) need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster');
         else if (!f.MasterUsername || (!f.MasterUserPassword && f.ManageMasterUserPassword !== 'true')) throw fail('InvalidParameterValue', 'The parameter MasterUserPassword must be provided and must not be blank.');
         if (f.DBSubnetGroupName) need(state.rdsSubnetGroups, f.DBSubnetGroupName, 'DBSubnetGroupNotFoundFault', 'DBSubnetGroup');
-        const x = { engine: f.Engine, version: f.EngineVersion || version(f.Engine), cls: f.DBInstanceClass, status: 'available', user: f.MasterUsername, dbName: f.DBName, storage: f.AllocatedStorage || (f.DBClusterIdentifier ? 1 : 20), backup: 1, created: now(), subnetGroup: f.DBSubnetGroupName, cluster: f.DBClusterIdentifier, managed: f.ManageMasterUserPassword === 'true' };
-        state.rdsInstances.set(id, x);
+        const x = { engine: f.Engine, version: f.EngineVersion || version(f.Engine), cls: f.DBInstanceClass, user: f.MasterUsername, dbName: f.DBName, storage: f.AllocatedStorage || (f.DBClusterIdentifier ? 1 : 20), backup: 1, created: now(), subnetGroup: f.DBSubnetGroupName, cluster: f.DBClusterIdentifier, managed: f.ManageMasterUserPassword === 'true' };
+        state.rdsInstances.set(id, go(x, 'creating', 'available'));
         return inst(id, x);
       }
       case 'ModifyDBInstance': {
         const x = need(state.rdsInstances, f.DBInstanceIdentifier, 'DBInstanceNotFound', 'DBInstance');
         if (f.AllocatedStorage && Number(f.AllocatedStorage) < Number(x.storage)) throw fail('InvalidParameterCombination', 'Invalid storage size for engine: allocated storage can only increase.');
         Object.assign(x, { cls: f.DBInstanceClass || x.cls, storage: f.AllocatedStorage || x.storage, backup: f.BackupRetentionPeriod ?? x.backup, protect: f.DeletionProtection ? f.DeletionProtection === 'true' : x.protect });
+        go(x, 'modifying', 'available');
         return inst(f.DBInstanceIdentifier, x);
       }
       case 'StartDBInstance': case 'StopDBInstance': case 'RebootDBInstance': {
         const x = need(state.rdsInstances, f.DBInstanceIdentifier, 'DBInstanceNotFound', 'DBInstance');
         if (f.Action === 'StopDBInstance' && x.cluster) throw fail('InvalidDBInstanceState', 'This DB instance is part of a cluster. Stop the cluster instead.');
         if (f.Action === 'StartDBInstance' && x.status !== 'stopped') throw fail('InvalidDBInstanceState', `Instance ${f.DBInstanceIdentifier} is not stopped, cannot be started.`);
-        x.status = f.Action === 'StopDBInstance' ? 'stopped' : 'available';
+        go(x, { StopDBInstance: 'stopping', StartDBInstance: 'starting', RebootDBInstance: 'rebooting' }[f.Action], f.Action === 'StopDBInstance' ? 'stopped' : 'available');
         return inst(f.DBInstanceIdentifier, x);
       }
       case 'DeleteDBInstance': {
         const x = need(state.rdsInstances, f.DBInstanceIdentifier, 'DBInstanceNotFound', 'DBInstance');
         if (x.protect) throw fail('InvalidParameterCombination', 'Cannot delete protected DB Instance, please disable deletion protection and try again.');
         if (!x.cluster) finalSnapshot(state.rdsSnapshots, f.DBInstanceIdentifier, x);
-        state.rdsInstances.delete(f.DBInstanceIdentifier);
+        drop(state.rdsInstances, f.DBInstanceIdentifier, x);
         return inst(f.DBInstanceIdentifier, { ...x, status: 'deleting' });
       }
       case 'DescribeDBClusters': if (f.DBClusterIdentifier) need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster'); return `<DBClusters>${pick(state.rdsClusters, 'DBClusterIdentifier', cluster)}</DBClusters>`;
       case 'CreateDBCluster': {
         fresh(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterAlreadyExistsFault', 'DB cluster');
-        const x = { engine: f.Engine, version: f.EngineVersion || version(f.Engine), status: 'available', user: f.MasterUsername, dbName: f.DatabaseName, backup: 1, created: now(), subnetGroup: f.DBSubnetGroupName, managed: f.ManageMasterUserPassword === 'true' };
-        state.rdsClusters.set(f.DBClusterIdentifier, x);
+        const x = { engine: f.Engine, version: f.EngineVersion || version(f.Engine), user: f.MasterUsername, dbName: f.DatabaseName, backup: 1, created: now(), subnetGroup: f.DBSubnetGroupName, managed: f.ManageMasterUserPassword === 'true' };
+        state.rdsClusters.set(f.DBClusterIdentifier, go(x, 'creating', 'available'));
         return cluster(f.DBClusterIdentifier, x);
       }
-      case 'ModifyDBCluster': { const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster'); Object.assign(x, { backup: f.BackupRetentionPeriod ?? x.backup, protect: f.DeletionProtection ? f.DeletionProtection === 'true' : x.protect }); return cluster(f.DBClusterIdentifier, x); }
-      case 'StartDBCluster': case 'StopDBCluster': { const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster'); x.status = f.Action === 'StopDBCluster' ? 'stopped' : 'available'; for (const i of state.rdsInstances.values()) if (i.cluster === f.DBClusterIdentifier) i.status = x.status; return cluster(f.DBClusterIdentifier, x); }
+      case 'ModifyDBCluster': { const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster'); Object.assign(x, { backup: f.BackupRetentionPeriod ?? x.backup, protect: f.DeletionProtection ? f.DeletionProtection === 'true' : x.protect }); go(x, 'modifying', 'available'); return cluster(f.DBClusterIdentifier, x); }
+      case 'StartDBCluster': case 'StopDBCluster': { const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster'); const stop = f.Action === 'StopDBCluster'; for (const i of [x, ...[...state.rdsInstances.values()].filter((i) => i.cluster === f.DBClusterIdentifier)]) go(i, stop ? 'stopping' : 'starting', stop ? 'stopped' : 'available'); return cluster(f.DBClusterIdentifier, x); }
       case 'DeleteDBCluster': {
         const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster');
         if (x.protect) throw fail('InvalidParameterCombination', 'Cannot delete protected Cluster, please disable deletion protection and try again.');
-        if ([...state.rdsInstances.values()].some((i) => i.cluster === f.DBClusterIdentifier)) throw fail('InvalidDBClusterStateFault', 'Cluster cannot be deleted, it still contains DB instances in non-deleting state.');
+        if ([...state.rdsInstances.values()].some((i) => i.cluster === f.DBClusterIdentifier && i.status !== 'deleting')) throw fail('InvalidDBClusterStateFault', 'Cluster cannot be deleted, it still contains DB instances in non-deleting state.');
         finalSnapshot(state.rdsClusterSnapshots, f.DBClusterIdentifier, x);
-        state.rdsClusters.delete(f.DBClusterIdentifier);
+        drop(state.rdsClusters, f.DBClusterIdentifier, x);
         return cluster(f.DBClusterIdentifier, { ...x, status: 'deleting' });
       }
       case 'DescribeDBSnapshots': return `<DBSnapshots>${pick(state.rdsSnapshots, 'DBSnapshotIdentifier', snap)}</DBSnapshots>`;
@@ -232,8 +239,8 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
       case 'RestoreDBInstanceFromDBSnapshot': {
         const s = need(state.rdsSnapshots, f.DBSnapshotIdentifier, 'DBSnapshotNotFound', 'DBSnapshot');
         fresh(state.rdsInstances, f.DBInstanceIdentifier, 'DBInstanceAlreadyExists', 'DB instance');
-        const x = { engine: s.engine, version: s.version, cls: f.DBInstanceClass || 'db.t3.micro', status: 'available', storage: s.storage, backup: 1, created: now() };
-        state.rdsInstances.set(f.DBInstanceIdentifier, x);
+        const x = { engine: s.engine, version: s.version, cls: f.DBInstanceClass || 'db.t3.micro', storage: s.storage, backup: 1, created: now() };
+        state.rdsInstances.set(f.DBInstanceIdentifier, go(x, 'creating', 'available'));
         return inst(f.DBInstanceIdentifier, x);
       }
       case 'DescribeDBClusterSnapshots': return `<DBClusterSnapshots>${pick(state.rdsClusterSnapshots, 'DBClusterSnapshotIdentifier', csnap)}</DBClusterSnapshots>`;
@@ -242,8 +249,8 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
       case 'RestoreDBClusterFromSnapshot': {
         const s = need(state.rdsClusterSnapshots, f.SnapshotIdentifier, 'DBClusterSnapshotNotFoundFault', 'DBClusterSnapshot');
         fresh(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterAlreadyExistsFault', 'DB cluster');
-        const x = { engine: s.engine, version: s.version, status: 'available', backup: 1, created: now() };
-        state.rdsClusters.set(f.DBClusterIdentifier, x);
+        const x = { engine: s.engine, version: s.version, backup: 1, created: now() };
+        state.rdsClusters.set(f.DBClusterIdentifier, go(x, 'creating', 'available'));
         return cluster(f.DBClusterIdentifier, x);
       }
       case 'DescribeDBSubnetGroups': return `<DBSubnetGroups>${pick(state.rdsSubnetGroups, 'DBSubnetGroupName', (n, g) => `<DBSubnetGroup><DBSubnetGroupName>${n}</DBSubnetGroupName><DBSubnetGroupArn>${arn('subgrp', n)}</DBSubnetGroupArn><DBSubnetGroupDescription>${esc(g.desc)}</DBSubnetGroupDescription><VpcId>${g.vpc}</VpcId><SubnetGroupStatus>Complete</SubnetGroupStatus><Subnets>${g.subnets.map((s) => `<Subnet><SubnetIdentifier>${s}</SubnetIdentifier><SubnetAvailabilityZone><Name>${state.subnets.get(s)?.az || ''}</Name></SubnetAvailabilityZone><SubnetStatus>Active</SubnetStatus></Subnet>`).join('')}</Subnets></DBSubnetGroup>`)}</DBSubnetGroups>`;
@@ -614,7 +621,7 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const home = process.env.EMULATOR_HOME || path.join(os.tmpdir(), 'akbun-mock-emulator');
-  startMock({ port: Number(process.env.MOCK_PORT || 9297), home, auth: process.env.MOCK_AUTH || 'on' }).then(({ port }) => {
+  startMock({ port: Number(process.env.MOCK_PORT || 9297), home, auth: process.env.MOCK_AUTH || 'on', delay: Number(process.env.MOCK_DELAY_MS ?? 5000) }).then(({ port }) => {
     console.log(`mock emulator: https://127.0.0.1:${port}`);
     console.log(`run the console against it: EMULATOR_HOME=${home} npm run web`);
   });

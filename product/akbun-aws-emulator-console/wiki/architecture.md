@@ -44,7 +44,9 @@ The emulator writes a new CA and new keys on every start, so both backends read 
 
 Every file is an IIFE that exports one global name, so script tags never collide on top-level identifiers.
 
-Routes are hashes: `#/s3/b/<bucket>?prefix=`, `#/dynamodb/t/<table>`, `#/sqs/q/<queue>`, `#/lambda/f/<function>`, `#/iam/users/<user>`, `#/iam/roles`, `#/signin`. `ctx` gives a service `crumbs(list)`, `caller()` (STS GetCallerIdentity, cached per session) and `refresh()`, which re-renders without clearing the flashbar.
+Routes are hashes: `#/s3/b/<bucket>?prefix=`, `#/dynamodb/t/<table>`, `#/sqs/q/<queue>`, `#/lambda/f/<function>`, `#/iam/users/<user>`, `#/iam/roles`, `#/signin`. `ctx` gives a service `crumbs(list)`, `caller()` (STS GetCallerIdentity, cached per session) `refresh()`, which re-renders without clearing the flashbar, and `poll(busy)`.
+
+Long changes are asynchronous in the emulator as in AWS: a delete, modify, start, stop or create returns at once with a busy status (`deleting`, `modifying`, `creating`, `stopping`, `pending`, `UPDATING`). A list page calls `ctx.poll(true)` while any row is busy, and `app.js` re-renders the same route quietly every 3 s until nothing is busy. It skips a tick while a modal is open and stops when the route changes. `ui.table()` remembers the selected rows, filter text and detail tab per route and table title, so the quiet re-render keeps what the user picked. Busy statuses render as `status('progress', ...)`, a spinner.
 
 ## Protocols
 

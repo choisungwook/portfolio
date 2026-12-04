@@ -4,13 +4,15 @@
   const { h, button, table, modal, confirmDelete, field, input, select, status, flash, actionsMenu } = globalThis.consoleUi;
   const { ec2, ec2All, kids, own, pairs, tagsTab, tagName, manageTags, subTable } = globalThis.consoleEc2;
   const { text } = globalThis.consoleBackend.xml;
-  const state = (s) => status(['available', 'attached', 'active'].includes(s) ? 'success' : ['failed', 'deleted'].includes(s) ? 'error' : 'pending', s || '-');
+  const TRANSIT = ['pending', 'deleting', 'attaching', 'detaching'];
+  const state = (s) => status(['available', 'attached', 'active'].includes(s) ? 'success' : TRANSIT.includes(s) ? 'progress' : ['failed', 'deleted'].includes(s) ? 'error' : 'pending', s || '-');
   const nameTag = (name) => (name ? { 'TagSpecification.1.Tag.1.Key': 'Name', 'TagSpecification.1.Tag.1.Value': name } : {});
   const ids = async (action, setTag, idTag) => (await ec2All(action, {}, setTag)).map((x) => own(x, idTag));
 
   // One list page: columns, create modal, the delete call, optional extra actions.
   function listPage({ page, ctx, crumb, title, items, columns, details, del, create, extra = () => [] }) {
     ctx.crumbs([['VPC', '#/vpc'], [crumb]]);
+    ctx.poll(items.some((x) => TRANSIT.includes(x.state)));
     page.replaceChildren(table({
       title, columns, items, selection: 'multi', empty: `No ${title.toLowerCase()}`,
       details: { title: (x) => `${crumb}: ${x.id}`, tabs: [...details, tagsTab] },

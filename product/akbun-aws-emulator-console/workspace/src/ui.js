@@ -48,8 +48,14 @@
   // details: { title(item), tabs: [{ label, render(item) -> node | Promise<node> }] }
   // opens the console's split panel under the table when one row is selected.
   // total: the header count when items is a filtered view (collapsed groups).
-  function table({ title, description, columns, items, selection = null, actions = () => [], empty = 'No resources', filter = true, onSelect, details, total }) {
+  // Selection, filter and panel tab per page and table, so a refresh (or the
+  // polling of a resource in a transitional state) does not drop what the user
+  // picked. Rows match by key(item), by default its id, ARN or name.
+  const memory = new Map();
+  function table({ title, description, columns, items, selection = null, actions = () => [], empty = 'No resources', filter = true, onSelect, details, total, key }) {
     const picked = new Set();
+    const keyOf = key || ((it) => it.id ?? it.arn ?? it.name);
+    const memoKey = `${location.hash}|${title}`;
     const wrap = h('div', { class: 'table-with-details' });
     const el = h('section', { class: 'container table' });
     const panel = h('section', { class: 'container split-panel', hidden: true, 'aria-label': 'Details' });
@@ -57,6 +63,13 @@
     let filterText = '';
     let tab = 0;
     let shownItem = null;
+    const saved = memory.get(memoKey);
+    if (saved) {
+      for (const it of items) if (keyOf(it) != null && saved.keys.has(keyOf(it))) picked.add(it);
+      filterText = saved.filter;
+      tab = saved.tab;
+    }
+    const save = () => memory.set(memoKey, { keys: new Set([...picked].map(keyOf).filter((k) => k != null)), filter: filterText, tab });
 
     function drawPanel() {
       const one = picked.size === 1 ? [...picked][0] : null;
@@ -66,6 +79,7 @@
       const body = h('div', { class: 'split-body' });
       const show = async (i) => {
         tab = i;
+        save();
         tabs.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('active', j === i); });
         body.replaceChildren(loading());
         try {
@@ -81,6 +95,7 @@
     }
 
     function draw() {
+      save();
       const shown = filterText ? items.filter((it) => columns.some((c) => String(c.text ? c.text(it) : c.cell(it)).toLowerCase().includes(filterText))) : items;
       const head = header(title, { counter: picked.size ? `${picked.size}/${total ?? items.length}` : (total ?? items.length), description, actions: actions([...picked]) });
       const filterBox = filter

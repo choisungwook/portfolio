@@ -65,7 +65,22 @@
   // Last resort for a rejection no handler caught: show it rather than lose it.
   window.addEventListener('unhandledrejection', (e) => { e.preventDefault(); flash('error', e.reason?.message || String(e.reason)); });
 
-  const ctx = { crumbs, caller, refresh: () => route(false), go: (href) => { location.hash = href; } };
+  // poll(busy): while a list shows a resource in a transitional state (creating,
+  // modifying, deleting...), re-read it every few seconds until it settles, as the
+  // console does. Quiet: no loading placeholder, and it waits while a modal is open.
+  let pollTimer;
+  const POLL_MS = 3000;
+  function poll(busy) {
+    clearTimeout(pollTimer);
+    if (!busy) return;
+    const hash = location.hash;
+    pollTimer = setTimeout(function again() {
+      if (location.hash !== hash) return;
+      if (document.querySelector('.modal-overlay')) { pollTimer = setTimeout(again, POLL_MS); return; }
+      route(false, true);
+    }, POLL_MS);
+  }
+  const ctx = { crumbs, caller, poll, refresh: () => route(false), go: (href) => { location.hash = href; } };
 
   const endpoint = () => { const c = api.settings(); return `https://${lib.hostPort(c.host, c.port)}`; };
 
@@ -195,7 +210,8 @@
   }
 
   // Navigation clears the flashbar; a refresh after an action keeps its message.
-  async function route(clearFlash = true) {
+  async function route(clearFlash = true, quiet = false) {
+    clearTimeout(pollTimer);
     const r = lib.parseRoute(location.hash);
     const page = $('page');
     if (clearFlash) $('flashbar').replaceChildren();
@@ -209,7 +225,7 @@
     const service = services.find((s) => s.id === r.service);
     sideNav(service);
     if (service) visit(service.id);
-    page.replaceChildren(loading());
+    if (!quiet) page.replaceChildren(loading());
     try {
       if (service) await service.render(r, page, ctx);
       else await home(page);

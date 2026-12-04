@@ -14,7 +14,11 @@
   const at = (node, ...path) => path.reduce((n, t) => n && [...n.children].find((e) => e.localName === t), node)?.textContent || '';
   const listParams = (name, member, values) => Object.fromEntries(values.map((v, i) => [`${name}.${member}.${i + 1}`, v]));
   const tagParams = (tags) => Object.fromEntries(tags.flatMap((t, i) => [[`Tags.Tag.${i + 1}.Key`, t.Key], [`Tags.Tag.${i + 1}.Value`, t.Value]]));
-  const state = (s) => status(s === 'available' ? 'success' : ['stopped', 'failed', 'deleting', 'incompatible-parameters', 'storage-full'].includes(s) ? 'error' : 'pending', s || '-');
+  // Settled states; anything else (creating, modifying, deleting, starting, stopping,
+  // rebooting, backing-up...) is a transition the list polls until it ends.
+  const SETTLED = new Set(['available', 'stopped', 'failed', 'storage-full', 'incompatible-parameters', 'incompatible-restore', 'incompatible-network', 'incompatible-option-group', 'inaccessible-encryption-credentials', 'inaccessible-encryption-credentials-recoverable']);
+  const busy = (s) => !!s && !SETTLED.has(s);
+  const state = (s) => status(s === 'available' ? 'success' : busy(s) ? 'progress' : 'error', s || '-');
   const yes = (v) => (v === 'true' ? 'Yes' : 'No');
   const INSTANCE_ENGINES = ['postgres', 'mysql', 'mariadb'];
   const CLUSTER_ENGINES = ['aurora-postgresql', 'aurora-mysql'];
@@ -166,6 +170,7 @@
       },
     }).el);
     draw();
+    ctx.poll(items.some((x) => busy(x.status)));
   }
 
   // Create database: an Aurora engine creates the cluster and its writer
@@ -289,6 +294,7 @@
       ...db.map((s) => ({ id: own(s, 'DBSnapshotIdentifier'), arn: own(s, 'DBSnapshotArn'), kind: 'Instance', source: own(s, 'DBInstanceIdentifier'), status: own(s, 'Status'), engine: own(s, 'Engine'), type: own(s, 'SnapshotType'), created: own(s, 'SnapshotCreateTime'), node: s })),
       ...cl.map((s) => ({ id: own(s, 'DBClusterSnapshotIdentifier'), arn: own(s, 'DBClusterSnapshotArn'), kind: 'Cluster', source: own(s, 'DBClusterIdentifier'), status: own(s, 'Status'), engine: own(s, 'Engine'), type: own(s, 'SnapshotType'), created: own(s, 'SnapshotCreateTime'), node: s })),
     ];
+    ctx.poll(items.some((x) => !['available', 'failed'].includes(x.status)));
     page.replaceChildren(table({
       title: 'Snapshots', items, selection: 'multi', empty: 'No snapshots',
       columns: [

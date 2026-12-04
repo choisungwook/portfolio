@@ -14,6 +14,8 @@ Without an emulator, start the mock first with the same `EMULATOR_HOME`. It serv
 EMULATOR_HOME=/tmp/akbun-mock-emulator npm run mock
 ```
 
+The mock's RDS holds busy statuses (`creating`, `modifying`, `deleting`, `stopping`, `starting`, `rebooting`) for `MOCK_DELAY_MS` (default 5000) so the spinner and auto-refresh can be seen. The emulator itself uses 300 ms. Tests start the mock with no delay unless a test asks for one.
+
 The desktop app also needs Rust. `npm start` runs `tauri dev`; devtools open in debug builds.
 
 ```bash

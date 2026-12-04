@@ -264,3 +264,10 @@ select.input { padding-right: 28px; }
 .tree-leaf { padding-left: 26px; }
 .tree-child { padding-left: 48px; }
 .tree-child::before { left: 32px; }
+
+/* In progress (creating, modifying, deleting...): a spinning ring, as the console's
+   in-progress status. The list re-reads itself until the resource settles. */
+.status-progress { color: var(--pending); }
+.status-progress::before { background: none; border: 2px solid currentColor; border-right-color: transparent; box-sizing: border-box; animation: status-spin 0.9s linear infinite; }
+@keyframes status-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .status-progress::before { animation: none; } }

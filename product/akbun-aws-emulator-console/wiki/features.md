@@ -19,6 +19,7 @@ What a user can see and act on, by the name this wiki uses for it. Use these nam
 | Resource table | `.table` | Header with actions, filter (`.filter`), selectable rows; clicking a row selects only it |
 | Split panel | `.split-panel`, `.tab` | Opens under a table when one row is selected: the resource's tabs, as in the console. EC2 instances, AMIs, volumes, security groups, key pairs, load balancers, target groups; IAM roles, user groups, policies; SNS subscriptions |
 | Failure page | `#page` with "Resource not found", "Access denied", "Not available in this emulator release" or "Could not load this page" | Shown when a route fails; Back to the service and Retry |
+| Busy status | `.status-progress` | Spinner on a status that is still changing (`deleting`, `modifying`, `creating`, `pending`, `UPDATING`). The page re-reads every 3 s until it settles, keeping the selection |
 | Modal | `.modal` | Create, edit, preview and delete dialogs; deletes ask to type "delete" |
 | Actions menu | `.actions-menu`, `.actions-list` | "Actions ▾" on a table header: edits for the selected resource; an item is disabled until the selection fits it |
 | Tag editor | `.tag-rows`, `.tag-row` | Key and Value rows with Remove and "Add new tag". Manage tags (EC2), Edit tags (S3), Lambda environment variables |

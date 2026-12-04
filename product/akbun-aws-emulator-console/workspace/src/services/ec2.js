@@ -18,7 +18,7 @@
   const own = (node, tag) => [...node.children].find((e) => e.localName === tag)?.textContent || '';
   const tagName = (node) => kids(node, 'tagSet').find((t) => own(t, 'key') === 'Name')?.getElementsByTagName('value')[0]?.textContent || '';
   const listParams = (name, values) => Object.fromEntries(values.map((v, i) => [`${name}.${i + 1}`, v]));
-  const stateKind = (s) => ({ running: 'success', stopped: 'error', terminated: 'error' }[s] || 'pending');
+  const stateKind = (s) => ({ running: 'success', stopped: 'error', terminated: 'error' }[s] || 'progress');
 
   // Split-panel tabs, as the EC2 console shows for a selected resource.
   const pairs = (node, list) => kv(list.map(([label, tag, fmt]) => [label, (fmt || ((v) => v))(own(node, tag))]));
@@ -155,6 +155,7 @@
       ],
     });
     page.replaceChildren(t.el);
+    ctx.poll(items.some((i) => ['pending', 'stopping', 'shutting-down'].includes(i.state)));
   }
 
   async function launch(ctx) {
@@ -243,7 +244,7 @@
         { title: 'Volume ID', cell: (v) => v.id },
         { title: 'Type', cell: (v) => v.type },
         { title: 'Size', cell: (v) => `${v.size} GiB` },
-        { title: 'State', cell: (v) => status(v.state === 'in-use' || v.state === 'available' ? 'success' : 'pending', v.state) },
+        { title: 'State', cell: (v) => status(v.state === 'in-use' || v.state === 'available' ? 'success' : v.state === 'error' ? 'error' : 'progress', v.state) },
         { title: 'Availability Zone', cell: (v) => v.az },
         { title: 'Created', cell: (v) => time(v.created) },
       ],
@@ -301,6 +302,7 @@
       ],
     });
     page.replaceChildren(t.el);
+    ctx.poll(items.some((v) => ['creating', 'deleting'].includes(v.state)));
   }
 
   async function securityGroups(page, ctx) {
@@ -488,7 +490,7 @@
         { title: 'Name', cell: (b) => b.name },
         { title: 'Type', cell: (b) => b.type },
         { title: 'Scheme', cell: (b) => b.scheme },
-        { title: 'State', cell: (b) => status(b.state === 'active' ? 'success' : 'pending', b.state || '-') },
+        { title: 'State', cell: (b) => status(b.state === 'active' ? 'success' : b.state === 'provisioning' ? 'progress' : 'error', b.state || '-') },
         { title: 'DNS name', cell: (b) => b.dns },
         { title: 'Created', cell: (b) => time(b.created) },
       ],
@@ -549,6 +551,7 @@
       ],
     });
     page.replaceChildren(t.el);
+    ctx.poll(items.some((b) => b.state === 'provisioning'));
   }
 
   function editHealthCheck(g, ctx) {
@@ -678,6 +681,7 @@
   async function snapshots(page, ctx) {
     ctx.crumbs([['EC2', '#/ec2'], ['Snapshots']]);
     const items = (await ec2All('DescribeSnapshots', { 'Owner.1': 'self' }, 'snapshotSet')).map((x) => ({ id: own(x, 'snapshotId'), volume: own(x, 'volumeId'), size: own(x, 'volumeSize'), state: own(x, 'status'), started: own(x, 'startTime'), desc: own(x, 'description'), name: tagName(x), node: x }));
+    ctx.poll(items.some((x) => x.state === 'pending'));
     page.replaceChildren(table({
       title: 'Snapshots',
       columns: [
@@ -685,7 +689,7 @@
         { title: 'Snapshot ID', cell: (x) => x.id },
         { title: 'Volume', cell: (x) => x.volume || '-' },
         { title: 'Size', cell: (x) => `${x.size} GiB` },
-        { title: 'Status', cell: (x) => status(x.state === 'completed' ? 'success' : x.state === 'error' ? 'error' : 'pending', x.state) },
+        { title: 'Status', cell: (x) => status(x.state === 'completed' ? 'success' : x.state === 'error' ? 'error' : 'progress', x.state) },
         { title: 'Started', cell: (x) => time(x.started) },
       ],
       items,
