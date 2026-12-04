@@ -271,7 +271,8 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
         const name = f['Parameters.Parameter.1.ParameterName'];
         if (!(name in g.params)) throw fail('InvalidParameterValue', `Could not find parameter with name: ${name}`);
         g.params[name] = f['Parameters.Parameter.1.ParameterValue'];
-        (g.changed ||= new Set()).add(name);
+        g.changed = g.changed || new Set();
+        g.changed.add(name);
         return `<DBParameterGroupName>${f.DBParameterGroupName}</DBParameterGroupName>`;
       }
       case 'DescribeDBEngineVersions': return `<DBEngineVersions>${['postgres16', 'mysql8.0', 'mariadb10.11', 'aurora-postgresql16', 'aurora-mysql8.0'].map((fam) => `<DBEngineVersion><DBParameterGroupFamily>${fam}</DBParameterGroupFamily></DBEngineVersion>`).join('')}</DBEngineVersions>`;
@@ -291,7 +292,8 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
     const attachments = () => {
       const owner = f.UserName ? state.users.get(f.UserName) : f.GroupName ? group() : role();
       if (!owner) throw fail('NoSuchEntity', 'The user cannot be found.', { status: 404 });
-      return (owner.policies ||= new Set());
+      owner.policies = owner.policies || new Set();
+      return owner.policies;
     };
     const user = (n, u) => `<UserName>${n}</UserName><UserId>AIDA${n.toUpperCase()}</UserId><Arn>arn:aws:iam::${ACCOUNT}:user/${n}</Arn><CreateDate>${u.created}</CreateDate>`;
     switch (f.Action) {
@@ -362,7 +364,7 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
       case 'CreateTopic': state.topics.set(arn(f.Name), { subs: [], published: 0 }); return `<TopicArn>${arn(f.Name)}</TopicArn>`;
       case 'DeleteTopic': state.topics.delete(f.TopicArn); return '';
       case 'GetTopicAttributes': { const t = topic(f.TopicArn); return entries({ TopicArn: f.TopicArn, SubscriptionsConfirmed: t.subs.length, ...t.attrs }); }
-      case 'SetTopicAttributes': (topic(f.TopicArn).attrs ||= {})[f.AttributeName] = f.AttributeValue; return '';
+      case 'SetTopicAttributes': { const t = topic(f.TopicArn); t.attrs = t.attrs || {}; t.attrs[f.AttributeName] = f.AttributeValue; return ''; }
       case 'SetSubscriptionAttributes': sub().attrs[f.AttributeName] = f.AttributeValue; return '';
       case 'ListSubscriptionsByTopic': return `<Subscriptions>${topic(f.TopicArn).subs.map((x) => `<member><SubscriptionArn>${x.arn}</SubscriptionArn><Protocol>${x.protocol}</Protocol><Endpoint>${esc(x.endpoint)}</Endpoint><TopicArn>${f.TopicArn}</TopicArn></member>`).join('')}</Subscriptions>`;
       case 'Subscribe': { const x = { arn: `${f.TopicArn}:${crypto.randomUUID()}`, protocol: f.Protocol, endpoint: f.Endpoint, attrs: {} }; topic(f.TopicArn).subs.push(x); return `<SubscriptionArn>${x.arn}</SubscriptionArn>`; }

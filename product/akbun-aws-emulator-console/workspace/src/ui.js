@@ -65,7 +65,7 @@
       const body = h('div', { class: 'split-body' });
       const show = async (i) => {
         tab = i;
-        tabs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('active', j === i));
+        tabs.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('active', j === i); });
         body.replaceChildren(loading());
         try {
           const node = await details.tabs[i].render(one);
@@ -106,7 +106,7 @@
         selection ? h('td', { class: 'sel' }, h('input', { type: selection === 'single' ? 'radio' : 'checkbox', checked: picked.has(it), 'aria-label': 'Select row', onchange: (e) => toggle(it, e.target.checked) })) : null,
         columns.map((c) => h('td', null, c.cell(it)))));
       const all = selection === 'multi'
-        ? h('input', { type: 'checkbox', 'aria-label': 'Select all', checked: items.length > 0 && picked.size === items.length, onchange: (e) => { picked.clear(); if (e.target.checked) items.forEach((i) => picked.add(i)); onSelect && onSelect([...picked]); draw(); } })
+        ? h('input', { type: 'checkbox', 'aria-label': 'Select all', checked: items.length > 0 && picked.size === items.length, onchange: (e) => { picked.clear(); if (e.target.checked) for (const i of items) picked.add(i); onSelect && onSelect([...picked]); draw(); } })
         : null;
       el.replaceChildren(
         h('div', { class: 'container-header' }, head, filterBox),
@@ -192,7 +192,7 @@
         button('Remove', () => r.remove(), 'normal'));
       list.append(r);
     };
-    tags.forEach((t) => row(t.Key, t.Value));
+    for (const t of tags) row(t.Key, t.Value);
     const el = h('div', { class: 'form' }, list, h('div', null, button('Add new tag', () => row())));
     const value = () => [...list.children].map((r) => { const [k, v] = r.querySelectorAll('input'); return { Key: k.value.trim(), Value: v.value }; }).filter((t) => t.Key);
     return { el, value, removed: () => tags.map((t) => t.Key).filter((k) => !value().some((t) => t.Key === k)) };

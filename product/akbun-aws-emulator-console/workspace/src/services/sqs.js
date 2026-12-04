@@ -132,7 +132,7 @@
         actions: (sel) => [
           button('Delete', async () => {
             for (const m of sel) await sqs('DeleteMessage', { QueueUrl: url, ReceiptHandle: m.ReceiptHandle });
-            sel.forEach((m) => messages.splice(messages.indexOf(m), 1));
+            for (const m of sel) messages.splice(messages.indexOf(m), 1);
             draw();
           }, 'normal', { disabled: !sel.length }),
           button('Poll for messages', async () => {

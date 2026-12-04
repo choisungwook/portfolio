@@ -83,7 +83,7 @@
     for (const [k, v] of Object.entries(obj)) {
       const key = prefix ? `${prefix}.${k}` : k;
       if (v === undefined || v === null) continue;
-      if (Array.isArray(v)) v.forEach((item, i) => (typeof item === 'object' ? flatten(item, `${key}.member.${i + 1}`, out) : (out[`${key}.member.${i + 1}`] = item)));
+      if (Array.isArray(v)) v.forEach((item, i) => { if (typeof item === 'object') flatten(item, `${key}.member.${i + 1}`, out); else out[`${key}.member.${i + 1}`] = item; });
       else if (typeof v === 'object') flatten(v, key, out);
       else out[key] = v;
     }
