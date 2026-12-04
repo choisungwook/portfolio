@@ -171,7 +171,7 @@ docker compose logs shop-agent --no-log-prefix --since 2m | grep 'Synchronize fa
 2026-12-02T00:12:40Z
 ```
 
-간격이 6초, 12초, 17초, 27초로 늘었습니다. SPIRE Agent는 `sync_interval`(기본 5초)에서 시작해 실패마다 1.5배씩 늘리고 10% 무작위 편차를 더하며, 최대 8분까지 늘립니다. `order`와 `payment`의 SVID가 각각 만료되면서 처음에는 `payment`가 `order` 인증서를, 다음에는 `order`가 `payment` 인증서를 거부했습니다.
+이 출력과 아래 복구 측정은 같은 절차를 다시 실행했을 때의 값이라 위 `poll.log`와 시각이 다릅니다. 간격이 6초, 12초, 17초, 27초로 늘었습니다. SPIRE Agent는 `sync_interval`(기본 5초)에서 시작해 실패마다 1.5배씩 늘리고 10% 무작위 편차를 더하며, 최대 8분까지 늘립니다. `order`와 `payment`의 SVID가 각각 만료되면서 처음에는 `payment`가 `order` 인증서를, 다음에는 `order`가 `payment` 인증서를 거부했습니다.
 
 서버를 다시 켜고, `order`의 호출이 다시 성공할 때까지 5초마다 시도해 걸린 시간을 잽니다. `workload`는 결과를 stderr로 출력하므로 `2>&1`로 함께 받습니다.
 

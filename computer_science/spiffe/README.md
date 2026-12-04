@@ -1,6 +1,6 @@
 # SPIFFE 핸즈온: 비밀값 없이 서비스 신원 증명하기
 
-서비스끼리 API key나 사람이 발급한 인증서 없이 서로를 확인하는 SPIFFE를, 참조 구현인 SPIRE 1.16.0으로 Docker 한 대에서 실습합니다. attestation으로 신원을 받는 과정부터 SPIFFE ID로 인가하는 mTLS, 60초마다 바뀌는 인증서, JWT-SVID, 두 trust domain의 federation까지 실행하고, 끝에서는 탈취한 SVID·label 위조·서버 장애처럼 SPIFFE가 막지 못하는 경우를 재현합니다.
+서비스끼리 API key나 사람이 발급한 인증서 없이 서로를 확인하는 SPIFFE를, 참조 구현인 SPIRE 1.16.0으로 Docker 한 대에서 실습합니다. attestation으로 신원을 받는 과정부터 SPIFFE ID로 인가하는 mTLS, TTL 60초에 약 30초마다 자동 교체되는 인증서, JWT-SVID, 두 trust domain의 federation까지 실행하고, 끝에서는 탈취한 SVID·label 위조·서버 장애처럼 SPIFFE가 막지 못하는 경우를 재현합니다.
 
 ## 문서
 

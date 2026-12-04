@@ -14,7 +14,7 @@ services:
     mem_limit: 6g
     memswap_limit: 6g
 
-  # emulator 응답을 늦춰 S3 왕복 지연을 흉내 낸다. 시나리오 5와 6에서만 쓴다
+  # emulator 응답을 늦춰 S3 왕복 지연을 흉내 낸다. 시나리오 6에서만 쓴다
   latency:
     profiles: ["latency"]
     image: alpine:3.22
