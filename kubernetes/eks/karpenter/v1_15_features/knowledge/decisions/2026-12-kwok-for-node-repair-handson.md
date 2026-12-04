@@ -13,8 +13,6 @@ sources:
     title: Karpenter preview disruption 문서
 ---
 
-# 노드 수리 실습은 EKS 대신 kind와 Karpenter KWOK provider로 한다
-
 ## 결정
 
 시나리오 2~4(voluntary 수리, 재부팅, Terminate-First)는 kind 클러스터에 Karpenter core의 KWOK provider를 빌드해 올려 실습한다. 수리 대상 NodePool은 노드를 6개로 맞춘다. DRA 시나리오만 EKS 기준으로 남긴다.
