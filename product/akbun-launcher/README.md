@@ -1,8 +1,8 @@
 # akbun-launcher
 
-A keyboard launcher that works the same on macOS, Windows and Linux. One shortcut opens a search box in the upper middle of the screen; typing finds installed apps, files and folders, snippets and built-in tools, evaluates arithmetic, or searches the web, and Enter runs the selected row. The goal is the macOS Spotlight experience independent of the OS.
+A keyboard launcher that works the same on macOS, Windows and Linux. One shortcut opens a search box in the upper middle of the screen; typing finds installed apps, VS Code projects and items from your own providers, files and folders, snippets and built-in tools, evaluates arithmetic, or searches the web, and Enter runs the selected row. The goal is the macOS Spotlight experience independent of the OS.
 
-The page is plain HTML and JavaScript with no build step. App discovery, the file index, launching, the clipboard, window moves, the login item and updates are Rust commands. Apps, snippets and commands are ranked in the page over lists it already holds; files are searched in Rust over an in-memory index, so no keystroke touches the disk.
+The page is plain HTML and JavaScript with no build step. App discovery, the file index, launching, the clipboard, window moves, the login item and updates are Rust commands. Apps, provider items, snippets and commands are ranked in the page over lists it already holds; files are searched in Rust over an in-memory index, so no keystroke touches the disk.
 
 ## What it does
 
@@ -11,13 +11,15 @@ The page is plain HTML and JavaScript with no build step. App discovery, the fil
 | Open | Cmd+Space on macOS, Alt+Space on Windows and Linux. Running the binary again also toggles the window |
 | Apps | `.app` bundles on macOS, Start Menu shortcuts on Windows, `.desktop` entries on Linux. Rescanned every time the window opens |
 | Ranking | Exact, prefix, word prefix, initials (`vsc` for Visual Studio Code), substring, then letters in order |
+| VS Code projects | Projects saved with the VS Code Project Manager extension, found by name. Enter opens the folder in VS Code |
+| Providers | Commands listed in `providers.json` that print searchable items. Add any list (repositories, bookmarks, documents) without changing the app |
 | Files and folders | Names under the home directory, from an in-memory index. Enter opens, Cmd/Ctrl+Enter shows it in its folder |
 | Math | `+ - * / % ^` and parentheses. Enter copies the result |
 | Clipboard history | "Clipboard History" lists the last 50 copied texts, in memory only. Passwords marked by password managers are skipped on macOS and Windows. Enter copies one back |
 | Snippets | Named texts in `snippets.json`, found by name. Enter copies the text |
 | Window | Left, Right, Top and Bottom Half, Maximize and Center move the window you were in |
 | Web | The last row searches the web for the query |
-| Commands | Check for Updates, Launch at Login, Open Settings File, Open Snippets File, Clear Clipboard History and Quit are rows you search for |
+| Commands | Check for Updates, Launch at Login, Open Settings File, Open Snippets File, Open Providers File, Clear Clipboard History and Quit are rows you search for |
 | Dismiss | Escape clears the query, then leaves clipboard history, then hides. Clicking elsewhere hides |
 
 ## Directory layout
@@ -26,8 +28,9 @@ The page is plain HTML and JavaScript with no build step. App discovery, the fil
 |---|---|
 | `workspace/src/` | The page. HTML, CSS and JavaScript, loaded as is |
 | `workspace/src-tauri/` | Rust commands, plugins and the bundle config |
-| `workspace/src-tauri/crates/core/` | App discovery, file index, clipboard history, snippets, window placement and settings, with no tauri dependency |
+| `workspace/src-tauri/crates/core/` | App discovery, VS Code project list, provider format, file index, clipboard history, snippets, window placement and settings, with no tauri dependency |
 | `workspace/test/` | Page logic tests, run on plain node |
+| `examples/providers/` | Example provider scripts |
 | `wiki/` | Notes the next agent reads before taking over |
 | `knowledge/` | Decision records |
 

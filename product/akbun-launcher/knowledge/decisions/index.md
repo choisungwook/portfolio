@@ -13,3 +13,4 @@ concept를 추가할 때마다 `* [제목](파일명.md) - 한 문장 요약.` �
 * [File search uses its own in-memory index of the home directory](2026-12-own-file-index-in-memory.md) - Why not the OS indexes, and the measured cost.
 * [Clipboard history is polled, text only, and never written to disk](2026-12-clipboard-history-in-memory.md) - One-second polling and memory-only storage.
 * [Window moves use each OS's own mechanism, with the geometry shared](2026-12-window-moves-per-os.md) - AppleScript, SetWindowPos and wmctrl behind one placement function.
+* [Extra search rows come from providers, which are commands that print JSON](2026-12-providers-as-commands.md) - providers.json, the item format, and VS Code projects as the built-in provider.

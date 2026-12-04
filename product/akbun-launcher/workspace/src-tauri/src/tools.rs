@@ -2,6 +2,8 @@
 //! in launcher-core; this module owns the threads, state and OS calls.
 
 use launcher_core::files::{Hit, Index};
+use launcher_core::projects;
+use launcher_core::providers::{self, Item};
 use launcher_core::tools::{self, Rect, Snap, Snippet};
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -156,6 +158,87 @@ pub fn snippets_list(app: AppHandle) -> Result<Vec<Snippet>, String> {
 pub fn snippets_open(app: AppHandle) -> Result<(), String> {
     snippets_list(app.clone())?;
     let path = snippets_path(&app).map_err(|e| e.to_string())?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+// ---- Providers ------------------------------------------------------------
+
+/// A provider that takes longer than this is killed and shows nothing, so a
+/// stuck script never keeps the other rows from arriving.
+const PROVIDER_TIMEOUT: Duration = Duration::from_secs(3);
+
+fn providers_path(app: &AppHandle) -> tauri::Result<std::path::PathBuf> {
+    Ok(app.path().app_config_dir()?.join("providers.json"))
+}
+
+/// Rows from the built-in VS Code provider and every provider in
+/// providers.json. Run on every show, all providers at once, off the main
+/// thread; the page shows apps first and adds these when they arrive.
+#[tauri::command(async)]
+pub fn items_list(app: AppHandle) -> Vec<Item> {
+    let home = app.path().home_dir().unwrap_or_default();
+    let list = providers_path(&app)
+        .ok()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .map(|t| providers::parse_providers(&t))
+        .unwrap_or_default();
+    let mut items = vscode_projects(&app);
+    std::thread::scope(|scope| {
+        let runs: Vec<_> = list.iter().map(|p| scope.spawn(|| providers::run(p, &home, PROVIDER_TIMEOUT))).collect();
+        for run in runs {
+            items.extend(run.join().unwrap_or_default());
+        }
+    });
+    items
+}
+
+/// Projects saved with the VS Code Project Manager extension. No file means
+/// the extension is not used. Folders that no longer exist are left out,
+/// since opening one only shows an error in VS Code. The vscode:// scheme is
+/// registered by every VS Code install, so opening needs neither the `code`
+/// command on PATH nor a per-OS launch.
+// ponytail: honours only the default list location; the extension's
+// projectManager.projectsLocation setting can move it.
+fn vscode_projects(app: &AppHandle) -> Vec<Item> {
+    let (Ok(config), Ok(home)) = (app.path().config_dir(), app.path().home_dir()) else {
+        return Vec::new();
+    };
+    let text = std::fs::read_to_string(projects::projects_file(&config)).unwrap_or_default();
+    projects::parse_projects(&text, &home)
+        .into_iter()
+        .filter(|p| std::path::Path::new(&p.path).is_dir())
+        .filter_map(|p| {
+            let url = url::Url::from_file_path(&p.path).ok()?;
+            Some(Item {
+                kind: "Project".into(),
+                open: url.as_str().replacen("file://", "vscode://file", 1),
+                sub: p.path,
+                name: p.name,
+            })
+        })
+        .collect()
+}
+
+/// URLs go to their registered app, anything else is a file or folder.
+#[tauri::command]
+pub fn item_open(app: AppHandle, open: String) -> Result<(), String> {
+    let result = if open.contains("://") {
+        app.opener().open_url(open, None::<&str>)
+    } else {
+        app.opener().open_path(open, None::<&str>)
+    };
+    result.map_err(|e| e.to_string())
+}
+
+/// Creates an empty providers.json the first time so there is a file to edit.
+#[tauri::command]
+pub fn providers_open(app: AppHandle) -> Result<(), String> {
+    let path = providers_path(&app).map_err(|e| e.to_string())?;
+    if !path.exists() {
+        std::fs::write(&path, "[]\n").map_err(|e| e.to_string())?;
+    }
     app.opener()
         .open_path(path.to_string_lossy(), None::<&str>)
         .map_err(|e| e.to_string())

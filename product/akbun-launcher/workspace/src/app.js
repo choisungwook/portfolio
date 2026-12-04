@@ -1,6 +1,7 @@
-// The launcher page: one input, one result list, keyboard only. Apps, snippets
-// and commands are searched in the page; files are searched in Rust over an
-// in-memory index, and their rows join the list when the answer arrives.
+// The launcher page: one input, one result list, keyboard only. Apps, provider
+// items, snippets and commands are searched in the page; files are
+// searched in Rust over an in-memory index, and their rows join the list when
+// the answer arrives.
 
 const search = globalThis.launcherSearch;
 const tauri = window.__TAURI__;
@@ -10,6 +11,7 @@ const samples = {
   apps_list: ['Calculator', 'Calendar', 'Safari', 'Terminal'].map((name) => ({ name, path: `/Applications/${name}.app` })),
   files_search: [{ name: 'calendar-notes.md', path: '/Users/me/Documents/calendar-notes.md', is_dir: false }],
   snippets_list: [{ name: 'Email signature', text: 'Best regards,\nakbun' }],
+  items_list: [{ kind: 'Project', name: 'portfolio', sub: '/Users/me/git/portfolio', open: 'vscode://file/Users/me/git/portfolio' }],
   clipboard_list: ['https://example.com/a/very/long/link', 'second copied line\nwith two lines'],
 };
 const invoke = tauri ? tauri.core.invoke : async (cmd) => samples[cmd] ?? null;
@@ -20,7 +22,7 @@ const LIST_PADDING = 13; // 6px padding top and bottom plus the 1px border
 const VISIBLE_ROWS = 9; // the list scrolls past this
 
 const PLACEHOLDER = {
-  main: 'Search apps, files, snippets, or type math',
+  main: 'Search apps, projects, files, snippets, or type math',
   clipboard: 'Search clipboard history',
 };
 
@@ -30,6 +32,7 @@ const list = document.getElementById('results');
 let mode = 'main';
 let apps = [];
 let snippets = [];
+let items = [];
 let clips = [];
 let autostart = false;
 let fileHits = [];
@@ -53,6 +56,7 @@ const commands = () => [
   },
   { kind: 'Command', name: 'Clear Clipboard History', run: () => invoke('clipboard_clear') },
   { kind: 'Command', name: 'Open Snippets File', sub: 'Add snippets as name and text', run: () => invoke('snippets_open') },
+  { kind: 'Command', name: 'Open Providers File', sub: 'Add commands that list searchable items', run: () => invoke('providers_open') },
   snap('Left Half', 'left-half'),
   snap('Right Half', 'right-half'),
   snap('Top Half', 'top-half'),
@@ -80,6 +84,9 @@ function mainRows(q) {
   }
   for (const app of search.rank(apps, q, 6)) {
     out.push({ kind: 'App', name: app.name, sub: app.path, run: () => invoke('app_open', { path: app.path }) });
+  }
+  for (const item of search.rank(items, q, 6)) {
+    out.push({ kind: item.kind, name: item.name, sub: item.sub, run: () => invoke('item_open', { open: item.open }) });
   }
   // Hits from the previous keystroke stay while they still match, so the
   // list does not flicker while Rust answers.
@@ -197,6 +204,12 @@ function setMode(next) {
 
 async function refresh() {
   setMode('main');
+  // Providers run scripts and can take up to a few seconds, so their items
+  // join the list on their own instead of holding back the apps.
+  invoke('items_list').then((list) => {
+    items = list ?? [];
+    if (mode === 'main' && query.value.trim()) update();
+  });
   [apps, autostart, snippets] = await Promise.all([invoke('apps_list'), invoke('autostart_get'), invoke('snippets_list')]);
 }
 

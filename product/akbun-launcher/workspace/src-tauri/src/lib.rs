@@ -137,6 +137,9 @@ pub fn run() {
             tools::clipboard_clear,
             tools::snippets_list,
             tools::snippets_open,
+            tools::items_list,
+            tools::item_open,
+            tools::providers_open,
             tools::window_snap,
         ])
         .run(tauri::generate_context!())

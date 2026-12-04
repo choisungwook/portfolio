@@ -8,10 +8,12 @@ One process, one window labelled `main`. The window is created hidden at startup
 |---|---|---|
 | Entry and plugins | `src-tauri/src/lib.rs` | Plugin setup, settings load, shortcut registration, `toggle`, hide on focus loss |
 | Commands | `src-tauri/src/commands.rs` | Everything the page invokes |
-| Tools | `src-tauri/src/tools.rs` | File index state, clipboard watcher, snippets file, window moves per OS |
+| Tools | `src-tauri/src/tools.rs` | File index state, clipboard watcher, snippets file, provider runs and the VS Code provider, window moves per OS |
 | Updates | `src-tauri/src/update.rs` | Check for Updates through the updater plugin, with native dialogs |
 | Core crate | `src-tauri/crates/core/src/lib.rs` | App scanners for all three platforms, desktop entry parsing, settings |
 | Core files | `src-tauri/crates/core/src/files.rs` | Home directory walk and name search |
+| Core projects | `src-tauri/crates/core/src/projects.rs` | Project Manager file location and parsing |
+| Core providers | `src-tauri/crates/core/src/providers.rs` | providers.json and item formats, `~` expansion |
 | Core tools | `src-tauri/crates/core/src/tools.rs` | Clipboard history rules, snippet parsing, window placement math |
 | Page logic | `src/search.js` | Ranking and the calculator, pure, tested on node |
 | Page | `src/app.js` | Rows, keyboard handling, window height |
@@ -31,7 +33,7 @@ The index holds each entry's path relative to home, the offset of its name and a
 
 1. The global shortcut, a second launch of the binary (single-instance callback) or the first start without `--hidden` calls `toggle`.
 2. If the window is visible, `toggle` hides it. Otherwise it records the foreground window (Windows), unhides the app (macOS), refreshes a stale file index, moves the window to the horizontal centre of the monitor under the cursor, a fifth of the way down, shows and focuses it, and emits `launcher://shown`.
-3. The page returns to the main mode, clears the query, focuses the input, and invokes `apps_list`, `autostart_get` and `snippets_list`.
+3. The page returns to the main mode, clears the query, focuses the input, and invokes `apps_list`, `autostart_get` and `snippets_list`. It also invokes `items_list` without waiting; provider items join the rows when it answers.
 4. Each keystroke rebuilds the rows in the page and invokes `launcher_resize` with the height they need: 64 px for the bar plus 44 px a row, at most nine rows, plus 13 px of list padding. With two or more characters it also invokes `files_search`; the answer is used only if the query has not changed.
 5. Losing focus hides the window (`WindowEvent::Focused(false)`). Every other hide goes through `hide`, which on macOS also hides the app so the keyboard returns to the previous app.
 
@@ -72,6 +74,9 @@ A failure shows a native error dialog with the reason.
 | `clipboard_clear` | none | nothing |
 | `snippets_list` | none | `[{ name, text }]`; writes an example file first if none exists |
 | `snippets_open` | none | nothing; opens snippets.json |
+| `items_list` | none | `[{ kind, name, sub, open }]` from the VS Code provider and every provider in providers.json |
+| `item_open` | `open` | nothing; a URL opens in its registered app, anything else as a file or folder |
+| `providers_open` | none | nothing; opens providers.json, creating `[]` first if none exists |
 | `window_snap` | `action`: `left-half`, `right-half`, `top-half`, `bottom-half`, `maximize`, `center` | nothing; error string and dialog on failure |
 | `launcher_resize` | `height` in logical px | nothing |
 | `autostart_get` | none | `bool` |
@@ -85,6 +90,18 @@ Event: `launcher://shown`, emitted to the page on every show.
 ## Files in the config directory
 
 `snippets.json` is a JSON array of `{ "name", "text" }`, read on every show. The clipboard history is never written to disk.
+
+`providers.json` is a JSON array of `{ "kind", "command" }`, read on every show. `kind` is the tag on the provider's rows; `command` is the program and its arguments, run without a shell, where a leading `~` is the home directory. A provider must print a JSON array of `{ "name", "sub", "open" }` to stdout and exit with 0 within 3 seconds; `open` is a URL or a path. All providers run at the same time; one that fails, times out or prints something else shows no rows and does not affect the others.
+
+An example that lists the Git repositories under `~/git` and opens them in VS Code (on Windows use `python` and the full path):
+
+```json
+[{ "kind": "Repo", "command": ["python3", "~/bin/git-repos.py", "~/git"] }]
+```
+
+The script is [examples/providers/git-repos.py](../examples/providers/git-repos.py).
+
+The VS Code provider is built in: it reads the Project Manager extension's `projects.json` under the OS config directory and produces `Project` rows that open through `vscode://file`, leaving out disabled, remote and missing folders.
 
 ## Settings
 

@@ -2,6 +2,8 @@
 //! so the Linux CI job tests all three; the app crate picks one with cfg.
 
 pub mod files;
+pub mod projects;
+pub mod providers;
 pub mod tools;
 
 use serde::{Deserialize, Serialize};
