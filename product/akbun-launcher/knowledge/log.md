@@ -1,5 +1,9 @@
 # Knowledge Update Log
 
+## 2026-12-04 (file watcher)
+
+* **Update**: [File search uses its own in-memory index](decisions/2026-12-own-file-index-in-memory.md) now follows changes with a watcher on macOS and Windows; Linux keeps the periodic rebuild.
+
 ## 2026-12-04
 
 * **Creation**: [Extra search rows come from providers](decisions/2026-12-providers-as-commands.md).

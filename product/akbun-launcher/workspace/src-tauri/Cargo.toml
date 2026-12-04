@@ -33,6 +33,8 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
+# Keeps the file index current on macOS and Windows.
+notify = "9"
 serde_json = "1"
 # Already in tauri's tree; used to encode the web search query.
 url = "2"

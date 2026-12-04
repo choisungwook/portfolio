@@ -13,7 +13,7 @@ The page is plain HTML and JavaScript with no build step. App discovery, the fil
 | Ranking | Exact, prefix, word prefix, initials (`vsc` for Visual Studio Code), substring, then letters in order |
 | VS Code projects | Projects saved with the VS Code Project Manager extension, found by name. Enter opens the folder in VS Code |
 | Providers | Commands listed in `providers.json` that print searchable items. Add any list (repositories, bookmarks, documents) without changing the app |
-| Files and folders | Names under the home directory, from an in-memory index. Enter opens, Cmd/Ctrl+Enter shows it in its folder |
+| Files and folders | Names under the home directory, from an in-memory index that follows file changes as they happen on macOS and Windows. Enter opens, Cmd/Ctrl+Enter shows it in its folder |
 | Math | `+ - * / % ^` and parentheses. Enter copies the result |
 | Clipboard history | "Clipboard History" lists the last 50 copied texts, in memory only. Passwords marked by password managers are skipped on macOS and Windows. Enter copies one back |
 | Snippets | Named texts in `snippets.json`, found by name. Enter copies the text |

@@ -6,8 +6,8 @@ use launcher_core::projects;
 use launcher_core::providers::{self, Item};
 use launcher_core::tools::{self, Rect, Snap, Snippet};
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, RwLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_plugin_clipboard_manager::ClipboardExt;
@@ -18,43 +18,103 @@ use tauri_plugin_opener::OpenerExt;
 const INDEX_DEPTH: usize = 12;
 /// About 25 MB at most; a home directory past this is mostly build output.
 const INDEX_CAP: usize = 300_000;
-/// The index is rebuilt only when the launcher opens and it is older than
-/// this, so an idle launcher does no disk work at all.
+/// Where nothing watches the disk, the index is rebuilt only when the
+/// launcher opens and it is older than this, so an idle launcher does no
+/// disk work at all.
 const INDEX_MAX_AGE: Duration = Duration::from_secs(10 * 60);
+/// FSEvents and ReadDirectoryChangesW watch a whole tree with one handle.
+/// inotify needs one watch per folder, past the default limit on a large
+/// home, so Linux keeps the periodic rebuild.
+const WATCH: bool = cfg!(any(target_os = "macos", windows));
 
 #[derive(Default)]
 pub struct Files {
-    index: Mutex<Option<Arc<Index>>>,
+    /// `building` lives under the same lock, so a change that arrives during
+    /// a rebuild is queued and replayed on the new index instead of lost.
+    index: RwLock<Indexed>,
     built: Mutex<Option<Instant>>,
-    building: AtomicBool,
+    watcher: Mutex<Option<notify::RecommendedWatcher>>,
 }
 
-/// Rebuilds the index on a background thread when it is stale. Searches keep
-/// using the old index until the new one is swapped in. Called only when the
-/// launcher opens, so a login start never reads Desktop, Documents or
-/// Downloads, each of which raises its own macOS privacy prompt.
+#[derive(Default)]
+struct Indexed {
+    index: Option<Index>,
+    building: bool,
+    pending: Vec<PathBuf>,
+}
+
+/// Rebuilds the index on a background thread when there is none, when the
+/// watcher lost events, or (without a watcher) when it is stale. Searches
+/// keep using the old index until the new one is swapped in. Called only
+/// when the launcher opens, so a login start never reads Desktop, Documents
+/// or Downloads, each of which raises its own macOS privacy prompt.
 pub fn refresh_files(app: &AppHandle) {
     let files = app.state::<Files>();
-    let fresh = files.built.lock().unwrap().is_some_and(|t| t.elapsed() < INDEX_MAX_AGE);
-    if fresh || files.building.swap(true, Ordering::SeqCst) {
-        return;
+    let watching = files.watcher.lock().unwrap().is_some();
+    let fresh = files.built.lock().unwrap().is_some_and(|t| watching || t.elapsed() < INDEX_MAX_AGE);
+    {
+        let mut state = files.index.write().unwrap();
+        if fresh || state.building {
+            return;
+        }
+        state.building = true;
+    }
+    let root = app.path().home_dir().unwrap_or_default();
+    // Started before the walk, so nothing that changes during it is missed.
+    if WATCH && !watching {
+        *files.watcher.lock().unwrap() = watch(app, &root);
     }
     let app = app.clone();
     std::thread::spawn(move || {
-        let root = app.path().home_dir().unwrap_or_default();
-        let index = Arc::new(Index::build(root, INDEX_DEPTH, INDEX_CAP));
+        let mut index = Index::build(root, INDEX_DEPTH, INDEX_CAP);
         let files = app.state::<Files>();
-        *files.index.lock().unwrap() = Some(index);
+        let mut state = files.index.write().unwrap();
+        for path in std::mem::take(&mut state.pending) {
+            index.apply(&path);
+        }
+        state.index = Some(index);
+        state.building = false;
         *files.built.lock().unwrap() = Some(Instant::now());
-        files.building.store(false, Ordering::SeqCst);
     });
+}
+
+/// Applies every change under `root` to the index as it happens. A watcher
+/// that reports lost events marks the index for a rebuild on the next open.
+fn watch(app: &AppHandle, root: &Path) -> Option<notify::RecommendedWatcher> {
+    use notify::Watcher;
+    let app = app.clone();
+    let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
+        let files = app.state::<Files>();
+        let event = match event {
+            Ok(e) if !e.need_rescan() => e,
+            _ => {
+                *files.built.lock().unwrap() = None;
+                return;
+            }
+        };
+        if matches!(event.kind, notify::EventKind::Access(_)) {
+            return;
+        }
+        let mut state = files.index.write().unwrap();
+        if state.building {
+            state.pending.extend(event.paths);
+        } else if let Some(index) = state.index.as_mut() {
+            for path in &event.paths {
+                index.apply(path);
+            }
+        }
+    })
+    .ok()?;
+    watcher.watch(root, notify::RecursiveMode::Recursive).ok()?;
+    Some(watcher)
 }
 
 /// Off the main thread, so a large index never stalls the window.
 #[tauri::command(async)]
 pub fn files_search(app: AppHandle, query: String) -> Vec<Hit> {
-    let index = app.state::<Files>().index.lock().unwrap().clone();
-    index.map(|i| i.search(&query, 6)).unwrap_or_default()
+    let state = app.state::<Files>();
+    let state = state.index.read().unwrap();
+    state.index.as_ref().map(|i| i.search(&query, 6)).unwrap_or_default()
 }
 
 #[tauri::command]

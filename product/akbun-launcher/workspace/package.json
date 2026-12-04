@@ -1,6 +1,6 @@
 {
   "name": "akbun-launcher",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "Keyboard launcher for macOS, Windows and Linux: one shortcut to find and open apps, do math and search the web",
   "author": "akbun",
