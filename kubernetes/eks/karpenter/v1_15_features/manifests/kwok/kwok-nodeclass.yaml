@@ -1,0 +1,6 @@
+apiVersion: karpenter.kwok.sh/v1alpha1
+kind: KWOKNodeClass
+metadata:
+  name: default
+  labels:
+    app.kubernetes.io/part-of: karpenter-v1-15-handson

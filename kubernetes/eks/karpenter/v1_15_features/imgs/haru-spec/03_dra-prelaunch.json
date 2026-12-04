@@ -1,0 +1,21 @@
+{
+  "palette": "pastel",
+  "layout": "row",
+  "subject": "Karpenter GPU-aware provisioning with DRA: it evaluates a pod ResourceClaim against built-in device metadata before launch, then the driver publishes ResourceSlices.",
+  "nodes": [
+    {"id": "pod", "label": ["Pod +", "GPU claim"], "shape": "box"},
+    {"id": "kp", "label": ["Karpenter"], "shape": "box"},
+    {"id": "meta", "label": ["Device", "metadata"], "shape": "cylinder"},
+    {"id": "node", "label": ["GPU node"], "shape": "box"},
+    {"id": "sched", "label": ["Scheduler"], "shape": "box"}
+  ],
+  "edges": [
+    {"from": "pod", "to": "kp", "kind": "call", "label": "pending", "step": 1},
+    {"from": "kp", "to": "meta", "kind": "call", "label": "CEL match", "step": 2},
+    {"from": "kp", "to": "node", "kind": "call", "label": "cheapest type", "step": 3},
+    {"from": "node", "to": "sched", "kind": "sync", "label": "ResourceSlice", "step": 4}
+  ],
+  "notes": [
+    {"node": "meta", "text": "노드가 없어도 GPU 속성을 앎"}
+  ]
+}

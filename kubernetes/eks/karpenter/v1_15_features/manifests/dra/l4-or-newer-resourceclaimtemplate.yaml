@@ -1,0 +1,19 @@
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata:
+  name: l4-or-newer
+  labels:
+    app.kubernetes.io/part-of: karpenter-v1-15-handson
+spec:
+  spec:
+    devices:
+      requests:
+        - name: gpu
+          exactly:
+            deviceClassName: gpu.nvidia.com
+            count: 1
+            selectors:
+              - cel:
+                  expression: |
+                    device.attributes["gpu.nvidia.com"].cudaComputeCapability.compareTo(semver("8.9.0")) >= 0 &&
+                    device.capacity["gpu.nvidia.com"].memory.compareTo(quantity("20Gi")) >= 0
