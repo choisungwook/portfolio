@@ -70,3 +70,42 @@ xattr -cr /Applications/akbun-launcher.app
 On macOS the first open asks for access to Desktop, Documents and Downloads, which file search reads; a denied folder is left out of results. The window commands need akbun-launcher allowed under System Settings > Privacy & Security > Accessibility and, under Automation, to control System Events. On Linux they need `wmctrl` (X11 sessions only).
 
 Type "Launch at Login" in the launcher to start it with the system, and "Check for Updates" to fetch newer versions.
+
+## Providers
+
+A provider is any program that prints a list of items; the launcher runs every provider in `providers.json` each time the window opens and ranks their items with the apps. Type "Open Providers File" in the launcher to open the file, which is created empty the first time. It lives in the app's config directory:
+
+| OS | Path |
+|---|---|
+| macOS | `~/Library/Application Support/io.akbun.launcher/providers.json` |
+| Windows | `%APPDATA%\io.akbun.launcher\providers.json` |
+| Linux | `~/.config/io.akbun.launcher/providers.json` |
+
+Each entry has a `kind`, the tag shown on its rows, and a `command`, the program and its arguments. The command runs without a shell, so pipes and `*` do not work, and a leading `~` in any argument is the home directory. Saved changes apply the next time the window opens.
+
+The example below uses [examples/providers/git-repos.py](examples/providers/git-repos.py), copied to `~/bin/`, to list the Git repositories under `~/git` as `Repo` rows that open in VS Code. This is the macOS and Linux form:
+
+```json
+[
+  { "kind": "Repo", "command": ["python3", "~/bin/git-repos.py", "~/git"] }
+]
+```
+
+On Windows the program is `python`, and backslashes in JSON strings are doubled:
+
+```json
+[
+  { "kind": "Repo", "command": ["python", "~\\bin\\git-repos.py", "~\\git"] }
+]
+```
+
+A provider must print a JSON array like the one below to stdout and exit with 0 within 3 seconds. `name` is what you search, `sub` is the grey second line and may be left out, and `open` is a URL (anything with `://`) or a file or folder path that Enter opens with the OS default handler:
+
+```json
+[
+  { "name": "portfolio", "sub": "/Users/me/git/portfolio", "open": "vscode://file/Users/me/git/portfolio" },
+  { "name": "team wiki", "open": "https://example.com/wiki" }
+]
+```
+
+A provider that fails to start, exits with an error, runs longer than 3 seconds or prints anything else shows no rows and does not affect the others. To check one, run its command in a terminal and look at the output.
