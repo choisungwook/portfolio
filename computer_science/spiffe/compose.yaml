@@ -1,0 +1,90 @@
+name: spiffe
+
+x-server: &server
+  image: ghcr.io/spiffe/spire-server:1.16.0
+  # 실습용. named volume이 root 소유라 root로 실행한다
+  user: "0:0"
+  command: ["-config", "/opt/spire/conf/server.conf"]
+
+x-agent: &agent
+  image: ghcr.io/spiffe/spire-agent:1.16.0
+  command: ["-config", "/opt/spire/conf/agent.conf"]
+  # workload attestor가 호출한 프로세스의 PID로 컨테이너를 찾는다
+  pid: host
+
+x-workload: &workload
+  image: spiffe-workload
+  stop_grace_period: 1s
+
+services:
+  shop-server:
+    <<: *server
+    volumes:
+      - ./spire/shop/server.conf:/opt/spire/conf/server.conf:ro
+      - shop-server-data:/opt/spire/data
+
+  bank-server:
+    <<: *server
+    volumes:
+      - ./spire/bank/server.conf:/opt/spire/conf/server.conf:ro
+      - bank-server-data:/opt/spire/data
+
+  shop-agent:
+    <<: *agent
+    profiles: [agent]
+    volumes:
+      - ./spire/shop/agent.conf:/opt/spire/conf/agent.conf:ro
+      - ./bootstrap:/bootstrap:ro
+      - shop-agent-data:/opt/spire/data
+      - shop-socket:/run/spire/sockets
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  bank-agent:
+    <<: *agent
+    profiles: [agent]
+    volumes:
+      - ./spire/bank/agent.conf:/opt/spire/conf/agent.conf:ro
+      - ./bootstrap:/bootstrap:ro
+      - bank-agent-data:/opt/spire/data
+      - bank-socket:/run/spire/sockets
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  order:
+    <<: *workload
+    build: ./workload
+    labels:
+      app: order
+    volumes:
+      - shop-socket:/run/spire/sockets:ro
+
+  payment:
+    <<: *workload
+    labels:
+      app: payment
+    depends_on: [order]
+    volumes:
+      - shop-socket:/run/spire/sockets:ro
+
+  intruder:
+    <<: *workload
+    labels:
+      app: intruder
+    depends_on: [order]
+    volumes:
+      - shop-socket:/run/spire/sockets:ro
+
+  ledger:
+    <<: *workload
+    labels:
+      app: ledger
+    depends_on: [order]
+    volumes:
+      - bank-socket:/run/spire/sockets:ro
+
+volumes:
+  shop-server-data:
+  bank-server-data:
+  shop-agent-data:
+  bank-agent-data:
+  shop-socket:
+  bank-socket:

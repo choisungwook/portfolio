@@ -1,0 +1,14 @@
+{"palette":"pastel","layout":"sequence",
+"subject":"A query engine reads a Parquet object on S3 with range GET requests: footer first, then only the needed column chunks of one row group.",
+"nodes":[
+{"id":"u","label":["Query"],"shape":"circle"},
+{"id":"e","label":["DuckDB"],"shape":"box"},
+{"id":"s","label":["S3"],"shape":"cylinder"}],
+"edges":[
+{"from":"u","to":"e","kind":"call","label":"one day SUM"},
+{"from":"e","to":"s","kind":"call","label":"GET footer"},
+{"from":"s","to":"e","kind":"call","label":"min max"},
+{"from":"e","to":"s","kind":"call","label":"GET chunks","wait":"skip 5 of 6"},
+{"from":"s","to":"e","kind":"call"},
+{"from":"e","to":"u","kind":"call","label":"result"}],
+"spans":[{"first":2,"last":3,"label":["Metadata"]},{"first":4,"last":5,"label":["Data"]}]}

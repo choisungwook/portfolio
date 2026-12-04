@@ -1,0 +1,12 @@
+{"palette":"pastel","layout":"row",
+"subject":"Streaming write to S3: each batch becomes one row group, the upload splits the bytes into parts, and the object appears only after complete.",
+"nodes":[
+{"id":"b","label":["Batch","500K rows"],"shape":"box"},
+{"id":"w","label":["Parquet","Writer"],"shape":"box"},
+{"id":"p","label":["Parts","10 MiB"],"shape":"box"},
+{"id":"s","label":["S3 object"],"shape":"cylinder"}],
+"edges":[
+{"from":"b","to":"w","kind":"call","label":"row group","step":1},
+{"from":"w","to":"p","kind":"call","label":"UploadPart","step":2},
+{"from":"p","to":"s","kind":"call","label":"Complete","step":3}],
+"notes":[{"node":"w","text":"footer is written last"},{"node":"s","text":"invisible until step 3"}]}
