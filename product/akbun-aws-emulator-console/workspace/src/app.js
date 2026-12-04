@@ -76,7 +76,7 @@
     const hash = location.hash;
     pollTimer = setTimeout(function again() {
       if (location.hash !== hash) return;
-      if (document.querySelector('.modal-overlay')) { pollTimer = setTimeout(again, POLL_MS); return; }
+      if (document.querySelector('.modal-overlay, .form-page')) { pollTimer = setTimeout(again, POLL_MS); return; }
       route(false, true);
     }, POLL_MS);
   }
@@ -146,7 +146,7 @@
     const c = api.settings();
     const host = input({ value: c.host, 'aria-label': 'Host' });
     const port = input({ type: 'number', min: 1, max: 65535, value: c.port, 'aria-label': 'Port' });
-    return modal({
+    return modal({ dialog: true,
       title: 'Settings',
       primary: 'Save',
       body: h('div', { class: 'form' },
@@ -315,7 +315,7 @@
       try {
         const update = await T.updater.check();
         if (!update) return flash('info', 'You are on the latest version.');
-        const ok = await modal({ title: 'Update available', primary: 'Install and restart', body: h('p', null, `Version ${update.version} is available.`) });
+        const ok = await modal({ dialog: true, title: 'Update available', primary: 'Install and restart', body: h('p', null, `Version ${update.version} is available.`) });
         if (!ok) return;
         flash('info', 'Downloading update…');
         await update.downloadAndInstall();

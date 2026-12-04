@@ -20,7 +20,7 @@
         button('Refresh', () => ctx.refresh()),
         actionsMenu('Actions', [...extra(sel), ['Manage tags', () => manageTags(sel[0].id, sel[0].node, ctx), sel.length !== 1]]),
         button('Delete', () => confirmDelete(title.toLowerCase(), sel.map((x) => x.id), async () => { for (const x of sel) await del(x); ctx.refresh(); }), 'normal', { disabled: !sel.length }),
-        button(`Create ${crumb.toLowerCase()}`, create, 'primary'),
+        button(`Create ${crumb.replace(/^[A-Z][a-z]/, (s) => s.toLowerCase())}`, create, 'primary'),
       ],
     }).el);
   }

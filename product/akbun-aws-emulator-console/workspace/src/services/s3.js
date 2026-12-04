@@ -209,7 +209,7 @@
     let body;
     if (/^text\/|json|xml|javascript|yaml/.test(type) || (!type.startsWith('image/') && r.bytes.length < 64 * 1024)) body = h('pre', { class: 'preview-text' }, r.text.slice(0, 256 * 1024));
     else body = h('p', null, 'Only text content is previewed.');
-    modal({
+    modal({ dialog: true,
       title: o.key,
       size: 'wide',
       primary: null,

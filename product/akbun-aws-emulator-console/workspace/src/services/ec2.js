@@ -430,7 +430,7 @@
               const r = await ec2('CreateKeyPair', { KeyName: name.value.trim() });
               ctx.refresh();
               // Shown once, as in the console.
-              modal({ title: 'Private key', primary: 'Done', cancel: null, body: h('div', { class: 'form' }, h('p', null, 'Save it now; it is not shown again.'), textarea({ rows: 10, readonly: true }, text(r, 'keyMaterial'))) });
+              modal({ dialog: true, title: 'Private key', primary: 'Done', cancel: null, body: h('div', { class: 'form' }, h('p', null, 'Save it now; it is not shown again.'), textarea({ rows: 10, readonly: true }, text(r, 'keyMaterial'))) });
               return true;
             },
           });

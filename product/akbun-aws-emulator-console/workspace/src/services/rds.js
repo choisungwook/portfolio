@@ -47,7 +47,7 @@
     const skip = h('input', { type: 'checkbox' });
     const snap = input({ value: `${x.id}-final-snapshot` });
     const typed = input({ placeholder: 'delete me' });
-    return modal({
+    return modal({ dialog: true,
       title: `Delete ${kind}: ${x.id}`, primary: 'Delete', danger: true,
       body: h('div', { class: 'form' },
         h('label', { class: 'check' }, skip, ' Skip the final snapshot'),

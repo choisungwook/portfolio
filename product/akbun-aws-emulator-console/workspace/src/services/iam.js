@@ -249,7 +249,7 @@
     const id = text(doc, 'AccessKeyId');
     const secret = text(doc, 'SecretAccessKey');
     ctx.refresh();
-    await modal({
+    await modal({ dialog: true,
       title: 'Access key created',
       primary: 'Sign in as this user',
       cancel: 'Done',

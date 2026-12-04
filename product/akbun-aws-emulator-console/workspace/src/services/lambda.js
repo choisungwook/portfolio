@@ -119,7 +119,7 @@
       items: versions, filter: false, empty: 'No versions',
       actions: () => [button('Publish new version', () => {
         const desc = input({ placeholder: 'Optional' });
-        return modal({ title: `Publish new version: ${name}`, primary: 'Publish', body: field('Version description', desc), onPrimary: async () => { const r = (await lambda('POST', `/${name}/versions`, jsonBody({ Description: desc.value }))).json(); flash('success', `Published version ${r.Version}.`); ctx.refresh(); return true; } });
+        return modal({ dialog: true, title: `Publish new version: ${name}`, primary: 'Publish', body: field('Version description', desc), onPrimary: async () => { const r = (await lambda('POST', `/${name}/versions`, jsonBody({ Description: desc.value }))).json(); flash('success', `Published version ${r.Version}.`); ctx.refresh(); return true; } });
       }, 'primary')],
     });
     const at = table({

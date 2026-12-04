@@ -216,6 +216,9 @@ select.input { padding-right: 28px; }
 .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; }
 .modal-body { padding: 0 20px 16px; display: flex; flex-direction: column; gap: 16px; }
 .modal-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 20px; border-top: 1px solid var(--divider); }
+.form-page { display: flex; flex-direction: column; gap: 16px; max-width: 920px; }
+.form-page > .container > .container-body { padding-top: 20px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .preview-text { background: var(--bg-layout); border: 1px solid var(--divider); border-radius: 8px; padding: 12px; margin: 0; max-height: 50vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Home tiles */

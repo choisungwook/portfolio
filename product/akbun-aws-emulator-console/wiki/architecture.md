@@ -33,7 +33,7 @@ The emulator writes a new CA and new keys on every start, so both backends read 
 |---|---|
 | `lib.js` | Pure: SigV4, awsQuery and awsJson builders, DynamoDB JSON, routing, base64, INI. Loaded by node tests too, exported as `consoleLib` |
 | `backend.js` | `consoleBackend`: session, credentials, `raw`, and the protocol helpers `query` (XML), `json`, `rest` |
-| `ui.js` | `consoleUi`: element builder, table, modal, delete confirmation, flashbar, form field, key-value pairs |
+| `ui.js` | `consoleUi`: element builder, table, modal (a form page by default, an overlay with `dialog: true`), delete confirmation, flashbar, form field, key-value pairs |
 | `services/*.js` | One file per service. Each pushes `{ id, name, title, desc, category, nav, render(route, page, ctx) }` onto `consoleServices`. `category` is one of the AWS console's menu categories, spelled as AWS does (`CATEGORIES` in `app.js`); categories and services are listed alphabetically, as in the AWS menu; `nav` holds `[label, href]` items and strings that start a section |
 | `ui.js` | `table({ details })` adds the split panel: `{ title(item), tabs: [{ label, render(item) }] }`, render may be async |
 | `ui.js` | `button()` and menu items run handlers through `guard`: async handlers disable the button until done, failures go to the flashbar. `app.js` also catches unhandled rejections and renders `failed()` for a route that throws |
@@ -46,7 +46,7 @@ Every file is an IIFE that exports one global name, so script tags never collide
 
 Routes are hashes: `#/s3/b/<bucket>?prefix=`, `#/dynamodb/t/<table>`, `#/sqs/q/<queue>`, `#/lambda/f/<function>`, `#/iam/users/<user>`, `#/iam/roles`, `#/signin`. `ctx` gives a service `crumbs(list)`, `caller()` (STS GetCallerIdentity, cached per session) `refresh()`, which re-renders without clearing the flashbar, and `poll(busy)`.
 
-Long changes are asynchronous in the emulator as in AWS: a delete, modify, start, stop or create returns at once with a busy status (`deleting`, `modifying`, `creating`, `stopping`, `pending`, `UPDATING`). A list page calls `ctx.poll(true)` while any row is busy, and `app.js` re-renders the same route quietly every 3 s until nothing is busy. It skips a tick while a modal is open and stops when the route changes. `ui.table()` remembers the selected rows, filter text and detail tab per route and table title, so the quiet re-render keeps what the user picked. Busy statuses render as `status('progress', ...)`, a spinner.
+Long changes are asynchronous in the emulator as in AWS: a delete, modify, start, stop or create returns at once with a busy status (`deleting`, `modifying`, `creating`, `stopping`, `pending`, `UPDATING`). A list page calls `ctx.poll(true)` while any row is busy, and `app.js` re-renders the same route quietly every 3 s until nothing is busy. It skips a tick while a modal or form page is open and stops when the route changes. `ui.table()` remembers the selected rows, filter text and detail tab per route and table title, so the quiet re-render keeps what the user picked. Busy statuses render as `status('progress', ...)`, a spinner.
 
 ## Protocols
 

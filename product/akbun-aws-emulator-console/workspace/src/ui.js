@@ -137,7 +137,10 @@
 
   // Resolves with the result of onPrimary, or null on cancel. onPrimary may
   // throw to keep the modal open with the error shown.
-  function modal({ title, body, primary = 'Confirm', danger = false, onPrimary = () => true, cancel = 'Cancel', size = '' }) {
+  // Create and edit forms open as their own page, as in the console; `dialog`
+  // keeps an overlay for confirmations, previews and one-time secrets.
+  function modal({ title, body, primary = 'Confirm', danger = false, onPrimary = () => true, cancel = 'Cancel', size = '', dialog = false }) {
+    if (!dialog) return formPage({ title, body, primary, danger, onPrimary, cancel });
     return new Promise((resolve) => {
       const error = h('div', { class: 'alert alert-error', hidden: true });
       const close = (v) => { overlay.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
@@ -158,10 +161,42 @@
     });
   }
 
+  // Replaces the page with the form; Cancel puts the list back as it was, and
+  // success leaves it to the caller's ctx.refresh() to redraw the route.
+  function formPage({ title, body, primary, danger, onPrimary, cancel }) {
+    return new Promise((resolve) => {
+      const page = document.getElementById('page');
+      const crumbs = document.getElementById('breadcrumbs');
+      const before = [...page.childNodes];
+      const beforeCrumbs = [...crumbs.childNodes];
+      const y = window.scrollY;
+      const error = h('div', { class: 'alert alert-error', hidden: true });
+      const close = (v) => {
+        if (page.contains(form)) { page.replaceChildren(...before); crumbs.replaceChildren(...beforeCrumbs); window.scrollTo(0, y); }
+        resolve(v);
+      };
+      const ok = button(primary, async () => {
+        ok.disabled = true;
+        try { close(await onPrimary()); } catch (err) { error.textContent = err.message; error.hidden = false; ok.disabled = false; error.scrollIntoView({ block: 'nearest' }); }
+      }, danger ? 'danger' : 'primary');
+      const form = h('div', { class: 'form-page' },
+        h('h1', null, title),
+        container(null, body, error),
+        h('div', { class: 'form-actions' }, cancel ? button(cancel, () => close(null), 'link') : null, primary ? ok : null));
+      const last = crumbs.querySelector('.crumb-current');
+      if (last) last.replaceWith(h('a', { class: 'link', href: location.hash, onclick: (e) => { e.preventDefault(); close(null); } }, last.textContent));
+      crumbs.append(h('span', { class: 'crumb-sep', 'aria-hidden': 'true' }, '›'), h('span', { class: 'crumb-current' }, title));
+      page.replaceChildren(form);
+      window.scrollTo(0, 0);
+      (form.querySelector('input, textarea, select') || ok).focus();
+    });
+  }
+
   // Type the name to confirm, the way the console guards deletes.
   function confirmDelete(kind, names, run) {
     const typed = h('input', { class: 'input', placeholder: 'delete' });
     return modal({
+      dialog: true,
       title: `Delete ${kind}`,
       danger: true,
       primary: 'Delete',
