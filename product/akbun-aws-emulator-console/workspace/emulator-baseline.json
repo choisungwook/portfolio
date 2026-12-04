@@ -1,0 +1,5 @@
+{
+  "release": "v1.0.1046",
+  "checkedAt": "2026-12-04",
+  "cliOptions": ["--auth", "--bind", "--help", "--idle-timeout", "--port", "--telemetry", "--version"]
+}

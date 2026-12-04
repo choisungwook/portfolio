@@ -101,6 +101,15 @@
         "product/akbun-launcher/workspace/src"
       ],
       "port": 4390
+    },
+    {
+      "name": "akbun-aws-emulator-console",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd product/akbun-aws-emulator-console/workspace && export EMULATOR_HOME=${TMPDIR:-/tmp}/akbun-mock-emulator && (node test/mock-emulator.mjs &) && node server.mjs"
+      ],
+      "port": 4597
     }
   ]
 }

@@ -1,0 +1,141 @@
+name: release-akbun-aws-emulator-console
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'product/akbun-aws-emulator-console/**'
+  pull_request:
+    paths:
+      - 'product/akbun-aws-emulator-console/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: product/akbun-aws-emulator-console/workspace
+
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      # Includes the server tests against test/mock-emulator.mjs, which needs
+      # openssl; ubuntu runners ship it.
+      - name: Run page and server tests
+        run: npm test
+
+      # emulator-console-core has no tauri dependency, so this needs no GTK or
+      # WebKit on the runner.
+      - name: Run core tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml -p emulator-console-core
+
+  build:
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            bundles: app,dmg
+          - os: windows-latest
+            bundles: nsis
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: product/akbun-aws-emulator-console/workspace/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: product/akbun-aws-emulator-console/workspace/src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Both jobs publish into the same release; the action merges each
+      # platform into latest.json.
+      - uses: tauri-apps/tauri-action@action-v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Without these no .sig is produced, and the action then skips
+          # latest.json without failing.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_AWSEMULATORCONSOLE }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_AWSEMULATORCONSOLE_PASSWORD }}
+        with:
+          projectPath: product/akbun-aws-emulator-console/workspace
+          args: --bundles ${{ matrix.bundles }}
+          tagName: akbun-aws-emulator-console-v__VERSION__
+          releaseName: akbun-aws-emulator-console-v__VERSION__
+          # A draft is not reachable by the updater endpoint.
+          releaseDraft: false
+          prerelease: false
+          updaterJsonPreferNsis: true
+          # The publish job puts release-notes/<version>.md above this.
+          releaseBody: |
+            ## Install
+
+            - Needs AWS Emulator running on the same machine (Docker on macOS and Windows). See the product README.
+            - macOS (Apple Silicon): the dmg. Unsigned build, so after dragging the app to Applications run once in Terminal: `xattr -cr /Applications/akbun-aws-emulator-console.app`
+            - Windows x64: the exe installer, no administrator rights needed. Unsigned build, so SmartScreen warns. Choose "More info" then "Run anyway".
+            - After that, Check for Updates… in the account menu fetches newer versions.
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Release body: the version's notes from release-notes/, the install
+      # steps the build job wrote, then the PRs since the previous tag and a
+      # compare link with the code diff (release-notes.sh). tauri-action has no
+      # --generate-notes equivalent, and GitHub's would list every product.
+      - name: Write the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="akbun-aws-emulator-console-v${VERSION}"
+          {
+            cat "release-notes/${VERSION}.md"
+            echo
+            gh release view "$TAG" --json body --jq .body
+            echo
+            bash "$GITHUB_WORKSPACE/.github/scripts/release-notes.sh" "$TAG" product/akbun-aws-emulator-console
+          } > "$RUNNER_TEMP/notes.md"
+          gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+
+      # releases/latest is repository-wide, so the app polls a fixed tag that
+      # only this step moves, after both platforms are in latest.json.
+      - name: Publish updater manifest to the fixed tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          gh release download "akbun-aws-emulator-console-v${VERSION}" --pattern latest.json --dir "$RUNNER_TEMP"
+          gh release create akbun-aws-emulator-console-updater \
+            --title "akbun-aws-emulator-console updater manifest" \
+            --notes "Fixed tag the installed app polls for updates. Do not delete." \
+            --latest=false || true
+          gh release upload akbun-aws-emulator-console-updater "$RUNNER_TEMP/latest.json" --clobber

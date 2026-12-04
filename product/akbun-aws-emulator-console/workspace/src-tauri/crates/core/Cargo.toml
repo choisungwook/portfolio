@@ -1,0 +1,10 @@
+[package]
+name = "emulator-console-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+# No tauri dependency, so `cargo test -p emulator-console-core` runs on a bare
+# runner without GTK or WebKit.
+[dependencies]
+serde = { version = "1", features = ["derive"] }
