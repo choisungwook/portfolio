@@ -36,6 +36,8 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
   const root = { id: accessKeyId(), secret: crypto.randomBytes(20).toString('hex') };
   const state = { buckets: new Map(), tables: new Map(), queues: new Map(), users: new Map(), roles: new Map(), keys: new Map([[root.id, 'emulator']]),
     topics: new Map(), secrets: new Map(), params: new Map(), logGroups: new Map(), groups: new Map(), policies: new Map(),
+    rdsInstances: new Map(), rdsClusters: new Map(), rdsSnapshots: new Map(), rdsClusterSnapshots: new Map(), rdsSubnetGroups: new Map(), rdsTags: new Map(),
+    rdsParamGroups: new Map([['default.postgres16', { family: 'postgres16', desc: 'Default parameter group for postgres16', params: { max_connections: '100' } }]]),
     instances: new Map(), images: new Map(), volumes: new Map(), keyPairs: new Map(), lbs: new Map(), tgs: new Map(), tags: new Map(), listeners: new Map(), functions: new Map(), snapshots: new Map(), addresses: new Map(), templates: new Map(), esms: new Map(), igws: new Map(), nats: new Map(), routeTables: new Map(),
     vpcs: new Map([['vpc-default0001', { cidr: '172.31.0.0/16', isDefault: true }]]), subnets: new Map([['subnet-a0001', { vpc: 'vpc-default0001', az: 'us-east-1a', cidr: '172.31.0.0/20' }], ['subnet-b0001', { vpc: 'vpc-default0001', az: 'us-east-1b', cidr: '172.31.16.0/20' }]]),
     sgs: new Map([['sg-default0001', { name: 'default', desc: 'default VPC security group', rules: [], egress: [{ protocol: '-1', cidr: '0.0.0.0/0' }] }]]) };
@@ -67,6 +69,7 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
         const form = Object.fromEntries(new URLSearchParams(body.toString()));
         if (service === 'ec2') return send(200, xml(`${form.Action}Response`, ec2(form)));
         if (service === 'elasticloadbalancing') return send(200, xml(`${form.Action}Response`, `<${form.Action}Result>${elbv2(form)}</${form.Action}Result>`));
+        if (service === 'rds') return send(200, xml(`${form.Action}Response`, `<${form.Action}Result>${rds(form)}</${form.Action}Result>`));
         if (service === 'sns') return send(200, xml(`${form.Action}Response`, `<${form.Action}Result>${sns(form)}</${form.Action}Result>`));
         if (service === 'sts') return send(200, xml('GetCallerIdentityResponse', `<GetCallerIdentityResult><Arn>arn:aws:iam::${ACCOUNT}:user/${caller}</Arn><UserId>${m[1]}</UserId><Account>${ACCOUNT}</Account></GetCallerIdentityResult>`));
         if (service === 'iam') return send(200, xml(`${form.Action}Response`, `<${form.Action}Result>${iam(form)}</${form.Action}Result>`));
@@ -152,6 +155,128 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
       case 'ReceiveMessage': return { Messages: need().messages.slice(0, p.MaxNumberOfMessages || 1) };
       case 'DeleteMessage': need().messages = q.messages.filter((m) => m.ReceiptHandle !== p.ReceiptHandle); return {};
       default: throw fail('UnknownOperation', op, { json: true });
+    }
+  }
+
+  // RDS: awsQuery with named list members; state settles at once (no "creating").
+  function rds(f) {
+    const arn = (kind, id) => `arn:aws:rds:us-east-1:${ACCOUNT}:${kind}:${id}`;
+    const list = (prefix) => Object.keys(f).filter((k) => k.startsWith(prefix)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((k) => f[k]);
+    const tags = (a) => `<TagList>${[...(state.rdsTags.get(a) || [])].map(([k, v]) => `<Tag><Key>${esc(k)}</Key><Value>${esc(v)}</Value></Tag>`).join('')}</TagList>`;
+    const need = (map, id, code, what) => { const x = map.get(id); if (!x) throw fail(code, `${what} ${id} not found.`, { status: 404 }); return x; };
+    const fresh = (map, id, code, what) => { if (map.has(id)) throw fail(code, `${what} already exists`); };
+    const secret = (id) => `<MasterUserSecret><SecretArn>arn:aws:secretsmanager:us-east-1:${ACCOUNT}:secret:rds!${id}</SecretArn><SecretStatus>active</SecretStatus></MasterUserSecret>`;
+    const port = (engine) => (/postgres/.test(engine) ? 5432 : 3306);
+    const sg = (name) => { const g = state.rdsSubnetGroups.get(name); return g ? `<DBSubnetGroup><DBSubnetGroupName>${name}</DBSubnetGroupName><VpcId>${g.vpc}</VpcId><SubnetGroupStatus>Complete</SubnetGroupStatus></DBSubnetGroup>` : ''; };
+    const inst = (id, x) => `<DBInstance><DBInstanceIdentifier>${id}</DBInstanceIdentifier><DBInstanceArn>${arn('db', id)}</DBInstanceArn><DBInstanceClass>${x.cls}</DBInstanceClass><Engine>${x.engine}</Engine><EngineVersion>${x.version}</EngineVersion><DBInstanceStatus>${x.status}</DBInstanceStatus><MasterUsername>${esc(x.user || '')}</MasterUsername>${x.dbName ? `<DBName>${esc(x.dbName)}</DBName>` : ''}<Endpoint><Address>${id}.c0000000000.us-east-1.rds.amazonaws.com</Address><Port>${port(x.engine)}</Port></Endpoint><AllocatedStorage>${x.storage}</AllocatedStorage><StorageType>gp2</StorageType><InstanceCreateTime>${x.created}</InstanceCreateTime><BackupRetentionPeriod>${x.backup}</BackupRetentionPeriod><AvailabilityZone>us-east-1a</AvailabilityZone>${sg(x.subnetGroup)}<MultiAZ>false</MultiAZ><PubliclyAccessible>false</PubliclyAccessible><DeletionProtection>${!!x.protect}</DeletionProtection>${x.cluster ? `<DBClusterIdentifier>${x.cluster}</DBClusterIdentifier>` : ''}${x.managed ? secret(id) : ''}<DBParameterGroups><DBParameterGroup><DBParameterGroupName>default.postgres16</DBParameterGroupName><ParameterApplyStatus>in-sync</ParameterApplyStatus></DBParameterGroup></DBParameterGroups><VpcSecurityGroups><VpcSecurityGroupMembership><VpcSecurityGroupId>sg-default0001</VpcSecurityGroupId><Status>active</Status></VpcSecurityGroupMembership></VpcSecurityGroups>${tags(arn('db', id))}</DBInstance>`;
+    const members = (cid) => [...state.rdsInstances].filter(([, x]) => x.cluster === cid).map(([i], n) => `<DBClusterMember><DBInstanceIdentifier>${i}</DBInstanceIdentifier><IsClusterWriter>${n === 0}</IsClusterWriter></DBClusterMember>`).join('');
+    const cluster = (id, x) => `<DBCluster><DBClusterIdentifier>${id}</DBClusterIdentifier><DBClusterArn>${arn('cluster', id)}</DBClusterArn><Status>${x.status}</Status><Engine>${x.engine}</Engine><EngineVersion>${x.version}</EngineVersion><Endpoint>${id}.cluster-c0000000000.us-east-1.rds.amazonaws.com</Endpoint><ReaderEndpoint>${id}.cluster-ro-c0000000000.us-east-1.rds.amazonaws.com</ReaderEndpoint><Port>${port(x.engine)}</Port><MasterUsername>${esc(x.user || '')}</MasterUsername>${x.dbName ? `<DatabaseName>${esc(x.dbName)}</DatabaseName>` : ''}<BackupRetentionPeriod>${x.backup}</BackupRetentionPeriod><DeletionProtection>${!!x.protect}</DeletionProtection><ClusterCreateTime>${x.created}</ClusterCreateTime>${x.subnetGroup ? `<DBSubnetGroup>${x.subnetGroup}</DBSubnetGroup>` : ''}${x.managed ? secret(id) : ''}<DBClusterMembers>${members(id)}</DBClusterMembers>${tags(arn('cluster', id))}</DBCluster>`;
+    const snap = (id, x) => `<DBSnapshot><DBSnapshotIdentifier>${id}</DBSnapshotIdentifier><DBSnapshotArn>${arn('snapshot', id)}</DBSnapshotArn><DBInstanceIdentifier>${x.source}</DBInstanceIdentifier><Engine>${x.engine}</Engine><EngineVersion>${x.version}</EngineVersion><Status>available</Status><SnapshotType>manual</SnapshotType><AllocatedStorage>${x.storage}</AllocatedStorage><SnapshotCreateTime>${x.created}</SnapshotCreateTime>${tags(arn('snapshot', id))}</DBSnapshot>`;
+    const csnap = (id, x) => `<DBClusterSnapshot><DBClusterSnapshotIdentifier>${id}</DBClusterSnapshotIdentifier><DBClusterSnapshotArn>${arn('cluster-snapshot', id)}</DBClusterSnapshotArn><DBClusterIdentifier>${x.source}</DBClusterIdentifier><Engine>${x.engine}</Engine><EngineVersion>${x.version}</EngineVersion><Status>available</Status><SnapshotType>manual</SnapshotType><SnapshotCreateTime>${x.created}</SnapshotCreateTime>${tags(arn('cluster-snapshot', id))}</DBClusterSnapshot>`;
+    const pick = (map, key, render) => [...map].filter(([i]) => !f[key] || i === f[key]).map(([i, x]) => render(i, x)).join('');
+    const finalSnapshot = (map, id, x) => { if (f.SkipFinalSnapshot !== 'true') { if (!f.FinalDBSnapshotIdentifier) throw fail('InvalidParameterCombination', 'FinalDBSnapshotIdentifier is required unless SkipFinalSnapshot is specified.'); map.set(f.FinalDBSnapshotIdentifier, { source: id, engine: x.engine, version: x.version, storage: x.storage, created: now() }); } };
+    const version = (engine) => ({ postgres: '16.4', mysql: '8.0.39', mariadb: '10.11.9', 'aurora-postgresql': '16.4', 'aurora-mysql': '8.0.mysql_aurora.3.08.0' }[engine] || '1.0');
+    switch (f.Action) {
+      case 'DescribeDBInstances': if (f.DBInstanceIdentifier) need(state.rdsInstances, f.DBInstanceIdentifier, 'DBInstanceNotFound', 'DBInstance'); return `<DBInstances>${pick(state.rdsInstances, 'DBInstanceIdentifier', inst)}</DBInstances>`;
+      case 'CreateDBInstance': {
+        const id = f.DBInstanceIdentifier;
+        fresh(state.rdsInstances, id, 'DBInstanceAlreadyExists', 'DB instance');
+        if (f.DBClusterIdentifier) need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster');
+        else if (!f.MasterUsername || (!f.MasterUserPassword && f.ManageMasterUserPassword !== 'true')) throw fail('InvalidParameterValue', 'The parameter MasterUserPassword must be provided and must not be blank.');
+        if (f.DBSubnetGroupName) need(state.rdsSubnetGroups, f.DBSubnetGroupName, 'DBSubnetGroupNotFoundFault', 'DBSubnetGroup');
+        const x = { engine: f.Engine, version: f.EngineVersion || version(f.Engine), cls: f.DBInstanceClass, status: 'available', user: f.MasterUsername, dbName: f.DBName, storage: f.AllocatedStorage || (f.DBClusterIdentifier ? 1 : 20), backup: 1, created: now(), subnetGroup: f.DBSubnetGroupName, cluster: f.DBClusterIdentifier, managed: f.ManageMasterUserPassword === 'true' };
+        state.rdsInstances.set(id, x);
+        return inst(id, x);
+      }
+      case 'ModifyDBInstance': {
+        const x = need(state.rdsInstances, f.DBInstanceIdentifier, 'DBInstanceNotFound', 'DBInstance');
+        if (f.AllocatedStorage && Number(f.AllocatedStorage) < Number(x.storage)) throw fail('InvalidParameterCombination', 'Invalid storage size for engine: allocated storage can only increase.');
+        Object.assign(x, { cls: f.DBInstanceClass || x.cls, storage: f.AllocatedStorage || x.storage, backup: f.BackupRetentionPeriod ?? x.backup, protect: f.DeletionProtection ? f.DeletionProtection === 'true' : x.protect });
+        return inst(f.DBInstanceIdentifier, x);
+      }
+      case 'StartDBInstance': case 'StopDBInstance': case 'RebootDBInstance': {
+        const x = need(state.rdsInstances, f.DBInstanceIdentifier, 'DBInstanceNotFound', 'DBInstance');
+        if (f.Action === 'StopDBInstance' && x.cluster) throw fail('InvalidDBInstanceState', 'This DB instance is part of a cluster. Stop the cluster instead.');
+        if (f.Action === 'StartDBInstance' && x.status !== 'stopped') throw fail('InvalidDBInstanceState', `Instance ${f.DBInstanceIdentifier} is not stopped, cannot be started.`);
+        x.status = f.Action === 'StopDBInstance' ? 'stopped' : 'available';
+        return inst(f.DBInstanceIdentifier, x);
+      }
+      case 'DeleteDBInstance': {
+        const x = need(state.rdsInstances, f.DBInstanceIdentifier, 'DBInstanceNotFound', 'DBInstance');
+        if (x.protect) throw fail('InvalidParameterCombination', 'Cannot delete protected DB Instance, please disable deletion protection and try again.');
+        if (!x.cluster) finalSnapshot(state.rdsSnapshots, f.DBInstanceIdentifier, x);
+        state.rdsInstances.delete(f.DBInstanceIdentifier);
+        return inst(f.DBInstanceIdentifier, { ...x, status: 'deleting' });
+      }
+      case 'DescribeDBClusters': if (f.DBClusterIdentifier) need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster'); return `<DBClusters>${pick(state.rdsClusters, 'DBClusterIdentifier', cluster)}</DBClusters>`;
+      case 'CreateDBCluster': {
+        fresh(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterAlreadyExistsFault', 'DB cluster');
+        const x = { engine: f.Engine, version: f.EngineVersion || version(f.Engine), status: 'available', user: f.MasterUsername, dbName: f.DatabaseName, backup: 1, created: now(), subnetGroup: f.DBSubnetGroupName, managed: f.ManageMasterUserPassword === 'true' };
+        state.rdsClusters.set(f.DBClusterIdentifier, x);
+        return cluster(f.DBClusterIdentifier, x);
+      }
+      case 'ModifyDBCluster': { const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster'); Object.assign(x, { backup: f.BackupRetentionPeriod ?? x.backup, protect: f.DeletionProtection ? f.DeletionProtection === 'true' : x.protect }); return cluster(f.DBClusterIdentifier, x); }
+      case 'StartDBCluster': case 'StopDBCluster': { const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster'); x.status = f.Action === 'StopDBCluster' ? 'stopped' : 'available'; return cluster(f.DBClusterIdentifier, x); }
+      case 'DeleteDBCluster': {
+        const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster');
+        if (x.protect) throw fail('InvalidParameterCombination', 'Cannot delete protected Cluster, please disable deletion protection and try again.');
+        if ([...state.rdsInstances.values()].some((i) => i.cluster === f.DBClusterIdentifier)) throw fail('InvalidDBClusterStateFault', 'Cluster cannot be deleted, it still contains DB instances in non-deleting state.');
+        finalSnapshot(state.rdsClusterSnapshots, f.DBClusterIdentifier, x);
+        state.rdsClusters.delete(f.DBClusterIdentifier);
+        return cluster(f.DBClusterIdentifier, { ...x, status: 'deleting' });
+      }
+      case 'DescribeDBSnapshots': return `<DBSnapshots>${pick(state.rdsSnapshots, 'DBSnapshotIdentifier', snap)}</DBSnapshots>`;
+      case 'CreateDBSnapshot': { const x = need(state.rdsInstances, f.DBInstanceIdentifier, 'DBInstanceNotFound', 'DBInstance'); fresh(state.rdsSnapshots, f.DBSnapshotIdentifier, 'DBSnapshotAlreadyExists', 'Cannot create the snapshot because a snapshot with the identifier'); const s = { source: f.DBInstanceIdentifier, engine: x.engine, version: x.version, storage: x.storage, created: now() }; state.rdsSnapshots.set(f.DBSnapshotIdentifier, s); return snap(f.DBSnapshotIdentifier, s); }
+      case 'DeleteDBSnapshot': { const s = need(state.rdsSnapshots, f.DBSnapshotIdentifier, 'DBSnapshotNotFound', 'DBSnapshot'); state.rdsSnapshots.delete(f.DBSnapshotIdentifier); return snap(f.DBSnapshotIdentifier, s); }
+      case 'RestoreDBInstanceFromDBSnapshot': {
+        const s = need(state.rdsSnapshots, f.DBSnapshotIdentifier, 'DBSnapshotNotFound', 'DBSnapshot');
+        fresh(state.rdsInstances, f.DBInstanceIdentifier, 'DBInstanceAlreadyExists', 'DB instance');
+        const x = { engine: s.engine, version: s.version, cls: f.DBInstanceClass || 'db.t3.micro', status: 'available', storage: s.storage, backup: 1, created: now() };
+        state.rdsInstances.set(f.DBInstanceIdentifier, x);
+        return inst(f.DBInstanceIdentifier, x);
+      }
+      case 'DescribeDBClusterSnapshots': return `<DBClusterSnapshots>${pick(state.rdsClusterSnapshots, 'DBClusterSnapshotIdentifier', csnap)}</DBClusterSnapshots>`;
+      case 'CreateDBClusterSnapshot': { const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster'); fresh(state.rdsClusterSnapshots, f.DBClusterSnapshotIdentifier, 'DBClusterSnapshotAlreadyExistsFault', 'Cluster snapshot'); const s = { source: f.DBClusterIdentifier, engine: x.engine, version: x.version, created: now() }; state.rdsClusterSnapshots.set(f.DBClusterSnapshotIdentifier, s); return csnap(f.DBClusterSnapshotIdentifier, s); }
+      case 'DeleteDBClusterSnapshot': { const s = need(state.rdsClusterSnapshots, f.DBClusterSnapshotIdentifier, 'DBClusterSnapshotNotFoundFault', 'DBClusterSnapshot'); state.rdsClusterSnapshots.delete(f.DBClusterSnapshotIdentifier); return csnap(f.DBClusterSnapshotIdentifier, s); }
+      case 'RestoreDBClusterFromSnapshot': {
+        const s = need(state.rdsClusterSnapshots, f.SnapshotIdentifier, 'DBClusterSnapshotNotFoundFault', 'DBClusterSnapshot');
+        fresh(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterAlreadyExistsFault', 'DB cluster');
+        const x = { engine: s.engine, version: s.version, status: 'available', backup: 1, created: now() };
+        state.rdsClusters.set(f.DBClusterIdentifier, x);
+        return cluster(f.DBClusterIdentifier, x);
+      }
+      case 'DescribeDBSubnetGroups': return `<DBSubnetGroups>${pick(state.rdsSubnetGroups, 'DBSubnetGroupName', (n, g) => `<DBSubnetGroup><DBSubnetGroupName>${n}</DBSubnetGroupName><DBSubnetGroupArn>${arn('subgrp', n)}</DBSubnetGroupArn><DBSubnetGroupDescription>${esc(g.desc)}</DBSubnetGroupDescription><VpcId>${g.vpc}</VpcId><SubnetGroupStatus>Complete</SubnetGroupStatus><Subnets>${g.subnets.map((s) => `<Subnet><SubnetIdentifier>${s}</SubnetIdentifier><SubnetAvailabilityZone><Name>${state.subnets.get(s)?.az || ''}</Name></SubnetAvailabilityZone><SubnetStatus>Active</SubnetStatus></Subnet>`).join('')}</Subnets></DBSubnetGroup>`)}</DBSubnetGroups>`;
+      case 'CreateDBSubnetGroup': {
+        fresh(state.rdsSubnetGroups, f.DBSubnetGroupName, 'DBSubnetGroupAlreadyExists', 'DB subnet group');
+        const subnets = list('SubnetIds.SubnetIdentifier.');
+        for (const s of subnets) if (!state.subnets.has(s)) throw fail('InvalidSubnet', `The subnet ${s} does not exist.`);
+        if (new Set(subnets.map((s) => state.subnets.get(s).az)).size < 2) throw fail('DBSubnetGroupDoesNotCoverEnoughAZs', 'The DB subnet group doesn\'t meet Availability Zone (AZ) coverage requirement. Current AZ coverage: 1. Add subnets to cover at least 2 AZs.');
+        state.rdsSubnetGroups.set(f.DBSubnetGroupName, { desc: f.DBSubnetGroupDescription, vpc: state.subnets.get(subnets[0]).vpc, subnets });
+        return '';
+      }
+      case 'DeleteDBSubnetGroup': {
+        need(state.rdsSubnetGroups, f.DBSubnetGroupName, 'DBSubnetGroupNotFoundFault', 'DBSubnetGroup');
+        if ([...state.rdsInstances.values(), ...state.rdsClusters.values()].some((x) => x.subnetGroup === f.DBSubnetGroupName)) throw fail('InvalidDBSubnetGroupStateFault', `Cannot delete the subnet group '${f.DBSubnetGroupName}' because at least one database instance is still using it.`);
+        state.rdsSubnetGroups.delete(f.DBSubnetGroupName);
+        return '';
+      }
+      case 'DescribeDBParameterGroups': return `<DBParameterGroups>${pick(state.rdsParamGroups, 'DBParameterGroupName', (n, g) => `<DBParameterGroup><DBParameterGroupName>${n}</DBParameterGroupName><DBParameterGroupArn>${arn('pg', n)}</DBParameterGroupArn><DBParameterGroupFamily>${g.family}</DBParameterGroupFamily><Description>${esc(g.desc)}</Description></DBParameterGroup>`)}</DBParameterGroups>`;
+      case 'CreateDBParameterGroup': fresh(state.rdsParamGroups, f.DBParameterGroupName, 'DBParameterGroupAlreadyExists', 'Parameter group'); state.rdsParamGroups.set(f.DBParameterGroupName, { family: f.DBParameterGroupFamily, desc: f.Description, params: { max_connections: '100' } }); return '';
+      case 'DeleteDBParameterGroup': if (f.DBParameterGroupName.startsWith('default.')) throw fail('InvalidDBParameterGroupState', 'Default DBParameterGroup cannot be deleted'); need(state.rdsParamGroups, f.DBParameterGroupName, 'DBParameterGroupNotFound', 'DBParameterGroup'); state.rdsParamGroups.delete(f.DBParameterGroupName); return '';
+      case 'DescribeDBParameters': { const g = need(state.rdsParamGroups, f.DBParameterGroupName, 'DBParameterGroupNotFound', 'DBParameterGroup'); return `<Parameters>${Object.entries(g.params).map(([k, v]) => `<Parameter><ParameterName>${k}</ParameterName><ParameterValue>${esc(v)}</ParameterValue><Description>Sets the maximum number of concurrent connections.</Description><Source>${g.changed?.has(k) ? 'user' : 'engine-default'}</Source><ApplyType>static</ApplyType><DataType>integer</DataType><AllowedValues>6-8388607</AllowedValues><IsModifiable>true</IsModifiable></Parameter>`).join('')}</Parameters>`; }
+      case 'ModifyDBParameterGroup': {
+        if (f.DBParameterGroupName.startsWith('default.')) throw fail('InvalidParameterValue', 'Default parameter groups cannot be modified.');
+        const g = need(state.rdsParamGroups, f.DBParameterGroupName, 'DBParameterGroupNotFound', 'DBParameterGroup');
+        const name = f['Parameters.Parameter.1.ParameterName'];
+        if (!(name in g.params)) throw fail('InvalidParameterValue', `Could not find parameter with name: ${name}`);
+        g.params[name] = f['Parameters.Parameter.1.ParameterValue'];
+        (g.changed ||= new Set()).add(name);
+        return `<DBParameterGroupName>${f.DBParameterGroupName}</DBParameterGroupName>`;
+      }
+      case 'DescribeDBEngineVersions': return `<DBEngineVersions>${['postgres16', 'mysql8.0', 'mariadb10.11', 'aurora-postgresql16', 'aurora-mysql8.0'].map((fam) => `<DBEngineVersion><DBParameterGroupFamily>${fam}</DBParameterGroupFamily></DBEngineVersion>`).join('')}</DBEngineVersions>`;
+      case 'AddTagsToResource': { const t = state.rdsTags.get(f.ResourceName) || new Map(); for (let i = 1; f[`Tags.Tag.${i}.Key`]; i++) t.set(f[`Tags.Tag.${i}.Key`], f[`Tags.Tag.${i}.Value`] || ''); state.rdsTags.set(f.ResourceName, t); return ''; }
+      case 'RemoveTagsFromResource': { const t = state.rdsTags.get(f.ResourceName); for (const k of list('TagKeys.member.')) t?.delete(k); return ''; }
+      default: throw fail('InvalidAction', f.Action);
     }
   }
 

@@ -21,7 +21,7 @@ test('cliOptions reads only the options table', () => {
 
 test('consoleServices follows the service pages', () => {
   const found = consoleServices();
-  for (const s of ['ec2', 's3', 'dynamodb', 'sqs', 'sns', 'lambda', 'logs', 'ssm', 'secretsmanager', 'iam', 'sts']) assert.ok(found.includes(s), s);
+  for (const s of ['ec2', 's3', 'dynamodb', 'sqs', 'sns', 'lambda', 'logs', 'ssm', 'secretsmanager', 'iam', 'rds', 'sts']) assert.ok(found.includes(s), s);
 });
 
 test('report flags console services, features and CLI option changes since the baseline', () => {

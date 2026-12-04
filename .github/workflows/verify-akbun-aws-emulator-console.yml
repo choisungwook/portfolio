@@ -60,6 +60,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
       id-token: write
     steps:
       - uses: actions/checkout@v7
@@ -82,7 +83,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           claude_args: >-
             --max-turns 120
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm test:*),Bash(node:*),Bash(git:*),Bash(gh pr create:*),Bash(gh pr view:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm test:*),Bash(cargo test:*),Bash(node:*),Bash(git:*),Bash(gh pr create:*),Bash(gh pr view:*)"
           prompt: |
             AWS Emulator changed since the console's baseline. The report is at
             ${{ runner.temp }}/emulator-changes.md (latest release ${{ needs.check.outputs.latest }}).
@@ -102,10 +103,26 @@ jobs:
                workspace/release-notes/README.md). Name the emulator release:
                "Checked against AWS Emulator ${{ needs.check.outputs.latest }}".
             3. Run `node workspace/scripts/emulator-changes.mjs --update` to move
-               the baseline, then `npm test` in workspace/ until it passes.
+               the baseline, then `npm test` and
+               `cargo test --manifest-path src-tauri/Cargo.toml -p emulator-console-core`
+               in workspace/ until both pass.
             4. Update wiki/ and knowledge/ if behavior changed.
             5. Commit on branch emulator-update/${{ needs.check.outputs.latest }}
                with an English conventional commit message, push, and open a PR
                to master that follows .github/pull_request_template.md. List
                each reported change and what you did about it, including "no
                console change needed".
+
+      # The PR above is opened with GITHUB_TOKEN, and GitHub starts no
+      # pull_request workflow for it. Dispatch the console's verify job on the
+      # branch so the PR still shows npm test and cargo test results.
+      - name: Verify the update branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: emulator-update/${{ needs.check.outputs.latest }}
+        run: |
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            gh workflow run release-akbun-aws-emulator-console.yml --ref "$BRANCH"
+          else
+            echo "No $BRANCH branch was pushed; nothing to verify."
+          fi

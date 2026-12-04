@@ -1,6 +1,6 @@
 # akbun-aws-emulator-console
 
-An unofficial local console for [AWS Emulator](https://github.com/aws/aws-emulator). The app calls itself akbun Sandbox Console. AWS Emulator itself has only a CLI and SDK interface. It lists and changes the emulator's EC2, Lambda, S3, DynamoDB, SQS, SNS, CloudWatch Logs, Systems Manager Parameter Store, Secrets Manager and IAM resources from a console-style UI. It runs as a local web app (`node server.mjs`, no dependencies) and as a desktop app (Tauri, macOS and Windows); both use the same page.
+An unofficial local console for [AWS Emulator](https://github.com/aws/aws-emulator). The app calls itself akbun Sandbox Console. AWS Emulator itself has only a CLI and SDK interface. It lists and changes the emulator's EC2, VPC, Lambda, S3, DynamoDB, RDS, SQS, SNS, CloudWatch Logs, Systems Manager Parameter Store, Secrets Manager and IAM resources from a console-style UI. It runs as a local web app (`node server.mjs`, no dependencies) and as a desktop app (Tauri, macOS and Windows); both use the same page.
 
 Every request goes to the emulator host set under the gear (Settings), `127.0.0.1:9297` by default. The host must be an IP address or `localhost`, never a hostname, so nothing reaches AWS. This project is not affiliated with or endorsed by Amazon Web Services.
 
@@ -13,6 +13,7 @@ Every request goes to the emulator host set under the gear (Settings), `127.0.0.
 | VPC | VPCs, subnets, route tables (routes, subnet associations), internet gateways (attach, detach), NAT gateways |
 | S3 | Buckets: create, empty, delete, versioning, tags. Objects: browse folders, upload, create folder, preview text, delete |
 | DynamoDB | Tables: create (partition and sort key, on-demand), edit capacity, delete. Items: scan 50 per page, create and edit as plain JSON, delete |
+| RDS | Databases: create (PostgreSQL, MySQL, MariaDB; password or a secret managed in Secrets Manager), modify, start, stop, reboot, delete with a final snapshot. Aurora clusters: create, add instance, modify, start, stop, delete. Snapshots: take, restore, delete. Subnet groups. Parameter groups: create, edit a parameter, delete |
 | SQS | Queues: create (standard or FIFO), edit settings and dead-letter queue, purge, delete. Queue page: send, poll and delete messages |
 | Lambda | Functions: create from a .zip, delete. Function page: edit settings and environment variables, upload code, triggers (event source mappings), versions and aliases, test invoke with the log tail, link to its CloudWatch logs |
 | SNS | Topics (standard and FIFO) with display name, subscriptions with filter policy and raw delivery, publish |
@@ -37,6 +38,7 @@ Press `/` to search services.
 | `workspace/test/` | Node tests, and `mock-emulator.mjs`, a small stand-in for the emulator |
 | `workspace/release-notes/` | One release note per version; the release workflow publishes it |
 | `workspace/scripts/`, `workspace/emulator-baseline.json` | The weekly check for AWS Emulator changes since the last checked release |
+| `AGENTS.md` | Agent rules: read the emulator baseline first, judge from AWS Emulator's GitHub code and release notes, move the baseline when done |
 | `wiki/` | Notes the next agent reads before taking over |
 | `knowledge/` | Decision records |
 

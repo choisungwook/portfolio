@@ -32,6 +32,7 @@ What a user can see and act on, by the name this wiki uses for it. Use these nam
 | Lambda | `#/lambda`, `#/lambda/f/<name>`: configuration, test, triggers, versions, aliases, environment variables (View CloudWatch logs links to the function's log group) |
 | S3 | `#/s3` General purpose buckets, `#/s3/b/<bucket>?prefix=` |
 | DynamoDB | `#/dynamodb`, `#/dynamodb/t/<table>` |
+| RDS | `#/rds` Databases, `#/rds/clusters`, `#/rds/snapshots`, `#/rds/subnet-groups`, `#/rds/parameter-groups` |
 | SQS | `#/sqs`, `#/sqs/q/<queue>` |
 | SNS | `#/sns` Topics, `#/sns/t/<arn>`, `#/sns/subscriptions` |
 | CloudWatch (Logs) | `#/logs`, `#/logs/g/<group>`, `#/logs/g/<group>/<stream>` |
@@ -58,6 +59,7 @@ Each edit opens a modal and saves with the call in brackets.
 | EC2 | Instances: Change instance type (stopped only), Change security groups (ModifyInstanceAttribute), Manage tags (CreateTags, DeleteTags). AMIs: Edit AMI description. Volumes: Modify volume (type, size up only, IOPS). Security group page: Add and Delete inbound and outbound rules. Load balancers: Edit load balancer attributes, Add and Delete listener. Target groups: Edit health check settings, Register and Deregister targets |
 | S3 | Buckets: Edit bucket versioning, Edit tags |
 | DynamoDB | Tables: Edit capacity (on-demand or provisioned RCU and WCU) |
+| RDS | Databases: Modify (class, storage up only, backup retention, master password, deletion protection), Start, Stop temporarily, Reboot, Take snapshot, Manage tags, Delete (final snapshot or skip). Clusters: Add instance, Modify, Start, Stop temporarily, Take snapshot, Delete (enabled once it has no instances). Snapshots: Restore snapshot, Delete. Parameter groups: Edit parameter (custom groups only) |
 | EC2 (more) | Snapshots: Create snapshot, Create volume from snapshot. Elastic IPs: Allocate, Associate, Disassociate, Release. Launch templates: Create, Delete |
 | VPC | Create and delete each resource; route tables: Add route, Associate subnet; internet gateways: Attach to VPC, Detach (delete detaches first) |
 | SQS | Queues: Edit (visibility timeout, retention, delivery delay, maximum size, receive wait time, dead-letter queue and maximum receives) |

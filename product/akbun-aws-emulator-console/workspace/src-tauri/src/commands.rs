@@ -41,7 +41,7 @@ pub async fn emulator_send(req: SendRequest) -> Result<SendResponse, String> {
     // Trust only the CA this emulator run generated. It changes on every
     // start, so it is read per request rather than cached.
     let ca_file = core::emulator_dir(&core::emulator_home(), req.port).join("ca.pem");
-    let pem = std::fs::read(&ca_file).map_err(|_| format!("{} not found. Start the emulator first.", ca_file.display()))?;
+    let pem = std::fs::read(&ca_file).map_err(|_| format!("~/.aws/emulator/{}/ca.pem not found. Start the emulator first.", req.port))?;
     let ca = reqwest::Certificate::from_pem(&pem).map_err(|e| e.to_string())?;
     let client = reqwest::Client::builder()
         .tls_certs_only([ca])

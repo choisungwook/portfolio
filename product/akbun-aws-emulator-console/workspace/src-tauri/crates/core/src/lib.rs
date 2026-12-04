@@ -68,7 +68,8 @@ pub fn identity(home: &Path, port: u16) -> Result<Identity, String> {
     let Ok(text) = std::fs::read_to_string(dir.join("emulator_credentials")) else {
         let ca = dir.join("ca.pem");
         if !ca.exists() {
-            return Err(format!("No emulator on port {port}: {} does not exist. Start the emulator first.", ca.display()));
+            // Shown on screen, so the path is relative to home, never the home itself.
+            return Err(format!("No emulator on port {port}: ~/.aws/emulator/{port}/ca.pem does not exist. Start the emulator first."));
         }
         return Ok(Identity {
             access_key_id: "EMULATORAUTHOFF00000".into(),

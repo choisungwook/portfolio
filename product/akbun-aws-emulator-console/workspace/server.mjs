@@ -41,7 +41,8 @@ export function identity(port) {
     credsText = fs.readFileSync(path.join(dir, 'emulator_credentials'), 'utf8');
   } catch {
     if (fs.existsSync(path.join(dir, 'ca.pem'))) return { ...AUTH_OFF_KEYS, ...base, auth: 'off' };
-    throw new Error(`No emulator on port ${port}: ${path.join(dir, 'ca.pem')} does not exist. Start the emulator first.`);
+    // Messages reach the screen, so they name the path relative to home, never the home itself.
+    throw new Error(`No emulator on port ${port}: ~/.aws/emulator/${port}/ca.pem does not exist. Start the emulator first.`);
   }
   const creds = lib.parseIni(credsText).default || {};
   return { accessKeyId: creds.aws_access_key_id, secretAccessKey: creds.aws_secret_access_key, ...base, auth: 'on' };
@@ -55,7 +56,9 @@ export function send({ host = '127.0.0.1', port, method, path: p, headers, body 
   if (typeof p !== 'string' || p[0] !== '/') throw new Error('path must start with /');
   const caFile = path.join(emulatorDir(port), 'ca.pem');
   // Read per request: the emulator makes a new CA on every start.
-  const ca = fs.existsSync(caFile) ? fs.readFileSync(caFile) : undefined;
+  // Without it the request would fall back to the system trust store; refuse, as the desktop app does.
+  if (!fs.existsSync(caFile)) throw new Error(`No emulator on port ${port}: ~/.aws/emulator/${port}/ca.pem does not exist. Start the emulator first.`);
+  const ca = fs.readFileSync(caFile);
   const payload = Buffer.from(body || '', 'base64');
   return new Promise((resolve, reject) => {
     const req = https.request(
@@ -109,7 +112,12 @@ export function createServer() {
       }
     }
 
-    const file = path.join(ROOT, path.normalize(decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname)));
+    let file;
+    try {
+      file = path.join(ROOT, path.normalize(decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname)));
+    } catch {
+      return reply(400, { error: 'Bad path' }); // malformed percent-encoding, e.g. /%E0
+    }
     if (!file.startsWith(ROOT + path.sep)) return reply(403, { error: 'Forbidden' });
     fs.readFile(file, (err, data) => {
       if (err) return reply(404, { error: 'Not found' });

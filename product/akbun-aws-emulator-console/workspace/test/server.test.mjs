@@ -54,11 +54,30 @@ test('a signed S3 round trip goes through the CA-verified proxy', async () => {
   assert.match(list.text, /<Name>demo-bucket<\/Name>/);
 });
 
+test('RDS query lists use named members and refuse a create without credentials', async () => {
+  const id = (await call('/api/identity', { port: mock.port })).json;
+  const rds = (params) => aws(id, { service: 'rds', method: 'POST', path: '/', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ Version: '2014-10-31', ...params }).toString() });
+  const bad = await rds({ Action: 'CreateDBInstance', DBInstanceIdentifier: 'db-1', Engine: 'postgres', DBInstanceClass: 'db.t3.micro' });
+  assert.equal(bad.status, 400);
+  assert.match(bad.text, /MasterUserPassword/);
+  assert.equal((await rds({ Action: 'CreateDBInstance', DBInstanceIdentifier: 'db-1', Engine: 'postgres', DBInstanceClass: 'db.t3.micro', MasterUsername: 'postgres', ManageMasterUserPassword: 'true' })).status, 200);
+  const list = await rds({ Action: 'DescribeDBInstances' });
+  assert.match(list.text, /<DBInstances><DBInstance><DBInstanceIdentifier>db-1<\/DBInstanceIdentifier>/);
+  assert.match(list.text, /<SecretArn>/);
+  const sg = await rds({ Action: 'CreateDBSubnetGroup', DBSubnetGroupName: 'one-az', DBSubnetGroupDescription: 'x', 'SubnetIds.SubnetIdentifier.1': 'subnet-a0001' });
+  assert.match(sg.text, /DBSubnetGroupDoesNotCoverEnoughAZs/);
+});
+
 test('refuses foreign hosts, missing header and path traversal', async () => {
   assert.equal((await call('/api/identity', { port: mock.port }, { host: 'evil.example:80' })).status, 403);
   assert.equal((await call('/api/identity', { port: mock.port }, { 'x-akbun-console': '' })).status, 403);
   const res = await fetch(`http://127.0.0.1:${PORT}/..%2f..%2fserver.mjs`);
   assert.notEqual(res.status, 200);
+});
+
+test('a malformed percent-encoded path gets 400 and the server keeps serving', async () => {
+  assert.equal((await fetch(`http://127.0.0.1:${PORT}/%E0`)).status, 400);
+  assert.equal((await fetch(`http://127.0.0.1:${PORT}/`)).status, 200);
 });
 
 test('send rejects a path that is not absolute', async () => {

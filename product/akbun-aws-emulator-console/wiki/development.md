@@ -36,9 +36,9 @@ npm run test:rust
 
 ## Emulator updates
 
-AWS Emulator ships releases almost daily. `workspace/emulator-baseline.json` holds the release and CLI options the console was last checked against. `node workspace/scripts/emulator-changes.mjs` compares it with the emulator's GitHub releases and the options table of the CLI reference. It reports bullets that name a service the console calls (read from `src/services/*.js`), `feat:` bullets, and added or removed options; `--update` moves the baseline.
+AWS Emulator ships releases almost daily. `workspace/emulator-baseline.json` holds the release and CLI options the console was last checked against. `node workspace/scripts/emulator-changes.mjs` compares it with the emulator's GitHub releases and the options table of the CLI reference. It reports bullets that name a service the console calls (read from `src/services/*.js`), `feat:` bullets, and added or removed options; `--update` moves the baseline. Any manual change that touches emulator behavior follows the same loop; see [../AGENTS.md](../AGENTS.md).
 
-`.github/workflows/verify-akbun-aws-emulator-console.yml` runs this every Monday. When something is relevant and no `emulator-update/*` PR is open, Claude Code (`anthropics/claude-code-action`) updates the console, the mock and the tests, bumps the patch version with a release note, moves the baseline and opens a PR. It needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`); without it the job fails and the report stays in the run summary.
+`.github/workflows/verify-akbun-aws-emulator-console.yml` runs this every Monday. When something is relevant and no `emulator-update/*` PR is open, Claude Code (`anthropics/claude-code-action`) updates the console, the mock and the tests, bumps the patch version with a release note, moves the baseline and opens a PR. It needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`); without it the job fails and the report stays in the run summary. GitHub starts no `pull_request` workflow for a PR opened with `GITHUB_TOKEN`, so the job then dispatches `release-akbun-aws-emulator-console.yml` on the update branch; a dispatch off master runs only its verify job (npm test, cargo test). The repository-wide PR checks in `verify-pull-request.yml` still do not run on that PR.
 
 ## Release
 

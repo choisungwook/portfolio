@@ -55,6 +55,7 @@ Routes are hashes: `#/s3/b/<bucket>?prefix=`, `#/dynamodb/t/<table>`, `#/sqs/q/<
 | Secrets Manager, SSM, CloudWatch Logs | awsJson1.1 | `api.json(service, target, payload, '1.1')` |
 | EC2 | ec2 query | Form body; list params are `Name.N`, list replies are `<item>` elements |
 | SNS, ELB (v2) | awsQuery | Maps are `Attributes.entry.N.key/value`, written as flat keys |
+| RDS | awsQuery | List members are named (`SubnetIds.SubnetIdentifier.N`, `Tags.Tag.N.Key`), so `rds.js` writes list params by hand; replies page with `Marker` |
 | Lambda | REST-JSON | `/2015-03-31/functions/`; invoke with `X-Amz-Log-Type: Tail` |
 | IAM, STS | awsQuery | Form body, XML reply; list items are direct `member` children |
 

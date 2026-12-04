@@ -4,6 +4,7 @@ concept를 추가·수정·삭제할 때마다 오늘 날짜 섹션을 맨 위�
 
 ## 2026-12-04
 
+* **Update**: [emulator CLI coverage](decisions/2026-12-emulator-cli-coverage.md) — RDS added (twelve services); service support is read from the emulator repository, not assumed.
 * **Update**: [emulator CLI coverage](decisions/2026-12-emulator-cli-coverage.md) — VPC added; every list paginates, deletes clean dependents, failures are reported instead of lost.
 * **Creation**: [weekly emulator update](decisions/2026-12-weekly-emulator-update.md) — baseline file, change script and a weekly Claude Code PR.
 * **Update**: [Cloudscape look](decisions/2026-12-cloudscape-look-without-aws-brand.md) — no named font and no font file; system-ui and ui-monospace only.

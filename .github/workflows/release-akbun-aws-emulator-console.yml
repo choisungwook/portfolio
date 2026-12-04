@@ -4,8 +4,9 @@ on:
   push:
     branches:
       - master
+    # Only app changes rebuild the release; docs-only merges would republish the same version.
     paths:
-      - 'product/akbun-aws-emulator-console/**'
+      - 'product/akbun-aws-emulator-console/workspace/**'
   pull_request:
     paths:
       - 'product/akbun-aws-emulator-console/**'
@@ -19,8 +20,10 @@ defaults:
     working-directory: product/akbun-aws-emulator-console/workspace
 
 jobs:
+  # A manual run on a branch only verifies. The weekly update PR is opened with
+  # GITHUB_TOKEN, which starts no pull_request workflow, so it dispatches this.
   verify:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/master')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -40,7 +43,7 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml -p emulator-console-core
 
   build:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')
     strategy:
       fail-fast: false
       matrix:

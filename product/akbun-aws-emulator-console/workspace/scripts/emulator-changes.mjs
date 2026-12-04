@@ -75,6 +75,8 @@ export function report({ baseline, releases, services, options }) {
     '',
     `Latest release: ${latest} (${fresh.length} new). Console services watched: ${services.join(', ')}.`,
     '',
+    `Code diff: https://github.com/${REPO}/compare/${baseline.release}...${latest} (read \`services/\` and \`issues/things-that-now-work/\` there, not memory).`,
+    '',
     '## CLI options',
     '',
     options ? (added.length || removed.length ? [...added.map((o) => `- added: \`${o}\``), ...removed.map((o) => `- removed: \`${o}\``)].join('\n') : '- No change.') : '- The CLI reference could not be read; check it by hand.',
