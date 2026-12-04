@@ -32,7 +32,7 @@ What a user can see and act on, by the name this wiki uses for it. Use these nam
 | Lambda | `#/lambda`, `#/lambda/f/<name>`: configuration, test, triggers, versions, aliases, environment variables (View CloudWatch logs links to the function's log group) |
 | S3 | `#/s3` General purpose buckets, `#/s3/b/<bucket>?prefix=` |
 | DynamoDB | `#/dynamodb`, `#/dynamodb/t/<table>` |
-| RDS | `#/rds` Databases (clusters with their instances nested, then standalone instances), `#/rds/snapshots`, `#/rds/subnet-groups`, `#/rds/parameter-groups` |
+| RDS | `#/rds` Databases (instances grouped under their cluster, `.tree-toggle` expands or collapses a group; then standalone instances), `#/rds/snapshots`, `#/rds/subnet-groups`, `#/rds/parameter-groups` |
 | SQS | `#/sqs`, `#/sqs/q/<queue>` |
 | SNS | `#/sns` Topics, `#/sns/t/<arn>`, `#/sns/subscriptions` |
 | CloudWatch (Logs) | `#/logs`, `#/logs/g/<group>`, `#/logs/g/<group>/<stream>` |

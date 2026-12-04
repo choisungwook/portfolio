@@ -258,3 +258,9 @@ select.input { padding-right: 28px; }
 /* RDS Databases: cluster members sit under their cluster row. */
 .tree-child { display: inline-block; padding-left: 22px; position: relative; }
 .tree-child::before { content: ''; position: absolute; left: 6px; top: -4px; width: 10px; height: 12px; border-left: 1px solid #8d99a8; border-bottom: 1px solid #8d99a8; }
+.tree-group { display: inline-flex; align-items: center; gap: 4px; }
+.tree-toggle { width: 22px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; font-size: 14px; color: inherit; border-radius: 4px; }
+.tree-toggle:hover { background: #e9ebed; }
+.tree-leaf { padding-left: 26px; }
+.tree-child { padding-left: 48px; }
+.tree-child::before { left: 32px; }

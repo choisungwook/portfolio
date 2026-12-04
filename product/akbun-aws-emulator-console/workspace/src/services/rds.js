@@ -74,7 +74,7 @@
 
   const subnetGroupNames = async () => ['', ...(await list('DescribeDBSubnetGroups', {}, 'DBSubnetGroups', 'DBSubnetGroup')).map((g) => own(g, 'DBSubnetGroupName'))];
 
-  // ---- Databases: clusters with their instances nested under them, then
+  // ---- Databases: instances grouped under their cluster (expand or collapse), then
   // standalone instances, as the console's Databases list shows them ----
   const instanceTabs = [
     { label: 'Connectivity & security', render: (d) => kv([['Endpoint', d.endpoint], ['Port', d.port], ['Availability Zone', own(d.node, 'AvailabilityZone')], ['VPC', at(d.node, 'DBSubnetGroup', 'VpcId')], ['Subnet group', at(d.node, 'DBSubnetGroup', 'DBSubnetGroupName')], ['VPC security groups', kids(d.node, 'VpcSecurityGroups', 'VpcSecurityGroupMembership').map((g) => own(g, 'VpcSecurityGroupId')).join(', ')], ['Publicly accessible', yes(own(d.node, 'PubliclyAccessible'))]]) },
@@ -87,6 +87,7 @@
     tagsTab,
   ];
 
+  const collapsed = new Set();
   async function databases(page, ctx) {
     ctx.crumbs([['Amazon RDS', '#/rds'], ['Databases']]);
     const [dbs, cls] = await Promise.all([list('DescribeDBInstances', {}, 'DBInstances', 'DBInstance'), list('DescribeDBClusters', {}, 'DBClusters', 'DBCluster')]);
@@ -106,10 +107,16 @@
     // A member whose cluster did not list (deleted from the CLI meanwhile) still shows.
     items.push(...instances.filter((d) => !d.cluster || !clusters.some((c) => c.id === d.cluster)).map((d) => ({ ...d, role: 'Instance' })));
 
-    page.replaceChildren(table({
-      title: 'Databases', items, selection: 'multi', empty: 'No databases',
+    // Cluster groups expand and collapse in place; the choice survives a refresh.
+    const shown = () => items.filter((x) => !(x.child && collapsed.has(x.cluster)));
+    const toggle = (c) => h('button', {
+      type: 'button', class: 'tree-toggle', 'aria-expanded': String(!collapsed.has(c.id)), 'aria-label': `${collapsed.has(c.id) ? 'Expand' : 'Collapse'} ${c.id}`,
+      onclick: (e) => { e.stopPropagation(); if (!collapsed.delete(c.id)) collapsed.add(c.id); draw(); },
+    }, collapsed.has(c.id) ? '▸' : '▾');
+    const draw = () => page.replaceChildren(table({
+      title: 'Databases', items: shown(), total: items.length, selection: 'multi', empty: 'No databases',
       columns: [
-        { title: 'DB identifier', cell: (x) => (x.child ? h('span', { class: 'tree-child' }, x.id) : h('strong', null, x.id)), text: (x) => x.id },
+        { title: 'DB identifier', cell: (x) => (x.child ? h('span', { class: 'tree-child' }, x.id) : x.kind === 'cluster' ? h('span', { class: 'tree-group' }, toggle(x), h('strong', null, x.id)) : h('strong', { class: 'tree-leaf' }, x.id)), text: (x) => x.id },
         { title: 'Status', cell: (x) => state(x.status) },
         { title: 'Role', cell: (x) => x.role },
         { title: 'Engine', cell: (x) => x.engine },
@@ -158,6 +165,7 @@
         ];
       },
     }).el);
+    draw();
   }
 
   // Create database: an Aurora engine creates the cluster and its writer

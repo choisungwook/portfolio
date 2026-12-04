@@ -47,7 +47,8 @@
   // Returns { el, selected() }. selection: 'multi' | 'single' | null.
   // details: { title(item), tabs: [{ label, render(item) -> node | Promise<node> }] }
   // opens the console's split panel under the table when one row is selected.
-  function table({ title, description, columns, items, selection = null, actions = () => [], empty = 'No resources', filter = true, onSelect, details }) {
+  // total: the header count when items is a filtered view (collapsed groups).
+  function table({ title, description, columns, items, selection = null, actions = () => [], empty = 'No resources', filter = true, onSelect, details, total }) {
     const picked = new Set();
     const wrap = h('div', { class: 'table-with-details' });
     const el = h('section', { class: 'container table' });
@@ -81,7 +82,7 @@
 
     function draw() {
       const shown = filterText ? items.filter((it) => columns.some((c) => String(c.text ? c.text(it) : c.cell(it)).toLowerCase().includes(filterText))) : items;
-      const head = header(title, { counter: picked.size ? `${picked.size}/${items.length}` : items.length, description, actions: actions([...picked]) });
+      const head = header(title, { counter: picked.size ? `${picked.size}/${total ?? items.length}` : (total ?? items.length), description, actions: actions([...picked]) });
       const filterBox = filter
         ? h('div', { class: 'table-tools' }, h('input', {
             class: 'input filter', type: 'search', placeholder: `Find ${title.toLowerCase()}`, value: filterText,
