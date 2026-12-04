@@ -6,8 +6,6 @@ tags: [spiffe, spire, ttl, revocation]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:30:00Z }
 ---
 
-# SPIRE에서 SVID 회수는 TTL만큼 늦다
-
 SPIRE 1.16.0, TTL 60초(유효기간 70초, notBefore 10초 앞당김)로 잰 결과다. 세 실험의 끝이 모두 이미 발급된 SVID의 `notAfter`에서 정해졌다.
 
 | 사건 | 그 뒤 동작 |

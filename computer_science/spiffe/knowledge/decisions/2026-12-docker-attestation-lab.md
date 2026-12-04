@@ -6,8 +6,6 @@ tags: [spiffe, spire, docker, attestation]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T00:30:00Z }
 ---
 
-# Kubernetes 대신 Docker Compose와 Docker workload attestor로 실습한다
-
 ## 결정
 
 SPIRE Server 2개와 Agent 2개를 Docker Compose로 띄우고, node attestation은 join token, workload attestation은 Docker label(`docker:label:app:<이름>`)로 한다. X.509-SVID TTL은 entry마다 60초로 줄인다.
