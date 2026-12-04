@@ -74,79 +74,135 @@
 
   const subnetGroupNames = async () => ['', ...(await list('DescribeDBSubnetGroups', {}, 'DBSubnetGroups', 'DBSubnetGroup')).map((g) => own(g, 'DBSubnetGroupName'))];
 
-  // ---- DB instances ----
-  async function instances(page, ctx) {
+  // ---- Databases: clusters with their instances nested under them, then
+  // standalone instances, as the console's Databases list shows them ----
+  const instanceTabs = [
+    { label: 'Connectivity & security', render: (d) => kv([['Endpoint', d.endpoint], ['Port', d.port], ['Availability Zone', own(d.node, 'AvailabilityZone')], ['VPC', at(d.node, 'DBSubnetGroup', 'VpcId')], ['Subnet group', at(d.node, 'DBSubnetGroup', 'DBSubnetGroupName')], ['VPC security groups', kids(d.node, 'VpcSecurityGroups', 'VpcSecurityGroupMembership').map((g) => own(g, 'VpcSecurityGroupId')).join(', ')], ['Publicly accessible', yes(own(d.node, 'PubliclyAccessible'))]]) },
+    { label: 'Configuration', render: (d) => kv([['ARN', d.arn], ['Cluster', d.cluster], ['Engine version', own(d.node, 'EngineVersion')], ['Instance class', d.cls], ['Storage', !d.cluster && own(d.node, 'AllocatedStorage') ? `${own(d.node, 'AllocatedStorage')} GiB ${own(d.node, 'StorageType')}` : ''], ['Multi-AZ', yes(own(d.node, 'MultiAZ'))], ['Master username', own(d.node, 'MasterUsername')], ['Master credentials secret', at(d.node, 'MasterUserSecret', 'SecretArn')], ['DB name', own(d.node, 'DBName')], ['Parameter group', kids(d.node, 'DBParameterGroups', 'DBParameterGroup').map((g) => own(g, 'DBParameterGroupName')).join(', ')], ['Backup retention', `${own(d.node, 'BackupRetentionPeriod') || 0} days`], ['Deletion protection', yes(own(d.node, 'DeletionProtection'))], ['Created', time(own(d.node, 'InstanceCreateTime'))]]) },
+    tagsTab,
+  ];
+  const clusterTabs = [
+    { label: 'Connectivity & security', render: (c) => kv([['Writer endpoint', c.endpoint], ['Reader endpoint', c.reader], ['Port', c.port], ['Subnet group', own(c.node, 'DBSubnetGroup')], ['VPC security groups', kids(c.node, 'VpcSecurityGroups', 'VpcSecurityGroupMembership').map((g) => own(g, 'VpcSecurityGroupId')).join(', ')]]) },
+    { label: 'Configuration', render: (c) => kv([['ARN', c.arn], ['Engine version', own(c.node, 'EngineVersion')], ['Master username', own(c.node, 'MasterUsername')], ['Master credentials secret', at(c.node, 'MasterUserSecret', 'SecretArn')], ['Database name', own(c.node, 'DatabaseName')], ['Backup retention', `${own(c.node, 'BackupRetentionPeriod') || 0} days`], ['Deletion protection', yes(own(c.node, 'DeletionProtection'))], ['Created', time(own(c.node, 'ClusterCreateTime'))]]) },
+    tagsTab,
+  ];
+
+  async function databases(page, ctx) {
     ctx.crumbs([['Amazon RDS', '#/rds'], ['Databases']]);
-    const items = (await list('DescribeDBInstances', {}, 'DBInstances', 'DBInstance')).map((d) => ({
-      id: own(d, 'DBInstanceIdentifier'), arn: own(d, 'DBInstanceArn'), status: own(d, 'DBInstanceStatus'), engine: own(d, 'Engine'), cls: own(d, 'DBInstanceClass'),
+    const [dbs, cls] = await Promise.all([list('DescribeDBInstances', {}, 'DBInstances', 'DBInstance'), list('DescribeDBClusters', {}, 'DBClusters', 'DBCluster')]);
+    const instances = dbs.map((d) => ({
+      kind: 'instance', id: own(d, 'DBInstanceIdentifier'), arn: own(d, 'DBInstanceArn'), status: own(d, 'DBInstanceStatus'), engine: own(d, 'Engine'), cls: own(d, 'DBInstanceClass'),
       endpoint: at(d, 'Endpoint', 'Address'), port: at(d, 'Endpoint', 'Port'), cluster: own(d, 'DBClusterIdentifier'), node: d,
     }));
+    const clusters = cls.map((c) => ({
+      kind: 'cluster', id: own(c, 'DBClusterIdentifier'), arn: own(c, 'DBClusterArn'), status: own(c, 'Status'), engine: own(c, 'Engine'), endpoint: own(c, 'Endpoint'), reader: own(c, 'ReaderEndpoint'), port: own(c, 'Port'),
+      writers: new Set(kids(c, 'DBClusterMembers', 'DBClusterMember').filter((m) => own(m, 'IsClusterWriter') === 'true').map((m) => own(m, 'DBInstanceIdentifier'))), node: c,
+    }));
+    const items = [];
+    for (const c of clusters) {
+      const members = instances.filter((d) => d.cluster === c.id).map((d) => ({ ...d, role: c.writers.has(d.id) ? 'Writer instance' : 'Reader instance', child: true }));
+      items.push({ ...c, role: 'Regional cluster', members }, ...members);
+    }
+    // A member whose cluster did not list (deleted from the CLI meanwhile) still shows.
+    items.push(...instances.filter((d) => !d.cluster || !clusters.some((c) => c.id === d.cluster)).map((d) => ({ ...d, role: 'Instance' })));
+
     page.replaceChildren(table({
       title: 'Databases', items, selection: 'multi', empty: 'No databases',
       columns: [
-        { title: 'DB identifier', cell: (d) => d.id },
-        { title: 'Status', cell: (d) => state(d.status) },
-        { title: 'Engine', cell: (d) => d.engine },
-        { title: 'Size', cell: (d) => d.cls },
-        { title: 'Endpoint', cell: (d) => (d.endpoint ? `${d.endpoint}:${d.port}` : '-') },
-        { title: 'Cluster', cell: (d) => d.cluster || '-' },
+        { title: 'DB identifier', cell: (x) => (x.child ? h('span', { class: 'tree-child' }, x.id) : h('strong', null, x.id)), text: (x) => x.id },
+        { title: 'Status', cell: (x) => state(x.status) },
+        { title: 'Role', cell: (x) => x.role },
+        { title: 'Engine', cell: (x) => x.engine },
+        { title: 'Size', cell: (x) => (x.kind === 'cluster' ? `${x.members.length} instance${x.members.length === 1 ? '' : 's'}` : x.cls) },
+        { title: 'Endpoint', cell: (x) => (x.kind === 'cluster' ? x.endpoint || '-' : x.endpoint ? `${x.endpoint}:${x.port}` : '-') },
       ],
       details: {
-        title: (d) => `Database: ${d.id}`,
+        title: (x) => `${x.kind === 'cluster' ? 'Cluster' : 'Database'}: ${x.id}`,
         tabs: [
-          { label: 'Connectivity & security', render: (d) => kv([['Endpoint', d.endpoint], ['Port', d.port], ['Availability Zone', own(d.node, 'AvailabilityZone')], ['VPC', at(d.node, 'DBSubnetGroup', 'VpcId')], ['Subnet group', at(d.node, 'DBSubnetGroup', 'DBSubnetGroupName')], ['VPC security groups', kids(d.node, 'VpcSecurityGroups', 'VpcSecurityGroupMembership').map((g) => own(g, 'VpcSecurityGroupId')).join(', ')], ['Publicly accessible', yes(own(d.node, 'PubliclyAccessible'))]]) },
-          { label: 'Configuration', render: (d) => kv([['ARN', d.arn], ['Engine version', own(d.node, 'EngineVersion')], ['Instance class', d.cls], ['Storage', own(d.node, 'AllocatedStorage') ? `${own(d.node, 'AllocatedStorage')} GiB ${own(d.node, 'StorageType')}` : ''], ['Multi-AZ', yes(own(d.node, 'MultiAZ'))], ['Master username', own(d.node, 'MasterUsername')], ['Master credentials secret', at(d.node, 'MasterUserSecret', 'SecretArn')], ['DB name', own(d.node, 'DBName')], ['Parameter group', kids(d.node, 'DBParameterGroups', 'DBParameterGroup').map((g) => own(g, 'DBParameterGroupName')).join(', ')], ['Backup retention', `${own(d.node, 'BackupRetentionPeriod') || 0} days`], ['Deletion protection', yes(own(d.node, 'DeletionProtection'))], ['Created', time(own(d.node, 'InstanceCreateTime'))]]) },
+          ...[0, 1].map((i) => ({ label: instanceTabs[i].label, render: (x) => (x.kind === 'cluster' ? clusterTabs[i] : instanceTabs[i]).render(x) })),
+          { label: 'Instances', render: (x) => (x.kind === 'cluster'
+            ? subTable('Instances', [{ title: 'DB identifier', cell: (m) => m.id }, { title: 'Role', cell: (m) => m.role }, { title: 'Status', cell: (m) => state(m.status) }, { title: 'Size', cell: (m) => m.cls }], x.members, 'No instances. Use Actions > Add reader to connect.')
+            : h('p', { class: 'muted' }, x.cluster ? `Member of cluster ${x.cluster}.` : 'A standalone instance.')) },
           tagsTab,
         ],
       },
       actions: (sel) => {
         const one = sel.length === 1 ? sel[0] : null;
-        const run = (action, verb) => async () => { for (const d of sel) await rds(action, { DBInstanceIdentifier: d.id }); flash('success', `${verb} ${sel.map((d) => d.id).join(', ')}.`); ctx.refresh(); };
+        const isCluster = one?.kind === 'cluster';
+        const kinds = new Set(sel.map((x) => x.kind));
+        const mixed = kinds.size > 1;
+        // Aurora instances start and stop with their cluster.
+        const run = (instAction, clusterAction, verb) => async () => {
+          for (const x of sel) await (x.kind === 'cluster' ? rds(clusterAction, { DBClusterIdentifier: x.id }) : rds(instAction, { DBInstanceIdentifier: x.id }));
+          flash('success', `${verb} ${sel.map((x) => x.id).join(', ')}.`);
+          ctx.refresh();
+        };
+        const memberSelected = sel.some((x) => x.kind === 'instance' && x.cluster);
         return [
           button('Refresh', () => ctx.refresh()),
           actionsMenu('Actions', [
-            ['Start', run('StartDBInstance', 'Starting'), !sel.length],
-            ['Stop temporarily', run('StopDBInstance', 'Stopping'), !sel.length],
-            ['Reboot', run('RebootDBInstance', 'Rebooting'), !sel.length],
+            ['Add reader', () => createInstance(ctx, one), !isCluster],
+            ['Start', run('StartDBInstance', 'StartDBCluster', 'Starting'), !sel.length || memberSelected],
+            ['Stop temporarily', run('StopDBInstance', 'StopDBCluster', 'Stopping'), !sel.length || memberSelected],
+            ['Reboot', run('RebootDBInstance', null, 'Rebooting'), !sel.length || kinds.has('cluster')],
             null,
-            ['Take snapshot', () => takeSnapshot(one, 'CreateDBSnapshot', 'DBInstanceIdentifier', ctx), !one],
+            ['Take snapshot', () => (isCluster ? takeSnapshot(one, 'CreateDBClusterSnapshot', 'DBClusterIdentifier', ctx) : takeSnapshot(one, 'CreateDBSnapshot', 'DBInstanceIdentifier', ctx)), !one || (!isCluster && !!one.cluster)],
             ['Manage tags', () => manageTags(one, ctx), !one],
           ]),
-          button('Modify', () => modifyInstance(one, ctx), 'normal', { disabled: !one }),
-          button('Delete', () => deleteWithSnapshot('database', one, 'DeleteDBInstance', 'DBInstanceIdentifier', ctx), 'normal', { disabled: !one }),
+          button('Modify', () => (isCluster ? modifyCluster(one, ctx) : modifyInstance(one, ctx)), 'normal', { disabled: !one || mixed }),
+          button('Delete', () => (isCluster ? deleteWithSnapshot('cluster', one, 'DeleteDBCluster', 'DBClusterIdentifier', ctx)
+            : one.cluster ? confirmDelete('database', [one.id], async () => { await rds('DeleteDBInstance', { DBInstanceIdentifier: one.id }); ctx.refresh(); })
+              : deleteWithSnapshot('database', one, 'DeleteDBInstance', 'DBInstanceIdentifier', ctx)),
+          'normal', { disabled: !one || (isCluster && one.members.length > 0), title: isCluster && one.members.length ? 'Delete the instances in this cluster first.' : null }),
           button('Create database', () => createInstance(ctx), 'primary'),
         ];
       },
     }).el);
   }
 
+  // Create database: an Aurora engine creates the cluster and its writer
+  // instance, as the console does. With a cluster given, adds a reader.
   async function createInstance(ctx, cluster) {
-    const id = input({ placeholder: cluster ? `${cluster.id}-instance-1` : 'database-1' });
-    const engine = select(cluster ? [cluster.engine] : INSTANCE_ENGINES, cluster ? cluster.engine : 'postgres');
+    const id = input(cluster ? { value: `${cluster.id}-instance-${cluster.members.length + 1}` } : { placeholder: 'database-1' });
+    const engine = select(cluster ? [cluster.engine] : [...INSTANCE_ENGINES, ...CLUSTER_ENGINES], cluster ? cluster.engine : 'postgres');
     const version = input({ placeholder: 'Default' });
     const cls = select(CLASSES, cluster ? 'db.r5.large' : 'db.t3.micro');
     const storage = input({ type: 'number', value: '20', min: '20' });
     const dbName = input({ placeholder: 'Optional' });
     const group = select(await subnetGroupNames(), '');
     const cred = credentials();
-    engine.addEventListener('change', () => { cred.user.value = engine.value === 'postgres' ? 'postgres' : 'admin'; });
+    const storageField = field('Allocated storage (GiB)', storage, 'Aurora storage grows on its own.');
+    const aurora = () => CLUSTER_ENGINES.includes(engine.value);
+    engine.addEventListener('change', () => {
+      cred.user.value = engine.value.includes('postgres') ? 'postgres' : 'admin';
+      storageField.hidden = aurora();
+      cls.value = aurora() ? 'db.r5.large' : 'db.t3.micro';
+    });
     return modal({
-      title: cluster ? `Add instance to ${cluster.id}` : 'Create database', primary: cluster ? 'Add instance' : 'Create database', size: 'wide',
+      title: cluster ? `Add reader to ${cluster.id}` : 'Create database', primary: cluster ? 'Add reader' : 'Create database', size: 'wide',
       body: h('div', { class: 'form' },
-        field('DB instance identifier', id, ID_HELP),
+        field(cluster ? 'DB instance identifier' : 'DB identifier', id, `${ID_HELP} An Aurora engine names the cluster; its writer instance gets -instance-1.`),
         field('Engine', engine),
         cluster ? null : field('Engine version', version, 'Leave empty for the default.'),
         field('DB instance class', cls),
-        cluster ? null : field('Allocated storage (GiB)', storage),
+        cluster ? null : storageField,
         cluster ? null : field('Initial database name', dbName),
         cluster ? null : field('DB subnet group', group, 'Empty uses the default VPC.'),
         ...(cluster ? [] : cred.els)),
       onPrimary: async () => {
         const name = id.value.trim();
-        await rds('CreateDBInstance', cluster
-          ? { DBInstanceIdentifier: name, Engine: cluster.engine, DBInstanceClass: cls.value, DBClusterIdentifier: cluster.id }
-          : { DBInstanceIdentifier: name, Engine: engine.value, EngineVersion: version.value.trim() || undefined, DBInstanceClass: cls.value, AllocatedStorage: Number(storage.value), DBName: dbName.value.trim() || undefined, DBSubnetGroupName: group.value || undefined, ...cred.params() });
-        flash('success', `Creating database ${name}.`);
+        if (!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(name)) throw new Error(`Enter a DB identifier. ${ID_HELP}`);
+        if (cluster) {
+          await rds('CreateDBInstance', { DBInstanceIdentifier: name, Engine: cluster.engine, DBInstanceClass: cls.value, DBClusterIdentifier: cluster.id });
+          flash('success', `Adding reader ${name} to ${cluster.id}.`);
+        } else if (aurora()) {
+          await rds('CreateDBCluster', { DBClusterIdentifier: name, Engine: engine.value, EngineVersion: version.value.trim() || undefined, DatabaseName: dbName.value.trim() || undefined, DBSubnetGroupName: group.value || undefined, ...cred.params() });
+          await rds('CreateDBInstance', { DBInstanceIdentifier: `${name}-instance-1`, Engine: engine.value, DBInstanceClass: cls.value, DBClusterIdentifier: name });
+          flash('success', `Creating cluster ${name} with writer ${name}-instance-1.`);
+        } else {
+          await rds('CreateDBInstance', { DBInstanceIdentifier: name, Engine: engine.value, EngineVersion: version.value.trim() || undefined, DBInstanceClass: cls.value, AllocatedStorage: Number(storage.value), DBName: dbName.value.trim() || undefined, DBSubnetGroupName: group.value || undefined, ...cred.params() });
+          flash('success', `Creating database ${name}.`);
+        }
         ctx.refresh();
         return true;
       },
@@ -195,72 +251,6 @@
       onPrimary: async () => {
         await rds(action, { [idParam]: x.id, [param]: name.value.trim() });
         flash('success', `Creating snapshot ${name.value.trim()}.`);
-        ctx.refresh();
-        return true;
-      },
-    });
-  }
-
-  // ---- Aurora clusters ----
-  async function clusters(page, ctx) {
-    ctx.crumbs([['Amazon RDS', '#/rds'], ['Clusters']]);
-    const items = (await list('DescribeDBClusters', {}, 'DBClusters', 'DBCluster')).map((c) => ({
-      id: own(c, 'DBClusterIdentifier'), arn: own(c, 'DBClusterArn'), status: own(c, 'Status'), engine: own(c, 'Engine'), endpoint: own(c, 'Endpoint'), reader: own(c, 'ReaderEndpoint'), port: own(c, 'Port'),
-      members: kids(c, 'DBClusterMembers', 'DBClusterMember').map((m) => ({ id: own(m, 'DBInstanceIdentifier'), writer: own(m, 'IsClusterWriter') === 'true' })), node: c,
-    }));
-    page.replaceChildren(table({
-      title: 'Clusters', items, selection: 'multi', empty: 'No clusters',
-      columns: [
-        { title: 'Cluster identifier', cell: (c) => c.id },
-        { title: 'Status', cell: (c) => state(c.status) },
-        { title: 'Engine', cell: (c) => c.engine },
-        { title: 'Instances', cell: (c) => String(c.members.length) },
-        { title: 'Writer endpoint', cell: (c) => c.endpoint || '-' },
-      ],
-      details: {
-        title: (c) => `Cluster: ${c.id}`,
-        tabs: [
-          { label: 'Connectivity & security', render: (c) => kv([['Writer endpoint', c.endpoint], ['Reader endpoint', c.reader], ['Port', c.port], ['Subnet group', own(c.node, 'DBSubnetGroup')], ['VPC security groups', kids(c.node, 'VpcSecurityGroups', 'VpcSecurityGroupMembership').map((g) => own(g, 'VpcSecurityGroupId')).join(', ')]]) },
-          { label: 'Instances', render: (c) => subTable('Instances', [{ title: 'DB identifier', cell: (m) => m.id }, { title: 'Role', cell: (m) => (m.writer ? 'Writer' : 'Reader') }], c.members, 'No instances. Add one to connect.') },
-          { label: 'Configuration', render: (c) => kv([['ARN', c.arn], ['Engine version', own(c.node, 'EngineVersion')], ['Master username', own(c.node, 'MasterUsername')], ['Master credentials secret', at(c.node, 'MasterUserSecret', 'SecretArn')], ['Database name', own(c.node, 'DatabaseName')], ['Backup retention', `${own(c.node, 'BackupRetentionPeriod') || 0} days`], ['Deletion protection', yes(own(c.node, 'DeletionProtection'))], ['Created', time(own(c.node, 'ClusterCreateTime'))]]) },
-          tagsTab,
-        ],
-      },
-      actions: (sel) => {
-        const one = sel.length === 1 ? sel[0] : null;
-        const run = (action, verb) => async () => { for (const c of sel) await rds(action, { DBClusterIdentifier: c.id }); flash('success', `${verb} ${sel.map((c) => c.id).join(', ')}.`); ctx.refresh(); };
-        return [
-          button('Refresh', () => ctx.refresh()),
-          actionsMenu('Actions', [
-            ['Add instance', () => createInstance(ctx, one), !one],
-            ['Start', run('StartDBCluster', 'Starting'), !sel.length],
-            ['Stop temporarily', run('StopDBCluster', 'Stopping'), !sel.length],
-            null,
-            ['Take snapshot', () => takeSnapshot(one, 'CreateDBClusterSnapshot', 'DBClusterIdentifier', ctx), !one],
-            ['Manage tags', () => manageTags(one, ctx), !one],
-          ]),
-          button('Modify', () => modifyCluster(one, ctx), 'normal', { disabled: !one }),
-          button('Delete', () => deleteWithSnapshot('cluster', one, 'DeleteDBCluster', 'DBClusterIdentifier', ctx), 'normal', { disabled: !one || one.members.length > 0, title: one && one.members.length ? 'Delete its instances first.' : null }),
-          button('Create cluster', () => createCluster(ctx), 'primary'),
-        ];
-      },
-    }).el);
-  }
-
-  async function createCluster(ctx) {
-    const id = input({ placeholder: 'cluster-1' });
-    const engine = select(CLUSTER_ENGINES, 'aurora-postgresql');
-    const dbName = input({ placeholder: 'Optional' });
-    const group = select(await subnetGroupNames(), '');
-    const cred = credentials();
-    engine.addEventListener('change', () => { cred.user.value = engine.value === 'aurora-postgresql' ? 'postgres' : 'admin'; });
-    return modal({
-      title: 'Create cluster', primary: 'Create cluster', size: 'wide',
-      body: h('div', { class: 'form' }, field('DB cluster identifier', id, ID_HELP), field('Engine', engine), field('Initial database name', dbName), field('DB subnet group', group, 'Empty uses the default VPC.'), ...cred.els,
-        h('p', { class: 'muted' }, 'A cluster serves connections once it has an instance. Use Actions > Add instance after it is created.')),
-      onPrimary: async () => {
-        await rds('CreateDBCluster', { DBClusterIdentifier: id.value.trim(), Engine: engine.value, DatabaseName: dbName.value.trim() || undefined, DBSubnetGroupName: group.value || undefined, ...cred.params() });
-        flash('success', `Creating cluster ${id.value.trim()}.`);
         ctx.refresh();
         return true;
       },
@@ -322,7 +312,7 @@
     const cls = select(CLASSES, 'db.t3.micro');
     return modal({
       title: `Restore snapshot: ${s.id}`, primary: 'Restore',
-      body: h('div', { class: 'form' }, field(s.kind === 'Instance' ? 'New DB instance identifier' : 'New DB cluster identifier', id, ID_HELP), s.kind === 'Instance' ? field('DB instance class', cls) : h('p', { class: 'muted' }, 'The restored cluster has no instances. Add one from Clusters.')),
+      body: h('div', { class: 'form' }, field(s.kind === 'Instance' ? 'New DB instance identifier' : 'New DB cluster identifier', id, ID_HELP), s.kind === 'Instance' ? field('DB instance class', cls) : h('p', { class: 'muted' }, 'The restored cluster has no instances. Select it in Databases and use Actions > Add reader.')),
       onPrimary: async () => {
         const name = id.value.trim();
         if (s.kind === 'Instance') await rds('RestoreDBInstanceFromDBSnapshot', { DBInstanceIdentifier: name, DBSnapshotIdentifier: s.id, DBInstanceClass: cls.value });
@@ -449,10 +439,10 @@
     title: 'Amazon RDS',
     desc: 'Managed relational databases',
     category: 'Database',
-    nav: [['Databases', '#/rds'], ['Clusters', '#/rds/clusters'], ['Snapshots', '#/rds/snapshots'], ['Subnet groups', '#/rds/subnet-groups'], ['Parameter groups', '#/rds/parameter-groups']],
+    nav: [['Databases', '#/rds'], ['Snapshots', '#/rds/snapshots'], ['Subnet groups', '#/rds/subnet-groups'], ['Parameter groups', '#/rds/parameter-groups']],
     render(route, page, ctx) {
-      const pages = { clusters, snapshots, 'subnet-groups': subnetGroups, 'parameter-groups': parameterGroups };
-      return (pages[route.parts[0]] || instances)(page, ctx);
+      const pages = { snapshots, 'subnet-groups': subnetGroups, 'parameter-groups': parameterGroups };
+      return (pages[route.parts[0]] || databases)(page, ctx);
     },
   });
 })();

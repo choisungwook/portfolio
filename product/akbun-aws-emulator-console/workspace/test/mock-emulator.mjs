@@ -180,6 +180,7 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
       case 'DescribeDBInstances': if (f.DBInstanceIdentifier) need(state.rdsInstances, f.DBInstanceIdentifier, 'DBInstanceNotFound', 'DBInstance'); return `<DBInstances>${pick(state.rdsInstances, 'DBInstanceIdentifier', inst)}</DBInstances>`;
       case 'CreateDBInstance': {
         const id = f.DBInstanceIdentifier;
+        if (!id) throw fail('MissingParameter', 'The request must contain the parameter DBInstanceIdentifier.');
         fresh(state.rdsInstances, id, 'DBInstanceAlreadyExists', 'DB instance');
         if (f.DBClusterIdentifier) need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster');
         else if (!f.MasterUsername || (!f.MasterUserPassword && f.ManageMasterUserPassword !== 'true')) throw fail('InvalidParameterValue', 'The parameter MasterUserPassword must be provided and must not be blank.');
@@ -216,7 +217,7 @@ export function startMock({ port = 0, home = fs.mkdtempSync(path.join(os.tmpdir(
         return cluster(f.DBClusterIdentifier, x);
       }
       case 'ModifyDBCluster': { const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster'); Object.assign(x, { backup: f.BackupRetentionPeriod ?? x.backup, protect: f.DeletionProtection ? f.DeletionProtection === 'true' : x.protect }); return cluster(f.DBClusterIdentifier, x); }
-      case 'StartDBCluster': case 'StopDBCluster': { const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster'); x.status = f.Action === 'StopDBCluster' ? 'stopped' : 'available'; return cluster(f.DBClusterIdentifier, x); }
+      case 'StartDBCluster': case 'StopDBCluster': { const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster'); x.status = f.Action === 'StopDBCluster' ? 'stopped' : 'available'; for (const i of state.rdsInstances.values()) if (i.cluster === f.DBClusterIdentifier) i.status = x.status; return cluster(f.DBClusterIdentifier, x); }
       case 'DeleteDBCluster': {
         const x = need(state.rdsClusters, f.DBClusterIdentifier, 'DBClusterNotFoundFault', 'DBCluster');
         if (x.protect) throw fail('InvalidParameterCombination', 'Cannot delete protected Cluster, please disable deletion protection and try again.');

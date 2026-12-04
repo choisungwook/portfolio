@@ -254,3 +254,7 @@ select.input { padding-right: 28px; }
   .brand { font-size: 14px; }
   .nav-btn { max-width: 30vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* RDS Databases: cluster members sit under their cluster row. */
+.tree-child { display: inline-block; padding-left: 22px; position: relative; }
+.tree-child::before { content: ''; position: absolute; left: 6px; top: -4px; width: 10px; height: 12px; border-left: 1px solid #8d99a8; border-bottom: 1px solid #8d99a8; }
