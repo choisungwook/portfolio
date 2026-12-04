@@ -51,7 +51,9 @@ jobs:
       matrix:
         include:
           - platform: macos-latest
-            args: '--bundles dmg'
+            # dmg alone is not an updater target: app produces the signed
+            # .app.tar.gz that latest.json points macOS installs to.
+            args: '--bundles app,dmg'
           - platform: windows-latest
             args: '--bundles nsis'
     runs-on: ${{ matrix.platform }}
