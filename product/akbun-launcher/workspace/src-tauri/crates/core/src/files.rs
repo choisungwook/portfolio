@@ -38,6 +38,8 @@ impl Entry {
 pub struct Index {
     pub root: PathBuf,
     pub entries: Vec<Entry>,
+    depth: usize,
+    cap: usize,
 }
 
 #[derive(Debug, Serialize)]
@@ -48,22 +50,38 @@ pub struct Hit {
 }
 
 impl Index {
-    pub fn empty(root: PathBuf) -> Self {
-        Index {
-            root,
-            entries: Vec::new(),
-        }
-    }
-
     /// Walks `root` breadth first, at most `depth` levels down, and stops at
     /// `cap` entries. Breadth first means a cap hit drops the deepest files,
     /// never a whole top-level folder. Symlinks are listed but not followed,
     /// so a link loop cannot hang it.
     pub fn build(root: PathBuf, depth: usize, cap: usize) -> Self {
-        let mut entries = Vec::new();
-        let mut queue = VecDeque::from([(root.clone(), depth)]);
+        let mut index = Index { root, entries: Vec::new(), depth, cap };
+        let root = index.root.clone();
+        index.walk(root, depth);
+        index
+    }
+
+    /// `apply` for a change to a path's contents or metadata rather than its
+    /// existence. A folder already indexed is left alone: Windows reports
+    /// every child change as a write to the parent too, and re-walking
+    /// Documents on each save would hold the index for seconds. A folder
+    /// that really appeared comes as a create or rename and goes to `apply`.
+    pub fn touch(&mut self, path: &Path) {
+        let indexed_dir = path.is_dir()
+            && path.strip_prefix(&self.root).is_ok_and(|rel| {
+                let rel = rel.iter().collect::<PathBuf>();
+                let rel = rel.to_string_lossy();
+                self.entries.iter().any(|e| e.is_dir && *e.rel == *rel)
+            });
+        if !indexed_dir {
+            self.apply(path);
+        }
+    }
+
+    fn walk(&mut self, dir: PathBuf, depth: usize) {
+        let mut queue = VecDeque::from([(dir, depth)]);
         while let Some((dir, left)) = queue.pop_front() {
-            if !list(&root, &dir, cap, &mut entries, |sub| {
+            if !list(&self.root, &dir, self.cap, &mut self.entries, |sub| {
                 if left > 0 {
                     queue.push_back((sub, left - 1));
                 }
@@ -71,7 +89,48 @@ impl Index {
                 break;
             }
         }
-        Index { root, entries }
+    }
+
+    /// Brings one changed path up to date, whatever the change was: its old
+    /// entry and everything under it go, and whatever is there now comes back
+    /// in, a new folder with its contents. Paths the walk would not have
+    /// listed (hidden, inside a skipped tree, too deep, outside the root) are
+    /// ignored, so a file watcher can pass every event it gets. At the cap
+    /// it keeps what arrives first rather than the shallowest entries a walk
+    /// would keep.
+    pub fn apply(&mut self, path: &Path) {
+        let Ok(rel) = path.strip_prefix(&self.root) else {
+            return;
+        };
+        let parts: Vec<_> = rel.iter().map(|p| p.to_string_lossy()).collect();
+        let Some((name, parents)) = parts.split_last() else {
+            return;
+        };
+        if parts.len() > self.depth + 1
+            || name.starts_with('.')
+            || parents.iter().any(|p| p.starts_with('.') || SKIP.contains(&&**p))
+        {
+            return;
+        }
+        // ponytail: linear scan per event, about 1 ms at the 300k cap. A
+        // sorted index would make it a range removal if bursts ever show.
+        // Rebuilt from its parts so the separators match the walk's on Windows.
+        let rel_str = rel.iter().collect::<PathBuf>().to_string_lossy().into_owned();
+        let under = |e: &Entry| {
+            e.rel.strip_prefix(rel_str.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with(std::path::is_separator))
+        };
+        self.entries.retain(|e| !under(e));
+        let Ok(meta) = fs::symlink_metadata(path) else {
+            return;
+        };
+        if self.entries.len() >= self.cap {
+            return;
+        }
+        let rel: Box<str> = rel_str.into();
+        self.entries.push(Entry { name_at: (rel.len() - name.len()) as u32, rel, is_dir: meta.is_dir() });
+        if meta.is_dir() && !SKIP.contains(&&**name) && parts.len() <= self.depth {
+            self.walk(path.to_path_buf(), self.depth - parts.len());
+        }
     }
 
     /// Best `limit` matches by file name, ASCII case ignored.
@@ -194,6 +253,56 @@ mod tests {
             fs::write(root.join(format!("f{i}")), "").unwrap();
         }
         assert_eq!(Index::build(root.clone(), 2, 5).entries.len(), 5);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn apply_adds_removes_and_ignores_like_the_walk() {
+        let root = std::env::temp_dir().join(format!("launcher-apply-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("docs")).unwrap();
+        let mut index = Index::build(root.clone(), 2, 1000);
+        let names = |i: &Index| {
+            let mut n: Vec<_> = i.entries.iter().map(|e| e.rel.replace('\\', "/")).collect();
+            n.sort();
+            n
+        };
+
+        fs::write(root.join("docs/plan.md"), "").unwrap();
+        index.apply(&root.join("docs/plan.md"));
+        index.apply(&root.join("docs/plan.md"));
+        assert_eq!(names(&index), ["docs", "docs/plan.md"]);
+
+        // A folder moved in arrives with its contents, depth limit kept.
+        fs::create_dir_all(root.join("new/a/b")).unwrap();
+        fs::write(root.join("new/a/note.txt"), "").unwrap();
+        index.apply(&root.join("new"));
+        assert_eq!(names(&index), ["docs", "docs/plan.md", "new", "new/a", "new/a/b", "new/a/note.txt"]);
+
+        // Removing a folder drops everything under it but not a sibling
+        // whose name only starts the same.
+        fs::create_dir_all(root.join("newer")).unwrap();
+        index.apply(&root.join("newer"));
+        fs::remove_dir_all(root.join("new")).unwrap();
+        index.apply(&root.join("new"));
+        assert_eq!(names(&index), ["docs", "docs/plan.md", "newer"]);
+
+        // Hidden, skipped, too deep and outside the root change nothing.
+        for p in [".cache/x", "node_modules/x", "docs/.tmp", "a/b/c/d"] {
+            let path = root.join(p);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, "").unwrap();
+            index.apply(&path);
+        }
+        index.apply(Path::new("/elsewhere/file"));
+        assert_eq!(names(&index), ["docs", "docs/plan.md", "newer"]);
+
+        // A write to an indexed folder does not re-walk it; a file is applied.
+        fs::write(root.join("docs/late.md"), "").unwrap();
+        index.touch(&root.join("docs"));
+        assert_eq!(names(&index), ["docs", "docs/plan.md", "newer"]);
+        index.touch(&root.join("docs/late.md"));
+        assert_eq!(names(&index), ["docs", "docs/late.md", "docs/plan.md", "newer"]);
         fs::remove_dir_all(&root).unwrap();
     }
 

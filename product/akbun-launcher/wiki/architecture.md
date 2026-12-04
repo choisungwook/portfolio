@@ -24,15 +24,17 @@ Plugins: single-instance, global-shortcut, autostart, clipboard-manager, dialog,
 
 | Thread | When it runs | Cost |
 |---|---|---|
-| File indexer | On the first show, then on a show when the index is older than 10 minutes | One breadth-first walk of the home directory, about 2 s for 180k entries; skips hidden directories and `node_modules`, `target`, `__pycache__`, `venv`, `Library`, `AppData`, `vendor`; at most 12 levels and 300k entries |
+| File indexer | On the first show; again on a show after the watcher reports lost events, or on Linux when the index is older than 10 minutes | One breadth-first walk of the home directory, about 2 s for 180k entries; skips hidden directories and `node_modules`, `target`, `__pycache__`, `venv`, `Library`, `AppData`, `vendor`; at most 12 levels and 300k entries |
 | Clipboard watcher | Every second | Reads the clipboard text and compares it with the last one; skips texts marked by password managers |
+
+On macOS and Windows a `notify` watcher on the home directory (one FSEvents stream or one ReadDirectoryChangesW handle) starts with the first build. Each event path goes to `Index::apply`, which drops that path and everything under it, then adds whatever is there now, ignoring paths the walk would skip; about 0.3 ms at 177k entries. A content or metadata change goes to `Index::touch` instead, which leaves an already indexed folder alone, because Windows reports every child change as a write to the parent too. Events that arrive during a rebuild are queued under the index lock and replayed on the new index. Lost events set a `rescan` flag under the same lock, so a rebuild that is already running cannot clear it. Linux has no watcher because inotify needs one watch per folder.
 
 The index holds each entry's path relative to home, the offset of its name and a folder flag: about 20 MB for 180k entries. A search scans it with ASCII case ignored and no allocation per entry, about 10 ms, on Tauri's async pool rather than the main thread.
 
 ## Show flow
 
 1. The global shortcut, a second launch of the binary (single-instance callback) or the first start without `--hidden` calls `toggle`.
-2. If the window is visible, `toggle` hides it. Otherwise it records the foreground window (Windows), unhides the app (macOS), refreshes a stale file index, moves the window to the horizontal centre of the monitor under the cursor, a fifth of the way down, shows and focuses it, and emits `launcher://shown`.
+2. If the window is visible, `toggle` hides it. Otherwise it records the foreground window (Windows), unhides the app (macOS), rebuilds the file index if there is none or it is stale, moves the window to the horizontal centre of the monitor under the cursor, a fifth of the way down, shows and focuses it, and emits `launcher://shown`.
 3. The page returns to the main mode, clears the query, focuses the input, and invokes `apps_list`, `autostart_get` and `snippets_list`. It also invokes `items_list` without waiting; provider items join the rows when it answers.
 4. Each keystroke rebuilds the rows in the page and invokes `launcher_resize` with the height they need: 64 px for the bar plus 44 px a row, at most nine rows, plus 13 px of list padding. With two or more characters it also invokes `files_search`; the answer is used only if the query has not changed.
 5. Losing focus hides the window (`WindowEvent::Focused(false)`). Every other hide goes through `hide`, which on macOS also hides the app so the keyboard returns to the previous app.
