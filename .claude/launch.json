@@ -89,6 +89,18 @@
         "5180"
       ],
       "port": 5180
+    },
+    {
+      "name": "akbun-launcher",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4390",
+        "--directory",
+        "product/akbun-launcher/workspace/src"
+      ],
+      "port": 4390
     }
   ]
 }

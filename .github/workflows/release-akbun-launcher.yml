@@ -1,0 +1,152 @@
+name: release-akbun-launcher
+
+on:
+  push:
+    branches:
+      - master
+    # Only a change to the app itself is worth a release.
+    paths:
+      - 'product/akbun-launcher/workspace/**'
+  pull_request:
+    paths:
+      - 'product/akbun-launcher/workspace/**'
+      - '.github/workflows/release-akbun-launcher.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: product/akbun-launcher/workspace
+
+jobs:
+  # Page tests and the tauri-free core crate only, so the runner needs no GTK
+  # or WebKit. The core crate compiles every platform's scanner, so this
+  # covers the macOS and Windows discovery code too.
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Run page tests
+        run: npm test
+
+      - name: Run core crate tests
+        run: npm run test:rust
+
+  # One job per platform. tauri-action creates the release on the first job to
+  # finish and the others add their assets; GitHub creates the tag from it.
+  release:
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: '--bundles dmg'
+          - platform: windows-latest
+            args: '--bundles nsis'
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: product/akbun-launcher/workspace/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: product/akbun-launcher/workspace/src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      # A push that skipped the pull request must still pass before it ships.
+      - name: Run tests
+        run: |
+          npm test
+          npm run test:rust
+
+      - uses: tauri-apps/tauri-action@action-v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Without the key no .sig is produced, and the action then skips
+          # latest.json without failing. Nobody could update.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_LAUNCHER }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        with:
+          projectPath: product/akbun-launcher/workspace
+          tagName: akbun-launcher-v__VERSION__
+          releaseName: akbun-launcher-v__VERSION__
+          # A draft is not reachable by the updater endpoint.
+          releaseDraft: false
+          prerelease: false
+          # Only NSIS is built, but latest.json prefers msi by default.
+          updaterJsonPreferNsis: true
+          args: ${{ matrix.args }}
+          releaseBody: |
+            ## About
+
+            - Keyboard launcher. One shortcut opens a search box for apps, files and folders, snippets, clipboard history, window placement, math and web search.
+            - Type "Check for Updates" in the launcher to fetch newer versions.
+
+            ## Windows
+
+            - Download `akbun-launcher_*_x64-setup.exe` and run it. It installs into your user folder with no administrator rights.
+            - The build is unsigned, so SmartScreen warns: choose "More info" then "Run anyway".
+            - Shortcut: Alt+Space.
+
+            ## macOS
+
+            - Download `akbun-launcher_*_aarch64.dmg` (Apple Silicon) and drag the app to Applications.
+            - The build is unsigned, so the first launch fails with "damaged and can't be opened". Remove the quarantine attribute once: `xattr -cr /Applications/akbun-launcher.app`
+            - Shortcut: Cmd+Space. Turn off Spotlight's shortcut first in System Settings > Keyboard > Keyboard Shortcuts > Spotlight.
+            - The first open asks for access to Desktop, Documents and Downloads for file search. A denied folder is left out of results.
+            - Window commands need akbun-launcher allowed in System Settings > Privacy & Security > Accessibility and, under Automation, to control System Events.
+
+  # Runs once after both platforms uploaded, so latest.json holds both.
+  publish-updater-manifest:
+    if: github.event_name != 'pull_request'
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      # tauri-action has no --generate-notes option, so the list of pull
+      # requests that touched this product is appended to its body.
+      - name: Append the change list to the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="akbun-launcher-v$(node -p "require('./package.json').version")"
+          gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/notes.md"
+          bash "$GITHUB_WORKSPACE/.github/scripts/release-notes.sh" "$TAG" product/akbun-launcher >> "$RUNNER_TEMP/notes.md"
+          gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+
+      # releases/latest is repository-wide and points at whichever product
+      # shipped last, so the app polls this fixed tag that only this step moves.
+      - name: Publish updater manifest to the fixed tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="akbun-launcher-v$(node -p "require('./package.json').version")"
+          gh release download "$TAG" --pattern latest.json --dir "$RUNNER_TEMP"
+          gh release view akbun-launcher-updater || gh release create akbun-launcher-updater \
+            --title "akbun-launcher updater manifest" \
+            --notes "Fixed tag the installed app polls for updates. Do not delete." \
+            --latest=false
+          gh release upload akbun-launcher-updater "$RUNNER_TEMP/latest.json" --clobber

@@ -187,6 +187,7 @@
 - [AI agent가 값을 보지 않고 쓰는 로컬 비밀 값 관리 도구 (akbun-keychain)](./product/akbun-keychain/) (26.11.17)
 - [HTML 장면을 MP4·SRT·FCPXML로 내보내고 영역 댓글로 리뷰하는 데스크톱·웹 앱 (akbun-edithtmlvideo)](./product/akbun-edithtmlvideo/) (26.11.29)
 - [악보를 재생하고 3D 피아노의 손이 따라 치는 피아노 연습 데스크톱 앱 (akbun-piano-teacher)](./product/akbun-piano-teacher/) (26.11.25)
+- [OS와 관계없이 단축키 하나로 앱·파일 검색, 클립보드 히스토리, 스니펫, 창 배치를 하는 키보드 런처 (akbun-launcher)](./product/akbun-launcher/) (26.12.3)
 
 ## Dockerfile
 

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The page only invokes this app's own commands and listens for the shown event, so core:default is all it needs. A missing entry fails at runtime, not at compile time.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
