@@ -179,7 +179,7 @@ const FIG = (() => {
     const svg = document.querySelector('svg');
     const texts = [...svg.querySelectorAll('text')].filter(e => vis(e) && e.textContent.trim()).map(e => ({ e, s: e.textContent.trim(), b: box(e) })).filter(x => onScreen(x.b));
     const out = [];
-    texts.forEach((a, i) => texts.slice(i + 1).forEach(b => { if (hit(a.b, b.b)) out.push(`글자↔글자 "${a.s}" ↔ "${b.s}"`); }));
+    texts.forEach((a, i) => { texts.slice(i + 1).forEach(b => { if (hit(a.b, b.b)) out.push(`글자↔글자 "${a.s}" ↔ "${b.s}"`); }); });
     for (const sh of svg.querySelectorAll('rect, circle, path, line')) {
       if (!vis(sh) || sh.closest('defs')) continue;
       const r = sh.getBoundingClientRect(), sb = { l: r.left, t: r.top, r: r.right, b: r.bottom };
