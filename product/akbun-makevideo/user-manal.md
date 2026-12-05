@@ -21,7 +21,7 @@
 | 그래픽 스타일 | 색·그라데이션·미디어 채우기·외곽선·그림자 | Inspector의 Text / Shape |
 | PIP·B-roll | 원본 영상 오버레이, 크롭·테두리·둥근 모서리·오디오 설정 | Source Monitor → PIP 아이콘, Inspector |
 | 전환 | 인접 클립 사이 디졸브 | 타임라인의 클립 경계, Inspector |
-| 자막 | SRT 가져오기·내보내기, 문구·시각·스타일 편집 | Import SRT / Export SRT, Inspector |
+| 자막 | SRT 가져오기·내보내기, 문구·시각·스타일·음영 편집 | Import SRT / Export SRT, Inspector |
 | 음성 기반 편집 | 제공자 API를 통한 자막 생성, 로컬 무음 감지·제거, 로컬 모델의 군더더기 말 검토 후 제거 | Edit → AI, AI → Captions / Silence / Find fillers |
 | Astra Studio | 자막 기반 컷 제안, B-roll 표본 분석, 그래픽·음악 배치 제안 | AI → Studio |
 | 디자인 재사용 | 선택한 텍스트·도형의 디자인·애니메이션과 자막 스타일 저장·적용 | Studio → Finish |
@@ -131,6 +131,13 @@
 - Cmd+I: 가져오기, Cmd+S: 저장, Shift+Cmd+S: 다른 이름 저장
 - Space: 재생/정지, ←/→: 한 프레임, Shift+←/→: 1초 이동
 - Cmd+B: 분할, Delete: 삭제, Shift+Delete: Ripple Delete
+- Cmd+T 또는 + Transition: 재생 위치에서 가장 가까운 컷에 기본 디졸브. 기본 길이는 Settings → Preview & Tools
+- Option+S 또는 + Subtitle: 재생 위치에 자막 추가. 다음 자막과 겹치지 않게 길이를 줄임. 자막 블록을 더블클릭하면 바로 입력(Enter 확정, Shift+Enter 줄바꿈, Esc 취소)
+- 트랙 이름 더블클릭: 이름 변경. 트랙 머리 우클릭: Rename Track, Delete Track(각 종류의 마지막 트랙만)
+- 레인 빈 곳 우클릭 → Close All Gaps on This Track: 그 트랙의 간격을 한 번에 닫음
+- Shift+↑ / Shift+↓: 이전·다음 마커로 이동
+- Assets 검색창: 이름으로 거르기. 쓰이지 않는 미디어는 `unused`로 표시되고 Remove unused로 한 번에 삭제
+- 타임라인에서 Shift+휠: 트랙 높이, Option+휠: 가로 스크롤, Cmd+휠: 확대·축소
 - 텍스트 입력 중에는 단축키가 입력 필드에 작용할 수 있으므로 포커스 확인
 - 미디어 누락: 원본 파일 경로 확인
 - 출력 실패: Settings → Preview & Tools에서 ffmpeg 경로 확인

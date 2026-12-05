@@ -226,6 +226,10 @@
         dom.subtitleFont.value = subtitleStyle.fontFamily || 'sans-serif';
         dom.subtitleSize.value = subtitleStyle.fontSize || 64;
         dom.subtitleColor.value = hexColor(paintColors(topPaint(subtitleStyle, '#ffffff'), '#ffffff')[0], '#ffffff');
+        const shade = I.subtitleShade(subtitleStyle.background);
+        dom.subtitleShade.checked = shade.on;
+        dom.subtitleShadeColor.value = shade.color;
+        dom.subtitleShadeOpacity.value = shade.opacity;
         return;
       }
       const style = text.style || {};
@@ -408,6 +412,10 @@
             paintColors(topPaint(track.subtitleStyle, '#ffffff'), '#ffffff')[0],
           ),
         }],
+        background: I.subtitleBackground(
+          dom.subtitleShade.checked, dom.subtitleShadeColor.value, Number(dom.subtitleShadeOpacity.value), Math.max(8, Number(dom.subtitleSize.value) || 64),
+          (track.subtitleStyle || {}).background,
+        ),
       };
       edit({ op: 'setSubtitleStyle', trackId: track.id, style }).catch((error) => reportError(error, 'subtitle:style'));
     }
@@ -650,7 +658,7 @@
       for (const input of [dom.subtitleValue, dom.subtitleStart, dom.subtitleEnd]) {
         input.addEventListener('change', updateSelectedSubtitle);
       }
-      for (const input of [dom.subtitleFont, dom.subtitleSize, dom.subtitleColor]) {
+      for (const input of [dom.subtitleFont, dom.subtitleSize, dom.subtitleColor, dom.subtitleShade, dom.subtitleShadeColor, dom.subtitleShadeOpacity]) {
         input.addEventListener('change', updateSubtitleStyle);
       }
       for (const input of [

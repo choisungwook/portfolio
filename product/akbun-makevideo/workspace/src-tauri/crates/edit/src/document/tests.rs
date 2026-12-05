@@ -1534,3 +1534,21 @@ fn removing_silence_cuts_and_ripples_every_track_as_one_undo_step() {
     document.redo().unwrap();
     assert_eq!(document.project(), &after);
 }
+
+#[test]
+fn a_track_rename_is_trimmed_checked_and_undone() {
+    let mut document = document();
+    let track = video_track(&document);
+    let before = document.project().tracks[0].name.clone();
+    let rename = |name: &str| Command::SetTrackFlags {
+        track_id: track.clone(),
+        muted: None,
+        hidden: None,
+        name: Some(name.into()),
+    };
+    document.apply(rename("  GAMEPLAY ")).unwrap();
+    assert_eq!(document.project().tracks[0].name, "GAMEPLAY");
+    assert!(document.apply(rename("   ")).is_err());
+    document.undo().unwrap();
+    assert_eq!(document.project().tracks[0].name, before);
+}

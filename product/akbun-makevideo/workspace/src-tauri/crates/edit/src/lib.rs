@@ -42,6 +42,18 @@ pub const FORMAT_VERSION: u32 = 5;
 /// Four of each is as many as the timeline header has room to name, and a
 /// timeline that needs a fifth video track is asking for a different app.
 pub const MAX_TRACKS_PER_KIND: usize = 4;
+/// See `adr/2026-12-audio-tracks-and-fitted-caption-box.md`.
+pub const MAX_AUDIO_TRACKS: usize = 8;
+
+impl TrackKind {
+    pub fn max_tracks(self) -> usize {
+        if self == TrackKind::Audio {
+            MAX_AUDIO_TRACKS
+        } else {
+            MAX_TRACKS_PER_KIND
+        }
+    }
+}
 
 /// Below this a clip is a sliver nobody can grab again, so trims and splits
 /// refuse to produce one. Stated in seconds because it is a fact about fingers

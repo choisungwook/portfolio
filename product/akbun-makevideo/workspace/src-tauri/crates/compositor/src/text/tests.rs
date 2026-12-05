@@ -239,3 +239,71 @@ fn a_media_paint_samples_the_decoded_rgba_frame() {
         [0, 0, 255, 255]
     );
 }
+
+#[test]
+fn a_text_background_is_as_wide_as_the_words() {
+    let style = |text_background| makevideo_render::TextStyle {
+        font_family: "sans-serif".into(),
+        font_size: 40.0,
+        background: text_background,
+        ..Default::default()
+    };
+    let background = Some(makevideo_render::TextBackground {
+        color: "#0e1116d9".into(),
+        padding_x: 20.0,
+        padding_y: 8.0,
+        radius: 6.0,
+    });
+    let painted_columns = |pixels: &[u8]| {
+        (0..400usize)
+            .filter(|x| (0..120usize).any(|y| pixels[(y * 400 + x) * 4 + 3] > 0))
+            .count()
+    };
+    let short = rasterize("Hi", &style(background.clone()), 400, 120, 1.0, &[]);
+    let long = rasterize(
+        "Hello there",
+        &style(background.clone()),
+        400,
+        120,
+        1.0,
+        &[],
+    );
+    if painted_columns(&rasterize("Hi", &style(None), 400, 120, 1.0, &[])) == 0 {
+        return; // no system font on this machine
+    }
+    assert!(
+        painted_columns(&short) < painted_columns(&long),
+        "the box follows the text"
+    );
+    assert!(
+        painted_columns(&long) < 400,
+        "a short line does not get a full-width band"
+    );
+    let x = (0..400usize)
+        .find(|x| (0..120usize).any(|y| short[(y * 400 + x) * 4 + 3] > 0))
+        .unwrap()
+        + 3;
+    let rows: Vec<usize> = (0..120usize)
+        .filter(|y| short[(y * 400 + x) * 4 + 3] > 0)
+        .collect();
+    assert_eq!(short[(rows[rows.len() / 2] * 400 + x) * 4 + 3], 0xd9);
+}
+
+#[test]
+fn a_postscript_name_picks_that_face() {
+    let database = FONT_DATABASE.get_or_init(load_font_database);
+    let Some(face) = database.faces().find(|face| {
+        !face.post_script_name.is_empty()
+            && face
+                .families
+                .iter()
+                .all(|(name, _)| *name != face.post_script_name)
+    }) else {
+        return; // no system font on this machine
+    };
+    let id = requested_font_id(database, &face.post_script_name).unwrap();
+    assert_eq!(
+        database.face(id).unwrap().post_script_name,
+        face.post_script_name
+    );
+}

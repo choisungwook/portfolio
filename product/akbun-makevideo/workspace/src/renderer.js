@@ -75,6 +75,7 @@ const DEFAULT_SETTINGS = {
   silencePaddingMs: 120,
   cleanupEndpoint: 'http://127.0.0.1:11434/v1',
   cleanupModel: 'gemma3:4b',
+  defaultTransitionSeconds: 0.5,
 };
 
 const el = (id) => document.getElementById(id);
@@ -94,6 +95,8 @@ const dom = {
   playbackWarning: el('playback-warning'),
   assetList: el('asset-list'),
   assetEmpty: el('asset-empty'),
+  assetSearch: el('asset-search'),
+  btnRemoveUnused: el('btn-remove-unused'),
   assetsPanel: el('assets-panel'),
   btnImport: el('btn-import'),
   sourcePanel: el('source-panel'),
@@ -142,6 +145,7 @@ const dom = {
   btnDelete: el('btn-delete'),
   btnRipple: el('btn-ripple'),
   btnLink: el('btn-link'),
+  btnAddTransition: el('btn-add-transition'),
   btnAddText: el('btn-add-text'),
   shapeButtons: [...document.querySelectorAll('[data-add-shape]')],
   btnAddMarker: el('btn-add-marker'),
@@ -247,6 +251,9 @@ const dom = {
   subtitleFont: el('subtitle-font'),
   subtitleSize: el('subtitle-size'),
   subtitleColor: el('subtitle-color'),
+  subtitleShade: el('subtitle-shade'),
+  subtitleShadeColor: el('subtitle-shade-color'),
+  subtitleShadeOpacity: el('subtitle-shade-opacity'),
   lanes: el('lanes'),
   timelineContextMenu: el('timeline-context-menu'),
   playhead: el('playhead'),
@@ -605,6 +612,8 @@ function addText(...args) { return timelineUi.addText(...args); }
 function shapeTransform(...args) { return timelineUi.shapeTransform(...args); }
 function addShape(...args) { return timelineUi.addShape(...args); }
 function addSubtitle(...args) { return timelineUi.addSubtitle(...args); }
+function editSubtitleInline(...args) { return timelineUi.editSubtitleInline(...args); }
+function renameTrackInline(...args) { return timelineUi.renameTrackInline(...args); }
 function importSrt(...args) { return timelineUi.importSrt(...args); }
 function exportSrt(...args) { return timelineUi.exportSrt(...args); }
 function deleteSelected(...args) { return timelineUi.deleteSelected(...args); }
@@ -678,7 +687,7 @@ const wiring = globalThis.rendererWiringLib.createRendererWiring({
   restoreWorkspacePanels, refreshDebug, setSourceMark,
   placeSource, renderSourceMonitor, selectAsset, zoomToPxPerSecond, renderTimeline, relayoutTimeline,
   updatePlayhead, toggleSnap, toggleClipLink, addText, addShape, addMarker, edit,
-  addSubtitle, importSrt, exportSrt, renderHeads, frameAtClientX, openTimelineContextMenu,
+  addSubtitle, editSubtitleInline, renameTrackInline, renderAssets, importSrt, exportSrt, renderHeads, frameAtClientX, openTimelineContextMenu,
   addVisualKeyframesAt, addVolumeKeyframeAt, setClipLut, addAdjustmentLayer, addPip,
   persistSettings, closeSheet, fillGraphicsDevices, createProjectFromSheet, openProjectPath,
   adoptProxyStatuses,

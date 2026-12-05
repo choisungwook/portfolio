@@ -33,3 +33,4 @@
 | [2026-09-dissolve-boundary-object.md](./2026-09-dissolve-boundary-object.md) | Dissolve is a separate adjacent-clip boundary object with interval-only dual decode |
 | [2026-09-codex-app-server-ai.md](./2026-09-codex-app-server-ai.md) | AI uses the user's Codex App Server and app-owned bounded sessions |
 | [2026-09-provider-neutral-speech-editing.md](./2026-09-provider-neutral-speech-editing.md) | Speech APIs normalize to timestamped segments; silence detection remains local; fillers are reviewed before the cut |
+| [2026-12-audio-tracks-and-fitted-caption-box.md](./2026-12-audio-tracks-and-fitted-caption-box.md) | Eight audio tracks, a caption box fitted to each line, drawn still items, PostScript font names and AI track mute |

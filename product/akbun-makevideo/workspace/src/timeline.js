@@ -25,6 +25,8 @@ const T =
   typeof module !== 'undefined' && module.exports ? require('./time.js') : globalThis.timeLib;
 
 const MAX_TRACKS_PER_KIND = 4;
+// Audio decodes no picture, so it gets more room. Same number as MAX_AUDIO_TRACKS in the edit crate.
+const MAX_AUDIO_TRACKS = 8;
 const MAX_REALTIME_VIDEO_SOURCES = 4;
 // Below this a clip is a sliver nobody can grab again. The same number lives in
 // the edit crate, which is the one that enforces it; this copy is what stops a
@@ -114,6 +116,32 @@ function rateOf(project) {
 
 function tracksOf(project, kind) {
   return project.tracks.filter((track) => track.kind === kind);
+}
+
+function defaultTransitionAt(project, frame, seconds, preferTrackId) {
+  const length = Math.max(1, Math.round((Number(seconds) || 0.5) * T.rateToNumber(rateOf(project))));
+  const taken = new Set((project.transitions || []).flatMap((t) => [`from:${t.fromClipId}`, `to:${t.toClipId}`]));
+  let best = null;
+  for (const track of tracksOf(project, 'video')) {
+    const clips = [...track.clips].sort((a, b) => a.start - b.start);
+    for (let index = 0; index + 1 < clips.length; index += 1) {
+      const from = clips[index];
+      const to = clips[index + 1];
+      if (clipEnd(from) !== to.start || taken.has(`from:${from.id}`) || taken.has(`to:${to.id}`)) continue;
+      const distance = Math.abs(to.start - frame) + (track.id === preferTrackId ? 0 : 0.5);
+      if (best && best.distance <= distance) continue;
+      best = {
+        distance,
+        command: {
+          op: 'addTransition',
+          fromClipId: from.id,
+          toClipId: to.id,
+          duration: Math.max(1, Math.min(length, clipDuration(from), clipDuration(to))),
+        },
+      };
+    }
+  }
+  return best && best.command;
 }
 
 function findTrack(project, trackId) {
@@ -329,6 +357,58 @@ function gapAt(track, frame) {
   return null;
 }
 
+// Last first: closing one gap moves every gap after it.
+function gapsOf(track) {
+  const clips = [...((track && track.clips) || [])].sort((left, right) => left.start - right.start);
+  const gaps = [];
+  for (let index = 0; index + 1 < clips.length; index += 1) {
+    const start = clipEnd(clips[index]);
+    const end = clips[index + 1].start;
+    if (start < end) gaps.push({ start, end });
+  }
+  return gaps.reverse();
+}
+
+function markerFrom(project, frame, direction) {
+  const frames = (project.markers || []).map((marker) => marker.frame);
+  const ahead = direction > 0
+    ? frames.filter((value) => value > frame).sort((a, b) => a - b)
+    : frames.filter((value) => value < frame).sort((a, b) => b - a);
+  return ahead.length ? ahead[0] : null;
+}
+
+function canRemoveTrack(project, trackId) {
+  const track = findTrack(project, trackId);
+  const siblings = track ? tracksOf(project, track.kind) : [];
+  return siblings.length > 1 && siblings[siblings.length - 1].id === trackId;
+}
+
+function assetUseCounts(project) {
+  const counts = new Map(project.assets.map((asset) => [asset.id, 0]));
+  for (const track of project.tracks) {
+    const ids = [
+      ...track.clips.map((clip) => clip.assetId),
+      ...(track.visualItems || []).flatMap(({ content = {} }) => [
+        content.assetId,
+        ...((content.style && content.style.fills) || content.fills || []).map((paint) => paint.assetId),
+      ]),
+    ];
+    for (const id of ids) if (counts.has(id)) counts.set(id, counts.get(id) + 1);
+  }
+  return counts;
+}
+
+function subtitleSlot(track, frame, wanted) {
+  const start = Math.max(0, Math.round(frame));
+  let end = start + Math.max(1, Math.round(wanted));
+  for (const item of (track && track.visualItems) || []) {
+    const itemEnd = item.start + item.duration;
+    if (item.start <= start && start < itemEnd) return null;
+    if (item.start > start) end = Math.min(end, item.start);
+  }
+  return { start, duration: end - start };
+}
+
 /** Everything worth snapping to: zero, both edges of every other clip, and
  *  whatever extra frames the caller passes in (the playhead, usually). */
 function snapTargets(project, exceptClipId, extra) {
@@ -442,6 +522,13 @@ function blankProject() {
 
 const exported = {
   MAX_TRACKS_PER_KIND,
+  MAX_AUDIO_TRACKS,
+  defaultTransitionAt,
+  subtitleSlot,
+  gapsOf,
+  markerFrom,
+  assetUseCounts,
+  canRemoveTrack,
   MAX_REALTIME_VIDEO_SOURCES,
   MIN_CLIP_SECONDS,
   DEFAULT_VISUAL_ITEM_SECONDS,

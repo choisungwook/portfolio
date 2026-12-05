@@ -420,20 +420,27 @@ pub fn placements(project: &Project, out_width: u32, out_height: u32) -> Vec<Pla
         let mut items: Vec<_> = track
             .visual_items
             .iter()
-            .filter(|item| matches!(item.content, VisualContent::VideoOverlay { .. }))
+            .filter(|item| {
+                matches!(
+                    item.content,
+                    VisualContent::VideoOverlay { .. } | VisualContent::Image { .. }
+                )
+            })
             .collect();
         items.sort_by_key(|item| item.z_index);
         for item in items {
-            let VisualContent::VideoOverlay {
-                asset_id,
-                in_point,
-                crop,
-                corner_radius,
-                border,
-                ..
-            } = &item.content
-            else {
-                continue;
+            let none = None;
+            let (asset_id, in_point, crop, corner_radius, border) = match &item.content {
+                VisualContent::VideoOverlay {
+                    asset_id,
+                    in_point,
+                    crop,
+                    corner_radius,
+                    border,
+                    ..
+                } => (asset_id, *in_point, *crop, *corner_radius, border),
+                VisualContent::Image { asset_id } => (asset_id, 0, Crop::default(), 0.0, &none),
+                _ => continue,
             };
             let Some(asset) = project.asset(asset_id) else {
                 continue;
@@ -448,7 +455,7 @@ pub fn placements(project: &Project, out_width: u32, out_height: u32) -> Vec<Pla
                 kind: asset.kind,
                 start_frame: item.start,
                 duration_frames: item.duration,
-                in_frame: *in_point,
+                in_frame: in_point,
                 dst: Rect {
                     x: (transform.x * scale_x).round() as i32,
                     y: (transform.y * scale_y).round() as i32,
@@ -458,9 +465,9 @@ pub fn placements(project: &Project, out_width: u32, out_height: u32) -> Vec<Pla
                 opacity: transform.opacity.clamp(0.0, 1.0),
                 speed: 1.0,
                 blend_mode: item.blend_mode,
-                crop: *crop,
+                crop,
                 overlay_style: Some(OverlayStyle {
-                    corner_radius: *corner_radius * scale_x.min(scale_y),
+                    corner_radius: corner_radius * scale_x.min(scale_y),
                     border: border.clone().map(|mut stroke| {
                         stroke.width *= scale_x.min(scale_y);
                         stroke
@@ -991,5 +998,42 @@ mod tests {
         assert_eq!(frame_time(30, Rate::fps(30)).seconds_text(6), "1.000000");
         assert_eq!(frame_time(1, Rate::fps(30)).seconds_text(6), "0.033333");
         assert_eq!(frame_time(300, Rate::ntsc(30)).seconds_text(6), "10.010000");
+    }
+
+    #[test]
+    fn a_still_visual_item_is_placed_like_a_video_overlay() {
+        let mut track = video_track("v", Vec::new());
+        track.visual_items.push(crate::VisualItem {
+            id: "panel".into(),
+            start: 30,
+            duration: 90,
+            transform: crate::VisualTransform {
+                x: 0.0,
+                y: 0.0,
+                width: 1920.0,
+                height: 1080.0,
+                rotation: 0.0,
+                opacity: 1.0,
+            },
+            animation: Default::default(),
+            blend_mode: Default::default(),
+            z_index: 0,
+            content: VisualContent::Image {
+                asset_id: "png".into(),
+            },
+        });
+        let p = project(
+            vec![track],
+            vec![asset("png", AssetKind::Image, 1920, 1080)],
+        );
+
+        let placed = placements(&p, 1920, 1080);
+
+        assert_eq!(placed.len(), 1);
+        assert_eq!(placed[0].kind, AssetKind::Image);
+        assert_eq!((placed[0].start_frame, placed[0].duration_frames), (30, 90));
+        assert_eq!((placed[0].dst.w, placed[0].dst.h), (1920, 1080));
+        assert_eq!(layers_at(&p, 60, 1920, 1080).len(), 1);
+        assert!(layers_at(&p, 120, 1920, 1080).is_empty());
     }
 }

@@ -25,7 +25,7 @@
 
 | 편집 | 허용 명령 | 범위 |
 | --- | --- | --- |
-| 트랙 추가 | addTrack | video / audio / subtitle |
+| 트랙 추가 | addTrack | video / subtitle 각 4개, audio 8개까지 |
 | 클립 배치 | addClip, insertSource | 가져온 미디어로 클립 추가·원본 구간 삽입 |
 | 위치·길이 편집 | moveClip, trimClip, splitAt, removeClip | 이동·트림·분할·삭제 |
 | 구간 일괄 삭제 | removeRanges | 모든 트랙의 지정 구간 제거와 간격 닫기 |
@@ -33,7 +33,8 @@
 | 그래픽·자막 추가 | addOverlayVisualItem, addVisualItem | 텍스트·도형·이미지·영상 오버레이, subtitle 트랙의 텍스트 |
 | 그래픽·자막 변경 | setVisualContent, setVisualTransform, setVisualTiming, removeVisualItem | 내용·변환·노출 구간 변경·삭제 |
 | 모션 | setVisualKeyframe | x / y / width / height / rotation / opacity |
-| 자막 스타일 | setSubtitleStyle | 자막 트랙 스타일 |
+| 자막 스타일 | setSubtitleStyle | 자막 트랙 글꼴·크기·색, background(글자 길이에 맞춘 줄별 배경 상자: color #rrggbbaa·paddingX·paddingY·radius) |
+| 트랙 음소거·숨김·이름 | setTrackFlags | muted / hidden / name(1~40자) |
 | 전환 | addTransition | 인접 클립 디졸브 추가 |
 | 마커 | addMarker | 이름·색·위치 지정 |
 
@@ -42,7 +43,7 @@
 - 음성 전사와 무음 감지 작업 시작·취소: 앱의 Captions / Silence 이용
 - SRT 파일 가져오기·내보내기: 앱의 Import SRT / Export SRT 이용
 - 재생·일시정지·재생 위치 이동·현재 선택 항목 조회: 화면 조작 이용
-- 트랙 삭제·숨김·음소거, 클립 연결/해제, 키프레임 삭제, 기존 전환 수정/삭제, 마커 수정/삭제: 해당 명령은 AI 허용 목록에서 제외
+- 트랙 삭제, 클립 연결/해제, 키프레임 삭제, 기존 전환 수정/삭제, 마커 수정/삭제: 해당 명령은 AI 허용 목록에서 제외
 - 기존 프로젝트의 캔버스·프레임레이트 변경: new_project 생성 설정과 별개, SetSettings 미노출
 - 전용 블렌드·시각 스타일 변경 명령과 adjustment/LUT 내용: AI 허용 목록에서 제외
 - 디자인 라이브러리 저장·삭제: get_library는 조회만 제공, 앱 Studio에서 관리
@@ -55,7 +56,7 @@
 - 편집 시각: 프로젝트 rate.num / rate.den 기준 정수 프레임
 - sample_asset의 startMs / endMs와 자산 durationMs만 밀리초
 - insertSource의 inPoint / outPoint는 원본 구간, start는 배치할 타임라인 위치
-- 시각 항목·볼륨 키프레임의 frame은 해당 항목·클립 시작 기준
+- 시각 항목·볼륨 키프레임의 frame은 타임라인 프레임. 해당 항목·클립 구간 안이어야 함
 - 위치·크기는 프로젝트 픽셀. 화면 캡처의 픽셀 좌표와 혼용 금지
 - removeRanges는 삭제 전 좌표의 구간들을 한 번에 전달. 적용 후 변경된 타임라인 재조회
 - preview_edits는 편집 모델 검증 결과이며 영상 프레임 이미지가 아님

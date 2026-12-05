@@ -65,7 +65,25 @@ function inspectorTitle({ item, subtitle, targets }) {
   return targets.selected.track.kind === 'audio' ? 'Audio clip' : 'Video clip';
 }
 
-const exported = { clipTargets, activeTab, availableTabs, inspectorTitle };
+function subtitleShade(background) {
+  const color = (background && background.color) || '#0e1116d9';
+  const alpha = color.length === 9 ? parseInt(color.slice(7), 16) / 255 : 1;
+  return { on: Boolean(background), color: color.slice(0, 7), opacity: Math.round(alpha * 100) };
+}
+
+function subtitleBackground(on, color, opacity, fontSize, previous) {
+  if (!on) return null;
+  const alpha = Math.round(Math.max(0, Math.min(100, opacity)) * 2.55).toString(16).padStart(2, '0');
+  if (previous) return { ...previous, color: `${color}${alpha}` };
+  return {
+    color: `${color}${alpha}`,
+    paddingX: Math.round(fontSize * 0.5),
+    paddingY: Math.round(fontSize * 0.2),
+    radius: Math.round(fontSize * 0.15),
+  };
+}
+
+const exported = { clipTargets, activeTab, availableTabs, inspectorTitle, subtitleShade, subtitleBackground };
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = exported;

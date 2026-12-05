@@ -31,3 +31,4 @@
 * [monitor는 패널을 채우고 source monitor는 에셋 비율로 맞춘다](2026-08-monitor-fills-the-panel.md) - stage 여백을 없애고 source monitor의 fit 기준을 에셋으로 바꾸고 두 monitor가 subgrid로 같은 행을 쓰게 한 결정.
 * [계측 하네스는 자기 지연과 재시작 지연을 대상의 실패로 세지 않는다](2026-08-harness-does-not-count-its-own-delay.md)
 * [Rust 모듈은 테스트를 빼고 1000줄을 넘기지 않는다](2026-11-rust-modules-stay-under-1000-lines.md) - 큰 파일을 tests.rs 분리와 주제별 하위 모듈로 나누는 상한과 방식.
+* [steamdeal 영상 타임라인을 makevideo로 만들 때 필요한 기능을 채운다](2026-12-steamdeal-episode-on-makevideo.md) - 오디오 트랙 8개, 글자 길이 자막 배경, 이미지 항목 렌더, PostScript 글꼴 이름, AI 트랙 음소거와 남은 차이.

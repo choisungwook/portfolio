@@ -365,8 +365,7 @@
       dom.duration.textContent = L.formatTimecode(L.projectDurationFrames(state.project), rate());
       dom.btnMagnet.classList.toggle('on', Boolean(state.settings && state.settings.snap));
       dom.btnAddVideo.disabled = L.tracksOf(state.project, 'video').length >= L.MAX_TRACKS_PER_KIND;
-      dom.btnAddAudio.disabled = L.tracksOf(state.project, 'audio').length >= L.MAX_TRACKS_PER_KIND;
-      dom.btnAddSubtitle.disabled = L.tracksOf(state.project, 'subtitle').length >= 1;
+      dom.btnAddAudio.disabled = L.tracksOf(state.project, 'audio').length >= L.MAX_AUDIO_TRACKS;
       updateLinkUi();
       updateHistoryUi();
       updateMonitorZoomUi();
@@ -677,22 +676,69 @@
     }
 
     async function addSubtitle() {
+      if (!L.tracksOf(state.project, 'subtitle').length) await edit({ op: 'addTrack', trackKind: 'subtitle' });
       const track = L.tracksOf(state.project, 'subtitle')[0];
       if (!track) return;
-      const start = Math.round(preview.position());
-      const duration = Math.max(1, Math.round(T.rateToNumber(rate()) * 2));
+      const slot = L.subtitleSlot(track, preview.position(), T.rateToNumber(rate()) * 2);
+      if (!slot) throw new Error('A subtitle is already at the playhead. Move the playhead to an empty spot.');
       const known = new Set((track.visualItems || []).map((item) => item.id));
       await edit({
         op: 'addVisualItem',
         trackId: track.id,
         content: { kind: 'text', text: 'Subtitle', style: {} },
-        start,
-        duration,
+        start: slot.start,
+        duration: slot.duration,
         transform: { x: 0, y: 0, width: 1, height: 1, rotation: 0, opacity: 1 },
         zIndex: 0,
       });
       const item = (L.findTrack(state.project, track.id).visualItems || []).find((entry) => !known.has(entry.id));
-      if (item) stageController.selectVisualItem(item.id);
+      if (!item) return;
+      stageController.selectVisualItem(item.id);
+      editSubtitleInline(item.id);
+    }
+
+    function inlineEdit(container, value, multiline, commit) {
+      if (container.querySelector('.inline-edit')) return;
+      const field = document.createElement(multiline ? 'textarea' : 'input');
+      field.className = multiline ? 'inline-edit subtitle-inline' : 'inline-edit';
+      field.value = value;
+      let done = false;
+      const finish = (keep) => {
+        if (done) return;
+        done = true;
+        const next = field.value;
+        field.remove();
+        if (keep && next !== value) commit(next);
+      };
+      field.addEventListener('keydown', (event) => {
+        event.stopPropagation();
+        if (event.key === 'Enter' && !(multiline && event.shiftKey) && !event.isComposing) { event.preventDefault(); finish(true); }
+        if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+      });
+      field.addEventListener('pointerdown', (event) => event.stopPropagation());
+      field.addEventListener('blur', () => finish(true));
+      container.appendChild(field);
+      field.focus();
+      field.select();
+    }
+
+    function editSubtitleInline(itemId) {
+      const node = dom.lanes.querySelector(`.clip.subtitle[data-visual-item-id="${itemId}"]`);
+      const found = state.project.tracks.flatMap((track) => track.visualItems || []).find((entry) => entry.id === itemId);
+      if (!node || !found) return;
+      inlineEdit(node, found.content.text || '', true, (text) => {
+        edit({ op: 'setVisualContent', itemId, content: { ...found.content, text } })
+          .catch((error) => reportError(error, 'subtitle:inline'));
+      });
+    }
+
+    function renameTrackInline(trackId) {
+      const head = dom.heads.querySelector(`.head[data-track-id="${trackId}"]`);
+      const track = L.findTrack(state.project, trackId);
+      if (!head || !track) return;
+      inlineEdit(head, track.name, false, (name) => {
+        edit({ op: 'setTrackFlags', trackId, name }).catch((error) => reportError(error, 'track:rename'));
+      });
     }
 
     async function importSrt() {
@@ -790,7 +836,7 @@
       inspectorController.render();
     }
 
-    return { setRuntime, renderHeads, clipElement, keyframeDot, visualElement, drawWaveform, renderLanes, renderRuler, renderMarkerList, updateHistoryUi, updateMonitorZoomUi, renderTimeline, relayoutTimeline, checkLutFiles, refresh, updatePlayhead, seekPreviousEdit, seekNextEdit, seekTimelineStart, seekTimelineEnd, seekTimelineOffset, followPlayhead, closeTimelineContextMenu, openTimelineContextMenu, updateLinkUi, selectAsset, liveSelection, splitAtPlayhead, addMarker, visualTargetTrack, addVisualItem, addPip, addText, shapeTransform, addShape, addSubtitle, importSrt, exportSrt, deleteSelected, toggleClipLink, setClipLut, addAdjustmentLayer, addVisualKeyframesAt, addVolumeKeyframeAt };
+    return { setRuntime, renderHeads, clipElement, keyframeDot, visualElement, drawWaveform, renderLanes, renderRuler, renderMarkerList, updateHistoryUi, updateMonitorZoomUi, renderTimeline, relayoutTimeline, checkLutFiles, refresh, updatePlayhead, seekPreviousEdit, seekNextEdit, seekTimelineStart, seekTimelineEnd, seekTimelineOffset, followPlayhead, closeTimelineContextMenu, openTimelineContextMenu, updateLinkUi, selectAsset, liveSelection, splitAtPlayhead, addMarker, visualTargetTrack, addVisualItem, addPip, addText, shapeTransform, addShape, addSubtitle, editSubtitleInline, renameTrackInline, importSrt, exportSrt, deleteSelected, toggleClipLink, setClipLut, addAdjustmentLayer, addVisualKeyframesAt, addVolumeKeyframeAt };
   }
 
   return { createRendererTimelineUi };

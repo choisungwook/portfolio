@@ -62,6 +62,9 @@
       addMarker,
       edit,
       addSubtitle,
+      editSubtitleInline,
+      renameTrackInline,
+      renderAssets,
       importSrt,
       exportSrt,
       renderHeads,
@@ -147,6 +150,8 @@
       split: splitAtPlayhead,
       'delete-clip': () => deleteSelected(false),
       'ripple-delete': () => deleteSelected(true),
+      'add-transition': addDefaultTransition,
+      'add-subtitle': () => addSubtitle().catch((error) => reportError(error, 'subtitle:add')),
       'toggle-playback': () => preview.toggle(),
       play: () => { if (!preview.isPlaying()) preview.play(); },
       pause: () => preview.pause(),
@@ -164,6 +169,8 @@
       'next-second': () => seekTimelineOffset(Math.round(T.rateToNumber(rate()))),
       'previous-edit': seekPreviousEdit,
       'next-edit': seekNextEdit,
+      'previous-marker': () => seekMarker(-1),
+      'next-marker': () => seekMarker(1),
       'timeline-start': seekTimelineStart,
       'timeline-end': seekTimelineEnd,
       'monitor-zoom-in': () => { preview.zoomIn(); updateMonitorZoomUi(); },
@@ -314,6 +321,12 @@
         selectAsset(item.dataset.id);
       });
       dom.assetList.addEventListener('pointerdown', timelineInteractions.beginAssetDrag);
+      dom.assetSearch.addEventListener('input', renderAssets);
+      dom.btnRemoveUnused.addEventListener('click', () => {
+        const unused = [...L.assetUseCounts(state.project)].filter(([, count]) => !count).map(([id]) => id);
+        if (unused.includes(state.selectedAssetId)) state.selectedAssetId = null;
+        edit(...unused.map((assetId) => ({ op: 'removeAsset', assetId })));
+      });
       dom.sourceStage.addEventListener('pointerdown', timelineInteractions.beginSourceDrag);
       dom.sourceStage.addEventListener('dragstart', (event) => event.preventDefault());
       window.addEventListener('pointermove', (event) => {
@@ -337,6 +350,21 @@
       });
     }
 
+    function seekMarker(direction) {
+      const frame = L.markerFrom(state.project, Math.round(preview.position()), direction);
+      if (frame !== null) preview.seek(frame);
+    }
+
+    function addDefaultTransition() {
+      const selected = state.selectedClipId && L.findClip(state.project, state.selectedClipId);
+      const command = L.defaultTransitionAt(
+        state.project, Math.round(preview.position()), state.settings.defaultTransitionSeconds,
+        selected && selected.track.id,
+      );
+      if (!command) return reportError(new Error('No cut between touching video clips to put a transition on.'), 'transition:add');
+      edit(command).catch((error) => reportError(error, 'transition:add'));
+    }
+
     function wireTimeline() {
       // Cmd or Ctrl with the wheel, and a trackpad pinch (which arrives as a
       // Ctrl wheel), zoom the timeline instead of scrolling it.
@@ -354,6 +382,16 @@
         stepTimelineZoom(Math.max(-8, Math.min(8, step)));
       }, { passive: false });
       dom.scroll.addEventListener('wheel', timelineInteractions.scrollHorizontally, { passive: false });
+      let trackScale = 1;
+      dom.scroll.addEventListener('wheel', (event) => {
+        const next = globalThis.timelineInteractionsLib.trackHeightScale(trackScale, event);
+        if (!event.shiftKey || event.ctrlKey || event.metaKey) return;
+        event.preventDefault();
+        if (next === trackScale) return;
+        trackScale = next;
+        document.documentElement.style.setProperty('--lane-video', `${Math.round(62 * next)}px`);
+        document.documentElement.style.setProperty('--lane-audio', `${Math.round(46 * next)}px`);
+      }, { passive: false });
       dom.zoom.addEventListener('input', () => {
         const frame = preview.position();
         const offset = L.framesToPx(frame, rate(), state.pxPerSecond) - dom.scroll.scrollLeft;
@@ -365,6 +403,7 @@
       dom.btnDelete.addEventListener('click', () => deleteSelected(false));
       dom.btnRipple.addEventListener('click', () => deleteSelected(true));
       dom.btnLink.addEventListener('click', toggleClipLink);
+      dom.btnAddTransition.addEventListener('click', addDefaultTransition);
       // Wrapped so the click event never arrives as a placement, and skipped
       // entirely when it is the click that follows a drag.
       dom.btnAddText.addEventListener('click', () => {
@@ -387,9 +426,10 @@
       dom.btnAddMarker.addEventListener('click', () => addMarker());
       dom.btnAddVideo.addEventListener('click', () => edit({ op: 'addTrack', trackKind: 'video' }));
       dom.btnAddAudio.addEventListener('click', () => edit({ op: 'addTrack', trackKind: 'audio' }));
-      dom.btnAddSubtitle.addEventListener('click', async () => {
-        await edit({ op: 'addTrack', trackKind: 'subtitle' });
-        await addSubtitle();
+      dom.btnAddSubtitle.addEventListener('click', () => addSubtitle().catch((error) => reportError(error, 'subtitle:add')));
+      dom.lanes.addEventListener('dblclick', (event) => {
+        const block = event.target.closest('.clip.subtitle');
+        if (block) editSubtitleInline(block.dataset.visualItemId);
       });
       dom.btnImportSrt.addEventListener('click', () => importSrt().catch((error) => reportError(error, 'subtitle:import')));
       dom.btnExportSrt.addEventListener('click', () => exportSrt().catch((error) => reportError(error, 'subtitle:export')));
@@ -409,6 +449,22 @@
         if (!track) return;
         const flag = button.dataset.toggle;
         edit({ op: 'setTrackFlags', trackId: track.id, [flag]: !track[flag] });
+      });
+      dom.heads.addEventListener('dblclick', (event) => {
+        const head = event.target.closest('.head');
+        if (head && event.target.closest('.head-name')) renameTrackInline(head.dataset.trackId);
+      });
+      dom.heads.addEventListener('contextmenu', (event) => {
+        const head = event.target.closest('.head');
+        const track = head && L.findTrack(state.project, head.dataset.trackId);
+        if (!track) return;
+        event.preventDefault();
+        openTimelineContextMenu(event, [
+          { label: 'Rename Track', run: () => renameTrackInline(track.id) },
+          ...(L.canRemoveTrack(state.project, track.id)
+            ? [{ label: 'Delete Track', run: () => edit({ op: 'removeTrack', trackId: track.id }) }]
+            : []),
+        ]);
       });
 
       dom.ruler.addEventListener('pointerdown', timelineInteractions.beginScrub);
@@ -518,7 +574,7 @@
                   fromClipId: found.clip.id,
                   toClipId: next.id,
                   duration: Math.max(1, Math.min(
-                    Math.round(T.rateToNumber(rate()) / 2),
+                    Math.round(T.rateToNumber(rate()) * (state.settings.defaultTransitionSeconds || 0.5)),
                     L.clipDuration(found.clip),
                     L.clipDuration(next),
                   )),
@@ -542,6 +598,7 @@
         const track = L.findTrack(state.project, lane.dataset.trackId);
         const frame = frameAtClientX(event.clientX);
         const gap = L.gapAt(track, frame);
+        const gaps = L.gapsOf(track);
         const actions = [
           ...(track.kind === 'video'
             ? [{ label: 'Add Adjustment Layer…', run: () => addAdjustmentLayer(track, Math.round(frame)) }]
@@ -550,6 +607,12 @@
             ? [{
               label: 'Ripple Delete Gap',
               run: () => edit({ op: 'rippleDeleteGap', trackId: track.id, start: gap.start, end: gap.end }),
+            }]
+            : []),
+          ...(gaps.length > 1
+            ? [{
+              label: `Close All ${gaps.length} Gaps on This Track`,
+              run: () => edit(...gaps.map((entry) => ({ op: 'rippleDeleteGap', trackId: track.id, start: entry.start, end: entry.end }))),
             }]
             : []),
         ];
@@ -646,6 +709,7 @@
           transcriptionLanguage: el('as-transcription-language').value.trim(),
           cleanupEndpoint: el('as-cleanup-endpoint').value.trim(),
           cleanupModel: el('as-cleanup-model').value.trim(),
+          defaultTransitionSeconds: Math.min(5, Math.max(0.1, Number(el('as-transition-seconds').value) || 0.5)),
           silenceThresholdDb: Math.min(-5, Math.max(-80, Number(el('as-silence-threshold').value) || -35)),
           silenceMinDurationMs: Math.min(
             10000,

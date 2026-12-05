@@ -13,7 +13,7 @@
 
 use crate::{
     Asset, BlendMode, Clip, KeyframeTrack, Marker, Project, ProjectSettings, Rate, RationalTime,
-    Track, TrackKind, Transition, VisualItem, FORMAT_VERSION,
+    TextStyle, Track, TrackKind, Transition, VisualItem, FORMAT_VERSION,
 };
 use serde::Deserialize;
 
@@ -61,6 +61,8 @@ struct WireTrack {
     clips: Vec<WireClip>,
     #[serde(default)]
     visual_items: Vec<VisualItem>,
+    #[serde(default)]
+    subtitle_style: Option<TextStyle>,
     #[serde(default)]
     muted: bool,
     #[serde(default)]
@@ -133,6 +135,7 @@ impl From<WireProject> for Project {
         // that the next format has somewhere to look. Nothing here is decided
         // from it: the keys on the clip are what say which format it is in.
         let _ = wire.version;
+        let mut seen: Vec<TrackKind> = Vec::new();
         Project {
             version: FORMAT_VERSION,
             settings: ProjectSettings {
@@ -146,36 +149,44 @@ impl From<WireProject> for Project {
             tracks: wire
                 .tracks
                 .into_iter()
-                .map(|track| Track {
-                    id: track.id,
-                    kind: track.kind,
-                    name: track.name,
-                    muted: track.muted,
-                    hidden: track.hidden,
-                    visual_items: track.visual_items,
-                    subtitle_style: None,
-                    clips: track
-                        .clips
-                        .into_iter()
-                        .map(|clip| Clip {
-                            id: clip.id,
-                            asset_id: clip.asset_id,
-                            link_group: clip.link_group,
-                            lut_path: clip.lut_path,
-                            start: frames(clip.start, clip.start_ms, rate),
-                            in_point: frames(clip.in_point, clip.in_ms, rate),
-                            out_point: frames(clip.out_point, clip.out_ms, rate),
-                            volume: clip.volume,
-                            opacity: clip.opacity,
-                            speed: clip.speed,
-                            preserve_pitch: clip.preserve_pitch,
-                            denoise: clip.denoise,
-                            fade_in: clip.fade_in,
-                            fade_out: clip.fade_out,
-                            volume_keyframes: clip.volume_keyframes,
-                            blend_mode: clip.blend_mode,
-                        })
-                        .collect(),
+                .map(|track| {
+                    seen.push(track.kind);
+                    let index = seen.iter().filter(|kind| **kind == track.kind).count() - 1;
+                    Track {
+                        id: track.id,
+                        kind: track.kind,
+                        name: if track.name.is_empty() {
+                            track.kind.name_for(index)
+                        } else {
+                            track.name
+                        },
+                        muted: track.muted,
+                        hidden: track.hidden,
+                        visual_items: track.visual_items,
+                        subtitle_style: track.subtitle_style,
+                        clips: track
+                            .clips
+                            .into_iter()
+                            .map(|clip| Clip {
+                                id: clip.id,
+                                asset_id: clip.asset_id,
+                                link_group: clip.link_group,
+                                lut_path: clip.lut_path,
+                                start: frames(clip.start, clip.start_ms, rate),
+                                in_point: frames(clip.in_point, clip.in_ms, rate),
+                                out_point: frames(clip.out_point, clip.out_ms, rate),
+                                volume: clip.volume,
+                                opacity: clip.opacity,
+                                speed: clip.speed,
+                                preserve_pitch: clip.preserve_pitch,
+                                denoise: clip.denoise,
+                                fade_in: clip.fade_in,
+                                fade_out: clip.fade_out,
+                                volume_keyframes: clip.volume_keyframes,
+                                blend_mode: clip.blend_mode,
+                            })
+                            .collect(),
+                    }
                 })
                 .collect(),
         }
@@ -270,6 +281,28 @@ mod tests {
         )
         .unwrap();
         assert!(project.tracks[0].visual_items.is_empty());
+        assert_eq!(
+            project.tracks[0].name, "V1",
+            "an unnamed track gets its header name"
+        );
+    }
+
+    #[test]
+    fn a_saved_subtitle_style_survives_reopening() {
+        let project: Project = serde_json::from_str(
+            r##"{
+                "version": 5,
+                "settings": {"rate": {"num": 30, "den": 1}},
+                "tracks": [{"id": "S1", "kind": "subtitle", "subtitleStyle": {
+                    "fontFamily": "Pretendard-ExtraBold", "fontSize": 52.0,
+                    "background": {"color": "#0e1116d9", "paddingX": 28.0, "paddingY": 10.0, "radius": 8.0}
+                }}]
+            }"##,
+        )
+        .unwrap();
+        let style = project.tracks[0].subtitle_style.as_ref().unwrap();
+        assert_eq!(style.font_family, "Pretendard-ExtraBold");
+        assert_eq!(style.background.as_ref().unwrap().color, "#0e1116d9");
     }
 
     #[test]

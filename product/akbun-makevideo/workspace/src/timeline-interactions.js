@@ -6,8 +6,15 @@
   else root.timelineInteractionsLib = exported;
 })(globalThis, function () {
   function horizontalWheelDelta(event) {
-    if (!event.shiftKey) return 0;
+    if (!event.altKey || event.shiftKey) return 0;
     return event.deltaY || event.deltaX || 0;
+  }
+
+  function trackHeightScale(scale, event) {
+    if (!event.shiftKey || event.ctrlKey || event.metaKey) return scale;
+    // Some systems turn a Shift wheel into a sideways one, so take either axis.
+    const delta = event.deltaY || event.deltaX || 0;
+    return Math.round(Math.max(0.6, Math.min(3, scale * Math.exp(-delta / 400))) * 100) / 100;
   }
 
   function createTimelineInteractions(deps) {
@@ -653,5 +660,5 @@
     };
   }
 
-  return { createTimelineInteractions, horizontalWheelDelta };
+  return { createTimelineInteractions, horizontalWheelDelta, trackHeightScale };
 });

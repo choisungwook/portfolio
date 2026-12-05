@@ -28,6 +28,9 @@
   box-shadow: var(--shadow-1);
 }
 
+/* Two auto margins share the free space, so the edit controls sit in the
+   middle of the timeline and Zoom stays at the right edge. */
+#timeline-toolbar > .capsule:first-child,
 .zoom-capsule {
   margin-left: auto;
 }
@@ -83,6 +86,7 @@ button.icon.on {
 }
 
 .head {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -858,6 +862,34 @@ body.ai-editing .caption-editor-row textarea {
 
 .clip.visual .clip-name {
   font-size: 10px;
+}
+
+/* A caption is a shaded block like any clip, so where one ends and the next
+   begins reads at a glance instead of as loose words across the lane. */
+.clip.subtitle {
+  background: var(--clip-subtitle);
+  border: 1px solid var(--clip-subtitle-edge);
+  color: var(--clip-subtitle-ink);
+  font-size: 10px;
+}
+
+.inline-edit {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  font: 12px/1.3 inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+}
+
+.subtitle-inline {
+  min-width: 240px;
+  min-height: 40px;
+  resize: none;
 }
 
 .clip-waveform {

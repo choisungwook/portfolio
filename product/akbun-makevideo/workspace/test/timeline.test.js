@@ -429,3 +429,51 @@ test('a visual item is found with the track it rides on', () => {
   assert.strictEqual(found.item.id, 'title-1');
   assert.strictEqual(L.findVisualItem(project, 'missing'), null);
 });
+
+test('add transition picks the free cut nearest the playhead at the default length', () => {
+  const clip = (id, start, length) => ({ id, assetId: 'a', start, in: 0, out: length, speed: 1 });
+  const project = {
+    settings: { width: 1920, height: 1080, rate: { num: 30, den: 1 } },
+    tracks: [
+      { id: 'v1', kind: 'video', clips: [clip('a', 0, 60), clip('b', 60, 60), clip('c', 120, 10), clip('d', 200, 60)] },
+      { id: 'a1', kind: 'audio', clips: [] },
+    ],
+    transitions: [],
+  };
+  assert.deepStrictEqual(L.defaultTransitionAt(project, 70, 0.5, null), { op: 'addTransition', fromClipId: 'a', toClipId: 'b', duration: 15 });
+  // The cut at 120 is nearer, and a 10-frame clip caps the length.
+  assert.deepStrictEqual(L.defaultTransitionAt(project, 110, 1, null), { op: 'addTransition', fromClipId: 'b', toClipId: 'c', duration: 10 });
+  project.transitions.push({ fromClipId: 'a', toClipId: 'b' }, { fromClipId: 'b', toClipId: 'c' });
+  assert.strictEqual(L.defaultTransitionAt(project, 70, 0.5, null), null, 'c and d do not touch, and the others are taken');
+});
+
+test('a new subtitle stops at the next one and is refused inside one', () => {
+  const track = { kind: 'subtitle', visualItems: [{ start: 100, duration: 30 }, { start: 160, duration: 20 }] };
+  assert.deepStrictEqual(L.subtitleSlot(track, 10, 60), { start: 10, duration: 60 });
+  assert.deepStrictEqual(L.subtitleSlot(track, 80, 60), { start: 80, duration: 20 });
+  assert.deepStrictEqual(L.subtitleSlot(track, 130, 60), { start: 130, duration: 30 });
+  assert.strictEqual(L.subtitleSlot(track, 110, 60), null);
+  assert.deepStrictEqual(L.subtitleSlot({ visualItems: [] }, 0, 60), { start: 0, duration: 60 });
+});
+
+test('gaps come last first, markers step either way, and asset use is counted', () => {
+  const track = { clips: [
+    { id: 'a', assetId: 'v', start: 0, in: 0, out: 30, speed: 1 },
+    { id: 'b', assetId: 'v', start: 50, in: 0, out: 30, speed: 1 },
+    { id: 'c', assetId: 'v', start: 80, in: 0, out: 30, speed: 1 },
+    { id: 'd', assetId: 'v', start: 120, in: 0, out: 30, speed: 1 },
+  ] };
+  assert.deepStrictEqual(L.gapsOf(track), [{ start: 110, end: 120 }, { start: 30, end: 50 }]);
+  const project = {
+    markers: [{ frame: 90 }, { frame: 10 }, { frame: 40 }],
+    assets: [{ id: 'v' }, { id: 'p' }, { id: 'unused' }, { id: 'unused-fill' }],
+    tracks: [track, { clips: [], visualItems: [
+      { content: { kind: 'image', assetId: 'p' } },
+      { content: { kind: 'text', style: { fills: [{ kind: 'video', assetId: 'unused-fill' }] } } },
+    ] }],
+  };
+  assert.strictEqual(L.markerFrom(project, 40, 1), 90);
+  assert.strictEqual(L.markerFrom(project, 40, -1), 10);
+  assert.strictEqual(L.markerFrom(project, 90, 1), null);
+  assert.deepStrictEqual([...L.assetUseCounts(project)], [['v', 4], ['p', 1], ['unused', 0], ['unused-fill', 1]]);
+});
