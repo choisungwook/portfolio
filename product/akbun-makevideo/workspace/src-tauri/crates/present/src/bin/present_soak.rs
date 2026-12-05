@@ -49,6 +49,7 @@ struct Settings {
     backend: Backend,
     seek_every_seconds: f64,
     report: Option<String>,
+    device: bool,
 }
 
 const USAGE: &str = "\
@@ -63,6 +64,7 @@ usage: present-soak <project.akbunvideo> [options]
   --preset fhd|4k    output size (default fhd)
   --backend auto|gpu|cpu   which compositor draws (default auto)
   --seek-every N     seconds between seeks in the seek scenario (default 2)
+  --device           drive the clock from the default output device instead of a timer
   --report PATH      also write the report as JSON
   --help
 ";
@@ -81,6 +83,7 @@ fn parse(mut args: std::env::Args) -> Result<Settings, String> {
         backend: Backend::Auto,
         seek_every_seconds: 2.0,
         report: None,
+        device: false,
     };
     while let Some(argument) = args.next() {
         let mut value = || {
@@ -124,6 +127,13 @@ fn parse(mut args: std::env::Args) -> Result<Settings, String> {
                 settings.seek_every_seconds = value()?
                     .parse()
                     .map_err(|_| "--seek-every wants a number".to_string())?
+            }
+            "--device" => {
+                if cfg!(feature = "device") {
+                    settings.device = true
+                } else {
+                    return Err("--device needs the `device` feature".into());
+                }
             }
             "--report" => settings.report = Some(value()?),
             other if other.starts_with('-') => return Err(format!("unknown option {other}")),
@@ -186,6 +196,7 @@ fn run_scenario(
         resync_after: settings.resync,
     });
     let clock = Arc::clone(transport.audio().clock());
+    let scenario = &scenario.clone().on_device(settings.device);
     let mut sink = OffscreenSink::new(Arc::clone(compositor), width, height);
     match replace_after {
         Some(after) => measure_video_replacement(
@@ -325,13 +336,16 @@ fn main() {
             println!("{json}");
             for scenario in &report.scenarios {
                 eprintln!(
-                    "{:<24} {:>6} shown  skipped {:<5} jumps {:<4} drift p99 {:>6.1} ms  gap p99 {:>6.1} ms  {}",
+                    "{:<24} {:>6} shown  skipped {:<5} jumps {:<4} drift p99 {:>6.1} ms  gap p99 {:>6.1} ms  jitter p99 {:>6.1} ms  draw p50/p99 {:>5.1}/{:>5.1} ms  {}",
                     scenario.scenario,
                     scenario.metrics.presented_frames,
                     scenario.metrics.skipped_frames,
                     scenario.metrics.resyncs,
                     scenario.metrics.av_drift_p99_ms.unwrap_or(0.0),
                     scenario.metrics.present_interval_p99_ms.unwrap_or(0.0),
+                    scenario.metrics.present_jitter_p99_ms.unwrap_or(0.0),
+                    scenario.metrics.draw_p50_ms.unwrap_or(0.0),
+                    scenario.metrics.draw_p99_ms.unwrap_or(0.0),
                     if scenario.evaluation.pass {
                         "pass"
                     } else {

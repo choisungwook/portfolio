@@ -135,7 +135,7 @@ enum PendingDisplay {
 /// frame. `RationalTime::rescaled` rounds, which is right for a playhead
 /// somebody reads and wrong for the one thing that decides *now*.
 pub fn clock_frame(clock: &Clock, rate: Rate) -> i64 {
-    samples_to_frame_floor(clock.position_samples() as i128, rate)
+    samples_to_frame_floor(clock.position_samples_now() as i128, rate)
 }
 
 fn samples_to_frame_floor(samples: i128, rate: Rate) -> i64 {
@@ -627,7 +627,7 @@ impl Scheduler {
         self.counters.presented.fetch_add(1, Ordering::Relaxed);
         let present_ms = started.elapsed().as_secs_f64() * 1000.0;
         let late_ms = due
-            .map(|due| samples_to_millis(self.clock.position_samples() as i128 - due))
+            .map(|due| samples_to_millis(self.clock.position_samples_now() as i128 - due))
             .unwrap_or(0.0);
         Tick::Presented {
             frame: frame.frame,
@@ -656,7 +656,7 @@ impl Scheduler {
         if next <= clock {
             return Duration::ZERO;
         }
-        let remaining = frame_due_samples(next, self.rate) - self.clock.position_samples() as i128;
+        let remaining = frame_due_samples(next, self.rate) - self.clock.position_samples_now() as i128;
         if remaining <= 0 {
             return Duration::ZERO;
         }

@@ -176,6 +176,12 @@ impl Transport {
                 || self.audio.feed().ended())
     }
 
+    /// The ring ran dry while sound is still coming: a real underrun, not the
+    /// normal dip below target between feeder wake-ups.
+    pub fn audio_drained(&self) -> bool {
+        self.audio.buffered_frames() == 0 && !self.audio.feed().ended()
+    }
+
     /// Where the playhead is, in frames of the project rate.
     pub fn position(&self) -> i64 {
         // The audio clock still reports the old frame until its asynchronous

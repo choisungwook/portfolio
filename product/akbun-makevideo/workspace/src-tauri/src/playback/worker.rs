@@ -2,9 +2,26 @@
 
 use super::*;
 
+/// Opens at the target fill and closes only when the ring runs dry. The feeder
+/// keeps the ring at its target, so a dip below it while open is normal; a
+/// drain is not, and refilling to target turns it into one clean pause.
+pub(super) fn gate_should_open(
+    open: bool,
+    playing: bool,
+    ready: bool,
+    drained: bool,
+    blocked: bool,
+) -> bool {
+    playing && !blocked && (ready || (open && !drained))
+}
+
 pub(super) fn sync_audio_active(pipeline: &Pipeline, audio_blockers: &AtomicU64) {
-    let ready = pipeline.transport.is_playing() && pipeline.transport.audio_ready();
-    if !ready || audio_blockers.load(Ordering::SeqCst) != 0 {
+    let open = pipeline.active.load(Ordering::SeqCst);
+    let playing = pipeline.transport.is_playing();
+    let ready = playing && pipeline.transport.audio_ready();
+    let drained = pipeline.transport.audio_drained();
+    let blocked = audio_blockers.load(Ordering::SeqCst) != 0;
+    if !gate_should_open(open, playing, ready, drained, blocked) {
         pipeline.active.store(false, Ordering::SeqCst);
         return;
     }
@@ -17,14 +34,66 @@ pub(super) fn sync_audio_active(pipeline: &Pipeline, audio_blockers: &AtomicU64)
     }
 }
 
+/// Opt-in event trace (`AKBUN_MAKEVIDEO_PLAYBACK_TRACE=<file>`): one
+/// `<micros>\t<event>[\t<args>]` line per event, for offline pacing analysis.
+struct Trace {
+    out: std::io::BufWriter<std::fs::File>,
+    start: Instant,
+    flushed: Instant,
+}
+
+fn trace(slot: &mut Option<Trace>, flush: bool, event: std::fmt::Arguments) {
+    use std::io::Write;
+    let Some(t) = slot else { return };
+    let now = Instant::now();
+    let micros = now.duration_since(t.start).as_micros();
+    let mut ok = writeln!(t.out, "{micros}\t{event}").is_ok();
+    if ok && (flush || now.duration_since(t.flushed) >= Duration::from_secs(1)) {
+        ok = t.out.flush().is_ok();
+        t.flushed = now;
+    }
+    if !ok {
+        *slot = None;
+    }
+}
+
+fn open_trace() -> Option<Trace> {
+    let path = std::env::var_os("AKBUN_MAKEVIDEO_PLAYBACK_TRACE")?;
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .ok()?;
+    let now = Instant::now();
+    Some(Trace {
+        out: std::io::BufWriter::new(file),
+        start: now,
+        flushed: now,
+    })
+}
+
+fn trace_gate(tr: &mut Option<Trace>, gate: &mut bool, current: &Pipeline) {
+    let now = current.active.load(Ordering::SeqCst);
+    if now != *gate {
+        *gate = now;
+        trace(tr, false, format_args!("gate\t{}", now as u8));
+    }
+}
+
 pub(super) fn run(mut state: Loop) {
+    let mut tr = open_trace();
+    let mut gate = false;
     let frame = state.frame;
     let mut current = pipeline(&mut state, frame);
     let mut pending: Option<PendingReconfigure> = None;
     let mut latest_generation = 0;
     loop {
+        // Pause, seek, end and a replaced pipeline all close the gate on their
+        // own paths; catching the change here records every one of them.
+        trace_gate(&mut tr, &mut gate, &current);
         match state.commands.try_recv() {
             Ok(Command::Stop) | Err(TryRecvError::Disconnected) => {
+                trace(&mut tr, true, format_args!("stop"));
                 if let Some(candidate) = pending.take() {
                     let _ = candidate.reply.send(Err(
                         "the playback session stopped during reconfiguration".into(),
@@ -33,6 +102,7 @@ pub(super) fn run(mut state: Loop) {
                 break;
             }
             Ok(Command::Play(reply)) => {
+                trace(&mut tr, false, format_args!("play"));
                 current.transport.play();
                 state.shared.playing.store(true, Ordering::Relaxed);
                 state
@@ -40,10 +110,12 @@ pub(super) fn run(mut state: Loop) {
                     .position
                     .store(current.transport.position(), Ordering::Relaxed);
                 sync_audio_active(&current, &state.audio_blockers);
+                trace_gate(&mut tr, &mut gate, &current);
                 let _ = reply.send(());
                 continue;
             }
             Ok(Command::Pause(reply)) => {
+                trace(&mut tr, true, format_args!("pause"));
                 current.active.store(false, Ordering::SeqCst);
                 current.transport.pause();
                 state.shared.playing.store(false, Ordering::Relaxed);
@@ -59,6 +131,7 @@ pub(super) fn run(mut state: Loop) {
                 // Close the callback gate before the asynchronous decoder sees
                 // the seek. Until its flush arrives the ring still contains
                 // samples from the position being left.
+                trace(&mut tr, false, format_args!("seek\t{frame}"));
                 current.active.store(false, Ordering::SeqCst);
                 current.transport.seek(frame);
                 state
@@ -279,18 +352,25 @@ pub(super) fn run(mut state: Loop) {
 
         if tick != Tick::Ended {
             sync_audio_active(&current, &state.audio_blockers);
+            trace_gate(&mut tr, &mut gate, &current);
         }
 
         match tick {
             Tick::Presented {
+                frame,
                 present_ms,
                 late_ms,
-                ..
             } => {
+                trace(
+                    &mut tr,
+                    false,
+                    format_args!("presented\t{frame}\t{late_ms:.3}\t{present_ms:.3}"),
+                );
                 state.counters.presented.fetch_add(1, Ordering::Relaxed);
                 state.counters.record_present(present_ms, late_ms);
             }
-            Tick::Skipped { .. } => {
+            Tick::Skipped { frame } => {
+                trace(&mut tr, false, format_args!("skipped\t{frame}"));
                 state.counters.skipped.fetch_add(1, Ordering::Relaxed);
             }
             Tick::Held { wait } => {
@@ -299,11 +379,13 @@ pub(super) fn run(mut state: Loop) {
                 }
             }
             Tick::Starved => {
+                trace(&mut tr, false, format_args!("starved"));
                 state.counters.starved.fetch_add(1, Ordering::Relaxed);
                 std::thread::sleep(Duration::from_millis(1));
             }
             Tick::Idle => std::thread::sleep(REST),
             Tick::Ended => {
+                trace(&mut tr, true, format_args!("ended"));
                 // The timeline is over. Stop where it ended and leave the last
                 // frame up, which is what the transport does anyway; going back
                 // to the top would lose the place somebody was working at.
@@ -324,7 +406,8 @@ pub(super) fn run(mut state: Loop) {
                 }
                 std::thread::sleep(REST);
             }
-            Tick::Resynced { .. } => {
+            Tick::Resynced { to } => {
+                trace(&mut tr, false, format_args!("resynced\t{to}"));
                 state.counters.resynced.fetch_add(1, Ordering::Relaxed);
             }
         }

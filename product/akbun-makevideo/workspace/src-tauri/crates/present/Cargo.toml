@@ -14,7 +14,9 @@ license = "MIT"
 # The swapchain. Without it this crate is the scheduler, the player and the
 # meter, which is the half that decides *when* — and the half a build server can
 # run. `--no-default-features` mentions wgpu nowhere.
-default = ["gpu"]
+default = ["gpu", "device"]
+# The real output, for `present-soak --device`. cpal needs ALSA headers on Linux.
+device = ["makevideo-audio/device"]
 gpu = ["dep:wgpu", "makevideo-compositor/gpu"]
 
 [dependencies]
