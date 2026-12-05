@@ -315,7 +315,10 @@
       b.removeEventListener('pointermove', onMove);
       b.removeEventListener('pointerup', onUp);
       if (!moved) return seekGlobal(laneX(ev) / px);
-      if (edge) return saveShot(s.name, lib.setLen(state.files.get(s.name), s.len));
+      if (edge) {
+        try { return await saveShot(s.name, lib.setLen(state.files.get(s.name), s.len)); }
+        catch (err) { setStatus(err.message); rebuild(); return; }
+      }
       // drop position: the shot whose middle the pointer passed
       const T = laneX(ev) / px;
       let to = state.tl.items.findIndex((x) => T < x.start + x.len / 2);
@@ -608,7 +611,8 @@
       paths = await backend.startExport({ fps, width: W, height: H });
       let done = 0;
       for (const s of plan) {
-        await load(f, s.name);
+        const ready = await load(f, s.name);
+        if (ready.error) throw new Error(`${s.name}: ${ready.error}`);
         for (let k = 0; k < s.frames && !state.cancelled; k++) {
           const buf = await ask(f, { type: 'seek', t: k / fps, capture: true });
           await backend.sendFrame(buf);
@@ -647,7 +651,8 @@
   // One frame as png, for a --frame run.
   async function snapshot(name, t) {
     const f = spare();
-    await load(f, name);
+    const ready = await load(f, name);
+    if (ready.error) throw new Error(`${name}: ${ready.error}`);
     const buf = await ask(f, { type: 'seek', t, capture: true });
     const c = document.createElement('canvas');
     c.width = W;
@@ -715,8 +720,9 @@
       if (headless && !args.dir) return backend.finishLaunch(false, 'usage: akbun-edithtmlvideo [--export | --shot <sNN.html> --frame <t> --out <png>] <folder>');
       const start = args.dir || localStorage.getItem('lastDir');
       if (!start) return;
-      if (state.autoRun) setTimeout(() => backend.finishLaunch(false, 'The shots did not load within 10 minutes.'), 600000);
+      const timer = state.autoRun && setTimeout(() => backend.finishLaunch(false, 'The shots did not load within 10 minutes.'), 600000);
       await openProject(start);
+      clearTimeout(timer);
       if (!state.autoRun || !state.order.length) return;
       try {
         if (args.export) {

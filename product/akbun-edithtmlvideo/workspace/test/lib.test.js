@@ -45,6 +45,7 @@ test('setCue, setLen and setSay rewrite only their line and round-trip', () => {
   assert.equal(s.replace(/const (CUE|LEN|SAY)[^;]*;/g, ''), SHOT.replace(/const (CUE|LEN|SAY)[^;]*;/g, ''));
   const noSay = SHOT.replace(/const SAY = \[[\s\S]*?\];\n/, '');
   assert.deepEqual(lib.parseShot(lib.setSay(noSay, ['a'])).say, ['a']);
+  assert.throws(() => lib.setSay('const LEN = 5;\nconst SAY = ["a", // c\n];', ['x']));
   assert.throws(() => lib.setCue('<script></script>', [0]), /no `const CUE/);
 });
 
@@ -100,6 +101,7 @@ test('moveCue keeps order and bounds; clampLen keeps the last line', () => {
 test('duplicateName and move', () => {
   assert.equal(lib.duplicateName('s03.html', ['s03.html']), 's03b.html');
   assert.equal(lib.duplicateName('s03b.html', ['s03.html', 's03b.html']), 's03c.html');
+  assert.equal(lib.duplicateName('s12-intro.html', ['s12-intro.html']), 's12-introb.html');
   assert.deepEqual(lib.move(['a', 'b', 'c'], 0, 2), ['b', 'c', 'a']);
   assert.deepEqual(lib.move(['a', 'b', 'c'], 2, 0), ['c', 'a', 'b']);
 });

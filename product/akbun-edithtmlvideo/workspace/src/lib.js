@@ -62,6 +62,7 @@
   function setSay(text, say) {
     const block = `const SAY = [\n${say.map((s) => '  ' + JSON.stringify(s)).join(',\n')}\n];`;
     if (SAY_RE.test(text)) return text.replace(SAY_RE, block);
+    if (/const\s+SAY\s*=/.test(text)) throw new Error('`const SAY` holds more than plain strings; edit it in the shot file.');
     const at = text.match(LEN_RE) || text.match(CUE_RE);
     if (!at) throw new Error('This shot has no CUE or LEN line to put SAY after.');
     const end = text.indexOf('\n', at.index);
@@ -168,7 +169,7 @@
 
   // s03.html -> s03b.html, then s03c.html, ...
   function duplicateName(name, existing) {
-    const stem = name.replace(/\.html$/i, '').replace(/[b-z]$/, '');
+    const stem = name.replace(/\.html$/i, '').replace(/^(s\d+)[b-z]$/i, '$1');
     for (let c = 98; c <= 122; c++) {
       const n = `${stem}${String.fromCharCode(c)}.html`;
       if (!existing.includes(n)) return n;

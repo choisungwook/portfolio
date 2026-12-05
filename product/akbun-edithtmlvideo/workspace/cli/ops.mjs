@@ -119,6 +119,7 @@ export function deleteComment(dir, id) {
 }
 
 export async function exportVideo(dir, { fps = 30 } = {}) {
+  if (![24, 25, 30, 60].includes(fps)) throw new Error('fps must be 24, 25, 30 or 60');
   const { dir: d } = shotDir(dir);
   await runApp(['--export', '--fps', String(fps), d]);
   return info(d).outputs;
