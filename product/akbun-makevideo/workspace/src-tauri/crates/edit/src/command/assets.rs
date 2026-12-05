@@ -104,10 +104,10 @@ pub(super) fn add_track(
     id: Option<String>,
 ) -> Result<Applied, String> {
     let existing = project.tracks_of(kind).count();
-    if existing >= crate::MAX_TRACKS_PER_KIND {
+    if existing >= kind.max_tracks() {
         return Err(format!(
             "{} tracks of one kind is as many as the timeline holds",
-            crate::MAX_TRACKS_PER_KIND
+            kind.max_tracks()
         ));
     }
     let id = id.unwrap_or_else(|| ids.make('t'));
@@ -183,28 +183,41 @@ pub(super) fn set_track_flags(
     track_id: String,
     muted: Option<bool>,
     hidden: Option<bool>,
+    name: Option<String>,
 ) -> Result<Applied, String> {
+    let name = name.map(|value| value.trim().to_string());
+    if let Some(value) = &name {
+        if value.is_empty() || value.chars().count() > 40 {
+            return Err("a track name needs 1 to 40 characters".into());
+        }
+    }
     let track = project
         .track_mut(&track_id)
         .ok_or("that track is not in this project")?;
     let was_muted = track.muted;
     let was_hidden = track.hidden;
+    let was_name = track.name.clone();
     if let Some(value) = muted {
         track.muted = value;
     }
     if let Some(value) = hidden {
         track.hidden = value;
     }
+    if let Some(value) = &name {
+        track.name = value.clone();
+    }
     Ok(Applied {
         inverse: Command::SetTrackFlags {
             track_id: track_id.clone(),
             muted: muted.map(|_| was_muted),
             hidden: hidden.map(|_| was_hidden),
+            name: name.as_ref().map(|_| was_name),
         },
         resolved: Command::SetTrackFlags {
             track_id,
             muted,
             hidden,
+            name,
         },
     })
 }

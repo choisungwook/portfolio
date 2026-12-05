@@ -94,7 +94,8 @@
 | 내용·위치·크기·회전·노출 구간 변경 | setVisualContent, setVisualTransform, setVisualTiming |
 | 시각 항목 삭제 | removeVisualItem |
 | 위치·크기·회전·불투명도 애니메이션 | setVisualKeyframe |
-| 자막 트랙 스타일 | setSubtitleStyle |
+| 자막 트랙 스타일·글자 길이 배경 | setSubtitleStyle (style.background) |
+| 트랙 음소거·숨김 | setTrackFlags |
 | 인접 클립 디졸브 | addTransition |
 | 구간 표시 | addMarker |
 
@@ -110,7 +111,7 @@
 - SRT 파일 입출력 도구 없음. 자막 항목 자체는 생성·수정 가능
 - 재생·일시정지·재생 위치 이동 도구 없음. 영상 재생 확인은 Computer Use나 별도 재생 도구 필요
 - 앱 설정 변경·프로젝트 삭제·원본 파일 수정 도구 없음
-- 트랙 삭제·숨김·음소거, 클립 연결/해제, 키프레임 삭제, 전환·마커 수정/삭제 명령 미노출
+- 트랙 삭제, 클립 연결/해제, 키프레임 삭제, 전환·마커 수정/삭제 명령 미노출
 - 기존 프로젝트의 settings 변경 명령 미노출. new_project의 settings는 새 프로젝트 생성용
 - 전용 블렌드·시각 스타일 변경 명령, adjustment/LUT 내용은 AI 허용 목록에서 제외
 - 디자인 라이브러리 저장·삭제는 앱 Studio 이용. get_library는 조회용
@@ -122,7 +123,7 @@
 - 타임라인 시각과 길이는 정수 프레임. rate는 num/den인 유리수
 - 30fps의 2초는 60프레임. 30000/1001을 단순히 30으로 바꾸지 않음
 - insertSource의 inPoint/outPoint는 원본 구간, start는 타임라인 배치 위치
-- setVisualKeyframe과 setClipVolumeKeyframe의 frame은 해당 항목·클립 시작 기준
+- setVisualKeyframe과 setClipVolumeKeyframe의 frame은 타임라인 프레임. 해당 항목·클립 구간 안이어야 함
 - sample_asset의 startMs/endMs와 자산 durationMs는 밀리초
 - 그래픽 변환의 x/y/width/height는 프로젝트 픽셀. 창 크기나 스크린샷 픽셀과 별개
 - removeRanges는 삭제 전 좌표들을 한 배치에 전달. 적용 후 타임라인 재조회
@@ -240,7 +241,7 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 
 - 자막 가져오기: Timeline 위 Import SRT
 - 자막 트랙 추가: + Subtitle track
-- 자막 편집: AI → Captions의 Timeline captions, 또는 선택 항목의 Inspector
+- 자막 편집: AI → Captions의 Timeline captions, 또는 선택 항목의 Inspector(문구·시각·글꼴·음영)
 - 음성 자막 생성: Edit → AI 또는 AI → Captions에서 소스와 제공자 설정 확인 후 Generate captions
 - 전사에 필요한 인증 정보가 없으면 추측 입력하지 않고 사용자에게 요청
 - 제목 추가: + Text, 재생 위치에 추가된 항목을 선택해 Inspector에서 수정
@@ -258,6 +259,10 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 | Shift+← / Shift+→ | 1초 이동 |
 | Home | 시작으로 이동 |
 | Cmd+B | 재생 위치에서 분할 |
+| Cmd+T | 가장 가까운 컷에 기본 디졸브 |
+| Option+S | 플레이헤드에 자막 추가(자막 트랙이 없으면 생성) |
+| Shift+↑ / Shift+↓ | 이전·다음 마커 |
+| Shift+휠 / Option+휠 | 트랙 높이 / 가로 스크롤 |
 | Cmd+Z / Shift+Cmd+Z | 실행 취소·다시 실행 |
 | Esc | 메뉴·설정 창 닫기 |
 

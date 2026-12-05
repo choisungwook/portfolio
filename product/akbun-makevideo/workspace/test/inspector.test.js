@@ -94,3 +94,13 @@ test('nothing selected shows no groups and the plain title', () => {
   assert.deepStrictEqual(I.availableTabs({ item: null, targets: null, transition: null }), []);
   assert.equal(I.inspectorTitle({ item: null, subtitle: false, targets: null }), 'Inspector');
 });
+
+test('the subtitle shade round-trips between the style and the inspector', () => {
+  assert.deepStrictEqual(I.subtitleShade(null), { on: false, color: '#0e1116', opacity: 85 });
+  const background = I.subtitleBackground(true, '#0e1116', 85, 52);
+  assert.deepStrictEqual(background, { color: '#0e1116d9', paddingX: 26, paddingY: 10, radius: 8 });
+  assert.deepStrictEqual(I.subtitleShade(background), { on: true, color: '#0e1116', opacity: 85 });
+  assert.strictEqual(I.subtitleBackground(false, '#000000', 50, 52), null);
+  const kept = I.subtitleBackground(true, '#112233', 100, 80, { color: '#000000ff', paddingX: 28, paddingY: 10, radius: 8 });
+  assert.deepStrictEqual(kept, { color: '#112233ff', paddingX: 28, paddingY: 10, radius: 8 });
+});

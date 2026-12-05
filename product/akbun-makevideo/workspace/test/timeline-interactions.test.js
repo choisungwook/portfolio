@@ -5,12 +5,19 @@ const test = require('node:test');
 const {
   createTimelineInteractions,
   horizontalWheelDelta,
+  trackHeightScale,
 } = require('../src/timeline-interactions.js');
 
-test('shift wheel maps vertical wheel motion to horizontal timeline motion', () => {
-  assert.equal(horizontalWheelDelta({ shiftKey: true, deltaY: 72, deltaX: 0 }), 72);
-  assert.equal(horizontalWheelDelta({ shiftKey: true, deltaY: 0, deltaX: -18 }), -18);
-  assert.equal(horizontalWheelDelta({ shiftKey: false, deltaY: 72, deltaX: 0 }), 0);
+test('option wheel scrolls the timeline sideways and shift wheel sizes the tracks', () => {
+  assert.equal(horizontalWheelDelta({ altKey: true, deltaY: 72, deltaX: 0 }), 72);
+  assert.equal(horizontalWheelDelta({ altKey: true, deltaY: 0, deltaX: -18 }), -18);
+  assert.equal(horizontalWheelDelta({ altKey: false, deltaY: 72, deltaX: 0 }), 0);
+  assert.equal(horizontalWheelDelta({ shiftKey: true, deltaY: 72, deltaX: 0 }), 0);
+  assert.ok(trackHeightScale(1, { shiftKey: true, deltaY: -100 }) > 1, 'wheel up makes tracks taller');
+  assert.ok(trackHeightScale(1, { shiftKey: true, deltaY: 100 }) < 1);
+  assert.equal(trackHeightScale(3, { shiftKey: true, deltaY: -1000 }), 3);
+  assert.equal(trackHeightScale(0.6, { shiftKey: true, deltaX: 1000 }), 0.6);
+  assert.equal(trackHeightScale(1.2, { shiftKey: false, deltaY: 100 }), 1.2);
 });
 
 class FakeClassList {

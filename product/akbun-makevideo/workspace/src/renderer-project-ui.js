@@ -551,6 +551,7 @@ function toggleSnap() {
       el('as-silence-padding').value = state.settings.silencePaddingMs;
       el('as-cleanup-endpoint').value = state.settings.cleanupEndpoint;
       el('as-cleanup-model').value = state.settings.cleanupModel;
+      el('as-transition-seconds').value = state.settings.defaultTransitionSeconds;
       globalThis.makevideoAiPanel.fillSettings();
       globalThis.makevideoAiEditPanel.fillSettings();
       const logDir = state.boot.logDir || 'the operating system application log folder';

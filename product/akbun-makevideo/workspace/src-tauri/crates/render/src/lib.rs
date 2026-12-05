@@ -21,7 +21,8 @@ pub mod workspace;
 pub use makevideo_edit::{
     asset_id, Asset, AssetKind, BlendMode, Clip, Crop, Easing, GradientStop, Keyframe,
     KeyframeTrack, Paint, PaintPoint, Project, ProjectSettings, Shadow, ShapeKind, Stroke,
-    TextAlign, TextStyle, Track, TrackKind, Transition, TransitionKind, VisualAnimation,
-    VisualContent, VisualItem, VisualProperty, VisualStyle, VisualTransform, FORMAT_VERSION,
+    TextAlign, TextBackground, TextStyle, Track, TrackKind, Transition, TransitionKind,
+    VisualAnimation, VisualContent, VisualItem, VisualProperty, VisualStyle, VisualTransform,
+    FORMAT_VERSION,
 };
 pub use makevideo_time::{Rate, RationalTime};

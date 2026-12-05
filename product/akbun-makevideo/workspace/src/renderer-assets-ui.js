@@ -327,9 +327,13 @@
     function renderAssets() {
       dom.assetList.textContent = '';
       const fragment = document.createDocumentFragment();
+      const uses = L.assetUseCounts(state.project);
+      const query = dom.assetSearch.value.trim().toLowerCase();
+      dom.btnRemoveUnused.hidden = ![...uses.values()].includes(0);
       for (const asset of state.project.assets) {
+        if (query && !(asset.name || baseName(asset.path)).toLowerCase().includes(query)) continue;
         const item = document.createElement('li');
-        item.className = 'asset';
+        item.className = uses.get(asset.id) ? 'asset' : 'asset unused';
         item.dataset.id = asset.id;
         item.title = asset.path;
         if (asset.id === state.selectedAssetId) item.classList.add('selected');
@@ -339,7 +343,7 @@
         name.textContent = asset.name || baseName(asset.path);
         const meta = document.createElement('span');
         meta.className = 'asset-meta';
-        meta.textContent = assetSummary(asset);
+        meta.textContent = uses.get(asset.id) ? assetSummary(asset) : `${assetSummary(asset)} · unused`;
         const remove = document.createElement('button');
         remove.className = 'asset-remove';
         remove.dataset.remove = asset.id;

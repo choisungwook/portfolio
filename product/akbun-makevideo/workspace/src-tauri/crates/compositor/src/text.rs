@@ -7,7 +7,8 @@ use fontdb::{Database, Family, Query};
 use fontdue::layout::{CoordinateSystem, Layout, LayoutSettings, TextStyle as LayoutTextStyle};
 use fontdue::{Font, FontSettings};
 use makevideo_render::{
-    GradientStop, Paint, Project, ShapeKind, TextAlign, TextStyle, VisualContent, VisualStyle,
+    GradientStop, Paint, Project, ShapeKind, TextAlign, TextBackground, TextStyle, VisualContent,
+    VisualStyle,
 };
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
@@ -395,12 +396,22 @@ fn rasterize(
     let Some(font) = load_font(&style.font_family) else {
         return pixels;
     };
+    let (pad_x, pad_y) = style
+        .background
+        .as_ref()
+        .map(|background| {
+            (
+                background.padding_x.max(0.0) * scale,
+                background.padding_y.max(0.0) * scale,
+            )
+        })
+        .unwrap_or((0.0, 0.0));
     let mut layout = Layout::new(CoordinateSystem::PositiveYDown);
     layout.reset(&LayoutSettings {
-        x: 0.0,
-        y: 0.0,
-        max_width: Some(width as f32),
-        max_height: Some(height as f32),
+        x: pad_x,
+        y: pad_y,
+        max_width: Some((width as f32 - 2.0 * pad_x).max(1.0)),
+        max_height: Some((height as f32 - 2.0 * pad_y).max(1.0)),
         horizontal_align: match style.align {
             TextAlign::Left => fontdue::layout::HorizontalAlign::Left,
             TextAlign::Center => fontdue::layout::HorizontalAlign::Center,
@@ -412,6 +423,9 @@ fn rasterize(
         &[font.clone()],
         &LayoutTextStyle::new(text, (style.font_size * scale).max(1.0), 0),
     );
+    if let Some(background) = &style.background {
+        draw_text_background(&mut pixels, width, height, &layout, background, scale);
+    }
     let visual_style = &style.visual_style;
     let shadow = visual_style
         .shadow
@@ -496,6 +510,51 @@ fn rasterize(
     pixels
 }
 
+fn draw_text_background(
+    pixels: &mut [u8],
+    width: u32,
+    height: u32,
+    layout: &Layout,
+    background: &TextBackground,
+    scale: f32,
+) {
+    let color = colour(&background.color, [0, 0, 0, 0]);
+    if color[3] == 0 {
+        return;
+    }
+    let glyphs = layout.glyphs();
+    let pad_x = background.padding_x.max(0.0) * scale;
+    let pad_y = background.padding_y.max(0.0) * scale;
+    let mut previous_bottom = f32::MIN;
+    for line in layout.lines().into_iter().flatten() {
+        let last = line.glyph_end.min(glyphs.len().saturating_sub(1));
+        let (left, right) = glyphs[line.glyph_start..=last]
+            .iter()
+            .filter(|glyph| glyph.width > 0)
+            .fold((f32::MAX, f32::MIN), |(left, right), glyph| {
+                (left.min(glyph.x), right.max(glyph.x + glyph.width as f32))
+            });
+        if left > right {
+            continue;
+        }
+        let top = (line.baseline_y - line.max_ascent - pad_y).max(previous_bottom);
+        let bottom = line.baseline_y - line.min_descent + pad_y;
+        previous_bottom = bottom;
+        let (x0, x1) = (left - pad_x, right + pad_x);
+        let (box_width, box_height) = (x1 - x0, bottom - top);
+        for y in (top.floor().max(0.0) as u32)..(bottom.ceil().max(0.0) as u32).min(height) {
+            for x in (x0.floor().max(0.0) as u32)..(x1.ceil().max(0.0) as u32).min(width) {
+                let point = (x as f32 + 0.5 - x0, y as f32 + 0.5 - top);
+                let (inside, _) =
+                    rounded_rectangle(point, box_width, box_height, background.radius * scale, 1.0);
+                if inside {
+                    blend_at(pixels, width, x, y, color);
+                }
+            }
+        }
+    }
+}
+
 pub fn font_available(family: &str) -> bool {
     let database = FONT_DATABASE.get_or_init(load_font_database);
     requested_font_id(database, family).is_some()
@@ -550,10 +609,17 @@ fn requested_font_id(database: &Database, family: &str) -> Option<fontdb::ID> {
         "fantasy" => Family::Fantasy,
         "monospace" => Family::Monospace,
         _ => {
-            return database.query(&Query {
-                families: &[Family::Name(family)],
-                ..Query::default()
-            })
+            return database
+                .query(&Query {
+                    families: &[Family::Name(family)],
+                    ..Query::default()
+                })
+                .or_else(|| {
+                    database
+                        .faces()
+                        .find(|face| face.post_script_name == family)
+                        .map(|face| face.id)
+                });
         }
     };
     database.query(&Query {

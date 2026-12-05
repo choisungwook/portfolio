@@ -76,6 +76,21 @@ pub struct TextStyle {
     pub align: TextAlign,
     #[serde(flatten)]
     pub visual_style: VisualStyle,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<TextBackground>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextBackground {
+    /// `#rrggbb` or `#rrggbbaa`; the alpha byte is the box opacity.
+    pub color: String,
+    #[serde(default)]
+    pub padding_x: f32,
+    #[serde(default)]
+    pub padding_y: f32,
+    #[serde(default)]
+    pub radius: f32,
 }
 
 impl Default for TextStyle {
@@ -85,6 +100,7 @@ impl Default for TextStyle {
             font_size: default_font_size(),
             align: TextAlign::default(),
             visual_style: default_text_visual_style(),
+            background: None,
         }
     }
 }
@@ -322,6 +338,8 @@ pub(super) struct WireTextStyle {
     shadow_color: Option<String>,
     shadow_x: Option<f32>,
     shadow_y: Option<f32>,
+    #[serde(default)]
+    background: Option<TextBackground>,
 }
 
 impl<'de> Deserialize<'de> for TextStyle {
@@ -361,6 +379,7 @@ impl<'de> Deserialize<'de> for TextStyle {
             font_size: wire.font_size,
             align: wire.align,
             visual_style,
+            background: wire.background,
         })
     }
 }

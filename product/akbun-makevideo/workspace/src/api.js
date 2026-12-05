@@ -93,6 +93,7 @@ if (!window.__TAURI__) {
         silencePaddingMs: 120,
         cleanupEndpoint: 'http://127.0.0.1:11434/v1',
         cleanupModel: 'gemma3:4b',
+        defaultTransitionSeconds: 0.5,
       },
       workspace: '',
       version: '0.0.0-browser',

@@ -92,6 +92,7 @@ pub struct Settings {
     /// default: Ollama on 11434, LM Studio on 1234.
     pub cleanup_endpoint: String,
     pub cleanup_model: String,
+    pub default_transition_seconds: f32,
 }
 
 impl Default for Settings {
@@ -132,6 +133,7 @@ impl Default for Settings {
             silence_padding_ms: 120,
             cleanup_endpoint: "http://127.0.0.1:11434/v1".into(),
             cleanup_model: "gemma3:4b".into(),
+            default_transition_seconds: 0.5,
         }
     }
 }

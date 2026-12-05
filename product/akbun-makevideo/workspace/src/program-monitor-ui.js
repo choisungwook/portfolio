@@ -376,17 +376,33 @@
       const align = style.align || 'center';
       context.textAlign = align === 'left' ? 'left' : align === 'right' ? 'right' : 'center';
       context.textBaseline = 'alphabetic';
-      const anchorX = align === 'left' ? 0 : align === 'right' ? width : width / 2;
       const stroke = style.stroke || null;
       const strokeWidth = Math.max(0, ((stroke && stroke.width) || 0) * scale);
       const shadow = style.shadow || null;
       const fills = style.fills && style.fills.length
         ? style.fills
         : [{ kind: 'solid', color: '#ffffff' }];
-      const lines = wrapVisualText(context, text, width);
+      const background = style.background || null;
+      const padX = background ? Math.max(0, background.paddingX || 0) * scale : 0;
+      const padY = background ? Math.max(0, background.paddingY || 0) * scale : 0;
+      const innerWidth = Math.max(1, width - 2 * padX);
+      const lineX = align === 'left' ? padX : align === 'right' ? width - padX : width / 2;
+      const lines = wrapVisualText(context, text, innerWidth);
+      let previousBottom = -Infinity;
       for (let index = 0; index < lines.length; index += 1) {
-        const baseline = index * size * 1.2 + size;
+        const baseline = padY + index * size * 1.2 + size;
         if (baseline - size > height) break;
+        if (background && background.color && lines[index]) {
+          const metrics = context.measureText(lines[index]);
+          const left = lineX - metrics.actualBoundingBoxLeft - padX;
+          const top = Math.max(previousBottom, baseline - (metrics.fontBoundingBoxAscent || size * 0.8) - padY);
+          const bottom = baseline + (metrics.fontBoundingBoxDescent || size * 0.2) + padY;
+          previousBottom = bottom;
+          context.fillStyle = background.color;
+          context.beginPath();
+          context.roundRect(left, top, metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight + 2 * padX, bottom - top, Math.max(0, background.radius || 0) * scale);
+          context.fill();
+        }
         if (shadow) {
           context.shadowColor = shadow.color || 'transparent';
           context.shadowOffsetX = (shadow.x || 0) * scale;
@@ -399,11 +415,11 @@
           context.lineWidth = strokeWidth * 2;
           context.lineJoin = 'round';
           context.strokeStyle = stroke.color;
-          context.strokeText(lines[index], anchorX, baseline);
+          context.strokeText(lines[index], lineX, baseline);
         }
         for (const fill of fills) {
           context.fillStyle = canvasPaint(context, fill, width, height);
-          context.fillText(lines[index], anchorX, baseline);
+          context.fillText(lines[index], lineX, baseline);
           context.shadowColor = 'transparent';
         }
         context.shadowColor = 'transparent';

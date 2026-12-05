@@ -10,7 +10,7 @@ const project = {
     id: 'title', start: 20, duration: 60, zIndex: 1,
     content: { kind: 'text', text: 'Hello', style: { fontSize: 64 } },
     transform: { x: 100, y: 50, width: 400, height: 100, rotation: 0, opacity: 1 },
-    animation: { x: { keyframes: [{ frame: 0, value: 0 }, { frame: 30, value: 100, easing: 'easeOut' }] } },
+    animation: { x: { keyframes: [{ frame: 20, value: 0 }, { frame: 50, value: 100, easing: 'easeOut' }] } },
   }] }],
 };
 
@@ -47,7 +47,7 @@ test('saved graphics are independent, retimed and scaled for another project', (
   assert.equal(commands[0].duration, 120);
   assert.equal(commands[0].transform.width, 200);
   assert.equal(commands[0].content.style.fontSize, 32);
-  assert.equal(commands[2].frame, 60);
+  assert.equal(commands[2].frame, 560, 'keyframes move with the item and stretch with the rate');
   assert.equal(commands[2].value, 50);
   assert.equal(commands[2].itemId, 'new-title');
 });
@@ -57,4 +57,17 @@ test('caption styles need a subtitle track and apply without replacing words', (
   assert.throws(() => W.templateCommands(template, project, 0, 'unused'));
   const commands = W.templateCommands(template, { tracks: [{ id: 'subs', kind: 'subtitle' }] }, 0, 'unused');
   assert.deepEqual(commands, [{ op: 'setSubtitleStyle', trackId: 'subs', style: { fontSize: 42 } }]);
+});
+
+test('the editing guide names the caption background and track mute', () => {
+  assert.match(W.guide, /background:\{color/);
+  assert.match(W.guide, /setTrackFlags \{trackId,muted/);
+});
+
+test('a last-frame keyframe stays inside the item at a lower rate', () => {
+  const saved = W.saveTemplate(project, 'title', 'Fade');
+  saved.item.animation = { opacity: { keyframes: [{ frame: saved.item.start + saved.item.duration - 1, value: 0 }] } };
+  const half = { num: saved.rate.num, den: saved.rate.den * 2 };
+  const commands = W.templateCommands(saved, { ...project, settings: { ...project.settings, rate: half } }, 0, 'fade');
+  assert.ok(commands[1].frame < commands[0].duration);
 });

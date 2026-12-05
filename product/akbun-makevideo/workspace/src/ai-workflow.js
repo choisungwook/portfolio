@@ -33,14 +33,14 @@ insertSource {assetId,videoTrackId:null|string,audioTrackId:null|string,start,in
 moveClip {clipId,trackId,start}; trimClip {clipId,edge:start|end,frame}; splitAt {frame,clipId:null|string}; removeClip {clipId}
 removeRanges {ranges:[{start,end}]} removes intervals across ALL tracks and closes gaps. Use once, with ranges in original timeline coordinates. Do not combine narrative cuts with later overlays in the same pass.
 setClipGain {clipId,volume:0..2,opacity:0..1}; setClipPlayback {clipId,speed:0.25..4,preservePitch:true,fadeIn,fadeOut}; setClipDenoise {clipId,strength:0..1 (0 off)}
-setClipVolumeKeyframe {clipId,frame,value:0..2,easing:linear|easeIn|easeOut|easeInOut|hold}, frame relative to clip
+setClipVolumeKeyframe {clipId,frame,value:0..2,easing:linear|easeIn|easeOut|easeInOut|hold}, frame is the timeline frame and must lie inside the clip
 addOverlayVisualItem {id:new unique string,content,start,duration,transform,zIndex:0} for graphics and B-roll
 addVisualItem {trackId,id:new unique string,content,start,duration,transform,zIndex:0} for subtitle track text
 content: {kind:text,text,style:{fontFamily:'sans-serif',fontSize:64,color:'#ffffff'}} or {kind:shape,shape:rectangle,fill:'#2f6df0'} or {kind:image,assetId} or {kind:videoOverlay,assetId,inPoint,audioEnabled:false}
 transform: {x,y,width,height,rotation:0,opacity:1}, coordinates in project pixels
-setVisualKeyframe {itemId,property:x|y|width|height|rotation|opacity,frame,value,easing:linear|easeIn|easeOut|easeInOut|hold}, frame relative to visual item. Use to animate graphics/zoom/fades; create an item ID then target it.
+setVisualKeyframe {itemId,property:x|y|width|height|rotation|opacity,frame,value,easing:linear|easeIn|easeOut|easeInOut|hold}, frame is the timeline frame and must lie inside the item (start..start+duration-1). Use to animate graphics/zoom/fades; create an item ID then target it.
 setVisualTransform {itemId,transform}; setVisualTiming {itemId,start,duration}; setVisualContent {itemId,content}; removeVisualItem {itemId}
-setSubtitleStyle {trackId,style}; addTransition {fromClipId,toClipId,duration}; addMarker {frame,name,color}
+setSubtitleStyle {trackId,style}, style as text style (fontFamily may be a PostScript name such as Pretendard-ExtraBold to pick a weight) plus background:{color:'#0e1116d9',paddingX,paddingY,radius} for a box fitted to each caption line (alpha byte = box opacity); setTrackFlags {trackId,muted:bool,hidden:bool,name:string 1-40 chars}; addTransition {fromClipId,toClipId,duration}; addMarker {frame,name,color}
 Use imported audio assets on audio tracks for music/SFX. No downloading. Include new track creation only when needed. Keep speech intact when layering B-roll. Apply caption styles only to subtitle tracks. Graphics should use editable text/shapes and keyframes, never code.`;
 
   function context(project, selection, analyses) {
@@ -102,10 +102,11 @@ Use imported audio assets on audio tracks for music/SFX. No downloading. Include
     const transform = { ...item.transform, x: item.transform.x * scaleX, y: item.transform.y * scaleY, width: item.transform.width * scaleX, height: item.transform.height * scaleY };
     const content = structuredClone(item.content);
     if (content.kind === 'text' && content.style?.fontSize) content.style.fontSize *= Math.min(scaleX, scaleY);
-    const commands = [{ op: 'addOverlayVisualItem', id, content, start, duration: Math.max(1, Math.round(item.duration * ratio)), transform, zIndex: item.zIndex || 0 }];
+    const duration = Math.max(1, Math.round(item.duration * ratio));
+    const commands = [{ op: 'addOverlayVisualItem', id, content, start, duration, transform, zIndex: item.zIndex || 0 }];
     for (const [property, track] of Object.entries(item.animation || {})) {
       const factor = ['x', 'width'].includes(property) ? scaleX : ['y', 'height'].includes(property) ? scaleY : 1;
-      for (const key of track.keyframes || []) commands.push({ op: 'setVisualKeyframe', itemId: id, property, frame: Math.round(key.frame * ratio), value: key.value * factor, easing: key.easing || 'linear' });
+      for (const key of track.keyframes || []) commands.push({ op: 'setVisualKeyframe', itemId: id, property, frame: start + Math.min(duration - 1, Math.round((key.frame - item.start) * ratio)), value: key.value * factor, easing: key.easing || 'linear' });
     }
     if (commands.length > MAX_COMMANDS) throw new Error('This template has too many keyframes.');
     return commands;

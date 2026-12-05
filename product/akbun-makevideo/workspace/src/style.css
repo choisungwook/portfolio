@@ -30,6 +30,9 @@
   --clip-video-ink: #10203a;
   --clip-audio-ink: #0f2a1a;
   --clip-visual-ink: #2a1c4e;
+  --clip-subtitle: #fbeac7;
+  --clip-subtitle-edge: #d39a2c;
+  --clip-subtitle-ink: #3a2a08;
   --clip-adjustment: #68568a;
   --clip-missing: #b1443a;
   --clip-missing-stripe: #8f342c;
@@ -89,6 +92,9 @@
     --clip-video-ink: var(--fg);
     --clip-audio-ink: var(--fg);
     --clip-visual-ink: var(--fg);
+    --clip-subtitle: #4a3a1c;
+    --clip-subtitle-edge: #d39a2c;
+    --clip-subtitle-ink: var(--fg);
     --select: #f0a52f;
     --mark-in: #54d68c;
     --mark-out: #ff9b4a;
@@ -591,7 +597,7 @@ body.hide-source #preview-panel {
 
 #assets-panel {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   min-height: 0;
   background: var(--panel-soft);
   border-right: 1px solid var(--border);
@@ -606,6 +612,21 @@ body.hide-source #preview-panel {
 #source-panel.drop-target {
   outline: 2px dashed var(--accent);
   outline-offset: -4px;
+}
+
+.asset-tools {
+  display: flex;
+  gap: 6px;
+  padding: 6px 6px 0;
+}
+
+.asset-tools input {
+  flex: 1;
+  min-width: 0;
+}
+
+.asset.unused .asset-name {
+  color: var(--muted);
 }
 
 #asset-list {

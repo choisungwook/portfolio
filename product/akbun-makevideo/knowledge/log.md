@@ -1,5 +1,9 @@
 # Knowledge Update Log
 
+## 2026-12-05
+
+* [steamdeal 영상 타임라인을 makevideo로 만들 때 필요한 기능을 채운다](decisions/2026-12-steamdeal-episode-on-makevideo.md) 기록. 오디오 트랙 한도 8개, 자막 배경, 이미지 항목 렌더, PostScript 글꼴 이름, AI 트랙 음소거 추가. 키프레임 frame 기준 문서 정정. 프로젝트를 열 때 자막 트랙 스타일이 사라지던 버그 수정. 자막 추가 버튼·Option+S, 타임라인 더블클릭 자막 입력 추가. 트랙 이름 변경·삭제, 간격 일괄 닫기, 마커 이동, 미디어 검색·미사용 정리 추가.
+
 ## 2026-11-25
 
 * **Update**: 번들 index의 okf_version을 0.3으로 변경. 0.1 형식 concept 20개의 `timestamp`와 `## Citations`를 `generated`와 `sources`로 변환. 작성자를 알 수 없어 `generated.by`는 `claude-code/unknown`으로 둠.

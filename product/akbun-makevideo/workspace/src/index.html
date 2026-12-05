@@ -234,6 +234,10 @@
           <h2>Assets</h2>
           <button id="btn-import" class="small">Import…</button>
         </header>
+        <div class="asset-tools">
+          <input id="asset-search" type="search" placeholder="Search media" aria-label="Search media" />
+          <button id="btn-remove-unused" class="small" data-tip="Remove media no clip or layer uses" aria-label="Remove media no clip or layer uses" hidden>Remove unused</button>
+        </div>
         <ul id="asset-list"></ul>
         <p id="asset-empty">Drop video, audio or image files here, or use Import.</p>
       </aside>
@@ -446,6 +450,9 @@
               <label class="row">Font <input id="subtitle-font" type="text" list="font-options" /></label>
               <label class="row">Size <input id="subtitle-size" type="number" min="8" max="512" /></label>
               <label class="row">Color <input id="subtitle-color" type="color" /></label>
+              <label class="row">Shade <input id="subtitle-shade" type="checkbox" /></label>
+              <label class="row">Shade color <input id="subtitle-shade-color" type="color" /></label>
+              <label class="row">Shade opacity <input id="subtitle-shade-opacity" type="range" min="0" max="100" step="5" /></label>
             </div>
           </div>
           <datalist id="font-options"></datalist>
@@ -643,11 +650,12 @@
         <div class="capsule">
           <button id="btn-link" class="small" title="Link or unlink synchronized audio and video clips">Link Clips</button>
           <button id="btn-add-text" class="small" title="Add a 4 second title at the playhead — or drag onto a video track">+ Text</button>
+          <button id="btn-add-transition" class="small" data-tip="Add the default dissolve at the cut nearest the playhead" aria-label="Add the default dissolve at the cut nearest the playhead" data-tip-action="add-transition">+ Transition</button>
         </div>
         <div class="capsule">
           <button id="btn-add-video" class="small">+ Video track</button>
           <button id="btn-add-audio" class="small">+ Audio track</button>
-          <button id="btn-add-subtitle" class="small">+ Subtitle track</button>
+          <button id="btn-add-subtitle" class="small" data-tip="Add a subtitle at the playhead (Option+S). Double-click a subtitle to type in it." aria-label="Add a subtitle at the playhead (Option+S). Double-click a subtitle to type in it." data-tip-action="add-subtitle">+ Subtitle</button>
         </div>
         <div class="capsule">
           <button id="btn-import-srt" class="small">Import SRT</button>
@@ -866,6 +874,10 @@
       <label class="row check">
         <input type="checkbox" id="as-snap" />
         Snap clips to nearby edges
+      </label>
+      <label class="row">
+        Default transition (dissolve, seconds)
+        <input id="as-transition-seconds" type="number" min="0.1" max="5" step="0.1" />
       </label>
       <label class="row check">
         <input type="checkbox" id="as-action-safe-area" />

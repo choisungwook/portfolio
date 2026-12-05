@@ -242,3 +242,20 @@ fn a_visual_item_extends_the_timeline() {
     project.tracks[0].visual_items = vec![visual_item("title", 90, 60, 0)];
     assert_eq!(project.duration_frames(), 150);
 }
+
+#[test]
+fn a_text_background_round_trips_and_is_left_out_when_unset() {
+    let style: TextStyle = serde_json::from_value(serde_json::json!({
+        "fontFamily": "Pretendard",
+        "background": {"color": "#0e1116d9", "paddingX": 28, "paddingY": 10, "radius": 8}
+    }))
+    .unwrap();
+    let background = style.background.clone().unwrap();
+    assert_eq!((background.padding_x, background.radius), (28.0, 8.0));
+    let json = serde_json::to_value(&style).unwrap();
+    assert_eq!(json["background"]["paddingY"], 10.0);
+    assert!(serde_json::to_value(TextStyle::default())
+        .unwrap()
+        .get("background")
+        .is_none());
+}

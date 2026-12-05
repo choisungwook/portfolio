@@ -23,6 +23,7 @@ pub fn validate(commands: &[Command]) -> Result<(), String> {
             | Command::SetVisualTiming { .. }
             | Command::RemoveVisualItem { .. }
             | Command::SetSubtitleStyle { .. }
+            | Command::SetTrackFlags { .. }
             | Command::AddTransition { .. }
             | Command::AddMarker { .. } => true,
             Command::AddOverlayVisualItem { content, .. }
@@ -72,6 +73,38 @@ mod tests {
             color: "#2f6df0".into(),
             id: None,
         }
+    }
+
+    #[test]
+    fn a_voice_over_cut_gets_five_audio_tracks_and_a_muted_one() {
+        let doc = Document::new(ProjectSettings::default());
+        let existing = doc.project().tracks_of(crate::TrackKind::Audio).count();
+        let mut commands: Vec<Command> = (existing..crate::MAX_AUDIO_TRACKS)
+            .map(|index| Command::AddTrack {
+                track_kind: crate::TrackKind::Audio,
+                id: Some(format!("a{index}")),
+            })
+            .collect();
+        commands.push(Command::SetTrackFlags {
+            track_id: format!("a{existing}"),
+            muted: Some(true),
+            hidden: None,
+            name: Some("GAME".into()),
+        });
+        let state = preview(doc.project(), commands.clone()).unwrap();
+        let audio: Vec<_> = state.project.tracks_of(crate::TrackKind::Audio).collect();
+        assert_eq!(audio.len(), crate::MAX_AUDIO_TRACKS);
+        assert!(audio
+            .iter()
+            .any(|track| track.id == format!("a{existing}") && track.muted && track.name == "GAME"));
+        commands.push(Command::AddTrack {
+            track_kind: crate::TrackKind::Audio,
+            id: None,
+        });
+        assert!(
+            preview(doc.project(), commands).is_err(),
+            "the limit still holds"
+        );
     }
 
     #[test]
