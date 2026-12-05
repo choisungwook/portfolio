@@ -24,3 +24,16 @@
 - 증상: `uv sync --locked --extra checks`가 `aws-cdk-lib`, `kubernetes`, `opensearch-py` 같은 큰 패키지를 받습니다.
 - 원인: `checks` extra는 29,676개 fidelity test 전체가 import하는 패키지 목록입니다.
 - 해결: 테스트 하나만 돌릴 때는 `uv run fidelity-tests-runner requirements <파일>`로 그 테스트가 쓰는 도구만 확인해 설치합니다. 이 핸즈온은 러너를 실행하지 않고 공개 점수 파일로 분석했습니다.
+
+## Lambda가 권한 오류 대신 `ResourceNotFoundException`을 냄
+
+- 증상: 테이블을 만들자마자 함수를 호출하면, 실행 역할에 권한이 없는데도 `PutItem`이 `ResourceNotFoundException: Requested resource not found`로 실패합니다.
+- 원인: `create-table` 직후 테이블은 `CREATING` 상태입니다. v1.0.1046에서는 이때 리소스 존재 확인이 IAM 평가보다 먼저 실패했습니다. 테이블이 `ACTIVE`가 된 뒤 같은 호출은 `AccessDeniedException`이 됐습니다.
+- 해결: `aws dynamodb wait table-exists --table-name <테이블>`로 `ACTIVE`를 기다린 뒤 함수를 호출합니다. Terraform과 SAM은 생성 완료를 기다리므로 이 문제가 없습니다.
+
+## C 확장이 들어간 패키지가 emulator Lambda에서만 import되지 않음
+
+- 증상: zip에 `orjson` 같은 패키지를 넣으면 `No module named 'orjson.orjson'`으로 실패합니다. 함수 아키텍처를 `arm64`로 바꾸고 aarch64 wheel을 넣어도 같습니다.
+- 원인: emulator의 Lambda는 emulator 바이너리에 내장된 CPython으로 실행되며, 컴파일된 확장 모듈(`.so`)을 불러오지 못합니다. 순수 Python 패키지(`requests`)는 정상입니다.
+- 해결: emulator의 한계이므로 코드를 고치지 않습니다. 이런 함수는 실제 AWS 개발 계정에서 검사합니다([시나리오 8 부록](8-lambda-code-errors.md#부록-실무에서-얻는-것)).
+

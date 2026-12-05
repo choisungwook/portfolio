@@ -15,7 +15,10 @@
       </div>
       <div class="nav-right">
         <span id="endpoint" class="chip" title="Emulator endpoint"><span class="dot"></span><span class="label">127.0.0.1:9297</span></span>
-        <span id="region" class="chip" title="The emulator serves one region">us-east-1</span>
+        <div class="menu">
+          <button id="region" class="chip chip-btn" type="button" aria-haspopup="menu" title="Region">us-east-1 ▾</button>
+          <div id="region-menu" class="menu-list region-list" role="menu" hidden></div>
+        </div>
         <button id="settings-button" class="nav-btn gear" type="button" aria-label="Settings" title="Settings"><span class="gear-icon" aria-hidden="true">⚙</span><span class="gear-label">Settings</span></button>
         <div class="menu">
           <button id="identity-button" class="nav-btn" type="button" aria-haspopup="menu">Signed out ▾</button>

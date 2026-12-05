@@ -65,7 +65,7 @@ A 501 reply is the emulator's `NotImplemented`; `awsError` adds that a newer emu
 
 ## Sign-in and sessions
 
-Settings (host, port) live in `localStorage` (`awsConsoleSettings`); they hold no secret, and saving them signs out. A session lives in `sessionStorage` (`awsConsoleSession`): `mode: emulator` (shown as Root user) or `mode: iam` with an access key. Without a session every route redirects to `#/signin`, as the AWS console starts at sign-in. Emulator-mode keys are never stored; they are read from the emulator's file. An IAM key created on a user page can sign in at once ("Sign in as this user"). The emulator accepts keys created through its own IAM, so the console needs no login service of its own.
+Settings (host, port) live in `localStorage` (`awsConsoleSettings`); they hold no secret, and saving them signs out. The region menu writes `awsConsoleRegion`; `credentials()` signs for it, or for the emulator's config region when it is unset. Switching region keeps the session, as the keys are the same in every region. A session lives in `sessionStorage` (`awsConsoleSession`): `mode: emulator` (shown as Root user) or `mode: iam` with an access key. Without a session every route redirects to `#/signin`, as the AWS console starts at sign-in. Emulator-mode keys are never stored; they are read from the emulator's file. An IAM key created on a user page can sign in at once ("Sign in as this user"). The emulator accepts keys created through its own IAM, so the console needs no login service of its own.
 
 `aws-emulator -a off` writes no `emulator_credentials`. Both backends then return placeholder keys with `auth: 'off'` when `ca.pem` exists, and the page shows "Authentication off". Recently visited services sit in `localStorage` (`awsConsoleRecent`).
 

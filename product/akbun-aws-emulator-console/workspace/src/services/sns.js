@@ -102,7 +102,7 @@
 
   function subscribe(ctx, arn) {
     const protocol = select(['sqs', 'lambda', 'http', 'https', 'email'], 'sqs');
-    const endpoint = input({ placeholder: 'arn:aws:sqs:us-east-1:000000000000:my-queue' });
+    const endpoint = input({ placeholder: `arn:aws:sqs:${arn.split(':')[3]}:000000000000:my-queue` });
     return modal({
       title: 'Create subscription',
       primary: 'Create subscription',

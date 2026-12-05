@@ -1,0 +1,42 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Order total Lambda and DynamoDB table for the AWS Emulator hands-on
+
+Parameters:
+  HandlerName:
+    Type: String
+    Default: app.handler
+    Description: Override with app.handle to reproduce a handler mismatch
+
+Resources:
+  OrdersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: sam-order-total
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: order_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: order_id
+          KeyType: HASH
+
+  OrderTotalFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: sam-order-total
+      CodeUri: ../src/
+      Handler: !Ref HandlerName
+      Runtime: python3.12
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref OrdersTable
+      Policies:
+        - DynamoDBWritePolicy:
+            TableName: !Ref OrdersTable
+
+Outputs:
+  FunctionName:
+    Value: !Ref OrderTotalFunction
+  TableName:
+    Value: !Ref OrdersTable
