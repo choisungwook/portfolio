@@ -13,8 +13,6 @@ sources:
     title: 재생 품질 계측
 ---
 
-# 오디오 게이트는 목표 채움에서 열고 링이 비었을 때만 닫는다
-
 ## 결정
 
 * `gate_should_open = playing && !blocked && (ready || (open && !drained))`. 목표 채움(`audio_ready`)에서 열고, 열린 뒤에는 링이 완전히 비었을 때(`audio_drained`, 소리가 아직 남은 경우)만 닫는다

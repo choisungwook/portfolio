@@ -13,8 +13,6 @@ sources:
     title: 재생 품질 계측
 ---
 
-# 재생 스케줄러는 콜백 사이를 보간한 클럭을 읽는다
-
 ## 결정
 
 * `Clock::position_samples_now()`는 `position_samples()`에 마지막 `advance` 이후 경과 시간을 더하되, 그 콜백이 넘긴 프레임 수를 넘지 않게 자른다
