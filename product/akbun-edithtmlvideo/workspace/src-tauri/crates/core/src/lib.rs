@@ -1,15 +1,45 @@
-//! Pure pieces of the desktop backend: where the scene and the outputs live,
-//! the ffmpeg command line, and the file serving rules for scene://.
+//! Pure pieces of the desktop backend: which files of a shot folder are
+//! shots, which the page may write, where the outputs go, the ffmpeg command
+//! line, and the file serving rules for scene://.
 
 use std::path::{Component, Path, PathBuf};
 
-/// Entry files looked for in a scene folder, in order. Keep in step with
-/// SCENE_FILES in src/lib.js. video.html first: an edit folder from
-/// akbun-edit-deck-motion also holds render.html, which is a still renderer.
-pub const SCENE_FILES: [&str; 3] = ["video.html", "render.html", "index.html"];
+/// `s01.html`, `s03b.html`, `s12-intro.html`. Keep in step with SHOT_RE in src/lib.js.
+pub fn is_shot_name(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    let Some(stem) = lower.strip_suffix(".html") else { return false };
+    let mut chars = stem.chars();
+    chars.next() == Some('s')
+        && chars.next().is_some_and(|c| c.is_ascii_digit())
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
 
-pub fn scene_entry(dir: &Path) -> Option<PathBuf> {
-    SCENE_FILES.iter().map(|f| dir.join(f)).find(|p| p.is_file())
+/// Files the page may write or trash: shots, the order and the comments.
+/// Keep in step with WRITABLE_RE in src/lib.js.
+pub fn is_writable_name(name: &str) -> bool {
+    is_shot_name(name) || name.eq_ignore_ascii_case("shots.json") || name.eq_ignore_ascii_case("comments.json")
+}
+
+/// Shot file names in the folder, by name. The page applies shots.json.
+pub fn list_shots(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .map(|it| it.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()).collect())
+        .unwrap_or_default();
+    names.retain(|n| is_shot_name(n) && dir.join(n).is_file());
+    names.sort();
+    names
+}
+
+/// The video is named after the folder, or after its parent when the folder
+/// is the usual `fig/` of an episode. Keep in step with exportName in src/lib.js.
+pub fn export_name(dir: &Path) -> String {
+    let base = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "video".into());
+    if base.eq_ignore_ascii_case("fig") {
+        if let Some(parent) = dir.parent().and_then(|p| p.file_name()) {
+            return parent.to_string_lossy().into_owned();
+        }
+    }
+    base
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -20,10 +50,10 @@ pub struct ExportPaths {
     pub fcpxml: PathBuf,
 }
 
-/// `<scene>/export/<scene name>.{mp4,srt,fcpxml}`, overwritten on each export.
-pub fn export_paths(scene_dir: &Path) -> ExportPaths {
-    let dir = scene_dir.join("export");
-    let base = scene_dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "video".into());
+/// `<folder>/export/<export_name>.{mp4,srt,fcpxml}`, overwritten on each export.
+pub fn export_paths(shot_dir: &Path) -> ExportPaths {
+    let dir = shot_dir.join("export");
+    let base = export_name(shot_dir);
     ExportPaths {
         video: dir.join(format!("{base}.mp4")),
         srt: dir.join(format!("{base}.srt")),
@@ -113,7 +143,7 @@ pub fn mime(path: &Path) -> &'static str {
 }
 
 /// The bridge goes after everything else; the parser moves a trailing script
-/// into the body, and the bridge reads window.akbunScene lazily.
+/// into the body, and it runs after the shot has registered FIG.shot.
 pub fn inject_bridge(html: &str, bridge: &str) -> String {
     format!("{html}\n<script>{bridge}</script>\n")
 }
@@ -123,21 +153,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn video_html_wins_over_render_html() {
-        let dir = std::env::temp_dir().join(format!("edithtmlvideo-entry-{}", std::process::id()));
+    fn shot_and_writable_names() {
+        for ok in ["s01.html", "S3b.HTML", "s12-intro.html"] {
+            assert!(is_shot_name(ok), "{ok}");
+        }
+        for bad in ["index.html", "s.html", "sa1.html", "s01.htm", "../s01.html", "s01/x.html", "figure.js"] {
+            assert!(!is_shot_name(bad), "{bad}");
+        }
+        assert!(is_writable_name("comments.json") && is_writable_name("shots.json") && !is_writable_name("figure.js"));
+    }
+
+    #[test]
+    fn list_shots_skips_other_files() {
+        let dir = std::env::temp_dir().join(format!("edithtmlvideo-shots-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("render.html"), "").unwrap();
-        assert_eq!(scene_entry(&dir), Some(dir.join("render.html")));
-        std::fs::write(dir.join("video.html"), "").unwrap();
-        assert_eq!(scene_entry(&dir), Some(dir.join("video.html")));
+        for f in ["s03.html", "s01.html", "figure.js", "notes.html"] {
+            std::fs::write(dir.join(f), "").unwrap();
+        }
+        assert_eq!(list_shots(&dir), vec!["s01.html", "s03.html"]);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
-    fn export_paths_use_the_folder_name() {
+    fn export_paths_use_the_episode_for_fig() {
         let p = export_paths(Path::new("/x/vllm"));
         assert_eq!(p.video, Path::new("/x/vllm/export/vllm.mp4"));
-        assert_eq!(p.fcpxml, Path::new("/x/vllm/export/vllm.fcpxml"));
+        let p = export_paths(Path::new("/m/2026-12-05-aws/fig"));
+        assert_eq!(p.fcpxml, Path::new("/m/2026-12-05-aws/fig/export/2026-12-05-aws.fcpxml"));
     }
 
     #[test]

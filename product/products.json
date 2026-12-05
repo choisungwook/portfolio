@@ -1,6 +1,6 @@
 {
   "repoBase": "https://github.com/choisungwook/portfolio/tree/master/product",
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "products": [
     {
       "id": "akbun-aws-emulator-console",
@@ -23,7 +23,7 @@
     {
       "id": "akbun-edithtmlvideo",
       "name": "akbun-edithtmlvideo",
-      "description": "HTML canvas 장면을 프레임 단위로 렌더해 ffmpeg로 MP4·SRT·DaVinci Resolve용 FCPXML을 내보내고, 영상 위 영역 댓글로 리뷰하는 Tauri 데스크톱·웹 앱",
+      "description": "akbun-explainer-figure HTML 샷을 슬라이드처럼 실시간 재생하고, 타임라인에서 샷 순서·CUE·길이와 그림 글자를 고쳐 그 HTML에 다시 쓰며, 영역 댓글 리뷰와 MP4·SRT·DaVinci Resolve용 FCPXML 내보내기를 하는 Tauri 데스크톱·웹 앱",
       "kind": "desktop",
       "tags": [
         "tauri",

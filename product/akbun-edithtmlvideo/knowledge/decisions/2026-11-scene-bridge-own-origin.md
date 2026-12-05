@@ -1,19 +1,17 @@
 ---
 type: Decision
-title: The scene runs in its own origin and talks through an injected bridge
-description: scene:// (or /scene/) serves the folder with bridge.js appended; frames come back by postMessage.
+title: Each shot runs in its own origin and talks through an injected bridge
+description: scene:// (or /shot/) serves the shot folder with bridge.js appended; play, seek, pick and frames go by postMessage.
 tags: [tauri, security]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T08:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T10:00:00Z }
 ---
 
 ## 결정
 
-The scene is an iframe on its own origin: `scene://` (a custom protocol serving only the open folder) on desktop, `/scene/` from the web server. Both append `bridge.js` to every HTML file they serve. The app never touches the iframe DOM; it asks for seek and capture by message and gets rgba buffers back as transferables. The scene contract is `window.akbunScene = { duration, captions, ready, seek(t) }`, all optional.
+Each shot is an iframe on its own origin: `scene://` (a custom protocol serving only the open folder) on desktop, `/shot/` from the web server. Both append `bridge.js` to every HTML file they serve. The app never touches the iframe DOM; it sends `play`, `pause`, `seek` and `pick` by message and gets rgba buffers and picked text back. The shot contract is figure.js's `FIG.shot(LEN, t => ...)` with `?paused`, see [figure shots](2026-12-figure-shots-replace-canvas-scenes.md).
 
 ## 이유
 
-- A srcdoc iframe inherits the parent origin, so the canvas would be readable directly. It also hands the scene the app's Tauri IPC and breaks the scene's relative paths (images, deck.json).
+- A srcdoc iframe inherits the parent origin, so it would hand the shot the app's Tauri IPC and break the shot's relative `figure.js`.
 - The asset protocol encodes the whole path as one segment, so relative URLs do not resolve inside the folder.
 - One-folder protocol plus a message bridge gives relative paths, isolation and capture at once.
-- The contract is optional so a still page with only `draw()`, like the prototype, exports as is.
-- Motion between deck steps is not interpolated here. The edit folder that akbun-edit-deck-motion builds ships a `video.html` implementing `akbunScene`, so motion code lives in one place; the app only looks for `video.html` before `render.html`, which in that folder is a still renderer.

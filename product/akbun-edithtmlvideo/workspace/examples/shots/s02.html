@@ -1,0 +1,43 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head><body>
+<script src="figure.js"></script>
+<script>
+const { C, S, seg, lerp, pulse, layer, camera, boundary, block, lifeline, host, part, port, wire, packet, dot, token, note, code, banner, step, legend, divider, txt } = FIG;
+const CUE = [0, 3, 9];
+const LEN = 14;
+const SAY = [
+  "처음 요청은 CDN 엣지에 캐시가 없어 오리진까지 갑니다.",
+  "오리진의 응답은 엣지에 남고 사용자에게 돌아옵니다.",
+  "두 번째 요청부터는 엣지가 바로 답합니다."
+];
+
+FIG.shot(LEN, t => {
+  camera(lerp(1.15, 1.0, seg(0, 3)), 960, 500);
+  const X = { u: 300, e: 960, o: 1620 }, Y = 500;
+  block(X.u, Y, '사용자', { w: 240, h: 120, state: 'on' });
+  const edge = block(X.e, Y, 'CDN 엣지', { w: 260, h: 120, state: 'on' });
+  layer({ opacity: t > 8.5 ? 0.3 : 1 });
+  block(X.o, Y, '오리진 서버', { w: 260, h: 120, state: 'idle' });
+  layer();
+  const lane = (a, b, y, k, back) => wire(back ? b : a, y, back ? a : b, y, { color: 'gold', k, arrow: 'end', dash: back });
+  const r1 = lane(X.u + 120, X.e - 130, Y - 25, seg(0.5, 1));
+  step(630, Y - 85, 1, seg(0.5, 1)); code(660, Y - 79, 'GET /logo.png', { 'text-anchor': 'start', opacity: seg(0.5, 1) });
+  packet([r1], 1, 2.2);
+  note(X.e, Y + 110, '캐시에 없음 (miss)', 2.4, { color: C.SUB, size: S.sub });
+  layer({ opacity: t > 8.5 ? 0.3 : 1 });
+  const r2 = lane(X.e + 130, X.o - 130, Y - 25, seg(3, 3.5));
+  step(1290, Y - 85, 2, seg(3, 3.5)); code(1320, Y - 79, 'GET /logo.png', { 'text-anchor': 'start', opacity: seg(3, 3.5) });
+  const r3 = lane(X.e + 130, X.o - 130, Y + 25, seg(4.8, 5.3), true);
+  step(1290, Y + 85, 3, seg(4.8, 5.3)); code(1320, Y + 91, '200 · Cache-Control', { 'text-anchor': 'start', opacity: seg(4.8, 5.3) });
+  layer();
+  packet([r2], 3.5, 4.7); packet([r3], 5.3, 6.5);
+  const r4 = lane(X.u + 120, X.e - 130, Y + 25, seg(6.6, 7.1), true);
+  step(630, Y + 85, 4, seg(6.6, 7.1)); code(660, Y + 91, '200', { 'text-anchor': 'start', opacity: seg(6.6, 7.1) });
+  packet([r4], 7.1, 8.3);
+  if (t > 6.5) token(X.e + 95, Y - 30, 14);
+  note(X.e, Y + 170, '두 번째 요청부터는 엣지가 바로 답한다 (hit)', 9, { color: C.GOLD, size: S.sub });
+  packet([r1], 9.5, 10.5); packet([r4], 10.7, 11.7);
+  legend(140, 800, [['gold', '요청'], ['gold', '응답', true]]);
+});
+</script>
+</body></html>

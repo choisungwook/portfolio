@@ -1,14 +1,14 @@
 {
   "name": "akbun-edithtmlvideo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Render an HTML canvas scene to MP4, SRT and FCPXML with ffmpeg, and review it with area comments",
+  "description": "Play akbun-explainer-figure HTML shots like slides, edit their timing and text back into the HTML, review with area comments, and export MP4, SRT and FCPXML",
   "author": "akbun",
   "license": "MIT",
   "scripts": {
     "start": "tauri dev",
     "web": "node server.mjs",
-    "example": "node server.mjs examples/vllm-steps",
+    "example": "node server.mjs examples/shots",
     "test": "node --test test/*.test.js test/*.test.mjs",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml -p edithtmlvideo-core",
     "dist": "tauri build",

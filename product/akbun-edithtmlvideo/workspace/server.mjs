@@ -1,7 +1,7 @@
-// Web app: serves the page and one scene folder on 127.0.0.1 and answers the
+// Web app: serves the page and one shot folder on 127.0.0.1 and answers the
 // same calls the desktop app answers through Tauri commands.
 //
-//   node server.mjs <scene folder> [--port 5180]
+//   node server.mjs <shot folder> [--port 5180]
 //
 // Needs ffmpeg on PATH for export. Node standard library only.
 import http from 'node:http';
@@ -15,21 +15,18 @@ const require = createRequire(import.meta.url);
 const lib = require('./src/lib.js');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pageDir = path.join(here, 'src');
-const bridge = fs.readFileSync(path.join(pageDir, 'bridge.js'), 'utf8');
 
 const args = process.argv.slice(2);
 const portAt = args.indexOf('--port');
 const port = portAt >= 0 ? Number(args[portAt + 1]) : 5180;
-const sceneArg = args.find((a, i) => !a.startsWith('--') && !(portAt >= 0 && i === portAt + 1));
-if (!sceneArg) {
-  console.error('usage: node server.mjs <scene folder> [--port 5180]');
+const dirArg = args.find((a, i) => !a.startsWith('--') && !(portAt >= 0 && i === portAt + 1));
+if (!dirArg) {
+  console.error('usage: node server.mjs <shot folder> [--port 5180]');
   process.exit(1);
 }
-const sceneDir = path.resolve(sceneArg);
-const { SCENE_FILES } = lib;
-const entryName = SCENE_FILES.find((f) => fs.existsSync(path.join(sceneDir, f)));
-if (!entryName) {
-  console.error(`no ${SCENE_FILES.join(' or ')} in ${sceneDir}`);
+const shotDir = path.resolve(dirArg);
+if (!fs.existsSync(shotDir) || !fs.readdirSync(shotDir).some((f) => lib.SHOT_RE.test(f))) {
+  console.error(`no sNN.html shots in ${shotDir}`);
   process.exit(1);
 }
 
@@ -55,7 +52,7 @@ function serveFile(res, root, rel, injectBridge) {
   if (!full || !fs.existsSync(full) || !fs.statSync(full).isFile()) return send(res, 404, { error: 'not found' });
   const ext = path.extname(full).toLowerCase();
   let body = fs.readFileSync(full);
-  if (injectBridge && ext === '.html') body = body.toString('utf8') + `\n<script>${bridge}</script>\n`;
+  if (injectBridge && ext === '.html') body = body.toString('utf8') + `\n<script>${fs.readFileSync(path.join(pageDir, 'bridge.js'), 'utf8')}</script>\n`;
   send(res, 200, body, TYPES[ext] || 'application/octet-stream');
 }
 
@@ -65,12 +62,28 @@ async function readBody(req) {
   return Buffer.concat(chunks);
 }
 
+const readJson = (name) => {
+  const file = path.join(shotDir, name);
+  try { return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null; } catch { return null; }
+};
+
+function project() {
+  const files = fs.readdirSync(shotDir).filter((f) => lib.SHOT_RE.test(f))
+    .map((name) => ({ name, text: fs.readFileSync(path.join(shotDir, name), 'utf8') }));
+  return { dir: shotDir, name: lib.exportName(shotDir), files, order: readJson('shots.json'), comments: readJson('comments.json') };
+}
+
+function writable(name) {
+  if (typeof name !== 'string' || !lib.WRITABLE_RE.test(name)) throw new Error(`may not write ${name}`);
+  return path.join(shotDir, name);
+}
+
 // One export at a time: ffmpeg reads raw rgba frames on stdin.
 let job = null;
 
 function exportPaths() {
-  const out = path.join(sceneDir, 'export');
-  const base = path.basename(sceneDir);
+  const out = path.join(shotDir, 'export');
+  const base = lib.exportName(shotDir);
   return { dir: out, video: path.join(out, base + '.mp4'), srt: path.join(out, base + '.srt'), fcpxml: path.join(out, base + '.fcpxml') };
 }
 
@@ -114,14 +127,22 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = decodeURIComponent(url.pathname);
   try {
-    if (req.method === 'GET' && p === '/api/project') {
-      const file = path.join(sceneDir, 'comments.json');
-      const comments = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
-      return send(res, 200, { dir: sceneDir, entry: path.join(sceneDir, entryName), entryName, name: path.basename(sceneDir), comments });
+    // A JSON content type makes a cross-site write need a CORS preflight, which this server never grants.
+    if (req.method !== 'GET' && p.startsWith('/api/') && p !== '/api/export/frame' && !String(req.headers['content-type']).startsWith('application/json')) {
+      return send(res, 415, { error: 'application/json required' });
     }
-    if (req.method === 'PUT' && p === '/api/comments') {
-      const file = JSON.parse((await readBody(req)).toString('utf8'));
-      fs.writeFileSync(path.join(sceneDir, 'comments.json'), JSON.stringify(file, null, 2) + '\n');
+    if (req.method === 'GET' && p === '/api/project') return send(res, 200, project());
+    if (req.method === 'PUT' && p === '/api/file') {
+      const { name, text } = JSON.parse((await readBody(req)).toString('utf8'));
+      fs.writeFileSync(writable(name), text);
+      return send(res, 200, { ok: true });
+    }
+    // Deleting a shot moves it to .trash/ in the folder, never unlinks it.
+    if (req.method === 'POST' && p === '/api/trash') {
+      const { name } = JSON.parse((await readBody(req)).toString('utf8'));
+      const from = writable(name);
+      fs.mkdirSync(path.join(shotDir, '.trash'), { recursive: true });
+      fs.renameSync(from, path.join(shotDir, '.trash', `${Date.now()}-${name}`));
       return send(res, 200, { ok: true });
     }
     if (req.method === 'POST' && p === '/api/export/start') return send(res, 200, startExport(JSON.parse(await readBody(req))));
@@ -131,7 +152,7 @@ const server = http.createServer(async (req, res) => {
       if (job) { job.child.kill('SIGKILL'); job = null; }
       return send(res, 200, { ok: true });
     }
-    if (req.method === 'GET' && p.startsWith('/scene/')) return serveFile(res, sceneDir, p.slice('/scene/'.length), true);
+    if (req.method === 'GET' && p.startsWith('/shot/')) return serveFile(res, shotDir, p.slice('/shot/'.length), true);
     if (req.method === 'GET') return serveFile(res, pageDir, p === '/' ? 'index.html' : p.slice(1), false);
     send(res, 405, { error: 'method not allowed' });
   } catch (err) {
@@ -140,5 +161,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`akbun-edithtmlvideo: http://127.0.0.1:${port}/  scene: ${path.join(sceneDir, entryName)}`);
+  console.log(`akbun-edithtmlvideo: http://127.0.0.1:${port}/  shots: ${shotDir}`);
 });

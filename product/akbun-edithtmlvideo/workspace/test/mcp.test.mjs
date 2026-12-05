@@ -26,24 +26,34 @@ function client() {
   return { call, close: () => child.kill() };
 }
 
-test('MCP server lists tools and edits comments.json', async () => {
+test('MCP server lists tools, reads shots and edits comments.json', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'edithtmlvideo-'));
-  fs.writeFileSync(path.join(dir, 'index.html'), '<canvas width="16" height="9"></canvas>');
+  const shot = (cue, len) => `<script src="figure.js"></script><script>\nconst CUE = [${cue}];\nconst LEN = ${len};\nFIG.shot(LEN, t => {});\n</script>`;
+  fs.writeFileSync(path.join(dir, 's01.html'), shot('0, 2', 5));
+  fs.writeFileSync(path.join(dir, 's02.html'), shot('0', 3));
+  fs.writeFileSync(path.join(dir, 'shots.json'), JSON.stringify({ order: ['s02.html', 's01.html'] }));
   const c = client();
   try {
     const init = await c.call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
     assert.equal(init.result.serverInfo.name, 'akbun-edithtmlvideo');
     const { result } = await c.call('tools/list', {});
     assert.deepEqual(result.tools.map((t) => t.name).sort(),
-      ['add_comment', 'delete_comment', 'export_video', 'list_comments', 'render_frame', 'scene_info']);
+      ['add_comment', 'delete_comment', 'export_video', 'list_comments', 'render_frame', 'shots_info']);
 
-    const added = await c.call('tools/call', { name: 'add_comment', arguments: { dir, t: 1.5, body: 'bigger', rect: { x: 1, y: 2, w: 3, h: 4 } } });
+    const info = JSON.parse((await c.call('tools/call', { name: 'shots_info', arguments: { dir } })).result.content[0].text);
+    assert.deepEqual(info.shots.map((s) => [s.name, s.len, s.cue]), [['s02.html', 3, [0]], ['s01.html', 5, [0, 2]]]);
+    assert.equal(info.total, 8);
+
+    const added = await c.call('tools/call', { name: 'add_comment', arguments: { dir, shot: 's01.html', t: 1.5, body: 'bigger', rect: { x: 1, y: 2, w: 3, h: 4 } } });
     const comment = JSON.parse(added.result.content[0].text);
     assert.equal(comment.body, 'bigger');
+    assert.equal(comment.shot, 's01.html');
     assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'comments.json'), 'utf8')).comments.length, 1);
 
-    const bad = await c.call('tools/call', { name: 'add_comment', arguments: { dir, t: -1, body: 'x' } });
+    const bad = await c.call('tools/call', { name: 'add_comment', arguments: { dir, shot: 's01.html', t: -1, body: 'x' } });
     assert.equal(bad.result.isError, true);
+    const noShot = await c.call('tools/call', { name: 'add_comment', arguments: { dir, shot: 's09.html', t: 1, body: 'x' } });
+    assert.match(noShot.result.content[0].text, /shot must be one of/);
 
     await c.call('tools/call', { name: 'delete_comment', arguments: { dir, id: comment.id } });
     const listed = await c.call('tools/call', { name: 'list_comments', arguments: { dir } });
