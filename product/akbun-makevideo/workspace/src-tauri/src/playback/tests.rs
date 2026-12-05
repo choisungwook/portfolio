@@ -216,3 +216,20 @@ fn explicit_candidate_keeps_proxy_paths_an_auto_refresh_already_committed() {
     merge_active_proxy_paths(&mut candidate, &active);
     assert!(candidate.proxy_paths.is_empty());
 }
+
+#[test]
+fn gate_opens_at_target_and_closes_only_on_a_drain_blocker_or_pause() {
+    use worker::gate_should_open as g;
+    // (open, playing, ready, drained, blocked)
+    assert!(!g(false, true, false, false, false), "closed waits for ready");
+    assert!(g(false, true, true, false, false), "closed opens when ready");
+    assert!(g(true, true, false, false, false), "open survives a ring dip");
+    assert!(!g(true, true, false, true, false), "a drain closes it");
+    assert!(!g(false, true, false, true, false), "and it waits for target again");
+    for open in [false, true] {
+        for ready in [false, true] {
+            assert!(!g(open, false, ready, false, false), "not playing closes");
+            assert!(!g(open, true, ready, false, true), "blocked closes");
+        }
+    }
+}

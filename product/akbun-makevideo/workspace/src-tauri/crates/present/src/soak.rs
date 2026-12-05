@@ -22,6 +22,8 @@
 use crate::player::{clock_frame, Sink, Tick, IDLE};
 use crate::transport::{Transport, VideoReplacement, VideoSetup};
 use makevideo_audio::engine::Feed;
+#[cfg(feature = "device")]
+use makevideo_audio::device::DeviceSink;
 use makevideo_audio::realtime::{Clock, Consumer, CHANNELS, ENGINE_HZ};
 use makevideo_audio::soak::BUFFER_FRAMES;
 use makevideo_compositor::source::Frame;
@@ -96,6 +98,8 @@ pub struct Scenario {
     /// timeline took four and a half minutes before this was here, which is
     /// long enough that nobody runs the meter.
     pub budget_multiple: f64,
+    /// Drive the clock from the default output device instead of a timer.
+    pub device: bool,
     pub metadata: BTreeMap<String, String>,
 }
 
@@ -108,6 +112,7 @@ impl Scenario {
             seek_to: 0,
             stall_grace_ms: 3_000,
             budget_multiple: 3.0,
+            device: false,
             metadata: BTreeMap::new(),
         }
     }
@@ -115,6 +120,11 @@ impl Scenario {
     pub fn seeking(mut self, every: u64, to: i64) -> Scenario {
         self.seek_every = Some(every);
         self.seek_to = to;
+        self
+    }
+
+    pub fn on_device(mut self, device: bool) -> Scenario {
+        self.device = device;
         self
     }
 
@@ -151,6 +161,12 @@ pub struct Metrics {
     pub draw_failures: u64,
     pub present_interval_p50_ms: Option<f64>,
     pub present_interval_p99_ms: Option<f64>,
+    /// How far an interval strays from the nominal frame period, at the 99th
+    /// percentile. Reported and not judged.
+    pub present_jitter_p99_ms: Option<f64>,
+    /// Time spent inside the sink's draw, which the interval and drift both include.
+    pub draw_p50_ms: Option<f64>,
+    pub draw_p99_ms: Option<f64>,
     /// Absolute distance between the frame drawn and the sound heard, in
     /// milliseconds, at the instant the drawing finished.
     pub av_drift_p50_ms: Option<f64>,
@@ -416,127 +432,6 @@ impl<'a> ReplacementPlan<'a> {
     }
 }
 
-/// The device, with the driver replaced by a stopwatch.
-///
-/// Popping one buffer per buffer period is what a real callback does, and it is
-/// also what makes the clock move — which is the whole reason it is here. It
-/// keeps popping through a seek on purpose: emptying the ring is the consumer's
-/// job, so something that stopped to wait for a seek would be waiting for the
-/// one thing only it can cause.
-struct Speaker {
-    stop: Arc<AtomicBool>,
-    active: Arc<AtomicBool>,
-    /// Set by the measuring loop around a seek. While it is on the ring is
-    /// being refilled on purpose and a short pop is not the engine failing.
-    /// `audio-soak` draws the same line with its own `refill_since`.
-    refilling: Arc<AtomicBool>,
-    underruns: Arc<AtomicU64>,
-    buffers: Arc<AtomicU64>,
-    thread: Option<std::thread::JoinHandle<()>>,
-}
-
-impl Speaker {
-    fn start(consumer: Consumer, clock: Arc<Clock>, feed: Arc<Feed>) -> Speaker {
-        let stop = Arc::new(AtomicBool::new(false));
-        let active = Arc::new(AtomicBool::new(false));
-        let refilling = Arc::new(AtomicBool::new(true));
-        let underruns = Arc::new(AtomicU64::new(0));
-        let buffers = Arc::new(AtomicU64::new(0));
-        let period = Duration::from_secs_f64(BUFFER_FRAMES as f64 / f64::from(ENGINE_HZ));
-
-        // What the callback has handed over has not been heard yet. A real
-        // device reports its own; here it is exactly one buffer.
-        clock.set_latency(BUFFER_FRAMES as u64);
-
-        let thread = {
-            let (stop, active, refilling, underruns, buffers) = (
-                Arc::clone(&stop),
-                Arc::clone(&active),
-                Arc::clone(&refilling),
-                Arc::clone(&underruns),
-                Arc::clone(&buffers),
-            );
-            std::thread::spawn(move || {
-                let mut buffer = vec![0.0f32; BUFFER_FRAMES * CHANNELS];
-                let mut due = Instant::now();
-                while !stop.load(Ordering::Relaxed) {
-                    due += period;
-                    let now = Instant::now();
-                    if now < due {
-                        std::thread::sleep(due - now);
-                    } else {
-                        // Overslept: start counting again from here rather than
-                        // trying to make the time up in a burst of pops, which
-                        // would move the clock faster than the world.
-                        due = now;
-                    }
-                    // Match the real output callback: a paused or refilling
-                    // device still acknowledges a requested seek flush, but
-                    // does not expose samples or advance the playback clock.
-                    consumer.take_flush();
-                    if !active.load(Ordering::SeqCst) {
-                        continue;
-                    }
-                    let taken = consumer.pop(&mut buffer);
-                    clock.advance(taken as u64);
-                    buffers.fetch_add(1, Ordering::Relaxed);
-                    if taken < BUFFER_FRAMES {
-                        // Three things make a short pop, and only one of them
-                        // is a fault. A ring emptied on purpose by a seek is
-                        // reported as a startup delay instead; a ring run dry
-                        // because the timeline finished is the end, and a
-                        // project is almost never a whole number of buffers
-                        // long. What is left is the mix failing to keep up,
-                        // which is the click somebody hears.
-                        let ending = feed.ended() && consumer.filled() == 0;
-                        if !ending && !refilling.load(Ordering::Relaxed) {
-                            let missing = (BUFFER_FRAMES - taken) as u64;
-                            clock.starve(missing);
-                            underruns.fetch_add(1, Ordering::Relaxed);
-                        }
-                    }
-                }
-            })
-        };
-        Speaker {
-            stop,
-            active,
-            refilling,
-            underruns,
-            buffers,
-            thread: Some(thread),
-        }
-    }
-
-    fn sync(&self, transport: &Transport) {
-        self.active.store(
-            transport.is_playing() && transport.audio_ready(),
-            Ordering::SeqCst,
-        );
-    }
-
-    fn sync_after_tick(&self, transport: &Transport, tick: &Tick) {
-        if matches!(tick, Tick::Ended) {
-            self.mute();
-        } else {
-            self.sync(transport);
-        }
-    }
-
-    fn mute(&self) {
-        self.active.store(false, Ordering::SeqCst);
-    }
-}
-
-impl Drop for Speaker {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
-        }
-    }
-}
-
 /// Play `scenario.frames` frames and report what reached the screen.
 ///
 /// The transport is left wherever the run finished, and the speaker is stopped
@@ -599,10 +494,12 @@ fn measure_inner(
         consumer,
         Arc::clone(&clock),
         Arc::clone(transport.audio().feed()),
+        scenario.device,
     );
     let started = Instant::now();
 
     let mut intervals: Vec<f64> = Vec::new();
+    let mut draws: Vec<f64> = Vec::new();
     let mut drift: Vec<f64> = Vec::new();
     let mut lateness: Vec<f64> = Vec::new();
     let mut startups: Vec<f64> = Vec::new();
@@ -696,7 +593,8 @@ fn measure_inner(
                 pace_driver(&tick);
             }
             match tick {
-                Tick::Presented { late_ms, .. } => {
+                Tick::Presented { late_ms, present_ms, .. } => {
+                    draws.push(present_ms);
                     let at = Instant::now();
                     // The exact first frame is deliberately presented even when a
                     // cold multi-track decoder lets the audio clock move past it.
@@ -830,6 +728,15 @@ fn measure_inner(
             + u64::from(replacement_failed),
         present_interval_p50_ms: percentile(&intervals, 0.5),
         present_interval_p99_ms: percentile(&intervals, 0.99),
+        present_jitter_p99_ms: percentile(
+            &intervals
+                .iter()
+                .map(|interval| (interval - 1000.0 / rate.as_f64()).abs())
+                .collect::<Vec<_>>(),
+            0.99,
+        ),
+        draw_p50_ms: percentile(&draws, 0.5),
+        draw_p99_ms: percentile(&draws, 0.99),
         av_drift_p50_ms: percentile(&drift, 0.5),
         av_drift_p99_ms: percentile(&drift, 0.99),
         av_drift_max_ms: percentile(&drift, 1.0),
@@ -837,8 +744,8 @@ fn measure_inner(
         startup_delay_p99_ms: percentile(&startups, 0.99),
         peak_buffered_bytes: peak as u64,
         seeks,
-        underruns: speaker.underruns.load(Ordering::Relaxed),
-        audio_buffers: speaker.buffers.load(Ordering::Relaxed),
+        underruns: speaker.underruns(),
+        audio_buffers: speaker.buffers(),
         stalled,
         overran,
     };
@@ -947,6 +854,36 @@ impl Run {
         }
     }
 }
+
+/// The device, with the driver replaced by a stopwatch.
+///
+/// Popping one buffer per buffer period is what a real callback does, and it is
+/// also what makes the clock move — which is the whole reason it is here. It
+/// keeps popping through a seek on purpose: emptying the ring is the consumer's
+/// job, so something that stopped to wait for a seek would be waiting for the
+/// one thing only it can cause.
+#[cfg_attr(not(feature = "device"), allow(dead_code))]
+struct Speaker {
+    stop: Arc<AtomicBool>,
+    active: Arc<AtomicBool>,
+    /// Set by the measuring loop around a seek. While it is on the ring is
+    /// being refilled on purpose and a short pop is not the engine failing.
+    /// `audio-soak` draws the same line with its own `refill_since`.
+    refilling: Arc<AtomicBool>,
+    underruns: Arc<AtomicU64>,
+    buffers: Arc<AtomicU64>,
+    thread: Option<std::thread::JoinHandle<()>>,
+    /// The real output, when the scenario asks for it. The emulator thread is
+    /// then not spawned and the device callback moves the clock.
+    #[cfg(feature = "device")]
+    device: Option<DeviceSink>,
+    clock: Arc<Clock>,
+    /// Clock counters at start, so device mode can report growth.
+    base_underruns: u64,
+    base_played: u64,
+}
+
+mod speaker;
 
 #[cfg(test)]
 mod tests;

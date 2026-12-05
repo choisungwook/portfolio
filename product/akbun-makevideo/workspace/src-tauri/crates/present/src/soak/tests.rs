@@ -22,7 +22,7 @@ fn an_inactive_speaker_flushes_without_advancing_the_clock() {
     let samples = vec![0.0; BUFFER_FRAMES * CHANNELS];
     assert_eq!(producer.push(&samples), BUFFER_FRAMES);
     let clock = Arc::new(Clock::new());
-    let speaker = Speaker::start(consumer, Arc::clone(&clock), Arc::new(Feed::default()));
+    let speaker = Speaker::start(consumer, Arc::clone(&clock), Arc::new(Feed::default()), false);
     let flush = producer.request_flush();
     let deadline = Instant::now() + Duration::from_millis(100);
     while producer.flushed() < flush && Instant::now() < deadline {

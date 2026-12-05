@@ -351,6 +351,8 @@ impl Playback {
         self.consumer.take_flush();
 
         if !self.active.load(Ordering::Relaxed) {
+            // Nothing is heard, so the scheduler must not interpolate past here.
+            self.clock.advance(0);
             return;
         }
 

@@ -40,7 +40,8 @@
 
 use makevideo_render::{Rate, RationalTime};
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+use std::time::Instant;
 
 /// Interleaved stereo throughout: a sample frame is two f32.
 pub const CHANNELS: usize = 2;
@@ -292,6 +293,30 @@ pub struct Clock {
     /// Frames of silence those callbacks had to write, which is the size of the
     /// hole rather than the number of holes.
     silent: AtomicU64,
+    /// Frames the last `advance` took, which is how far the position may be
+    /// interpolated before the next callback is due.
+    chunk: AtomicU64,
+    /// When the last `advance` ran, in nanoseconds since [`epoch`].
+    stamp: AtomicU64,
+}
+
+/// A process-wide origin for [`Clock::stamp`], so a timestamp fits an atomic.
+fn epoch() -> Instant {
+    static EPOCH: OnceLock<Instant> = OnceLock::new();
+    *EPOCH.get_or_init(Instant::now)
+}
+
+fn now_nanos() -> u64 {
+    epoch().elapsed().as_nanos() as u64
+}
+
+/// The engine samples elapsed since the last callback, capped at that
+/// callback's size. The cap keeps the result monotonic across callbacks and
+/// stops it extrapolating when callbacks stop.
+fn interpolated(chunk: u64, stamp: u64, now: u64) -> u64 {
+    let elapsed = now.saturating_sub(stamp);
+    let samples = (u128::from(elapsed) * u128::from(ENGINE_HZ) / 1_000_000_000) as u64;
+    samples.min(chunk)
 }
 
 impl Clock {
@@ -321,6 +346,7 @@ impl Clock {
     /// **Both orders are load bearing.** Reversing either one puts that fourth
     /// combination back.
     pub fn restart(&self, origin_samples: u64) {
+        self.chunk.store(0, Ordering::SeqCst);
         self.played.store(0, Ordering::SeqCst);
         self.origin.store(origin_samples, Ordering::SeqCst);
     }
@@ -328,6 +354,8 @@ impl Clock {
     /// Called by the callback, once, with what it actually took.
     pub fn advance(&self, frames: u64) {
         self.played.fetch_add(frames, Ordering::Relaxed);
+        self.chunk.store(frames, Ordering::Relaxed);
+        self.stamp.store(now_nanos(), Ordering::Relaxed);
     }
 
     /// Called by the callback when it could not be filled.
@@ -375,6 +403,19 @@ impl Clock {
             .load(Ordering::Relaxed)
             .saturating_sub(self.latency.load(Ordering::Relaxed));
         origin + played
+    }
+
+    /// [`Clock::position_samples`] plus the time since the last callback, up to
+    /// one callback's worth.
+    ///
+    /// The callback moves the count in steps of a buffer, so reading it
+    /// directly puts every decision made from it on that grid. This is for the
+    /// scheduler's timing; everything that needs exact counts stays on
+    /// `position_samples`.
+    pub fn position_samples_now(&self) -> u64 {
+        let stamp = self.stamp.load(Ordering::Relaxed);
+        let chunk = self.chunk.load(Ordering::Relaxed);
+        self.position_samples() + interpolated(chunk, stamp, now_nanos())
     }
 
     /// The same instant as a time on the project rate, which is what the
@@ -579,6 +620,40 @@ mod tests {
         assert_eq!(clock.position_samples(), 240_000);
         clock.advance(24_000);
         assert_eq!(clock.position_samples(), 264_000);
+    }
+
+    #[test]
+    fn interpolation_is_capped_at_one_chunk() {
+        let hz = u64::from(ENGINE_HZ);
+        let chunk = 512;
+        let half = chunk * 1_000_000_000 / hz / 2 + 1_000;
+        assert_eq!(interpolated(chunk, 1_000, 1_000 + half), chunk / 2);
+        assert_eq!(interpolated(chunk, 1_000, 1_000 + 10 * half), chunk);
+        assert_eq!(interpolated(chunk, 5_000, 1_000), 0);
+        assert_eq!(interpolated(0, 0, 10 * half), 0);
+    }
+
+    #[test]
+    fn the_interpolated_position_never_goes_backwards_over_an_advance() {
+        let clock = Clock::new();
+        clock.restart(0);
+        clock.advance(512);
+        let before = clock.position_samples_now();
+        assert!(before >= 512 && before <= 1024);
+        // The cap is a whole chunk, so the next callback lands at or past it.
+        clock.advance(512);
+        assert!(clock.position_samples_now() >= 1024);
+    }
+
+    #[test]
+    fn nothing_is_extrapolated_after_a_restart_or_an_empty_callback() {
+        let clock = Clock::new();
+        clock.restart(0);
+        clock.advance(512);
+        clock.restart(96_000);
+        assert_eq!(clock.position_samples_now(), 96_000);
+        clock.advance(0);
+        assert_eq!(clock.position_samples_now(), 96_000);
     }
 
     #[test]
