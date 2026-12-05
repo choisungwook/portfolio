@@ -1,2 +1,3 @@
 /aws/lambda-handler.zip
 /local/lambda-handler.zip
+/local/order-total/function.zip

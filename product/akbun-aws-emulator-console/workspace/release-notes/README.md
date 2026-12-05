@@ -7,3 +7,4 @@ Each file names the AWS Emulator release it was checked against, taken from the 
 | File | Summary |
 |---|---|
 | [0.1.0.md](0.1.0.md) | First release: nine services, sign-in, settings, `-a off` support |
+| [0.2.0.md](0.2.0.md) | Region menu in the top bar; account menu no longer shows "null" |

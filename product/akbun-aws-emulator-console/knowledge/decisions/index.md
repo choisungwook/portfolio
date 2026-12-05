@@ -15,3 +15,4 @@ concept를 추가할 때마다 `* [제목](파일명.md) - 한 문장 요약.` �
 * [One release note file per version, plus the generated change list](2026-12-release-notes-per-version.md) - `release-notes/<version>.md` tops the release; PR list and compare diff appended.
 * [A weekly job turns AWS Emulator changes into an update PR](2026-12-weekly-emulator-update.md) - Script detects changes since the baseline; Claude Code applies them in a PR.
 * [Create and edit forms open as pages](2026-12-forms-as-pages.md) - ui.modal() renders a form page by default; `dialog: true` only for confirmations and one-time views.
+* [The page picks the region; the backends only report the emulator's default](2026-12-region-in-the-page.md) - Region menu in localStorage; credentials() signs for it, backends unchanged.

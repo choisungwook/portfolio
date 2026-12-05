@@ -290,7 +290,8 @@
         }), 'normal', { disabled: !sel.length }),
         button('Create volume', async () => {
           const zones = (await ec2All('DescribeAvailabilityZones', {}, 'availabilityZoneInfo')).map((z) => own(z, 'zoneName'));
-          const az = select(zones.length ? zones : ['us-east-1a'], zones[0] || 'us-east-1a');
+          const fallback = `${(await api.credentials()).region}a`;
+          const az = select(zones.length ? zones : [fallback], zones[0] || fallback);
           const type = select(['gp3', 'gp2', 'io2', 'st1', 'sc1'], 'gp3');
           const size = input({ type: 'number', min: 1, value: 8 });
           return modal({

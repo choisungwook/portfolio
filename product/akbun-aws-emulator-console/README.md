@@ -23,6 +23,7 @@ Every request goes to the emulator host set under the gear (Settings), `127.0.0.
 | IAM | User groups with members, users with access keys, roles with a trust policy, customer managed policies edited as new versions; attach and detach policies, inline policies. Deletes remove attachments first, as the console does |
 | Errors | Every list follows its pagination, so resources created with the AWS CLI all show. A failed action shows in the flashbar; a page that cannot load says whether the resource was deleted, access is denied or the emulator does not implement the call. After an emulator restart the new root keys are read again |
 | Sign in | Comes first, as in the AWS console. Root user (the keys the emulator generated at start), or an IAM user access key created in this run |
+| Region | The region chip in the top bar picks the region requests are signed for, as in the AWS console; the emulator keeps regional resources apart |
 | Settings | The gear at the top right: emulator host and port. Saving signs out. An emulator started with `-a off` is detected and shown as "Authentication off" |
 | Update | Check for Updates… in the account menu (desktop) |
 

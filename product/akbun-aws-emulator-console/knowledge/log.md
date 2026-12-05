@@ -2,6 +2,10 @@
 
 concept를 추가·수정·삭제할 때마다 오늘 날짜 섹션을 맨 위에 만들고 한 줄 남긴다. 구분은 `**Creation**`, `**Update**`, `**Deletion**`이다.
 
+## 2026-12-05
+
+* **Creation**: [region in the page](decisions/2026-12-region-in-the-page.md) — top-bar region menu; regional resources made outside the default region now show.
+
 ## 2026-12-04
 
 * **Creation**: [forms as pages](decisions/2026-12-forms-as-pages.md) — create and edit forms open as pages; dialogs only for confirmations.

@@ -248,12 +248,12 @@
     }
     try {
       const cred = await api.credentials();
-      $('region').textContent = cred.region;
+      $('region').textContent = `${cred.region} ▾`;
       const who = await caller();
       $('endpoint').classList.add('ok');
       const name = who.arn.split(/[:/]/).pop();
       $('identity-button').textContent = `${name} @ ${who.account} ▾`;
-      $('identity-detail').replaceChildren(h('div', null, h('strong', null, name)), h('div', null, `Account ${who.account}`), h('div', { class: 'muted' }, s.mode === 'iam' ? 'IAM user' : 'Root user'), cred.auth === 'off' ? h('div', { class: 'muted' }, 'Authentication off (-a off)') : null);
+      $('identity-detail').replaceChildren(...[h('div', null, h('strong', null, name)), h('div', null, `Account ${who.account}`), h('div', { class: 'muted' }, s.mode === 'iam' ? 'IAM user' : 'Root user'), cred.auth === 'off' ? h('div', { class: 'muted' }, 'Authentication off (-a off)') : null].filter(Boolean));
     } catch {
       $('endpoint').classList.remove('ok');
       $('identity-button').textContent = 'Not connected ▾';
@@ -294,7 +294,7 @@
 
   // Identity menu.
   const menu = $('identity-menu');
-  $('identity-button').addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
+  $('identity-button').addEventListener('click', (e) => { e.stopPropagation(); regionMenu.hidden = true; menu.hidden = !menu.hidden; });
   document.addEventListener('click', (e) => {
     if (!menu.contains(e.target)) menu.hidden = true;
     if (!e.target.closest('.search')) $('search-results').hidden = true;
@@ -305,6 +305,28 @@
     menu.hidden = true;
     location.hash = '#/signin';
   });
+
+  // Region menu. AWS commercial regions, named as the AWS console names them.
+  // The emulator answers any of them; resources stay in the region they were made in.
+  const REGIONS = [
+    ['us-east-1', 'US East (N. Virginia)'], ['us-east-2', 'US East (Ohio)'], ['us-west-1', 'US West (N. California)'], ['us-west-2', 'US West (Oregon)'],
+    ['ap-south-1', 'Asia Pacific (Mumbai)'], ['ap-northeast-3', 'Asia Pacific (Osaka)'], ['ap-northeast-2', 'Asia Pacific (Seoul)'], ['ap-southeast-1', 'Asia Pacific (Singapore)'],
+    ['ap-southeast-2', 'Asia Pacific (Sydney)'], ['ap-northeast-1', 'Asia Pacific (Tokyo)'], ['ca-central-1', 'Canada (Central)'],
+    ['eu-central-1', 'Europe (Frankfurt)'], ['eu-west-1', 'Europe (Ireland)'], ['eu-west-2', 'Europe (London)'], ['eu-west-3', 'Europe (Paris)'], ['eu-north-1', 'Europe (Stockholm)'],
+    ['sa-east-1', 'South America (São Paulo)'],
+  ];
+  const regionMenu = $('region-menu');
+  async function openRegionMenu() {
+    const c = await api.credentials().catch(() => null);
+    if (!c) return;
+    regionMenu.replaceChildren(...REGIONS.map(([code, name]) => h('button', {
+      type: 'button', role: 'menuitemradio', 'aria-checked': String(code === c.region),
+      onclick: () => { regionMenu.hidden = true; api.setRegion(code === c.defaultRegion ? null : code); route(); },
+    }, h('span', null, name), h('span', { class: 'muted' }, code === c.defaultRegion ? `${code} (emulator default)` : code))));
+    regionMenu.hidden = false;
+  }
+  $('region').addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = true; regionMenu.hidden ? openRegionMenu() : (regionMenu.hidden = true); });
+  document.addEventListener('click', (e) => { if (!regionMenu.contains(e.target)) regionMenu.hidden = true; });
 
   $('settings-button').addEventListener('click', () => openSettings());
 

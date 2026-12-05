@@ -75,16 +75,22 @@ flowchart TB
 | 오류 응답 fidelity와 서비스별 점수 | `probes/error_cases.py`, `scores.json.gz` | [3-fidelity.md](3-fidelity.md) |
 | 정책, 리전, 상태, 자격 증명의 한계 | `probes/*.sh`, AWS CLI | [4-limits.md](4-limits.md) |
 | AI agent skill로 호환성 점검 | `aws agent-toolkit`, Claude Code | [5-agent-skill.md](5-agent-skill.md) |
+| DynamoDB·Lambda·SNS 로컬 통합 | Terraform, AWS CLI | [6-local-integration.md](6-local-integration.md) |
+| CloudFront·S3 정적 서빙, EC2 API | Terraform | [7-emulator-infrastructure.md](7-emulator-infrastructure.md) |
+| Lambda 코드·권한 오류를 배포 전에 잡기 | AWS CLI, `probes/lambda_check.py` | [8-lambda-code-errors.md](8-lambda-code-errors.md) |
+| SAM·Terraform 배포 결과 검증 | SAM CLI, Terraform | [9-lambda-deploy-sam-terraform.md](9-lambda-deploy-sam-terraform.md) |
 
 ## 시나리오 순서
 
-"내 코드를 그대로 로컬에서 돌릴 수 있는가"가 독자가 가장 먼저 묻는 질문이라 2번에서 바로 확인합니다. 그다음 "그 결과를 믿어도 되는가"를 3번(맞는 것)과 4번(안 맞는 것)으로 나눠 봅니다. 마지막 5번은 이 판단을 AI agent에게 맡기는 방법입니다.
+"내 코드를 그대로 로컬에서 돌릴 수 있는가"가 독자가 가장 먼저 묻는 질문이라 2번에서 바로 확인합니다. 그다음 "그 결과를 믿어도 되는가"를 3번(맞는 것)과 4번(안 맞는 것)으로 나눠 봅니다. 5번은 이 판단을 AI agent에게 맡기는 방법이고, 6번부터는 emulator를 실제 개발 흐름(통합 테스트, Lambda 배포 전 검사)에 넣어 봅니다.
 
 1. [setup.md](setup.md): Docker 이미지 빌드, 실행, 연결
 2. [2-endpoint-switch.md](2-endpoint-switch.md): 같은 앱을 emulator와 실제 AWS에서 실행
 3. [3-fidelity.md](3-fidelity.md): 오류가 실제 AWS와 같은지, 서비스별 점수
 4. [4-limits.md](4-limits.md): emulator를 믿으면 안 되는 곳
 5. [5-agent-skill.md](5-agent-skill.md): `aws-emulator` skill과 호환성 점검
+6. [6-local-integration.md](6-local-integration.md), [7-emulator-infrastructure.md](7-emulator-infrastructure.md): Terraform으로 만든 리소스의 로컬 통합 테스트
+7. [8-lambda-code-errors.md](8-lambda-code-errors.md), [9-lambda-deploy-sam-terraform.md](9-lambda-deploy-sam-terraform.md): Lambda 코드와 배포 결과물을 실제 AWS 전에 검사
 
 ## 참고 문서
 

@@ -43,6 +43,20 @@
     setSession(null);
   }
 
+  // Region: chosen in the top bar, as in the AWS console. The emulator keeps
+  // regional services (SQS, DynamoDB, Lambda, ...) apart per region, so the
+  // console must sign for the region the resources live in. localStorage, so
+  // the choice survives restarts; null means the emulator's default region.
+  const REGION_KEY = 'awsConsoleRegion';
+  function region() {
+    try { return localStorage.getItem(REGION_KEY); } catch { return null; }
+  }
+  // Same keys in every region, so switching does not sign out.
+  function setRegion(r) {
+    try { r ? localStorage.setItem(REGION_KEY, r) : localStorage.removeItem(REGION_KEY); } catch {}
+    identity = null;
+  }
+
   // Session: { mode: 'emulator' | 'iam', accessKeyId?, secretAccessKey?, sessionToken? }, or null when
   // signed out. sessionStorage, so a closed window signs out. Emulator-mode
   // keys are not stored at all; they change on every emulator start.
@@ -58,7 +72,7 @@
     else sessionStorage.removeItem(SESSION_KEY);
   }
 
-  // { accessKeyId, secretAccessKey, sessionToken?, region, host, port, auth: 'on' | 'off' }
+  // { accessKeyId, secretAccessKey, sessionToken?, region, defaultRegion, host, port, auth: 'on' | 'off' }
   async function credentials() {
     if (identity) return identity;
     const s = session();
@@ -68,7 +82,7 @@
     identity = s.mode === 'iam'
       ? { ...base, accessKeyId: s.accessKeyId, secretAccessKey: s.secretAccessKey, sessionToken: s.sessionToken }
       : base;
-    Object.assign(identity, { host, port });
+    Object.assign(identity, { host, port, defaultRegion: base.region, region: region() || base.region });
     return identity;
   }
 
@@ -166,5 +180,5 @@
     return res.status === 200;
   };
 
-  globalThis.consoleBackend = { kind: transport.kind, settings, setSettings, session, setSession, credentials, raw, query, json, rest, health, paged, xml: { parse: parseXml, text, all } };
+  globalThis.consoleBackend = { kind: transport.kind, settings, setSettings, region, setRegion, session, setSession, credentials, raw, query, json, rest, health, paged, xml: { parse: parseXml, text, all } };
 })();

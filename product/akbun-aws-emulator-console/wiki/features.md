@@ -6,7 +6,7 @@ What a user can see and act on, by the name this wiki uses for it. Use these nam
 |---|---|---|
 | Top bar | `#top-nav` | Brand "akbun Sandbox Console" (link to Console Home), service search, endpoint, region, account menu |
 | Service search | `#service-search`, `#search-results` | Empty: Recently visited (`.search-recent`), then every service by category (`.search-group`). Typing: matching services with descriptions. `/` focuses it, Enter opens the first hit |
-| Region chip | `#region` | The region read from the emulator's config; one per emulator |
+| Region menu | `#region`, `#region-menu` | The region every request is signed for. Defaults to the emulator's config region; a choice from the menu is kept in `localStorage` (`awsConsoleRegion`) and does not sign out |
 | Account menu | `#identity-button`, `#identity-menu` | Who the console signs as, Switch identity, Check for Updates… (desktop), Sign out |
 | Side navigation | `#side-nav` | Only on a service: its menu with section headings (`.side-section`), as in the console. Hidden on Home and Sign in |
 | Breadcrumbs | `#breadcrumbs` | Path of the current page |

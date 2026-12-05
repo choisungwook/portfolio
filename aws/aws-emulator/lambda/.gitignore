@@ -1,0 +1,3 @@
+/sam/.aws-sam/
+/sam/samconfig.toml
+*.zip

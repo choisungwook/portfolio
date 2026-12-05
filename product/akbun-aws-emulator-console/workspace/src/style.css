@@ -94,6 +94,10 @@ code, pre { font-family: var(--mono); font-size: 12px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 12px; border: 1px solid #5f6b7a; font-size: 12px; white-space: nowrap; }
 .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #d91515; }
 .chip.ok .dot { background: #29ad32; }
+.chip-btn { background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.menu-list.region-list { max-height: 70vh; overflow-y: auto; min-width: 360px; }
+.menu-list.region-list button { display: flex; justify-content: space-between; gap: 16px; white-space: nowrap; }
+.menu-list.region-list button[aria-checked="true"] { font-weight: 700; }
 .nav-btn { white-space: nowrap; background: none; border: 0; color: var(--nav-text); font: inherit; font-weight: 700; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
 .nav-btn:hover { background: #232b37; }
 /* The gear glyph draws small in system fonts, so it gets a large size and a text label. */
@@ -252,7 +256,7 @@ select.input { padding-right: 28px; }
   .side-nav { display: none; }
   .content { padding: 12px 16px 32px; }
   .grid { grid-template-columns: 1fr; }
-  .chip#region, .search { display: none; }
+  .search { display: none; }
   #endpoint .label { display: none; }
   .top-nav { gap: 8px; }
   .brand { font-size: 14px; }
