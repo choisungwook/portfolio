@@ -3,3 +3,5 @@ src-tauri/target/
 src-tauri/gen/
 examples/*/export/
 examples/*/comments.json
+examples/*/shots.json
+examples/*/.trash/

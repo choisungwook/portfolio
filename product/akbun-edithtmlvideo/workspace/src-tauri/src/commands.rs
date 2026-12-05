@@ -1,4 +1,4 @@
-use edithtmlvideo_core::{export_paths, ffmpeg_args, find_ffmpeg, scene_entry, ExportPaths};
+use edithtmlvideo_core::{export_name, export_paths, ffmpeg_args, find_ffmpeg, is_writable_name, list_shots, ExportPaths};
 use serde::Serialize;
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -25,12 +25,18 @@ struct Job {
 }
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
+pub struct ShotFile {
+    name: String,
+    text: String,
+}
+
+/// What the page needs to open a shot folder; it parses the shots itself.
+#[derive(Serialize)]
 pub struct Project {
     dir: String,
-    entry: String,
-    entry_name: String,
     name: String,
+    files: Vec<ShotFile>,
+    order: serde_json::Value,
     comments: serde_json::Value,
 }
 
@@ -53,7 +59,8 @@ fn project_dir(state: &AppState) -> Result<PathBuf, String> {
 pub struct LaunchArgs {
     dir: Option<String>,
     export: bool,
-    /// `--frame <seconds> --out <file.png>`: save one frame and quit.
+    /// `--shot <sNN.html> --frame <seconds> --out <file.png>`: save one frame and quit.
+    shot: Option<String>,
     frame: Option<f64>,
     out: Option<String>,
     fps: Option<u32>,
@@ -63,8 +70,8 @@ fn flag_value(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned()
 }
 
-/// `akbun-edithtmlvideo [--export | --frame <t> --out <png>] <folder>`: open a
-/// scene directly, and in either headless mode do the one job and quit, so
+/// `akbun-edithtmlvideo [--export | --shot <sNN.html> --frame <t> --out <png>] <folder>`:
+/// open a shot folder directly, and in either headless mode do the one job and quit, so
 /// the CLI and the MCP server can render without anyone clicking.
 #[tauri::command]
 pub fn launch_args() -> LaunchArgs {
@@ -76,6 +83,7 @@ pub fn launch_args() -> LaunchArgs {
     LaunchArgs {
         dir,
         export: args.iter().any(|a| a == "--export"),
+        shot: flag_value(&args, "--shot"),
         frame: flag_value(&args, "--frame").and_then(|v| v.parse().ok()),
         out: flag_value(&args, "--out"),
         fps: flag_value(&args, "--fps").and_then(|v| v.parse().ok()),
@@ -105,29 +113,52 @@ pub fn finish_launch(app: AppHandle, ok: bool, message: String) {
     app.exit(if ok { 0 } else { 1 });
 }
 
-#[tauri::command]
-pub fn open_project(state: State<AppState>, dir: String) -> Result<Project, String> {
-    let dir = PathBuf::from(dir);
-    let entry = scene_entry(&dir).ok_or_else(|| format!("No video.html, render.html or index.html in {}", dir.display()))?;
-    let comments = std::fs::read_to_string(dir.join("comments.json"))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_else(|| serde_json::json!([]));
-    *state.project.lock().unwrap() = Some(dir.clone());
-    Ok(Project {
-        dir: s(&dir),
-        entry_name: entry.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
-        entry: s(&entry),
-        name: dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "video".into()),
-        comments,
-    })
+fn read_json(path: &std::path::Path) -> serde_json::Value {
+    std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(serde_json::Value::Null)
 }
 
 #[tauri::command]
-pub fn save_comments(state: State<AppState>, file: serde_json::Value) -> Result<(), String> {
-    let dir = project_dir(&state)?;
-    let text = serde_json::to_string_pretty(&file).map_err(|e| e.to_string())? + "\n";
-    std::fs::write(dir.join("comments.json"), text).map_err(|e| e.to_string())
+pub fn open_project(state: State<AppState>, dir: String) -> Result<Project, String> {
+    let dir = PathBuf::from(dir);
+    let names = list_shots(&dir);
+    if names.is_empty() {
+        return Err(format!("No sNN.html shots in {}", dir.display()));
+    }
+    let files = names
+        .into_iter()
+        .map(|name| std::fs::read_to_string(dir.join(&name)).map(|text| ShotFile { name, text }).map_err(|e| e.to_string()))
+        .collect::<Result<Vec<_>, _>>()?;
+    *state.project.lock().unwrap() = Some(dir.clone());
+    Ok(Project {
+        name: export_name(&dir),
+        order: read_json(&dir.join("shots.json")),
+        comments: read_json(&dir.join("comments.json")),
+        dir: s(&dir),
+        files,
+    })
+}
+
+/// A shot, shots.json or comments.json in the open folder; nothing else.
+fn writable(state: &AppState, name: &str) -> Result<PathBuf, String> {
+    if !is_writable_name(name) {
+        return Err(format!("may not write {name}"));
+    }
+    Ok(project_dir(state)?.join(name))
+}
+
+#[tauri::command]
+pub fn write_file(state: State<AppState>, name: String, text: String) -> Result<(), String> {
+    std::fs::write(writable(&state, &name)?, text).map_err(|e| e.to_string())
+}
+
+/// Deleting a shot moves it to .trash/ in the folder, never unlinks it.
+#[tauri::command]
+pub fn trash_file(state: State<AppState>, name: String) -> Result<(), String> {
+    let from = writable(&state, &name)?;
+    let trash = project_dir(&state)?.join(".trash");
+    std::fs::create_dir_all(&trash).map_err(|e| e.to_string())?;
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+    std::fs::rename(from, trash.join(format!("{stamp}-{name}"))).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

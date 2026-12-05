@@ -9,8 +9,8 @@
     if (body instanceof ArrayBuffer) {
       init.body = body;
       init.headers = { 'content-type': 'application/octet-stream' };
-    } else if (body !== undefined) {
-      init.body = JSON.stringify(body);
+    } else if (method !== 'GET') {
+      init.body = JSON.stringify(body ?? {});
       init.headers = { 'content-type': 'application/json' };
     }
     const res = await fetch(path, init);
@@ -24,20 +24,16 @@
     launchArgs: () => T.core.invoke('launch_args'),
     saveSnapshot: (png) => T.core.invoke('save_snapshot', new Uint8Array(png)),
     finishLaunch: (ok, message) => T.core.invoke('finish_launch', { ok, message }),
-    async pickFolder() {
-      return T.dialog.open({ directory: true, multiple: false });
-    },
-    async open(dir) {
-      const p = await T.core.invoke('open_project', { dir });
-      // scene:// serves only the open folder, so the URL carries the file name
-      // alone and relative paths in the scene resolve inside that folder.
-      // convertFileSrc gives the per-platform origin: scene://localhost/ on
-      // macOS, http://scene.localhost/ on Windows.
-      const origin = T.core.convertFileSrc('x', 'scene').slice(0, -1);
-      return { ...p, sceneUrl: origin + encodeURIComponent(p.entryName) + '?v=' + Date.now() };
-    },
-    saveComments: (dir, file) => T.core.invoke('save_comments', { file }),
-    startExport: (dir, opts) => T.core.invoke('export_start', opts),
+    pickFolder: () => T.dialog.open({ directory: true, multiple: false }),
+    open: (dir) => T.core.invoke('open_project', { dir }),
+    // scene:// serves only the open folder, so the URL carries the file name
+    // alone and the shot's figure.js resolves inside that folder.
+    // convertFileSrc gives the per-platform origin: scene://localhost/ on
+    // macOS, http://scene.localhost/ on Windows.
+    shotUrl: (name) => T.core.convertFileSrc('x', 'scene').slice(0, -1) + encodeURIComponent(name),
+    writeFile: (name, text) => T.core.invoke('write_file', { name, text }),
+    trash: (name) => T.core.invoke('trash_file', { name }),
+    startExport: (opts) => T.core.invoke('export_start', opts),
     // Sent as the raw IPC body, which needs connect-src ipc: in the CSP;
     // without it invoke falls back to a JSON message and the command rejects it.
     sendFrame: (buf) => T.core.invoke('export_frame', new Uint8Array(buf)),
@@ -49,12 +45,11 @@
   const web = {
     kind: 'web',
     pickFolder: async () => null,
-    async open() {
-      const p = await http('GET', '/api/project');
-      return { ...p, sceneUrl: '/scene/' + encodeURIComponent(p.entryName) + '?v=' + Date.now() };
-    },
-    saveComments: (dir, file) => http('PUT', '/api/comments', file),
-    startExport: (dir, opts) => http('POST', '/api/export/start', opts),
+    open: () => http('GET', '/api/project'),
+    shotUrl: (name) => '/shot/' + encodeURIComponent(name),
+    writeFile: (name, text) => http('PUT', '/api/file', { name, text }),
+    trash: (name) => http('POST', '/api/trash', { name }),
+    startExport: (opts) => http('POST', '/api/export/start', opts),
     sendFrame: (buf) => http('POST', '/api/export/frame', buf),
     finishExport: (files) => http('POST', '/api/export/finish', files),
     cancelExport: () => http('POST', '/api/export/cancel'),

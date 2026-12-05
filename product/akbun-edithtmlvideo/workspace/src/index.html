@@ -10,44 +10,89 @@
   <header id="toolbar">
     <strong>akbun-edithtmlvideo</strong>
     <button id="open-folder" hidden>Open Folder…</button>
-    <button id="reload" disabled>Reload</button>
+    <button id="reload" disabled title="Read the shot files again after they changed">Reload</button>
     <span id="folder" class="muted"></span>
     <span class="spacer"></span>
+    <div id="tools" role="radiogroup" aria-label="Click on the picture to">
+      <label><input type="radio" name="tool" value="comment" checked> Comment</label>
+      <label><input type="radio" name="tool" value="text"> Edit text</label>
+    </div>
     <label>FPS
       <select id="fps">
         <option>24</option><option>25</option><option selected>30</option><option>60</option>
       </select>
     </label>
     <button id="export" class="primary" disabled>Export</button>
+    <button id="fullscreen" disabled title="F">Fullscreen</button>
     <button id="check-updates" hidden>Check for Updates…</button>
   </header>
 
   <main>
     <section id="stage">
       <div id="frame-box">
-        <iframe id="scene" title="scene" sandbox="allow-scripts allow-same-origin"></iframe>
+        <iframe id="shot-a" class="shot" title="shot" sandbox="allow-scripts allow-same-origin"></iframe>
+        <iframe id="shot-b" class="shot" title="next shot" sandbox="allow-scripts allow-same-origin"></iframe>
         <div id="overlay"></div>
       </div>
-      <p id="empty" class="muted">Open a folder that holds render.html or index.html.</p>
+      <p id="empty" class="muted">Open a folder that holds sNN.html shots.</p>
     </section>
-    <aside id="comments">
-      <h2>Comments <span id="comment-count" class="muted"></span></h2>
-      <form id="comment-form" hidden>
-        <p class="muted" id="comment-where"></p>
-        <textarea id="comment-body" rows="4" placeholder="What should change in this area?"></textarea>
+    <aside id="inspector">
+      <section id="shot-panel" hidden>
+        <h2 id="shot-name"></h2>
+        <label class="field">Length (s) <input id="shot-len" type="number" min="0.5" step="0.1"></label>
+        <table id="lines">
+          <thead><tr><th>Start</th><th>Narration (SAY)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="shot-warn" class="warn" hidden></p>
+      </section>
+      <form id="text-panel" hidden>
+        <h2>Text</h2>
+        <p class="muted" id="text-where"></p>
+        <input id="text-value" autocomplete="off">
         <div class="row">
-          <button type="submit" class="primary">Save</button>
-          <button type="button" id="comment-cancel">Cancel</button>
+          <button type="submit" class="primary">Save to HTML</button>
+          <button type="button" id="text-cancel">Cancel</button>
         </div>
       </form>
-      <p class="muted hint">Pause, then drag over the picture to comment on an area.</p>
-      <ol id="comment-list"></ol>
+      <section id="comments">
+        <h2>Comments <span id="comment-count" class="muted"></span></h2>
+        <form id="comment-form" hidden>
+          <p class="muted" id="comment-where"></p>
+          <textarea id="comment-body" rows="4" placeholder="What should change in this area?"></textarea>
+          <div class="row">
+            <button type="submit" class="primary">Save</button>
+            <button type="button" id="comment-cancel">Cancel</button>
+          </div>
+        </form>
+        <p class="muted hint">Pause, then drag over the picture to comment on an area.</p>
+        <ol id="comment-list"></ol>
+      </section>
     </aside>
   </main>
 
+  <section id="timeline">
+    <div id="timeline-bar">
+      <button id="move-left" disabled title="Move the shot one place earlier">◀ Move</button>
+      <button id="move-right" disabled title="Move the shot one place later">Move ▶</button>
+      <button id="duplicate" disabled>Duplicate</button>
+      <button id="delete" disabled>Delete</button>
+      <span class="spacer"></span>
+      <span class="muted keys">→ / Space next shot · ← previous · R replay · K pause · F fullscreen</span>
+      <label>Zoom <input id="zoom" type="range" min="1" max="80" value="1"></label>
+    </div>
+    <div id="tracks">
+      <div id="lanes">
+        <div class="lane" id="lane-shots"></div>
+        <div class="lane" id="lane-lines"></div>
+        <div class="lane" id="lane-comments"></div>
+        <div id="playhead"></div>
+      </div>
+    </div>
+  </section>
+
   <footer id="transport">
     <button id="play" disabled aria-label="Play">▶</button>
-    <input id="seek" type="range" min="0" max="1" step="0.001" value="0" disabled>
     <span id="time" class="mono">0:00.0 / 0:00.0</span>
     <span id="status" class="muted"></span>
     <progress id="progress" max="1" value="0" hidden></progress>

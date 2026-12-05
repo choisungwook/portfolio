@@ -4,7 +4,7 @@ use commands::AppState;
 use tauri::http::{Response, StatusCode};
 use tauri::Manager;
 
-/// Injected into the scene page so the app can drive and capture it across
+/// Injected into every shot page so the app can drive and capture it across
 /// origins. The same file is served by server.mjs in the web app.
 const BRIDGE: &str = include_str!("../../src/bridge.js");
 
@@ -35,7 +35,7 @@ pub fn run() {
     builder
         .manage(AppState::default())
         // scene:// serves the open folder only. Being its own origin keeps the
-        // scene's scripts away from the app's IPC.
+        // shots' scripts away from the app's IPC.
         .register_uri_scheme_protocol("scene", |ctx, request| {
             let dir = ctx.app_handle().state::<AppState>().project.lock().unwrap().clone();
             let not_found = || Response::builder().status(StatusCode::NOT_FOUND).body(Vec::new()).unwrap();
@@ -66,7 +66,8 @@ pub fn run() {
             commands::finish_launch,
             commands::save_snapshot,
             commands::open_project,
-            commands::save_comments,
+            commands::write_file,
+            commands::trash_file,
             commands::export_start,
             commands::export_frame,
             commands::export_finish,

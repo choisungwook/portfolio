@@ -5,30 +5,31 @@ import fs from 'node:fs';
 import readline from 'node:readline';
 import * as ops from '../cli/ops.mjs';
 
-const dir = { type: 'string', description: 'Scene folder holding video.html, render.html or index.html (absolute path)' };
+const dir = { type: 'string', description: 'Shot folder holding sNN.html akbun-explainer-figure shots, usually EP/fig (absolute path)' };
+const shot = { type: 'string', description: 'Shot file name in the folder, for example s03.html' };
 const TOOLS = [
   {
-    name: 'scene_info',
-    description: 'Entry file, comment count and exported files of a scene folder.',
+    name: 'shots_info',
+    description: 'Shots in play order with length, CUE (narration line start seconds) and SAY (narration lines), comment count and exported files. To change timing or text, edit the shot HTML itself.',
     inputSchema: { type: 'object', properties: { dir }, required: ['dir'] },
     run: (a) => ops.info(a.dir),
   },
   {
     name: 'list_comments',
-    description: 'Review comments from comments.json. Each has t (seconds), rect in scene pixels (null = whole frame) and body. Read these, change the scene, then delete the comments you addressed.',
+    description: 'Review comments from comments.json. Each has shot (file name), t (seconds inside that shot), rect in 1920x1080 pixels (null = whole frame) and body. Read these, change the shot HTML, then delete the comments you addressed.',
     inputSchema: { type: 'object', properties: { dir }, required: ['dir'] },
     run: (a) => ops.listComments(a.dir),
   },
   {
     name: 'add_comment',
-    description: 'Add a review comment at time t, optionally on an area.',
+    description: 'Add a review comment on a shot at time t, optionally on an area.',
     inputSchema: {
       type: 'object',
       properties: {
-        dir, t: { type: 'number', description: 'Seconds' }, body: { type: 'string' },
+        dir, shot, t: { type: 'number', description: 'Seconds inside the shot' }, body: { type: 'string' },
         rect: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } } },
       },
-      required: ['dir', 't', 'body'],
+      required: ['dir', 'shot', 't', 'body'],
     },
     run: (a) => ops.addComment(a.dir, a),
   },
@@ -40,10 +41,10 @@ const TOOLS = [
   },
   {
     name: 'render_frame',
-    description: 'Render the scene at t seconds and return it as a PNG image, to check a change visually.',
-    inputSchema: { type: 'object', properties: { dir, t: { type: 'number' } }, required: ['dir', 't'] },
+    description: 'Render a shot at t seconds and return it as a PNG image, to check a change visually.',
+    inputSchema: { type: 'object', properties: { dir, shot, t: { type: 'number' } }, required: ['dir', 'shot', 't'] },
     run: async (a) => {
-      const png = await ops.renderFrame(a.dir, { t: a.t });
+      const png = await ops.renderFrame(a.dir, { shot: a.shot, t: a.t });
       const data = fs.readFileSync(png).toString('base64');
       fs.rmSync(png, { force: true });
       return { content: [{ type: 'image', data, mimeType: 'image/png' }] };
@@ -51,7 +52,7 @@ const TOOLS = [
   },
   {
     name: 'export_video',
-    description: 'Render the whole scene to export/<name>.mp4, .srt and .fcpxml (DaVinci Resolve timeline) in the scene folder.',
+    description: 'Render every shot in order to export/<name>.mp4, .srt (from SAY) and .fcpxml (DaVinci Resolve timeline) in the shot folder.',
     inputSchema: { type: 'object', properties: { dir, fps: { type: 'number', enum: [24, 25, 30, 60] } }, required: ['dir'] },
     run: (a) => ops.exportVideo(a.dir, { fps: a.fps || 30 }),
   },
@@ -67,7 +68,7 @@ async function handle(req) {
     return {
       protocolVersion: params.protocolVersion || '2025-06-18',
       capabilities: { tools: {} },
-      serverInfo: { name: 'akbun-edithtmlvideo', version: '0.1.0' },
+      serverInfo: { name: 'akbun-edithtmlvideo', version: '0.2.0' },
     };
   }
   if (method === 'ping') return {};

@@ -186,7 +186,7 @@
 - [AI 에이전트 hook이 남긴 대화를 모델 없이 검색하는 로컬 AI 메모리 (akbun-aimemory)](./product/akbun-aimemory/) (26.11.21)
 - [여러 Claude 세션이 태스크를 병렬로 처리하는 개인용 에이전트 태스크 큐 (akbun-taskq)](./product/akbun-taskq/) (26.11.15)
 - [AI agent가 값을 보지 않고 쓰는 로컬 비밀 값 관리 도구 (akbun-keychain)](./product/akbun-keychain/) (26.11.17)
-- [HTML 장면을 MP4·SRT·FCPXML로 내보내고 영역 댓글로 리뷰하는 데스크톱·웹 앱 (akbun-edithtmlvideo)](./product/akbun-edithtmlvideo/) (26.11.29)
+- [HTML 그림 샷을 슬라이드처럼 재생하고 CUE·글자를 HTML에 다시 쓰며 MP4·SRT·FCPXML로 내보내는 데스크톱·웹 앱 (akbun-edithtmlvideo)](./product/akbun-edithtmlvideo/) (26.11.29)
 - [악보를 재생하고 3D 피아노의 손이 따라 치는 피아노 연습 데스크톱 앱 (akbun-piano-teacher)](./product/akbun-piano-teacher/) (26.11.25)
 - [OS와 관계없이 단축키 하나로 앱·파일 검색, 클립보드 히스토리, 스니펫, 창 배치를 하는 키보드 런처 (akbun-launcher)](./product/akbun-launcher/) (26.12.3)
 - [로컬 AWS Emulator를 AWS 콘솔처럼 다루는 데스크톱·웹 콘솔 (akbun-aws-emulator-console)](./product/akbun-aws-emulator-console/) (26.12.4)

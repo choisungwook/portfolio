@@ -84,7 +84,7 @@
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "product/akbun-edithtmlvideo/workspace/server.mjs",
-        "product/akbun-edithtmlvideo/workspace/examples/vllm-steps",
+        "product/akbun-edithtmlvideo/workspace/examples/shots",
         "--port",
         "5180"
       ],

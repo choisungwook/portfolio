@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head><body>
+<script src="figure.js"></script>
+<script>
+// 예시 샷 (CDP 04, 15초): 디버깅 포트는 "주소"라서 같은 PC의 모든 프로세스가 닿는다.
+// 1막 0~3초  주인공(Claude)의 정상 흐름 → 2막 3.5~7.5초  넓게 빠져 모두 닿는 구조와 원인 → 3막 9.5~13.5초  문제(쿠키 탈취)
+const { seg, lerp, pulse, camera, boundary, block, host, part, port, wire, packet, token, note } = FIG;
+const CUE = [0, 3.5, 9.5];
+const LEN = 15;
+const SAY = [
+  "Claude는 디버깅 포트로 Chrome 탭을 움직입니다.",
+  "그런데 이 포트는 주소일 뿐이라 같은 PC의 모든 프로세스가 닿습니다.",
+  "인증이 없으니 낯선 프로세스도 세션 쿠키를 가져갈 수 있어요."
+];
+
+FIG.shot(LEN, t => {
+  // 카메라: 주인공 가까이 → 전체 → 문제 쪽으로 살짝
+  const k1 = seg(CUE[1], CUE[1] + 3), k2 = seg(CUE[2], CUE[2] + 3);
+  camera(lerp(lerp(1.28, 1.0, k1), 1.12, k2), lerp(lerp(800, 960, k1), 1060, k2), lerp(450, 470, k1));
+
+  boundary(90, 150, 1740, 640, 'localhost · 내 PC');
+
+  // 오른쪽: Chrome 호스트와 안쪽 부품
+  host(1110, 210, 640, 520, 'Chrome', '--remote-debugging-port=9222');
+  const tab = part(1370, 300, 330, 150, 'Tab', 'blog.tistory.com', { hl: 'gold', k: pulse(3.1) });
+  const jar = part(1370, 500, 330, 170, '세션 쿠키', null, { hl: t > 10.75 ? 'red' : null });
+  const stolen = t > 11.6;
+  [0, 1, 2].forEach(i => { if (!(i === 1 && stolen)) token(1475 + i * 100, 615); });
+
+  // 접점
+  const P = port(1110, 470);
+  FIG.txt(1250, 482, ':9222', { 'text-anchor': 'start', fill: FIG.C.GOLD, 'font-size': FIG.S.port, 'font-weight': 700 });  // 몰려드는 선을 피해 안쪽 두 선 사이에
+  const toTab = wire(P.x + 26, P.y, tab.l, 375, { k: 0.75 });
+  const toJar = wire(P.x + 26, P.y, jar.l, 585, t > 10.5 ? { color: 'red', k: 0.8 } : { k: 0.75 });
+
+  // 왼쪽: 같은 PC의 프로세스들. 모두 같은 접점으로 들어온다
+  const bad = t > 9.5;
+  const procs = [
+    ['Claude', 240, { color: 'gold', k: seg(0.4, 1.1) }, 'on'],
+    ['node', 370, { k: seg(4.25, 4.75) }],
+    ['python', 500, { k: seg(4.65, 5.15) }],
+    ['unknown.exe', 630, bad ? { color: 'red', k: seg(9.5, 10) } : { k: seg(5.25, 5.75) }, bad ? 'bad' : 'idle'],
+  ].map(([name, y, w, state = 'idle']) => ({ name, y, w: wire(500, y, P.x - 26, P.y, w), state }));
+  procs.forEach(p => block(350, p.y, p.name, { state: p.state }));
+
+  note(P.x - 200, P.y + 160, '✕ 인증 · 인가 없음', 7);
+
+  // 메시지
+  packet([procs[0].w, toTab], 1, 3.1);                       // Claude → 탭
+  packet([procs[3].w, toJar], 10, 11.6, 'red');              // unknown.exe → 쿠키
+  packet([procs[3].w, toJar], 11.6, 13.4, 'gold', { r: 20, back: true }); // 쿠키 하나가 거꾸로
+  if (t >= 13.4) token(520, 630, 20);
+});
+</script>
+</body></html>
