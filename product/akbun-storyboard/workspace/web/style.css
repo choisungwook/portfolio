@@ -101,6 +101,7 @@ body.no-sidebar #btn-sidebar-open { display: inline-grid; }
 .card-head .t { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); margin-left: auto; align-self: center; }
 .dot.sketched { background: #f2a900; } .dot.recorded { background: var(--accent); } .dot.done { background: #2f9e44; }
+.dot.changes { background: #e03131; } .dot.approved { background: #0ca678; box-shadow: 0 0 0 2px rgba(12,166,120,.25); }
 .thumb { margin: 0 10px; aspect-ratio: 16/9; border-radius: 6px; background: var(--panel-soft); border: 1px solid var(--border); overflow: hidden; display: grid; place-items: center; color: var(--muted); font-size: 11px; text-align: center; padding: 0; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .card-body { padding: 8px 12px 10px; display: grid; gap: 6px; }
@@ -178,3 +179,12 @@ dialog h3 { margin: 0 0 6px; }
   .card { width: 100%; }
   .card + .card::before, .card + .card::after { display: none; }
 }
+
+/* Comment pins on the scene image */
+.ins-thumb:has(.pinbox) { aspect-ratio: auto; border-style: solid; display: block; }
+.pinbox { position: relative; line-height: 0; width: fit-content; margin: 0 auto; }
+.pinbox img { width: auto; height: auto; max-width: 100%; max-height: 60vh; cursor: crosshair; }
+.pin { position: absolute; transform: translate(-50%, -50%); min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #e03131; color: #fff; font: 600 11px/20px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff, var(--shadow-1); pointer-events: none; }
+.pin.resolved { background: var(--muted); opacity: .7; }
+.pin.new { background: var(--accent); }
+.pin-no { background: #e03131; color: #fff; border-radius: 9px; padding: 0 6px; font-weight: 600; }

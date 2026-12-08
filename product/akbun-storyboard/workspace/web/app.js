@@ -2,7 +2,8 @@
 // POST /api/op/<name>, the same operations the CLI and MCP server expose.
 'use strict';
 
-const S = { projects: [], pid: null, p: null, view: 'board', sel: null, rev: -1, commentFilter: 'open', ideaScope: 'project', soundType: 'all' };
+const S = { projects: [], pid: null, p: null, view: 'board', sel: null, rev: -1, commentFilter: 'open', ideaScope: 'project', soundType: 'all', pin: null };
+const STATUSES = ['todo', 'sketched', 'changes', 'approved', 'recorded', 'done'];
 const $ = (q) => document.querySelector(q);
 
 // ---------- helpers ----------
@@ -279,6 +280,7 @@ function commentNode(c, jump) {
   const who = (c.author || 'me').toLowerCase();
   return el('div', { class: 'comment' + (c.resolved ? ' resolved' : ''), onclick: jump && s ? () => { S.view = 'board'; S.sel = { type: 'scene', id: s.id }; render(); } : null },
     el('div', { class: 'who' }, el('span', { class: 'avatar ' + who }, who[0].toUpperCase()), el('b', {}, c.author || 'me'),
+      pinNo(c) && el('span', { class: 'pin-no', title: 'Pinned on the image' }, pinNo(c)),
       el('span', {}, s ? `Scene ${s.number}` : 'Project'), el('span', {}, c.created_at), el('span', { class: 'spacer' }),
       el('label', { onclick: (e) => e.stopPropagation() }, el('input', { type: 'checkbox', checked: !!c.resolved, onchange: (e) => run(() => api('comment_update', { id: c.id, resolved: e.target.checked ? 1 : 0 })) }), ' Resolved'),
       el('button', { class: 'icon-btn', title: 'Delete comment', 'aria-label': 'Delete comment', onclick: (e) => { e.stopPropagation(); if (confirm('Delete this comment?')) run(() => api('comment_delete', { id: c.id })); } }, icon(TRASH))),
@@ -287,9 +289,26 @@ function commentNode(c, jump) {
 
 function commentThread(sceneId) {
   const cs = S.p.comments.filter((c) => (c.scene_id ?? null) === sceneId);
-  const box = el('textarea', { class: 'field', rows: 2, placeholder: 'Comment. Agents read open comments as requests.' });
+  const pin = sceneId && S.pin?.scene === sceneId ? S.pin : null;
+  const box = el('textarea', { class: 'field', id: sceneId ? 'comment-box' : null, rows: 2, placeholder: pin ? 'Comment on the new pin.' : 'Comment. Click the image to pin it to a spot. Agents read open comments as requests.' });
+  const send = () => box.value.trim() && run(async () => {
+    await api('comment_add', { project_id: S.pid, scene_id: sceneId, author: 'me', body: box.value, x: pin?.x ?? null, y: pin?.y ?? null });
+    S.pin = null;
+    box.blur(); // the inspector skips redraws while an input has focus
+  });
   return [cs.map((c) => commentNode(c, false)), box,
-    el('div', { class: 'row end' }, el('button', { class: 'btn primary', onclick: () => box.value.trim() && run(() => api('comment_add', { project_id: S.pid, scene_id: sceneId, author: 'me', body: box.value })) }, 'Comment'))];
+    el('div', { class: 'row end' }, pin && el('button', { class: 'btn', onclick: () => { S.pin = null; renderInspector(); } }, 'Remove pin'), el('button', { class: 'btn primary', onclick: send }, 'Comment'))];
+}
+
+// Pinned comments of a scene, numbered in order. Resolved ones keep their number so replies still match.
+const pinned = (sceneId) => S.p.comments.filter((c) => c.scene_id === sceneId && c.x != null && c.y != null);
+const pinNo = (c) => (c.x == null || c.y == null ? 0 : pinned(c.scene_id).indexOf(c) + 1);
+
+function pinLayer(row) {
+  const dot = (x, y, label, cls) => el('span', { class: 'pin ' + cls, style: `left:${x * 100}%;top:${y * 100}%` }, label);
+  const marks = pinned(row.id).map((c, i) => dot(c.x, c.y, i + 1, c.resolved ? 'resolved' : ''));
+  if (S.pin?.scene === row.id) marks.push(dot(S.pin.x, S.pin.y, '+', 'new'));
+  return marks;
 }
 
 // ---------- inspector ----------
@@ -316,10 +335,27 @@ function imageBox(row, op) {
     e.preventDefault();
     const file = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/'));
     if (file) run(async () => api(op, { id: row.id, media_id: await upload(file) }));
-  } }, row.media_id ? el('a', { href: `/media/${row.media_id}`, target: '_blank', style: 'display:contents' }, el('img', { src: `/media/${row.media_id}`, alt: 'Attached image' })) : 'Drop, paste, or choose a sketch or photo');
+  } }, row.media_id ? (op === 'scene_update' ? pinBox(row) : el('img', { src: `/media/${row.media_id}`, alt: 'Attached image' })) : 'Drop, paste, or choose a sketch or photo');
   return [box, el('div', { class: 'row', style: 'margin:6px 0 4px' }, choose,
+    row.media_id && el('a', { class: 'btn', href: `/media/${row.media_id}`, target: '_blank' }, 'Open'),
     row.media_id && el('button', { class: 'btn danger', onclick: () => run(() => api(op, { id: row.id, media_id: null })) }, 'Remove'),
     el('span', { class: 'spacer' }), info && el('span', { class: 'size', title: info.name }, fmtBytes(info.bytes)))];
+}
+
+// The image fills the box width so click fractions are fractions of the picture itself.
+function pinBox(row) {
+  const img = el('img', { src: `/media/${row.media_id}`, alt: 'Scene image. Click to pin a comment.', onclick: (e) => {
+    const r = img.getBoundingClientRect();
+    const f = (v) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
+    S.pin = { scene: row.id, x: f((e.clientX - r.left) / r.width), y: f((e.clientY - r.top) / r.height) };
+    try { localStorage.setItem('sb.open.comments', '1'); } catch { /* storage blocked */ }
+    const draft = $('#comment-box')?.value;
+    renderInspector();
+    const box = $('#comment-box');
+    if (box && draft) box.value = draft;
+    box?.focus();
+  } });
+  return el('div', { class: 'pinbox' }, img, pinLayer(row));
 }
 
 function beatsEditor(s) {
@@ -377,7 +413,7 @@ function renderInspector() {
         field('Narration', row, op, 'narration', 'textarea', { rows: 3 }),
         field('What is on screen', row, op, 'description', 'textarea', { rows: 2 }),
         el('div', { class: 'pair three' }, field('Part', row, op, 'part', 'select', { options: parts }), field('Seconds', row, op, 'dur', 'number', { step: '0.5' }),
-          field('Status', row, op, 'status', 'select', { options: ['todo', 'sketched', 'recorded', 'done'] }))),
+          field('Status', row, op, 'status', 'select', { options: STATUSES }))),
       group('comments', 'Comments', open ? `${open} open` : 'none open', open > 0, commentThread(row.id)),
       group('camera', 'Shot & camera', [row.shot, row.move, row.source].filter(Boolean).join(' · '), false,
         el('div', { class: 'pair' }, field('Shot', row, op, 'shot', 'text', { list: 'dl-shot' }), field('Move', row, op, 'move', 'text', { list: 'dl-move' })),

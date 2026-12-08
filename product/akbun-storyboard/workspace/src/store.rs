@@ -82,7 +82,7 @@ pub const SCENE: Entity = Entity {
         ("record", Text, "How to record it"),
         ("ai_prompt", Text, "English prompt for AI video generation"),
         ("media_id", Int, "Image shown on the card (sketch or photo)"),
-        ("status", Text, "todo | sketched | recorded | done"),
+        ("status", Text, "todo | sketched | changes | approved | recorded | done. changes = the person asked for a redo, approved = keep as is"),
     ],
 };
 
@@ -134,6 +134,8 @@ pub const COMMENT: Entity = Entity {
         ("author", Text, "Who wrote it: me, claude, codex, gemini ..."),
         ("body", Text, "Comment text"),
         ("resolved", Int, "1 when handled"),
+        ("x", Real, "Pin on the scene image, 0 (left) to 1 (right), or null for no pin"),
+        ("y", Real, "Pin on the scene image, 0 (top) to 1 (bottom), or null for no pin"),
     ],
 };
 
@@ -147,7 +149,7 @@ CREATE TABLE IF NOT EXISTS parts(id INTEGER PRIMARY KEY, project_id INTEGER NOT 
 CREATE TABLE IF NOT EXISTS scenes(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, pos REAL NOT NULL DEFAULT 0, part TEXT NOT NULL DEFAULT '', dur REAL NOT NULL DEFAULT 5, shot TEXT NOT NULL DEFAULT '', move TEXT NOT NULL DEFAULT '', move_note TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', sketch TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', narration TEXT NOT NULL DEFAULT '', voice TEXT NOT NULL DEFAULT 'none', adr_reason TEXT NOT NULL DEFAULT '', overlay TEXT NOT NULL DEFAULT '', sfx TEXT NOT NULL DEFAULT '[]', beats TEXT NOT NULL DEFAULT '[]', record TEXT NOT NULL DEFAULT '', ai_prompt TEXT NOT NULL DEFAULT '', media_id INTEGER REFERENCES media(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'todo');
 CREATE TABLE IF NOT EXISTS music(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, pos REAL NOT NULL DEFAULT 0, type TEXT NOT NULL DEFAULT 'bgm', key TEXT NOT NULL DEFAULT '', from_scene INTEGER, to_scene INTEGER, title TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', mood TEXT NOT NULL DEFAULT '', genre TEXT NOT NULL DEFAULT '', bpm REAL, instruments TEXT NOT NULL DEFAULT '', energy TEXT NOT NULL DEFAULT '', search_keywords TEXT NOT NULL DEFAULT '', generation_prompt TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS ideas(id INTEGER PRIMARY KEY, project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL, body TEXT NOT NULL DEFAULT '', tags TEXT NOT NULL DEFAULT '', media_id INTEGER REFERENCES media(id) ON DELETE SET NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, scene_id INTEGER REFERENCES scenes(id) ON DELETE CASCADE, author TEXT NOT NULL DEFAULT 'me', body TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, scene_id INTEGER REFERENCES scenes(id) ON DELETE CASCADE, author TEXT NOT NULL DEFAULT 'me', body TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, x REAL, y REAL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rev(n INTEGER NOT NULL);
 INSERT INTO rev SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM rev);
@@ -166,6 +168,11 @@ impl Store {
         conn.busy_timeout(std::time::Duration::from_secs(5))?;
         conn.execute_batch("PRAGMA foreign_keys=ON;")?;
         conn.execute_batch(SCHEMA)?;
+        // Databases made before comment pins lack x and y.
+        let has_pin: bool = conn.query_row("SELECT COUNT(*) FROM pragma_table_info('comments') WHERE name='x'", [], |r| r.get::<_, i64>(0))? > 0;
+        if !has_pin {
+            conn.execute_batch("ALTER TABLE comments ADD COLUMN x REAL; ALTER TABLE comments ADD COLUMN y REAL;")?;
+        }
         // Every write bumps rev so open browsers notice changes made by the CLI or MCP.
         for t in ["projects", "parts", "scenes", "music", "ideas", "comments", "media", "settings"] {
             for ev in ["INSERT", "UPDATE", "DELETE"] {
@@ -234,8 +241,22 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    // Comment pins are fractions of the scene image; reject percents or pixels.
+    fn check_pin(e: &Entity, obj: &serde_json::Map<String, Value>) -> Result<()> {
+        if e.table != "comments" {
+            return Ok(());
+        }
+        for k in ["x", "y"] {
+            if let Some(v) = obj.get(k).and_then(Value::as_f64).filter(|v| !(0.0..=1.0).contains(v)) {
+                bail!("{k} must be between 0 and 1 (fraction of the image), got {v}");
+            }
+        }
+        Ok(())
+    }
+
     pub fn add(&self, e: &Entity, args: &Value) -> Result<Value> {
         let obj = args.as_object().ok_or_else(|| anyhow!("arguments must be an object"))?;
+        Self::check_pin(e, obj)?;
         if !e.parent.is_empty() && obj.get(e.parent).is_none_or(Value::is_null) {
             bail!("{} is required", e.parent);
         }
@@ -273,6 +294,7 @@ impl Store {
     pub fn update(&self, e: &Entity, args: &Value) -> Result<Value> {
         let id = id_of(args)?;
         let obj = args.as_object().unwrap();
+        Self::check_pin(e, obj)?;
         let old_media = if obj.contains_key("media_id") { self.media_of(e, id) } else { None };
         let mut sets = vec![];
         let mut vals = vec![];
@@ -841,6 +863,23 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("akbun-sb-test-{}-{:?}", std::process::id(), std::thread::current().id()));
         let _ = std::fs::remove_dir_all(&dir);
         (Store::open(&dir).unwrap(), dir)
+    }
+
+    #[test]
+    fn old_database_gets_comment_pins() {
+        let dir = std::env::temp_dir().join(format!("akbun-sb-pin-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        rusqlite::Connection::open(dir.join("storyboard.db")).unwrap()
+            .execute_batch("CREATE TABLE comments(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL, scene_id INTEGER, author TEXT NOT NULL DEFAULT 'me', body TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);").unwrap();
+        let s = Store::open(&dir).unwrap();
+        let pid = s.add(&PROJECT, &json!({})).unwrap()["id"].clone();
+        let c = s.add(&COMMENT, &json!({"project_id": pid, "body": "here", "x": 0.1, "y": 0.9})).unwrap();
+        assert_eq!((c["x"].as_f64(), c["y"].as_f64()), (Some(0.1), Some(0.9)));
+        assert!(s.add(&COMMENT, &json!({"project_id": pid, "x": 25})).is_err());
+        assert!(s.update(&COMMENT, &json!({"id": c["id"], "y": -0.1})).is_err());
+        drop(s);
+        Store::open(&dir).unwrap(); // second open must not add the columns again
     }
 
     #[test]

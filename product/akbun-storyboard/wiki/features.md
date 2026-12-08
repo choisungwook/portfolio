@@ -25,6 +25,7 @@ What a user can see and act on, by the name this wiki uses for it. Use these nam
 | Comments | `#view .comment` (Comments tab) | Open or all comments; click to jump to the scene |
 | Inspector | `#inspector` | Follows the selection: project, scene, music item or idea |
 | Inspector essentials | `#inspector .essentials` | Always-visible fields (scene: image, narration, screen, part, seconds, status) |
+| Comment pins | `#inspector .pinbox`, `.pin` | Click the scene image to place a pin, then comment; pins are numbered and match the badge on each comment |
 | Inspector sections | `#inspector details.group` | Collapsible sections with a one-line preview; open state remembered per section |
 
 ## Checking the page
