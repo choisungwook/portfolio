@@ -106,7 +106,11 @@ fn markdown(store: &Store, p: &Value) -> String {
             let _ = writeln!(o, "- **Image**: media {mid}, {}", path.display());
         }
         for c in comments.iter().filter(|c| c["scene_id"] == sc["id"] && c["resolved"] == 0) {
-            let _ = writeln!(o, "- **Open comment** (id {}, {}): {}", c["id"], s(&c["author"]), s(&c["body"]).replace('\n', " "));
+            let pin = match (c["x"].as_f64(), c["y"].as_f64()) {
+                (Some(x), Some(y)) => format!(" at image {:.0}% from left, {:.0}% from top", x * 100.0, y * 100.0),
+                _ => String::new(),
+            };
+            let _ = writeln!(o, "- **Open comment** (id {}, {}){pin}: {}", c["id"], s(&c["author"]), s(&c["body"]).replace('\n', " "));
         }
         o.push('\n');
     }
@@ -192,7 +196,9 @@ mod tests {
         let pid = s.add(&PROJECT, &json!({"title": "T"})).unwrap()["id"].as_i64().unwrap();
         let sc = s.add(&SCENE, &json!({"project_id": pid, "dur": 2, "narration": "열네 글자가 넘는 아주 긴 내레이션 문장입니다", "description": "a, \"b\""})).unwrap();
         s.add(&COMMENT, &json!({"project_id": pid, "scene_id": sc["id"], "author": "me", "body": "shorter"})).unwrap();
+        s.add(&COMMENT, &json!({"project_id": pid, "scene_id": sc["id"], "body": "this box", "x": 0.25, "y": 0.5})).unwrap();
         let md = super::render(&s, pid, "markdown").unwrap();
+        assert!(md.contains("at image 25% from left, 50% from top: this box"), "{md}");
         assert!(md.contains(&format!("(id {}, todo)", sc["id"])) && md.contains("**Open comment**"), "{md}");
         assert!(super::render(&s, pid, "narration").unwrap().contains("fast"));
         let csv = super::render(&s, pid, "csv").unwrap();

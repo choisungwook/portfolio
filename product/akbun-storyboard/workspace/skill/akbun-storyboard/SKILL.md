@@ -26,10 +26,10 @@ akbun-storyboard comment_add '{"project_id":1,"scene_id":12,"author":"codex","bo
 |---|---|---|
 | project | title, message, audience, intent, genre, status, production, motion_style | `project_get` returns the whole tree |
 | part | key, title | Ordered. Scenes refer to a part by `key` |
-| scene | part, dur, shot, move, source, description, narration, voice, sketch, beats, record, ai_prompt, media_id, status | Ordered. `number` and `start` (seconds) are computed. Status: todo, sketched, recorded, done |
+| scene | part, dur, shot, move, source, description, narration, voice, sketch, beats, record, ai_prompt, media_id, status | Ordered. `number` and `start` (seconds) are computed. Status: todo, sketched, changes (person wants a redo), approved (keep as is), recorded, done |
 | music | type (bgm or sfx), key, from_scene, to_scene, title, url, mood, genre, bpm, instruments, energy, search_keywords, generation_prompt | Scene numbers are inclusive positions. BGM ranges should not overlap; an sfx usually covers one scene |
 | idea | body, tags, project_id (null = inbox), media_id | Notes before they become scenes |
-| comment | project_id, scene_id (null = project), author, body, resolved | The review channel between the person and agents |
+| comment | project_id, scene_id (null = project), author, body, resolved, x, y | The review channel between the person and agents. `x`, `y` (0 to 1, from the top left) pin the comment to a spot on the scene image; null means no pin |
 
 ## Rules
 
@@ -54,7 +54,7 @@ akbun-storyboard comment_add '{"project_id":1,"scene_id":12,"author":"codex","bo
 ### Apply the person's comments
 
 1. `comment_list project_id=<p> open_only=true`.
-2. For each comment: read the scene it points to, make the change, `comment_update id=<c> resolved=1`, then `comment_add project_id=<p> scene_id=<same scene> author=<you> body="<what you changed>"`.
+2. Leave scenes with status `approved` alone. For each comment: read the scene it points to (if it has `x`, `y`, look at that spot of the scene image with `media_view`), make the change, `comment_update id=<c> resolved=1`, then `comment_add project_id=<p> scene_id=<same scene> author=<you> body="<what you changed>"`.
 3. If a comment is unclear or you disagree, do not resolve it; reply with a question instead.
 
 ### Review without editing

@@ -9,7 +9,7 @@ A video storyboard tool that a person and AI agents edit together. One Rust bina
 - Script view that lists every scene's time range, screen and narration in one editable table
 - Music view with background music (BGM) and sound effect (SFX) items, a timeline lane for each, and search keywords or generation prompts per track
 - Ideas inbox for notes and photos, global or per project, that turn into scenes with one click
-- Comments on a scene or the project. Agents treat open comments as requests, resolve them and reply
+- Comments on a scene or the project, optionally pinned to a spot on the scene image with a click. Agents treat open comments as requests, resolve them and reply. Scene status `approved` or `changes` tells agents which scenes to leave alone and which to redo
 - Sketch import from an iPad or phone: open the board over the LAN, take a photo or pick a drawing, and attach it to a scene
 - Projects: create, save as one `.zip` with every image, open a `.zip` as a new project, delete. Import and export the `storyboard.json` format of the akbun-youtube-storyboard skills, with `sketches/cut_NN.png`
 - Export the whole board as Markdown for AI, a narration script, or a shot list CSV, from the Export menu or the `project_render` operation
