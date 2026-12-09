@@ -10,8 +10,6 @@ sources:
     title: below README (cgroup1 미지원 명시)
 ---
 
-# below와 재전송·swap 시나리오는 이론으로만 남김
-
 ## 결정
 
 `/proc` 직접 diff, `pidstat`, `sar`, `nstat`은 실측 출력을 싣고, below·TCP 재전송·프로세스별 swap은 명령과 원리만 남긴다. 루트 README 목차에는 `(실습안함)`으로 표기한다.
