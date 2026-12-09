@@ -53,11 +53,11 @@ stat -fc %T /sys/fs/cgroup
 
 ## 스냅샷 diff 스크립트 실행 준비
 
-[scripts/snapdiff.py](../scripts/snapdiff.py)는 표준 라이브러리만 쓰므로 `uv run`이나 `python3`로 바로 실행한다. 다른 프로세스의 `/proc/<pid>/io`를 읽으려면 root가 필요하다.
+[scripts/snapdiff.py](../scripts/snapdiff.py)는 표준 라이브러리만 쓰므로 `python3`로 바로 실행한다. 다른 프로세스의 `/proc/<pid>/io`를 읽으려면 root가 필요한데, `uv`는 보통 `~/.local/bin`에 있어 `sudo`의 PATH에서 찾지 못하므로 `sudo python3`로 실행한다.
 
 ```bash
 cd computer_science/linux_snapshot_troubleshooting
-sudo uv run scripts/snapdiff.py -i 5 -c 3
+sudo python3 scripts/snapdiff.py -i 5 -c 3
 ```
 
 ## 정리

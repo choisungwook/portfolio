@@ -137,7 +137,7 @@ sleep 3
 [read_proc()](../scripts/snapdiff.py#L41)가 PID마다 카운터를 읽고, [diff_procs()](../scripts/snapdiff.py#L85)가 두 스냅샷의 차이를 계산한다. `-n 5`는 상위 5개 프로세스만 출력한다.
 
 ```bash
-sudo uv run scripts/snapdiff.py -i 5 -c 2 -n 5
+sudo python3 scripts/snapdiff.py -i 5 -c 2 -n 5
 ```
 
 ```text

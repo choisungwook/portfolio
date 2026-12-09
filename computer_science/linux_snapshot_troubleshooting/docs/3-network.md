@@ -34,14 +34,11 @@
 
 sar는 인터페이스와 TCP 카운터를 시스템 전체 단위로 기록하고 재생한다. 장애가 지나간 뒤 그 구간에 RST나 재전송이 늘었는지 확인할 때 쓴다. 환경 준비는 [setup.md](setup.md)를 따른다.
 
-### 1. RST 부하 중 sar 기록과 재생
+### 1. RST 부하 구간의 sar 기록 재생
 
-닫힌 포트로 0.02초마다 접속을 시도하는 동안 sar로 기록한 뒤 `-n DEV,TCP,ETCP`로 재생한다. 인터페이스 출력에서 쓰지 않는 `ifb0`, `ifb1` 행은 생략했다.
+[2. disk IO 1단계](2-disk-io.md#1-디스크메모리rst-부하-기동과-sar-이진-기록)에서 닫힌 포트로 0.02초마다 접속을 시도하는 부하와 함께 기록한 파일을 `-n DEV,TCP,ETCP`로 재생한다. 인터페이스 출력에서 쓰지 않는 `ifb0`, `ifb1` 행과 `00:05:35` 인터페이스 행은 생략했다.
 
 ```bash
-( end=$((SECONDS+14)); while [ $SECONDS -lt $end ]; do (exec 3<>/dev/tcp/127.0.0.1/9) 2>/dev/null; sleep 0.02; done ) &
-sleep 2
-sar -o /tmp/sa.bin 5 2 >/dev/null
 LC_ALL=C sar -f /tmp/sa.bin -n DEV,TCP,ETCP
 ```
 

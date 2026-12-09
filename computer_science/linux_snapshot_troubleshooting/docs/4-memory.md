@@ -41,6 +41,8 @@ sleep 2
 pidstat -r -l 5 1
 ```
 
+아래 출력은 [2. disk IO 2단계](2-disk-io.md#2-pidstat으로-같은-구간의-프로세스-io-확인)에서 세 부하를 동시에 띄우고 실행한 `pidstat`의 `-r` 부분이다.
+
 ```text
 00:05:25      UID       PID  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
 00:05:30        0      3943 198248.40      0.00  605700  297820   1.81  stress-ng-vm [run]
@@ -54,7 +56,7 @@ sar는 시스템 전체의 fault, 페이지 회수, swap 활동을 기록한다.
 
 ### 2. 같은 구간의 시스템 fault와 swap 활동 확인
 
-[2. disk IO](2-disk-io.md#1-쓰기-부하-기동과-sar-이진-기록)에서 디스크 부하와 함께 기록한 이진 파일을 재생한다.
+[2. disk IO 1단계](2-disk-io.md#1-디스크메모리rst-부하-기동과-sar-이진-기록)에서 디스크·메모리·RST 부하를 동시에 띄우고 기록한 이진 파일을 재생한다.
 
 ```bash
 LC_ALL=C sar -f /tmp/sa.bin -B -W
@@ -76,7 +78,7 @@ LC_ALL=C sar -f /tmp/sa.bin -B -W
 
 ## 프로세스별 swap 사용량 확인 (이론)
 
-이 컨테이너는 swap이 없어 아래 단계는 실행하지 않았다. 커널은 프로세스별 swap in/out 카운터를 제공하지 않고, `VmSwap`(지금 swap에 나가 있는 양) 게이지만 제공한다. 그래서 "누가 swap을 쓰고 있나"는 `VmSwap`의 n초 차이로, "누가 swap 때문에 느린가"는 같은 프로세스의 `majflt/s`로 판단한다. snapdiff.py의 `dSwapKB` 열이 [VmSwap 차이](../scripts/snapdiff.py#L58)를 출력하는 이유다.
+이 컨테이너는 swap이 없어 아래 단계는 실행하지 않았다. 커널은 프로세스별 swap in/out 카운터를 제공하지 않고, `VmSwap`(지금 swap에 나가 있는 양) 게이지만 제공한다. 그래서 "누가 swap을 쓰고 있나"는 `VmSwap`의 n초 차이로, "누가 swap 때문에 느린가"는 같은 프로세스의 `majflt/s`로 판단한다. snapdiff.py의 `dSwapKB` 열이 [VmSwap 차이](../scripts/snapdiff.py#L100)를 출력하는 이유다.
 
 현재 swap 사용량 상위 프로세스는 아래 명령으로 본다.
 

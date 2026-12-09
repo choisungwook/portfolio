@@ -31,13 +31,18 @@
 
 환경 준비는 [setup.md](setup.md)를 따른다.
 
-### 1. 쓰기 부하 기동과 sar 이진 기록
+### 1. 디스크·메모리·RST 부하 기동과 sar 이진 기록
 
 `sar -o`는 화면 출력과 별도로 이진 파일에 원본 카운터 차이를 저장한다. 같은 파일에서 `-d`, `-n`, `-B` 등 원하는 리포트를 나중에 골라 볼 수 있으므로, 장애 현장에서는 `-o`로 먼저 기록부터 걸어 두는 편이 안전하다.
 
+이 기록 파일 하나를 [3. 네트워크](3-network.md)와 [4. 메모리](4-memory.md)에서도 재생한다. 그래서 [1번 시나리오](1-snapshot-diff-concept.md#1-디스크메모리rst-부하-기동)와 같은 부하 3개를 동시에 띄운다. `sar -o`는 기존 파일에 덧붙여 기록하므로 먼저 지운다.
+
 ```bash
 stress-ng --hdd 1 --hdd-bytes 512M -t 14s >/dev/null 2>&1 &
+stress-ng --vm 1 --vm-bytes 256M -t 14s >/dev/null 2>&1 &
+( end=$((SECONDS+14)); while [ $SECONDS -lt $end ]; do (exec 3<>/dev/tcp/127.0.0.1/9) 2>/dev/null; sleep 0.02; done ) &
 sleep 2
+rm -f /tmp/sa.bin
 sar -o /tmp/sa.bin 5 2 >/dev/null &
 ```
 
@@ -46,18 +51,22 @@ sar -o /tmp/sa.bin 5 2 >/dev/null &
 `-d`는 IO, `-r`은 메모리, `-u`는 CPU, `-l`은 명령행 전체를 출력한다. 마지막 `5 1`은 5초 간격으로 1회 비교한다는 뜻이다. 활동이 없는 프로세스는 출력되지 않는다.
 
 ```bash
-pidstat -d -u -l 5 1
+pidstat -d -r -u -l 5 1
 ```
 
 ```text
 00:05:25      UID       PID    %usr %system  %guest   %wait    %CPU   CPU  Command
+00:05:30        0      3943   72.20   27.20    0.00    0.00   99.40     3  stress-ng-vm [run]
 00:05:30        0      3946   19.20   31.00    0.00    0.00   50.20     1  stress-ng-hdd [run]
+
+00:05:25      UID       PID  minflt/s  majflt/s     VSZ     RSS   %MEM  Command
+00:05:30        0      3943 198248.40      0.00  605700  297820   1.81  stress-ng-vm [run]
 
 00:05:25      UID       PID   kB_rd/s   kB_wr/s kB_ccwr/s iodelay  Command
 00:05:30        0      3946      0.00 957082.40      0.00       0  stress-ng-hdd [run]
 ```
 
-`stress-ng-hdd`가 초당 약 957MB를 썼다. [1번 시나리오](1-snapshot-diff-concept.md#2-5초-간격-스냅샷-diff-2회-실행)의 snapdiff 결과(998441 KB/s)와 같은 자릿수인데, 두 도구가 같은 `/proc/<pid>/io`의 `write_bytes` 차이를 계산하기 때문이다. 구간 시작 시각이 달라 값이 정확히 같지는 않다.
+`stress-ng-hdd`가 초당 약 957MB를 썼다. [1번 시나리오](1-snapshot-diff-concept.md#2-5초-간격-스냅샷-diff-2회-실행)의 snapdiff 결과(998441 KB/s)와 같은 자릿수인데, 두 도구가 같은 `/proc/<pid>/io`의 `write_bytes` 차이를 계산하기 때문이다. 구간 시작 시각이 달라 값이 정확히 같지는 않다. 출력에서 이 시나리오와 관계없는 셸·커널 스레드 행은 생략했고, `-r`(메모리) 부분은 [4. 메모리](4-memory.md)에서 해석한다.
 
 ### 3. sar 기록 재생으로 디바이스 상태 확인
 
