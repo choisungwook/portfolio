@@ -9,6 +9,9 @@ on:
   #     - master
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     # if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
@@ -28,6 +31,8 @@ jobs:
 
       - name: Configure Maven settings
         run: |
+          # envsubst가 치환할 변수 이름 목록이라 shell이 펼치면 안 된다.
+          # shellcheck disable=SC2016
           envsubst '${NEXUS_USERNAME} ${NEXUS_PASSWORD}' < .github/codebuild-maven-settings.xml > ~/.m2/settings.xml
         env:
           NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}

@@ -2,20 +2,20 @@ name: verify-akbun-reader
 
 # Deployment is a Cloudflare Workers Build on push to master, so there is
 # nothing to release here. This job proves the Worker still type-checks,
-# bundles, and passes its DOM-free tests.
+# bundles, and passes its DOM-free tests. The steps live in
+# product/akbun-reader/verify.json and run the same way locally:
+# python3 .github/scripts/verify.py product/akbun-reader
 on:
   pull_request:
     paths:
       - 'product/akbun-reader/**'
       - '.github/workflows/verify-akbun-reader.yml'
+      - '.github/scripts/verify.py'
+      - '.github/scripts/verify_manifest.py'
   workflow_dispatch:
 
 permissions:
   contents: read
-
-defaults:
-  run:
-    working-directory: product/akbun-reader/workspace
 
 jobs:
   verify:
@@ -29,16 +29,11 @@ jobs:
           cache: npm
           cache-dependency-path: product/akbun-reader/workspace/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
-
-      # worker/lib is pure, so this needs no Cloudflare account and no D1.
-      - name: Run tests
-        run: npm test
-
-      # tsc plus a wrangler dry run: bundles the Worker without deploying.
-      - name: Type-check and bundle
-        run: npm run check
+      # worker/lib is pure, so the tests need no Cloudflare account and no D1.
+      # The check step is tsc plus a wrangler dry run: it bundles the Worker
+      # without deploying.
+      - name: Verify
+        run: python3 .github/scripts/verify.py product/akbun-reader
 
   cli:
     runs-on: macos-latest

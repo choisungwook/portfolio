@@ -1,6 +1,6 @@
 {
   "name": "akbun-taskq",
-  "version": "0.41.0",
+  "version": "0.41.1",
   "private": true,
   "type": "module",
   "description": "Personal agent task queue",
@@ -33,7 +33,9 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
     "@types/node": "^24.10.0",
+    "fast-check": "^4.11.0",
     "typescript": "^5.9.3"
   }
 }

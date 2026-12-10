@@ -18,6 +18,7 @@ env:
   PYYAML_VERSION: 6.0.3
   RUFF_VERSION: 0.17.5
   BIOME_VERSION: 2.6.7
+  AST_GREP_VERSION: 0.51.3
 
 jobs:
   lint-changed-files:
@@ -94,7 +95,7 @@ jobs:
           node-version: '24'
 
       - name: Install check dependencies
-        run: pip install "pyyaml==$PYYAML_VERSION" "ruff==$RUFF_VERSION"
+        run: pip install "pyyaml==$PYYAML_VERSION" "ruff==$RUFF_VERSION" "ast-grep-cli==$AST_GREP_VERSION"
 
       - name: product version bump
         if: ${{ !cancelled() }}
@@ -107,6 +108,25 @@ jobs:
       - name: workflow names
         if: ${{ !cancelled() }}
         run: python3 "$CHECKS/check_workflow_names.py"
+
+      - name: workflow settings
+        if: ${{ !cancelled() }}
+        run: python3 "$CHECKS/check_workflows.py"
+
+      - name: verify runner tests
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest discover -s .github/scripts/tests
+
+      - name: verify manifests
+        if: ${{ !cancelled() }}
+        run: python3 "$CHECKS/check_verify_manifests.py"
+
+      # 규칙과 대상 경로는 sgconfig.yml과 .github/lint-rules/에 있다. 규칙 자체의 테스트를 먼저 돌린다.
+      - name: custom lint (ast-grep)
+        if: ${{ !cancelled() }}
+        run: |
+          ast-grep test --skip-snapshot-tests
+          ast-grep scan
 
       # 규칙 파일은 이후 모든 세션이 읽으므로 바뀌지 않았어도 전부 본다.
       - name: rule file links

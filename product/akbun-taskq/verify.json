@@ -1,0 +1,58 @@
+{
+  "cwd": "workspace",
+  "node": "24",
+  "setup": [
+    "npm ci"
+  ],
+  "steps": [
+    {
+      "name": "typecheck",
+      "layer": "static",
+      "run": "npm run typecheck"
+    },
+    {
+      "name": "docs and operations coverage",
+      "layer": "static",
+      "run": "node --test test/docs-coverage.test.ts test/ops-coverage.test.ts",
+      "env": {
+        "TASKQ_NO_NOTIFY": "1"
+      }
+    },
+    {
+      "name": "desktop launch crate",
+      "layer": "test",
+      "run": "cargo test --manifest-path desktop/src-tauri/Cargo.toml -p taskq-launch"
+    },
+    {
+      "name": "critical tests",
+      "layer": "test",
+      "run": "npm run test:critical",
+      "env": {
+        "TASKQ_NO_NOTIFY": "1"
+      }
+    },
+    {
+      "name": "all tests",
+      "layer": "test",
+      "tier": "full",
+      "run": "npm test",
+      "env": {
+        "TASKQ_NO_NOTIFY": "1"
+      }
+    },
+    {
+      "name": "lock exclusivity proof",
+      "layer": "formal",
+      "run": "uvx --with z3-solver==5.5.0.0 python3 spec/claim_lock.py"
+    },
+    {
+      "name": "mutation",
+      "layer": "test",
+      "tier": "full",
+      "run": "npx stryker run",
+      "env": {
+        "TASKQ_NO_NOTIFY": "1"
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node --test test/property-claim-model.test.ts test/property-input.test.ts test/claim.test.ts test/mask.test.ts test/validate.test.ts"
+  },
+  "mutate": ["src/mask.ts", "src/validate.ts", "src/db/tasks.ts:76-110"],
+  "ignorePatterns": ["/desktop", "/dist", "/ui", "/memory", "/skills"],
+  "reporters": ["clear-text", "progress"],
+  "thresholds": { "high": 80, "low": 60, "break": 55 },
+  "concurrency": 4,
+  "timeoutMS": 20000,
+  "tempDirName": ".stryker-tmp"
+}

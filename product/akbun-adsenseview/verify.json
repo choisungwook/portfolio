@@ -1,0 +1,24 @@
+{
+  "cwd": "workspace",
+  "node": "24",
+  "setup": [
+    "npm ci"
+  ],
+  "steps": [
+    {
+      "name": "type check",
+      "layer": "static",
+      "run": "npm run check"
+    },
+    {
+      "name": "build",
+      "layer": "static",
+      "run": "npm run build"
+    },
+    {
+      "name": "cache tests",
+      "layer": "test",
+      "run": "cargo test --manifest-path src-tauri/Cargo.toml -p adsense-cache"
+    }
+  ]
+}

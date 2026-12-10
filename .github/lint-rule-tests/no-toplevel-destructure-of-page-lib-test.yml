@@ -1,0 +1,9 @@
+id: no-toplevel-destructure-of-page-lib
+valid:
+  - const lib = globalThis.myAppLib
+  - "function draw() { const { filter } = globalThis.myAppLib }"
+  - const { invoke } = tauriApi
+  - const { invoke } = window.__TAURI__.core
+invalid:
+  - const { filter, sort } = globalThis.myAppLib
+  - let { filter } = window.myAppLib

@@ -2,19 +2,19 @@ name: verify-akbun-adsenseview
 
 # Verify only. The app is local-only and never released; see
 # product/akbun-adsenseview/adr/2026-09-local-only-no-release.md.
+# The steps live in product/akbun-adsenseview/verify.json and run the same way locally:
+# python3 .github/scripts/verify.py product/akbun-adsenseview
 
 on:
   pull_request:
     paths:
       - 'product/akbun-adsenseview/**'
+      - '.github/scripts/verify.py'
+      - '.github/scripts/verify_manifest.py'
   workflow_dispatch:
 
 permissions:
   contents: read
-
-defaults:
-  run:
-    working-directory: product/akbun-adsenseview/workspace
 
 jobs:
   verify:
@@ -28,17 +28,9 @@ jobs:
           cache: npm
           cache-dependency-path: product/akbun-adsenseview/workspace/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Type-check the page
-        run: npm run check
-
-      - name: Build the page
-        run: npm run build
-
-      # adsense-cache depends on neither tauri nor a webview, so -p keeps this
+      # Type check, page build and the adsense-cache tests. adsense-cache depends
+      # on neither tauri nor a webview, so the manifest's -p keeps the cargo step
       # to chrono, serde and bundled SQLite. Testing the app crate would need
       # GTK and WebKit installed on the runner.
-      - name: Run cache tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml -p adsense-cache
+      - name: Verify
+        run: python3 .github/scripts/verify.py product/akbun-adsenseview

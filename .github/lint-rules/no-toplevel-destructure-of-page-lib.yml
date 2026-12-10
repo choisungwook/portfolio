@@ -1,0 +1,33 @@
+id: no-toplevel-destructure-of-page-lib
+language: JavaScript
+severity: error
+message: script 태그로 읽는 파일의 최상위에서 globalThis의 라이브러리를 구조 분해하지 말 것
+note: |
+  script 태그는 그 파일의 최상위 이름을 페이지 전역으로 만든다. 라이브러리 파일이 같은 이름을 이미 선언했으므로
+  "Identifier has already been declared" parse 오류가 나고, 그 파일의 listener가 하나도 등록되지 않는다.
+  const lib = globalThis.myAppLib 처럼 이름 하나로 받아 lib.fn()으로 쓸 것.
+files:
+  - product/**/src/**/*.js
+ignores:
+  - product/**/src-tauri/**
+  - product/**/node_modules/**
+  # view-model.js가 IIFE 안에서 선언해 최상위 이름이 겹치지 않는다. 이 규칙이 생기기 전의 코드다.
+  - product/akbun-macdiskviewer/workspace/src/renderer/renderer.js
+rule:
+  kind: lexical_declaration
+  inside:
+    kind: program
+  has:
+    kind: variable_declarator
+    all:
+      - has:
+          field: name
+          kind: object_pattern
+      - has:
+          field: value
+          regex: ^(globalThis|window)\.
+      # Tauri가 주입하는 전역은 페이지의 다른 script가 같은 이름을 선언하지 않는다.
+      - not:
+          has:
+            field: value
+            regex: ^window\.__TAURI

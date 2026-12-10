@@ -1,0 +1,30 @@
+{
+  "without_manifest": [
+    "akbun-ai-useage",
+    "akbun-awsviewer",
+    "akbun-edithtmlvideo",
+    "akbun-folderview",
+    "akbun-gitdesktop",
+    "akbun-k8supgradeview",
+    "akbun-launcher",
+    "akbun-macdiskviewer",
+    "akbun-mactaskbar",
+    "akbun-makephoto",
+    "akbun-makepresentation",
+    "akbun-makevideo",
+    "akbun-pdf",
+    "akbun-piano-teacher",
+    "akbun-requesthttp",
+    "akbun-screenshot",
+    "akbun-shadowing-player",
+    "akbun-storyboard",
+    "akbun-terminal",
+    "akbun-terraform-apply-remote",
+    "cardnews-reference",
+    "envelope_encryption_simulator",
+    "hprof-oom-analyzer",
+    "slide-reference",
+    "slo",
+    "tistory-skin"
+  ]
+}

@@ -1,0 +1,7 @@
+id: no-electron-import-in-update-module
+valid:
+  - import { join } from 'node:path'
+  - import { helper } from './electron-helpers.ts'
+invalid:
+  - import { app } from 'electron'
+  - import electron from "electron"

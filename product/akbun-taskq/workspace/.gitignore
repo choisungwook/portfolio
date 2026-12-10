@@ -3,3 +3,4 @@ data/
 outputs/
 taskq.config.json
 dist/
+.stryker-tmp/

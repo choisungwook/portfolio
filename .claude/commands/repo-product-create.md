@@ -24,7 +24,7 @@ product/<name>/
 3. Add self update to any desktop app. In Tauri that is the official updater plugin; in Electron see "Self update in Electron" below.
 4. Create .github/workflows/release-<name>.yml modeled on the workflow of the product you reused:
    - Check the latest stable major of every action (actions/checkout, actions/setup-node, tauri-apps/tauri-action) and tool before writing it; never copy old pins.
-   - pull_request runs a verify job on ubuntu, tests only. Electron needs ELECTRON_SKIP_BINARY_DOWNLOAD.
+   - pull_request runs a verify job on ubuntu that only calls `python3 .github/scripts/verify.py product/<name>`. Put the type check and test commands in product/<name>/verify.json (see .claude/rule-details/verify.md), not in the workflow. Electron needs ELECTRON_SKIP_BINARY_DOWNLOAD.
    - master push builds and releases. In Electron, build then tag then release, so a failed build leaves no dangling tag. In Tauri, tauri-action creates the release and GitHub creates the tag from it, so there is no git tag step.
    - Register the workflow in .github/scripts/checks/product-versions.json (version file, tag prefix, what happens when the tag exists). A PR check fails until it is there.
    - Unsigned builds need the platform's bypass in the release notes. macOS:
