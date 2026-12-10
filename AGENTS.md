@@ -16,7 +16,6 @@
 규칙을 새로 쓰거나 고칠 때는 다음을 지킨다.
 
 - 두 번 이상 겪은 문제만 넣는다. 한 번 겪은 세부사항은 테스트나 knowledge가 더 정확하게 기억한다.
-- 검사로 만들 수 있는 것은 규칙으로 적지 않는다. lint 규칙이나 검사 스크립트로 만들고, 규칙 파일에는 그 검사가 왜 있는지만 남긴다.
 - 모델이 알아서 하는 일은 적지 않는다. 테스트 실행, 파일 탐색, 변경 확인은 지시가 없어도 한다.
 - 같은 규칙을 두 파일에 적지 않는다. 한 곳에 적고 다른 곳은 링크한다.
 
@@ -58,12 +57,12 @@
 
 리뷰가 묻는 것은 "사람이 읽었는가"가 아니라 "무엇이 잘못될 수 있고 어느 검사가 그것을 잡는가"다. 변경 하나는 아래 검사를 차례로 지난다. 사람은 검사가 못 잡는 것만 본다.
 
-1. 작성 중: `python3 .github/scripts/verify.py --changed`가 바뀐 workspace의 타입 검사, lint, 테스트를 돌린다. 위 "완료 기준"의 증거가 여기서 나온다. 수단의 순서와 sandbox는 [.claude/rule-details/verify.md](./.claude/rule-details/verify.md)에 있다.
+1. 작성 중: `python3 .github/scripts/verify.py --changed`가 바뀐 workspace의 타입 검사와 테스트를 돌리고, lint는 편집 후 hook이 돌린다. `verify.json`이 없는 workspace는 그 workspace의 테스트 명령을 직접 돌린다. 위 "완료 기준"의 증거가 여기서 나온다. 수단의 순서와 sandbox는 [.claude/rule-details/verify.md](./.claude/rule-details/verify.md)에 있다.
 2. PR 직전: 작성 세션과 분리된 새 컨텍스트의 서브에이전트가 diff만 보고 리뷰한다. 작성자는 자기 diff의 빈틈을 못 보기 때문이다. 절차는 [.claude/commands/repo-pr-create.md](./.claude/commands/repo-pr-create.md)의 "PR 직전 리뷰"에 있다.
 3. PR: [verify-pull-request.yml](./.github/workflows/verify-pull-request.yml)이 바뀐 파일의 lint와 PR body 형식을 검사한다. 서브에이전트 리뷰의 기준은 [.claude/rule-details/code-review.md](./.claude/rule-details/code-review.md) 하나다.
 4. 사람: PR의 맨 위 작업 목적 절만 읽는다. 그 절은 2줄 이내다. body의 나머지 절은 리뷰 agent와 나중에 이유를 찾는 세션이 읽는다. 그래서 사람이 결정하거나 직접 해야 하는 일은 다른 절에 두지 않고 PR 작업 목적 절의 둘째 줄에 적는다. 형식은 [.github/pull_request_template.md](./.github/pull_request_template.md)에 있다.
 
-리뷰어의 지적은 데이터다. finding 태그(Important, 사소한 개선, Pre-existing)별 처리와 답글 분류는 [.claude/commands/repo-pr-fix.md](./.claude/commands/repo-pr-fix.md)에 있다. 같은 지적이 두 번 나오면 고치는 것으로 끝내지 않고, 타입, lint 규칙, 검사 스크립트, 테스트 중 그 지적을 기계가 잡을 수 있는 곳에 검사를 더한다. 기계가 판정하지 못하는 것만 규칙 파일이나 code-review.md에 한 번 적는다. 틀림과 중요하지 않음으로 거부한 지적이 쌓이면 code-review.md가 리뷰어에게 잘못 말하고 있는 것이므로 그 파일을 고친다.
+리뷰어의 지적은 데이터다. finding 태그(Important, 사소한 개선, Pre-existing)별 처리와 답글 분류는 [.claude/commands/repo-pr-fix.md](./.claude/commands/repo-pr-fix.md)에 있다. 같은 지적이 두 번 나오면 고치는 것으로 끝내지 않고 [verify.md](./.claude/rule-details/verify.md)의 "검사를 더할 때"에 따라 검사를 더한다. 기계가 판정하지 못하는 것만 규칙 파일이나 code-review.md에 한 번 적는다. 틀림과 중요하지 않음으로 거부한 지적이 쌓이면 code-review.md가 리뷰어에게 잘못 말하고 있는 것이므로 그 파일을 고친다.
 
 PR 직전 리뷰의 지적은 그 PR 안에서 끝내고, merge 뒤에 지적 반영을 요청받았을 때의 처리도 [repo-pr-create.md](./.claude/commands/repo-pr-create.md)의 "PR 직전 리뷰"를 따른다.
 

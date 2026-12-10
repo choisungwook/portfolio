@@ -1,6 +1,7 @@
 """verify.py와 verify_manifest.py의 동작. 모든 product의 검증이 이 둘을 지나므로 따로 지킨다."""
 
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -73,6 +74,33 @@ class StepEnvTest(unittest.TestCase):
     for name in ["PATH", "GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0", "EXTRA"]:
       self.assertIn(name, cleaned)
     self.assertEqual(cleaned["HOME"], "/tmp/empty-home")
+
+
+class TargetTest(unittest.TestCase):
+  """대상을 못 찾으면 통과가 아니라 실패다."""
+
+  def run_verify(self, *arguments: str, cwd: Path = verify.REPO_ROOT) -> int:
+    """verify.py를 실행하고 종료 코드를 돌려준다."""
+    script = Path(verify.__file__)
+    return subprocess.run([sys.executable, str(script), *arguments], cwd=cwd, capture_output=True, timeout=60, check=False).returncode
+
+  def test_bad_targets_fail(self) -> None:
+    """없는 경로, 저장소 밖 경로, 없는 base, 맞는 단계가 없는 조건은 0이 아니다."""
+    cases = [
+      ["product/no-such-product"],
+      ["/tmp"],
+      ["--changed", "--base", "origin/no-such-ref"],
+      ["product/akbun-wiki", "--step", "no-such-step", "--no-setup"],
+      [],
+    ]
+    for arguments in cases:
+      with self.subTest(arguments=arguments):
+        self.assertNotEqual(self.run_verify(*arguments), 0)
+
+  def test_file_inside_workspace_finds_its_manifest(self) -> None:
+    """workspace 안의 경로는 가장 가까운 verify.json의 디렉터리로 간다."""
+    product = verify.REPO_ROOT / "product" / "akbun-wiki"
+    self.assertEqual(verify.manifest_dir_of(product / "workspace"), product)
 
 
 if __name__ == "__main__":

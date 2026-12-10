@@ -36,6 +36,10 @@ CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "
 FAILURE_TAIL_LINES = 60
 
 
+class TargetError(Exception):
+  """검증 대상을 정할 수 없다. 조용히 0단계로 통과시키지 않고 실패로 끝낸다."""
+
+
 def changed_files(base: str) -> list[str]:
   """base와 갈라진 뒤 바뀐 파일과 아직 commit하지 않은 파일의 경로."""
   commands = [
@@ -46,30 +50,43 @@ def changed_files(base: str) -> list[str]:
   files: set[str] = set()
   for command in commands:
     result = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+      raise TargetError(f"{' '.join(command)} 실패: {result.stderr.strip()}. --base로 비교할 ref를 지정하거나 git fetch origin master를 먼저 할 것")
     files.update(line for line in result.stdout.splitlines() if line)
   return sorted(files)
 
 
 def manifest_dir_of(path: Path) -> Path | None:
-  """path에서 저장소 루트까지 올라가며 가장 가까운 verify.json의 디렉터리를 찾는다."""
+  """path에서 저장소 루트까지 올라가며 가장 가까운 verify.json의 디렉터리를 찾는다. 저장소 밖 경로는 None이다."""
   current = path if path.is_dir() else path.parent
-  while current != REPO_ROOT.parent:
+  if current != REPO_ROOT and REPO_ROOT not in current.parents:
+    return None
+  while True:
     if (current / MANIFEST_NAME).is_file():
       return current
     if current == REPO_ROOT:
-      break
+      return None
     current = current.parent
-  return None
 
 
 def select_workspaces(args: argparse.Namespace) -> list[Path]:
-  """인자가 가리키는 workspace 디렉터리 목록. 중복은 한 번만 남긴다."""
+  """인자가 가리키는 workspace 디렉터리 목록. 중복은 한 번만 남긴다.
+
+  직접 준 경로는 현재 디렉터리 기준이고, verify.json을 찾지 못하면 TargetError다.
+  --changed가 고른 파일은 manifest가 없는 곳에 있어도 건너뛴다.
+  """
   if args.list or args.all:
     tracked = subprocess.run(["git", "ls-files", f"*{MANIFEST_NAME}"], cwd=REPO_ROOT, capture_output=True, text=True, check=True)
     return sorted({(REPO_ROOT / line).parent for line in tracked.stdout.splitlines() if Path(line).name == MANIFEST_NAME})
-  paths = [*args.paths, *(changed_files(args.base) if args.changed else [])]
-  found = {manifest_dir_of((REPO_ROOT / path).resolve()) for path in paths}
-  return sorted(directory for directory in found if directory is not None)
+  found: set[Path] = set()
+  for path in args.paths:
+    directory = manifest_dir_of(Path(path).resolve())
+    if directory is None:
+      raise TargetError(f"{path}: 이 경로나 상위 디렉터리에 {MANIFEST_NAME}이 없음")
+    found.add(directory)
+  if args.changed:
+    found.update(directory for file in changed_files(args.base) if (directory := manifest_dir_of(REPO_ROOT / file)) is not None)
+  return sorted(found)
 
 
 def node_bin_dir(major: str) -> Path | None:
@@ -213,7 +230,12 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
   """workspace를 고르고 단계를 돌린 뒤 요약을 출력한다."""
   args = parse_args()
-  workspaces = select_workspaces(args)
+  if not (args.paths or args.changed or args.all or args.list):
+    sys.exit("대상이 없음. 경로, --changed, --all 중 하나를 줄 것")
+  try:
+    workspaces = select_workspaces(args)
+  except TargetError as error:
+    sys.exit(f"검증 대상을 정하지 못함: {error}")
   if args.list:
     for directory in workspaces:
       print(directory.relative_to(REPO_ROOT).as_posix())
@@ -221,9 +243,11 @@ def main() -> None:
         print(f"  [{step.layer}/{step.tier}] {step.name}: {step.run}")
     return
   if not workspaces:
-    print("verify.json이 있는 workspace가 대상에 없음. 검증할 단계가 없다")
+    print(f"바뀐 파일 중 {MANIFEST_NAME}이 있는 workspace에 속한 것이 없음. 이 명령으로 검증한 것은 없다")
     return
   results = [result for directory in workspaces for result in verify_workspace(directory, args)]
+  if not results:
+    sys.exit("--layer나 --step 조건에 맞는 단계가 하나도 없음. 검증한 것이 없으므로 실패로 끝냄")
   failed = [name for name, outcome, _ in results if outcome != "ok"]
   print(f"\n{len(results) - len(failed)}/{len(results)} 단계 통과" + (f", 실패: {', '.join(failed)}" if failed else ""))
   sys.exit(1 if failed else 0)

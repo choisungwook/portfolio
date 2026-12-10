@@ -30,7 +30,8 @@ python3 .github/scripts/verify.py product/<이름> --tier full
 
 - 단계는 `product/<이름>/verify.json`에 있다. 형식은 [verify_manifest.py](../../.github/scripts/verify_manifest.py)가 정하고, 틀리면 읽는 시점에 거부한다.
 - `node`에 적은 major가 PATH의 node와 다르면 실행기가 npm registry에서 그 버전을 받아 쓴다. 버전 관리자를 따로 설치하지 않는다.
-- CI의 `verify-<이름>.yml`은 도구 설치와 `verify.py` 호출만 한다. 검증 명령을 workflow에 직접 적지 않는다. 그러면 로컬과 CI가 다른 것을 돌린다.
+- ubuntu에서 도는 검증 job은 도구 설치와 `verify.py` 호출만 한다. 타입 검사와 테스트 명령을 workflow에 직접 적으면 로컬과 CI가 다른 것을 돌린다. OS matrix job, 바이너리 빌드, PR의 base가 필요한 검사(taskq changelog)처럼 `verify.json`에 담을 수 없는 것만 workflow에 남긴다.
+- 직접 준 경로에 `verify.json`이 없거나 조건에 맞는 단계가 없으면 실패로 끝난다. `--changed`는 manifest가 없는 곳의 변경을 건너뛰므로, 그때의 통과는 검증한 것이 없다는 뜻이다. lint는 이 명령이 아니라 편집 후 hook과 `verify-pull-request.yml`이 돌린다.
 - `verify.json`이 없는 product는 [verify-baseline.json](../../.github/scripts/checks/verify-baseline.json)에 있다. 그 product를 고칠 때 manifest를 만들고 목록에서 지운다. 목록에 새로 더하지 않는다.
 
 ## 샌드박스

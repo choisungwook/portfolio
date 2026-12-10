@@ -34,6 +34,9 @@ jobs:
           cache: npm
           cache-dependency-path: product/akbun-taskq/workspace/package-lock.json
 
+      # The lock exclusivity proof runs through uvx.
+      - uses: astral-sh/setup-uv@v10.0.1
+
       - name: Check committed changelog
         if: github.event_name == 'pull_request'
         env:

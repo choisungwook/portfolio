@@ -15,7 +15,7 @@ PR 직전 서브에이전트 리뷰가 읽는다. 저장소가 무엇인지와 �
 - 핸즈온 문서(docs/*.md, README.md): 문서가 거짓말을 한다. 적힌 명령, 파일 경로, 변수 이름, 포트가 같은 PR의 코드와 다르다. 링크가 없는 파일을 가리킨다. setup 절차가 내용 문서에 섞여 있다.
 - Terraform(*.tf): 인스턴스 크기처럼 바뀔 값이 하드코딩됨. 리전이 ap-northeast-2가 아닌데 이유가 없음.
 - Kubernetes(manifests/): 같은 디렉터리의 다른 manifest와 label, namespace, 포트가 어긋남. 문서가 설명하는 동작과 manifest가 다름.
-- GitHub Actions(.github/workflows/): 검증 명령을 verify.json이 아니라 workflow에 직접 적음. PR 제목이나 body 같은 외부 입력을 run 스크립트에 직접 넣음. action이나 도구 버전이 같은 디렉터리의 다른 workflow보다 낮음.
+- GitHub Actions(.github/workflows/): ubuntu 검증 job이 verify.json에 담을 수 있는 타입 검사나 테스트 명령을 workflow에 직접 적음. PR 제목이나 body 같은 외부 입력을 run 스크립트에 직접 넣음. action이나 도구 버전이 같은 디렉터리의 다른 workflow보다 낮음.
 - product/: 테스트를 통과시키려고 verify.json의 단계를 지우거나 약하게 바꿈. products.json과 product/README.md의 설명 문장이 서로 다름. 화면 영역을 바꿨는데 wiki/features.md가 그대로임.
 - 규칙 파일(AGENTS.md, .claude/, .github/*.md): 같은 규칙이 두 파일에 적힘. 다른 규칙 파일과 모순됨. 모델이 알아서 하는 일을 지시함. 검사 스크립트가 이미 잡는 것을 문장으로 다시 적음.
 - PR body: 작업 목적이나 방식 절이 diff와 어긋남. 작업 목적 절이 2줄을 넘음. 아래 "깊이 보는 경로"를 건드렸는데 작업 목적 절에 사람 확인 줄이 없음. 검증 표의 완료 조건과 실행·결과가 연결되지 않음. 실행하지 않은 검증을 통과로 적음.
