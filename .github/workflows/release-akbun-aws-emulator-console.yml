@@ -32,15 +32,12 @@ jobs:
         with:
           node-version: '24'
 
-      # Includes the server tests against test/mock-emulator.mjs, which needs
-      # openssl; ubuntu runners ship it.
-      - name: Run page and server tests
-        run: npm test
-
-      # emulator-console-core has no tauri dependency, so this needs no GTK or
-      # WebKit on the runner.
-      - name: Run core tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml -p emulator-console-core
+      # The steps live in product/akbun-aws-emulator-console/verify.json and run the same way locally.
+      # The server tests run against test/mock-emulator.mjs, which needs openssl; ubuntu runners ship it.
+      # emulator-console-core has no tauri dependency, so this needs no GTK or WebKit on the runner.
+      - name: Verify
+        working-directory: ${{ github.workspace }}
+        run: python3 .github/scripts/verify.py product/akbun-aws-emulator-console
 
   build:
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')

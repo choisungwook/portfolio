@@ -14,11 +14,17 @@ CHECKS="$REPO_ROOT/.github/scripts/checks"
 run_checks() {
   case "$RELATIVE" in
     *.tf) python3 "$CHECKS/check_terraform.py" --warn "$RELATIVE" ;;
+    .github/workflows/*) python3 "$CHECKS/check_workflows.py" ;;
     *.yaml|*.yml) python3 "$CHECKS/check_manifests.py" --warn "$RELATIVE" ;;
     *.md)
       python3 "$CHECKS/check_markdown_links.py" --warn "$RELATIVE"
       python3 "$CHECKS/check_knowledge.py" --warn "$RELATIVE"
       ;;
+    *.js|*.mjs|*.ts|*.tsx)
+      # ast-grep이 없으면 건너뛴다. PR의 custom lint 단계가 같은 규칙으로 막는다.
+      command -v ast-grep >/dev/null && (cd "$REPO_ROOT" && ast-grep scan "$RELATIVE" 2>&1 | grep -v '^$')
+      ;;
+    verify.json|*/verify.json) python3 "$CHECKS/check_verify_manifests.py" ;;
   esac
 }
 

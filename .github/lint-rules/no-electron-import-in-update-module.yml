@@ -1,0 +1,14 @@
+id: no-electron-import-in-update-module
+language: TypeScript
+severity: error
+message: 업데이트 모듈은 electron을 import하지 말 것
+note: |
+  이 모듈이 electron을 import하면 앱 바이너리 없이는 테스트가 돌지 않는다. app.getVersion(), app.quit(),
+  dialog처럼 electron이 필요한 부분은 호출하는 쪽인 main에 두고 값이나 함수로 넘길 것.
+files:
+  - product/**/src/main/update.ts
+rule:
+  kind: import_statement
+  has:
+    field: source
+    regex: ^['"]electron['"]$

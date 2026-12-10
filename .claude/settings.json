@@ -1,4 +1,36 @@
 {
+  "sandbox": {
+    "enabled": true,
+    "excludedCommands": [
+      "docker *",
+      "gh *",
+      "terraform *",
+      "kubectl *",
+      "aws *"
+    ],
+    "filesystem": {
+      "allowWrite": [
+        "~/.npm",
+        "~/.cargo",
+        "~/.rustup",
+        "~/.cache"
+      ]
+    },
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "*.githubusercontent.com",
+        "registry.npmjs.org",
+        "pypi.org",
+        "files.pythonhosted.org",
+        "crates.io",
+        "*.crates.io",
+        "static.rust-lang.org",
+        "nodejs.org"
+      ]
+    }
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -57,6 +89,18 @@
           {
             "type": "command",
             "command": "bash ${CLAUDE_PROJECT_DIR}/.claude/hooks/repochecks.sh"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PROJECT_DIR}/.claude/hooks/session-start.sh",
+            "timeout": 120
           }
         ]
       }
