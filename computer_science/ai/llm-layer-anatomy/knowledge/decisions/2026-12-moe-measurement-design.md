@@ -10,8 +10,6 @@ sources:
     title: 라우팅 관측과 top-k sweep 스크립트
 ---
 
-# MoE 성능 영향은 같은 모델의 top-k sweep으로 측정
-
 ## 결정
 
 - MoE의 속도·메모리 영향은 `ibm-granite/granite-3.0-1b-a400m-instruct` 하나를 CPU에 float32로 올리고, router의 `top_k` 속성만 1~32로 바꿔 측정한다.
