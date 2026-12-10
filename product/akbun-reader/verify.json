@@ -1,0 +1,19 @@
+{
+  "cwd": "workspace",
+  "node": "24",
+  "setup": [
+    "npm ci"
+  ],
+  "steps": [
+    {
+      "name": "tests",
+      "layer": "test",
+      "run": "npm test"
+    },
+    {
+      "name": "typecheck and bundle",
+      "layer": "static",
+      "run": "npm run check"
+    }
+  ]
+}

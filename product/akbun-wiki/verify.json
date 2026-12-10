@@ -1,0 +1,13 @@
+{
+  "cwd": "workspace",
+  "setup": [
+    "uv sync --locked"
+  ],
+  "steps": [
+    {
+      "name": "tests",
+      "layer": "test",
+      "run": "uv run pytest"
+    }
+  ]
+}

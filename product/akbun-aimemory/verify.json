@@ -1,0 +1,24 @@
+{
+  "cwd": "workspace",
+  "node": "24",
+  "setup": [
+    "npm ci"
+  ],
+  "steps": [
+    {
+      "name": "type check",
+      "layer": "static",
+      "run": "npm run build"
+    },
+    {
+      "name": "tests",
+      "layer": "test",
+      "run": "npm test"
+    },
+    {
+      "name": "desktop launch crate",
+      "layer": "test",
+      "run": "cd desktop && npm test"
+    }
+  ]
+}

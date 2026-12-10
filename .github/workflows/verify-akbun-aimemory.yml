@@ -1,19 +1,19 @@
 name: verify-akbun-aimemory
 
-# Type check and the critical tests on pull requests. There is no release job yet; see the akbun-aimemory issues.
+# Type check and the tests on pull requests. There is no release job yet; see the akbun-aimemory issues.
+# The steps live in product/akbun-aimemory/verify.json and run the same way locally:
+# python3 .github/scripts/verify.py product/akbun-aimemory
 on:
   pull_request:
     paths:
       - 'product/akbun-aimemory/**'
       - '.github/workflows/verify-akbun-aimemory.yml'
+      - '.github/scripts/verify.py'
+      - '.github/scripts/verify_manifest.py'
   workflow_dispatch:
 
 permissions:
   contents: read
-
-defaults:
-  run:
-    working-directory: product/akbun-aimemory/workspace
 
 jobs:
   test:
@@ -28,10 +28,6 @@ jobs:
           cache: npm
           cache-dependency-path: product/akbun-aimemory/workspace/package-lock.json
 
-      - run: npm ci
-      - run: npm run build
-      - run: npm test
-
-      - name: Run desktop launch crate tests
-        working-directory: product/akbun-aimemory/workspace/desktop
-        run: npm test
+      # Includes the desktop launch crate tests (cargo, in workspace/desktop).
+      - name: Verify
+        run: python3 .github/scripts/verify.py product/akbun-aimemory

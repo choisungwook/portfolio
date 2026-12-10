@@ -1,0 +1,16 @@
+{
+  "cwd": "workspace",
+  "node": "24",
+  "steps": [
+    {
+      "name": "page and server tests",
+      "layer": "test",
+      "run": "npm test"
+    },
+    {
+      "name": "core tests",
+      "layer": "test",
+      "run": "cargo test --manifest-path src-tauri/Cargo.toml -p emulator-console-core"
+    }
+  ]
+}

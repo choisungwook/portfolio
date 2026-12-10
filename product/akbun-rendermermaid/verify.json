@@ -1,0 +1,19 @@
+{
+  "cwd": "workspace",
+  "node": "24",
+  "setup": [
+    "npm ci"
+  ],
+  "steps": [
+    {
+      "name": "tests",
+      "layer": "test",
+      "run": "npm test"
+    },
+    {
+      "name": "build the page",
+      "layer": "static",
+      "run": "npm run build"
+    }
+  ]
+}

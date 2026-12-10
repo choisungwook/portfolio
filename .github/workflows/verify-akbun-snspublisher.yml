@@ -2,19 +2,21 @@ name: verify-akbun-snspublisher
 
 # Deployment is a Cloudflare Workers Build on push to master, so there is
 # nothing to release here. This job proves the Worker still type-checks,
-# bundles, and passes its DOM-free tests.
+# bundles, and passes its DOM-free tests. The tests run src/*.js helpers and the
+# Worker bundle under node --test with no Cloudflare account and no D1; the check
+# is tsc plus a wrangler dry run, which bundles the Worker without deploying.
+# The steps live in product/akbun-snspublisher/verify.json and run the same way locally:
+# python3 .github/scripts/verify.py product/akbun-snspublisher
 on:
   pull_request:
     paths:
       - 'product/akbun-snspublisher/**'
+      - '.github/scripts/verify.py'
+      - '.github/scripts/verify_manifest.py'
   workflow_dispatch:
 
 permissions:
   contents: read
-
-defaults:
-  run:
-    working-directory: product/akbun-snspublisher/workspace
 
 jobs:
   verify:
@@ -28,13 +30,5 @@ jobs:
           cache: npm
           cache-dependency-path: product/akbun-snspublisher/workspace/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
-
-      # src/*.js helpers and the Worker bundle run under node --test; no Cloudflare account, no D1.
-      - name: Run tests
-        run: npm test
-
-      # tsc plus a wrangler dry run: bundles the Worker without deploying.
-      - name: Type-check and bundle
-        run: npm run check
+      - name: Verify
+        run: python3 .github/scripts/verify.py product/akbun-snspublisher

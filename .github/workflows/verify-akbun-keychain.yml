@@ -3,6 +3,8 @@ name: verify-akbun-keychain
 # Guards what an akbun-keychain change must not miss:
 # - verify: the type check, every test, and the [critical] tests that guard the
 #   security model, with a minimum count so a renamed or deleted one fails.
+#   The steps live in product/akbun-keychain/verify.json and run the same way
+#   locally: python3 .github/scripts/verify.py product/akbun-keychain
 # - platforms: the tests and a compiled binary on macOS, Linux and Windows,
 #   because the vault, lock file and agent differ by OS.
 # release-akbun-keychain.yml (plan phase 7) will build and release the binary.
@@ -11,6 +13,8 @@ on:
     paths:
       - 'product/akbun-keychain/**'
       - '.github/workflows/verify-akbun-keychain.yml'
+      - '.github/scripts/verify.py'
+      - '.github/scripts/verify_manifest.py'
   push:
     branches:
       - master
@@ -20,10 +24,6 @@ on:
 
 permissions:
   contents: read
-
-defaults:
-  run:
-    working-directory: product/akbun-keychain/workspace
 
 jobs:
   verify:
@@ -38,18 +38,10 @@ jobs:
           cache: npm
           cache-dependency-path: product/akbun-keychain/workspace/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Type check
-        run: npm run typecheck
-
-      # Fails when a critical test fails or fewer than test/critical-minimum.json ran.
-      - name: Run critical tests
-        run: npm run test:critical
-
-      - name: Run all tests
-        run: npm test
+      # The critical tests step fails when a critical test fails or fewer than
+      # test/critical-minimum.json ran.
+      - name: Verify
+        run: python3 .github/scripts/verify.py product/akbun-keychain
 
   platforms:
     needs: verify
