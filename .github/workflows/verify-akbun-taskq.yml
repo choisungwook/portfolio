@@ -1,8 +1,10 @@
 name: verify-akbun-taskq
 
 # This job proves the code still type checks and passes its tests on pull requests.
-# It does not run on master, where only release-akbun-taskq.yml runs. Pull requests run the [critical] tests; the
-# full suite runs locally (npm test) and through a manual dispatch of this workflow.
+# It does not run on master, where only release-akbun-taskq.yml runs. The steps live in
+# product/akbun-taskq/verify.json and run the same way locally:
+# python3 .github/scripts/verify.py product/akbun-taskq
+# Pull requests run the fast tier ([critical] tests); a manual dispatch adds the full tier.
 on:
   pull_request:
     paths:
@@ -10,18 +12,15 @@ on:
       - '.github/workflows/verify-akbun-taskq.yml'
       - '.github/workflows/release-akbun-taskq.yml'
       - '.github/scripts/taskq-changelog.mjs'
+      - '.github/scripts/verify.py'
+      - '.github/scripts/verify_manifest.py'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-defaults:
-  run:
-    working-directory: product/akbun-taskq/workspace
-
 jobs:
-  # Type check, changelog and docs coverage run next to the tests instead of before them.
-  checks:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -37,7 +36,6 @@ jobs:
 
       - name: Check committed changelog
         if: github.event_name == 'pull_request'
-        working-directory: .
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -46,55 +44,10 @@ jobs:
             checkChangelog(process.cwd(), process.env.BASE, "HEAD")
           '
 
-      - name: Install dependencies
-        run: npm ci
-
-      # Nothing is emitted; the build is the type check.
-      - name: Build
-        run: npm run build
-
-      # The desktop app's pure crate; it has no Tauri dependency, so this compiles nothing else.
-      - name: Test the desktop launch crate
-        run: cargo test --manifest-path desktop/src-tauri/Cargo.toml -p taskq-launch
-
-      # Docs an agent relies on must cover the code: every API route, every Agent SDK option and every bot tool, plus a
-      # changelog entry with an SDK section for the version being built, and every route reachable from the CLI and MCP.
-      - name: Check docs and operations cover routes, SDK options and the changelog
-        run: node --test test/docs-coverage.test.ts test/ops-coverage.test.ts
-        env:
-          TASKQ_NO_NOTIFY: '1'
-
-  # The test files are split into two shards that run as parallel jobs; inside a job node --test runs files in parallel.
-  tests:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: product/akbun-taskq/workspace/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      # Pull requests run only the tests marked [critical]: the invariants whose
-      # failure is an incident (approval, gating, auth, masking, claim, paths).
-      # Worker, SDK and notifier are fakes, so no credentials and no model call.
-      - name: Run critical tests
+      - name: Verify (fast tier)
         if: github.event_name == 'pull_request'
-        run: node --test --test-shard=${{ matrix.shard }}/2 --test-name-pattern="\[critical\]" "test/**/*.test.ts"
-        env:
-          TASKQ_NO_NOTIFY: '1'
+        run: python3 .github/scripts/verify.py product/akbun-taskq
 
-      # Only a manual dispatch reaches this step: the workflow has no push trigger.
-      - name: Run all tests
+      - name: Verify (full tier)
         if: github.event_name != 'pull_request'
-        run: node --test --test-shard=${{ matrix.shard }}/2 "test/**/*.test.ts"
-        env:
-          TASKQ_NO_NOTIFY: '1'
+        run: python3 .github/scripts/verify.py product/akbun-taskq --tier full
