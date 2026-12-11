@@ -14,6 +14,7 @@ import { createJobRunner } from '../jobs/runner.ts'
 import { JOB_HANDLERS } from '../jobs/handlers.ts'
 import { relaunch, takeRestartToken } from '../relaunch.ts'
 import { installBuiltinSkill } from '../team/builtin-skill.ts'
+import { acquireInstance, LEASE_RENEW_MS } from '../db/instance.ts'
 
 // Runs the loop and the API in this process until SIGINT or SIGTERM. The API token lives in memory only: a new start
 // issues a new token, and the UI gets it from the URL fragment printed below. Settings > Update's restart keeps it.
@@ -23,6 +24,15 @@ export function starting(percent: number, step: string): void {
 }
 
 export async function runCommand(config: Config, db: Db): Promise<void> {
+  starting(30, 'checking that no other taskq uses this data folder')
+  const lease = acquireInstance(db)
+  // A lease another process took over (this one was suspended past its expiry) means two workers on one inbox: stop.
+  const renewal = setInterval(() => {
+    if (lease.renew()) return
+    console.error('taskq: another taskq took over this data folder; stopping')
+    void shutdown()
+  }, LEASE_RENEW_MS)
+  renewal.unref()
   starting(35, 'writing the taskq skill')
   // The taskq skill and this version's manual are written fresh on every start; hub.start() then reloads every bot's
   // skill copy (one bot at a time, a failing one only logged), so each bot carries the running version's.
@@ -52,6 +62,8 @@ export async function runCommand(config: Config, db: Db): Promise<void> {
     await jobs.stop()
     await runner.stop()
     server.close()
+    clearInterval(renewal)
+    lease.release()
     db.close()
   }
   const shutdown = async () => {

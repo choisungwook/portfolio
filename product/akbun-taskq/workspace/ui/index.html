@@ -378,14 +378,33 @@
 
 <ul class="bot-menu" data-area="bot-menu" role="menu" hidden></ul>
 
-<dialog data-area="memory-dialog" aria-labelledby="memory-title">
-  <form class="dialog-body bot-form" data-area="memory-form" method="dialog">
-    <h2 id="memory-title" data-area="memory-title">Memory</h2>
-    <p class="meta" data-i18n="memory.hint">The bot's own notes, sent with every turn. The bot edits them too, with memory_write.</p>
-    <textarea name="memory" rows="14" maxlength="16000" data-area="memory-text"></textarea>
-    <p class="meta" data-area="memory-count"></p>
-    <p class="error" data-area="memory-error" role="alert"></p>
-    <div class="dialog-actions"><span class="spacer"></span><button type="button" data-close>Cancel</button><button type="submit">Save</button></div>
+<dialog data-area="memory-dialog" class="memory-dialog" aria-labelledby="memory-title">
+  <form class="dialog-body memory-layout" data-area="memory-form" method="dialog">
+    <div class="memory-head">
+      <h2 id="memory-title" data-area="memory-title">Memory</h2>
+      <p class="meta" data-i18n="memory.hint">The bot's own memory directory. index.md is sent at the start of every turn; notes/ and progress/ are read when the work needs them. The bot edits the same files with its memory tools.</p>
+    </div>
+    <nav class="memory-files" aria-label="Memory files">
+      <ul data-area="memory-files"></ul>
+      <label class="memory-new"><span data-i18n="memory.new">New file</span>
+        <input name="new_path" placeholder="notes/topic.md" data-area="memory-new-path" autocomplete="off"></label>
+      <button type="button" data-area="memory-new" data-i18n="memory.create">Create</button>
+    </nav>
+    <div class="memory-editor">
+      <p class="meta" data-area="memory-path"></p>
+      <textarea name="memory" rows="16" maxlength="20000" data-area="memory-text" aria-labelledby="memory-path"></textarea>
+      <p class="meta" data-area="memory-count"></p>
+      <details class="memory-history">
+        <summary data-i18n="memory.history">History</summary>
+        <ol data-area="memory-history"></ol>
+      </details>
+      <p class="error" data-area="memory-error" role="alert"></p>
+    </div>
+    <div class="dialog-actions memory-actions">
+      <button type="button" class="danger" data-area="memory-delete" data-i18n="memory.delete">Delete file</button>
+      <button type="button" data-area="memory-folder" data-i18n="memory.folder">Open folder</button>
+      <span class="spacer"></span><button type="button" data-close>Close</button><button type="submit" data-i18n="memory.save">Save</button>
+    </div>
   </form>
 </dialog>
 

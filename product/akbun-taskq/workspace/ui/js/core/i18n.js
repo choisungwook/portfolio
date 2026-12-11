@@ -78,7 +78,7 @@ const KO = {
   'menu.open': '대화 열기', 'menu.settings': '설정…', 'menu.memory': '메모리…', 'menu.reload_skills': 'skill 다시 불러오기',
   'menu.reload_plugins': 'plugin 다시 불러오기', 'menu.new_session': '새 세션 시작', 'menu.cancel': '진행 중인 작업 취소',
   'menu.session_folder': '세션 폴더 열기', 'menu.disable': '끄기', 'menu.enable': '켜기', 'menu.delete': '삭제…',
-  'memory.title': '메모리', 'memory.hint': 'bot이 매 turn 읽는 자기 메모입니다. bot도 memory_write로 고칩니다.',
+  'memory.title': '메모리', 'memory.hint': 'bot의 메모리 디렉터리입니다. index.md는 매 turn 시작에 함께 보내고, notes/와 progress/는 작업에 필요할 때 bot이 읽습니다. bot도 memory 도구로 같은 파일을 고칩니다.', 'memory.new': '새 파일', 'memory.create': '만들기', 'memory.history': '변경 이력', 'memory.delete': '파일 삭제', 'memory.folder': '폴더 열기', 'memory.save': '저장', 'memory.deleted': '삭제됨', 'memory.unsaved': '새 파일, 아직 저장 안 됨', 'memory.restore': '불러오기',
   'search.none': '찾은 항목이 없습니다.', 'search.all': '전체', 'search.messages': '대화', 'search.tasks': '작업', 'search.needs_me': '주의 필요', 'search.recent': '최근 항목',
   'search.open_tasks': '열린 작업', 'search.actions': '작업 메뉴', 'search.unread': '읽지 않음', 'search.run': '지난 실행',
   'shared.title': '공용 폴더', 'shared.hint': '모든 bot이 같은 경로로 읽고 쓰는 폴더입니다. 첨부한 파일은 attachments/ 아래에 저장됩니다.',

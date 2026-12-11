@@ -345,7 +345,7 @@ user --bot chat / taskq bots say--> team_messages --hub--> bot turn (resumed Cla
 
 | Part | What it does |
 |---|---|
-| `team_agents` | One row per bot: role, description (what others delegate by), instructions, `may_message_user`, `enabled`, `system` (the orchestrator), `permission_mode` (default `auto`), `sandbox` (default off), `allowed_domains`, `blocked_commands` (default none), `workdir`, `skills`, `plugins`, `model`, `effort`, `sdk` (`claude` or `openai`), per-bot limits, `memory`, `session_id` (a Claude session id, or an OpenAI response id). Listed with `system` first |
+| `team_agents` | One row per bot: role, description (what others delegate by), instructions, `may_message_user`, `enabled`, `system` (the orchestrator), `permission_mode` (default `auto`), `sandbox` (default off), `allowed_domains`, `blocked_commands` (default none), `workdir`, `skills`, `plugins`, `model`, `effort`, `sdk` (`claude` or `openai`), per-bot limits, `session_id` (a Claude session id, or an OpenAI response id). Listed with `system` first |
 | Orchestrator | `taskq`, created on first start from `team/roster.ts`. It may message the user, cannot be deleted or disabled, and is pinned first in the sidebar. Every other bot is created by the user. The UI asks only for a name, a description and the SDK (with the sign-in for OpenAI); the rest starts with defaults and is edited in the bot's settings. The CLI and the API still take a preset (planner, coder, reviewer, doc-reviewer) |
 | `bot_skills`, `bot_plugins` | The global registry (Settings). A skill is a folder with `SKILL.md`; a plugin is a folder with `.claude-plugin/plugin.json`. Removing an entry takes it off every bot |
 | `team_messages` | Mailbox. `sender` and `recipient` are bot names, `user` or `queue` (a run's report). `deliver_at` holds a message back until that time. A turn claims every deliverable message of one bot (`turn_id`, `read_at`, `attempts`) |
@@ -381,7 +381,7 @@ user --bot chat / taskq bots say--> team_messages --hub--> bot turn (resumed Cla
 | `start_task`, `finish_task` | work on an owned task within one turn |
 | `list_tasks`, `get_task` | read tasks and their last run |
 | `wiki_list`, `wiki_search`, `wiki_read`, `wiki_write` | the shared wiki |
-| `memory_write` | replace or append to the bot's own memory, which is appended to its system prompt every turn (16,000 characters at most) |
+| `memory_list`, `memory_read`, `memory_write`, `memory_delete` | the bot's own memory directory (see Memory directory): `index.md` (16,000 characters, sent every turn), `notes/<name>.md` and `progress/<name>.md` (20,000 each, 200 files). `memory_write` without a path writes `index.md`; with `base_revision` a write made meanwhile by the user is refused and returned |
 | `aimemory_search`, `aimemory_add` | optional when `bots.aimemory.enabled` is true: call `aimem search --json` and `aimem add --json` to read and store cross-session memory |
 | `write_handover` | only after taskq said the conversation is ending: save the note the bot's next session starts from (7,500 characters at most) |
 | `taskq_info` | which taskq the bot runs inside: app, version, home, the manual path of this version and the built-in skill folder |
@@ -453,6 +453,22 @@ A Kiro turn that fails is read from kiro-cli's own words (`failure` in `src/agen
 
 ### Usage and context
 
+### Memory directory
+
+Each bot has a memory directory of its own, stored in SQLite (`team_memory_files`, with every change in `team_memory_revisions`) so it outlives sessions, handovers and restarts. Every query names the bot, so bots running turns in parallel never read or overwrite each other's memory; what they share goes through the wiki, which has its own revision check.
+
+| Path | Loaded | Holds |
+|---|---|---|
+| `index.md` | at the start of every turn, whole | what the bot always needs, and pointers to the other files |
+| `notes/<name>.md` | listed by name and first line every turn; read with `memory_read` | what the bot learned: the user's preferences and corrections, how a repository works, mistakes to avoid |
+| `progress/<name>.md` | the same | one file per piece of work that spans turns: done, remaining, next step; deleted when the work is finished |
+
+`systemFor` builds the memory part of the standing orders from `memoryView` (`src/team/memory.ts`): `index.md`, the list of the other files, and the last 5 messages the bot sent to the user, so it does not tell the user the same thing twice. The bot's own instructions stay in its settings and are sent the same way. The user opens the directory from the bot's menu (Memory…): a file list, the open file, its history with the author of each revision, and Open folder. `TASKQ_HOME/team/<bot>/memory/` is a read-only mirror of the same files, rewritten from the database on every change, on hub start and when the folder is opened; edits to it are not read back. Migration 014 moved the old single-text memory into `index.md`.
+
+### Turn watchdog and one worker per data folder
+
+A turn still running after `bots.turnTimeoutMin` minutes (default 60, 0 turns it off) is aborted by the hub and ends `failed`, so its messages are retried like any failed turn and set aside after `maxAttempts`; the hub wakes at the earliest deadline. `taskq run` takes a lease in `meta` (`instance_lease`, `src/db/instance.ts`) before the runner and hub start and renews it every 30 s; a second `taskq run` on the same `TASKQ_HOME` refuses to start while the lease is fresh and its process is alive, because the runner and hub recover every open run and turn as stale on start and would take the first process's work. A process that finds its lease taken over stops.
+
 A resumed conversation is sent, or billed, again with every turn. When the context a turn ended with (`team_agents.context_tokens`) passes `SESSION_MAX_TOKENS` (100,000, fixed in `src/team/hub.ts`), or 80% of the model's window, `handOver` in `src/team/hub.ts` posts one message from `queue` asking the bot for a handover note and stores `<message id>:<session id>` in `meta` (`team_handover:<bot>`). The turn that reads that message is the session's last: it handles its other messages as usual, and when it ends `done` the session is reset (`resetAgentSession`) and the note the bot saved with `write_handover` (`team_handover_note:<bot>`) is posted as the first message of the new session. A bot that saved no note starts empty with its memory and the wiki. The first turn of a session is never asked, because its size is the session's floor (system prompt, tools, memory) and a new session would start as large. Before every turn `dropStaleHandover` withdraws a request that no longer waits in the inbox (its turn was cancelled, or it was set aside) or that was made in another session (a user reset, an SDK or provider change), together with any saved note. A Codex bot is left out: Codex reports no context size, so taskq passes the limit as `model_auto_compact_token_limit` and Codex compacts its own thread. Kiro reports a percentage, so the threshold there is 80%.
 
 Every turn records `sdk`, `provider`, `model`, input/output/cache tokens and Kiro `credits` on `team_turns` (`src/db/usage.ts`), from what the backend reports: Claude sums each result's `usage`; OpenAI Agents SDK reads `runContext.usage`; Codex reads `turn.completed`; Kiro reads whatever token and credit fields its records carry. Cost stays as before (Claude from the SDK, OpenAI API and Bedrock estimated from `bots.openaiInputPerMTok`/`openaiOutputPerMTok`, ChatGPT plan 0, Kiro 0 with credits). `GET /usage` sums them per SDK and per bot session for the Settings page. Each turn also sets the bot's `context_tokens` (the last model call's input, with cache) and `context_window` (Claude's `modelUsage[model].contextWindow`, a known table for OpenAI models; Kiro reports a percentage, stored as window 100). Codex's `turn.completed` sums every call of the turn, so a Codex bot has no context figure. The turn's `sdk` and `provider` are written when the turn starts. The UI draws the context as a ring.
@@ -478,7 +494,7 @@ A code task whose `repo` is a git repository gets its own worktree when it is cr
 
 ### Settings that persist
 
-Everything the user changes in the app is in the SQLite file under `TASKQ_HOME`: bots and their settings and memory (`team_agents`), the skill and plugin registry, appearance (`ui_font_family`, `ui_font_size`, `ui_language` with `ko` as the default, `ui_theme`), `queue_autorun` and desktop notifications. A restart or a new release binary opens the same file, so nothing is lost; concurrency and model turns per turn come only from `taskq.config.json`. `test/bots-extras.test.ts` checks this with a second connection to the file.
+Everything the user changes in the app is in the SQLite file under `TASKQ_HOME`: bots and their settings (`team_agents`), their memory directories (`team_memory_files`, `team_memory_revisions`), the skill and plugin registry, appearance (`ui_font_family`, `ui_font_size`, `ui_language` with `ko` as the default, `ui_theme`), `queue_autorun` and desktop notifications. A restart or a new release binary opens the same file, so nothing is lost; concurrency and model turns per turn come only from `taskq.config.json`. `test/bots-extras.test.ts` checks this with a second connection to the file.
 
 ### Queue and run button
 
@@ -683,7 +699,8 @@ Writes (any non-GET under `/api`) must send `Content-Type: application/json`, op
 | `GET /bots/:name` `PUT /bots/:name` `DELETE /bots/:name` | one bot with all settings; save settings (rebuilds the skill and plugin copy and posts its reload note, except for a body with only `effort`; a changed model first posts "Model changed: A → B" from queue; 409 when disabling taskq); delete (409 for taskq; its open tasks become the user's) |
 | `GET /bots/search?q=` | every bot conversation: trigram FTS for terms of three characters or more, LIKE for shorter ones, all terms must match, newest first, at most 100 `{ id, sender, recipient, created_at, snippet }` |
 | `POST /bots/:name/cancel` | stop the bot's running turn: the turn ends `cancelled`, its messages count as handled, its running task becomes `cancelled`. 409 when it is not working or the bots are not running in this process |
-| `GET /bots/:name/memory` `PUT /bots/:name/memory` | the bot's memory text, at most 16,000 characters |
+| `GET /bots/:name/memory` `PUT /bots/:name/memory` | the bot's `index.md` (at most 16,000 characters), the list of its memory files and the folder they are mirrored to |
+| `GET /bots/:name/memory/file?path=` `PUT /bots/:name/memory/file` `DELETE /bots/:name/memory/file` | one memory file with its last 20 revisions; write as the user with `base_revision` (409 when the bot changed it meanwhile); delete (not `index.md`) |
 | `POST /bots/:name/reload` `POST /bots/:name/reset` | body `{ "kind": "skill" | "plugin" | "all" }` re-copies and returns what loaded and what is missing; reset starts a new session next turn |
 | `GET /bots/:name/catalog` | the models (with their effort levels), permission modes and slash commands for the compose bar. Read from an idle SDK session and cached 10 minutes; `?refresh=1` reads again. `fallback: true` marks the built-in list used when the SDK cannot answer |
 | `GET /workflows` `POST /workflows` | list (`?deleted=1` includes deleted) and create. Body `{ name, description, definition: { steps: [{ id, name, kind: do\|check\|handoff\|approval, instructions, needs, to? }] } }`; a loop, an unknown need or a duplicate name is refused |

@@ -3,11 +3,12 @@ import type { Config } from '../config.ts'
 import type { Db } from '../db/open.ts'
 import type { TeamAgent, TeamMessage } from '../db/team.ts'
 import { getThread, threadPosts } from '../db/threads.ts'
+import type { MemoryView } from './memory.ts'
 
 const REVIEW_ROLES = new Set(['reviewer', 'doc_reviewer'])
 
 // Standing orders for one agent. It is sent on every turn, so a roster change reaches a resumed session too.
-export function systemFor(agent: TeamAgent, roster: TeamAgent[], config: Config, cwd: string, wikiDir: string, sharedDir: string): string {
+export function systemFor(agent: TeamAgent, roster: TeamAgent[], config: Config, cwd: string, wikiDir: string, sharedDir: string, memory: MemoryView = EMPTY_MEMORY): string {
   const team = roster.filter((a) => a.enabled && a.name !== agent.name).map((a) => `- ${a.name} (${a.role}): ${a.description}`)
   const lines = [
     `You are "${agent.name}", the ${agent.role} among the resident bots of akbun-taskq, a personal task queue run by one user.`,
@@ -52,8 +53,29 @@ export function systemFor(agent: TeamAgent, roster: TeamAgent[], config: Config,
       lines.push('- That skill is private. Never copy its text into the wiki, messages or task intents; write only your findings.')
     }
   }
-  lines.push('', 'Your memory (your own notes, kept across turns and sessions; change it with memory_write):', agent.memory.trim() || '(empty)')
+  lines.push('', ...memorySection(memory))
   return lines.join('\n')
+}
+
+const EMPTY_MEMORY: MemoryView = { index: '', files: [], told_user: [] }
+
+// The memory directory as a turn starts with it. Only index.md is sent whole; the other files are named so the bot
+// reads the one the work needs (memory_read) instead of carrying all of them in every turn.
+function memorySection(memory: MemoryView): string[] {
+  const lines = [
+    'Your memory directory (yours alone: other bots cannot read or change it; the user can see and edit it). It outlives this conversation; use memory_read, memory_write and memory_delete.',
+    'index.md:',
+    memory.index.trim() || '(empty)',
+  ]
+  if (memory.files.length) {
+    lines.push('Other files (read with memory_read when the work needs them):')
+    for (const file of memory.files) lines.push(`- ${file.path} (revision ${file.revision}, ${new Date(file.updated_at * 1000).toISOString()}): ${file.first_line}`)
+  }
+  if (memory.told_user.length) {
+    lines.push('What you last told the user, oldest first (do not repeat it unless something changed):')
+    for (const message of memory.told_user) lines.push(`- ${new Date(message.at * 1000).toISOString()}: ${message.body}`)
+  }
+  return lines
 }
 
 // The bot's charter, when the user wrote one: what it owns, what good looks like, what it never does without asking.

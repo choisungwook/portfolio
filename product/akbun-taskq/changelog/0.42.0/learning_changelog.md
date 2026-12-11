@@ -17,3 +17,24 @@ orchestrator의 "요청을 task로 나눠 맞는 bot에게 준다"는 문구는 
 `DELETE /bots/:name`은 204를 돌려주고, `ui/js/core/api.js`의 `request()`는 본문이 없으면 `null`을 돌려준다. `mutate()`는 그 값을 그대로 반환했고 호출부는 `if (await mutate(...))`로 성공을 판단하므로, 삭제는 성공했는데 `dialog.close()`가 실행되지 않았다. 실패일 때 `mutate()`가 `undefined`를 돌려주는 약속은 그대로 두고, 성공한 결과가 `null`이면 `true`를 돌려주도록 `mutate()` 한 곳만 고쳤다. 204를 돌려주는 route(`/bots/:name`, `/bot-mcp-servers/:name`, `/bot-skills`·`/bot-plugins`, `/access-skills`)의 호출부가 모두 같은 판단을 쓰기 때문에 호출부마다 고치지 않았다.
 
 `wiki/architecture.svg`는 process 안의 모듈, client, process 밖의 provider·계정·저장소를 한 장에 그린 그림이고 `wiki/architecture.md`의 Process layout에서 연다.
+
+## always-on agents 글과 bot 구조
+
+"Building always-on agents"(2026-11-13)는 상시 agent를 handler(이벤트를 inbox에 기록), worker(inbox를 읽어 run 시작), run(한 번의 작업), timer, memory, outbox로 나눈다. taskq의 bot은 이미 이 모양이었다. `team_messages`가 inbox이고 `deliver_at`이 follow-up timer이며, hub가 worker, bot turn이 run이다. `startTurn`이 transaction 안에서 bot당 열린 turn 하나를 보장하고, 실행 중 도착한 메시지를 같은 turn에 합치며(`joinTurn`), 실패한 turn의 메시지는 다시 시도하되 이미 무언가를 쓴 turn은 반복하지 않는다. 그래서 이번에는 빠진 세 가지만 채웠다.
+
+```mermaid
+flowchart LR
+  user[user / bots] -->|send_message| inbox[(team_messages)]
+  inbox --> hub[hub: one turn per bot]
+  hub -->|startTurn| turn[turn = run]
+  memory[(team_memory_files)] -->|index.md, file list, told user| turn
+  turn -->|memory_write| memory
+  memory -. mirror .-> folder[TASKQ_HOME/team/bot/memory]
+  lease[(meta.instance_lease)] -. one process .-> hub
+```
+
+첫째는 메모리 디렉터리다. `src/db/memory-files.ts`가 경로 검사, revision 검사, 이력을 맡고, `src/team/memory.ts`가 사본 쓰기와 turn 시작용 `memoryView`를 만든다. `systemFor`는 view를 일곱 번째 인자로 받으므로, 기존 테스트처럼 인자를 6개만 넘기면 빈 메모리로 동작한다. 사용자용 API는 `routes-bots.ts`가 300줄을 넘어 `routes-memory.ts`로 나눴다. 마이그레이션 014는 기존 메모를 `index.md` revision 1로 옮기고 옛 칸을 비운다. `toAgent`가 그 칸을 빼서, 남은 빈 값이 API에 노출되지 않는다.
+
+둘째는 worker를 하나로 유지하는 lease다. `src/db/instance.ts`의 lease는 pid와 만료 시각을 `meta`에 적는다. `process.kill(pid, 0)`으로 살아 있는지 보므로, 강제 종료 뒤 90초를 기다리지 않고 바로 다시 시작할 수 있다. 갱신이 실패하면(다른 프로세스가 넘겨받음) 스스로 끝난다.
+
+셋째는 turn watchdog이다. hub의 `stopOverdue`는 매 tick 시작 시각이 오래된 turn을 abort하고 `timedOut`에 표시한다. `finish`는 그 turn을 interrupted가 아니라 failed로 기록해 시도 횟수에 넣는다. loop는 가장 이른 마감 시각에 깨어난다(`untilOverdue`).

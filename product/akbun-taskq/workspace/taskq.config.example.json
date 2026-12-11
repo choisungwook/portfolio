@@ -21,6 +21,7 @@
   "bots": {
     "maxConcurrentTurns": 2,
     "turnMaxTurns": 30,
+    "turnTimeoutMin": 60,
     "maxOpenTasks": 10,
     "maxAttempts": 3,
     "readRoots": []
