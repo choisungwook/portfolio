@@ -38,3 +38,11 @@ flowchart LR
 둘째는 worker를 하나로 유지하는 lease다. `src/db/instance.ts`의 lease는 pid와 만료 시각을 `meta`에 적는다. `process.kill(pid, 0)`으로 살아 있는지 보므로, 강제 종료 뒤 90초를 기다리지 않고 바로 다시 시작할 수 있다. 갱신이 실패하면(다른 프로세스가 넘겨받음) 스스로 끝난다.
 
 셋째는 turn watchdog이다. hub의 `stopOverdue`는 매 tick 시작 시각이 오래된 turn을 abort하고 `timedOut`에 표시한다. `finish`는 그 turn을 interrupted가 아니라 failed로 기록해 시도 횟수에 넣는다. loop는 가장 이른 마감 시각에 깨어난다(`untilOverdue`).
+
+## Bot 흐름 화면
+
+bot 구조를 그림으로 그리고 나니 지금 이 순간의 상태도 같은 모양으로 보고 싶어졌다. 새 테이블은 만들지 않았다. `src/team/flow.ts`의 `flowSnapshot`이 이미 있는 `team_messages`, `team_turns`, `team_turn_steps`, `meta`와 hub가 메모리에 들고 있는 turn(`TeamHub.status()`)을 한 번에 읽는다. 메시지 상태는 `failed_at`, `read_at`, `deliver_at`, turn의 `ended_at` 순서로 보는 SQL `CASE` 하나로 정해서, 한 메시지가 두 상태에 동시에 세어지지 않는다.
+
+실시간 갱신은 기존 `/events/stream`과 같은 SSE를 따로 하나 열었다. 이벤트 로그는 task 이벤트만 담아서 bot 메시지 변화가 없기 때문이다. stream은 `teamChanged`를 기다렸다가 snapshot을 다시 만들고, 직전에 보낸 것과 다를 때만 보낸다. turn이 도는 동안에는 도구 호출 기록이 아무도 깨우지 않으므로 2초마다 다시 읽는다. route는 `/bots/:name`보다 먼저 등록해야 `flow`가 bot 이름으로 해석되지 않는다.
+
+보류 메시지 다시 시도(`retrySetAside`)는 `failed_at`만 지우면 `attempts`가 이미 한도라 다음 실패에서 바로 다시 보류된다. 그래서 `attempts`도 0으로 되돌린다.

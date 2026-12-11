@@ -459,6 +459,10 @@ The diagram follows one message from the user to the bot turns it starts, and ho
 
 ![From a request to bot turns](bot-flow.svg)
 
+### Bot flow view
+
+The Bot flow menu shows the same picture live. `flowSnapshot` (`src/team/flow.ts`) reads `team_messages` (each message in one status: scheduled, pending, in_turn, set_aside, or done in the last day; messages to the user are left out), the open turn of each bot with its tool-call count and last step from `team_turn_steps`, the last finished turn, the lease in `meta` and the hub's in-memory turns (`TeamHub.status()`: joins, message count, stopping). `GET /bots/flow/stream` sends the snapshot as an SSE `flow` event whenever it differs from the last one sent; it waits on `teamChanged`, or 2 s while a turn runs because recording a tool step wakes nobody. With the hub in another process (`taskq run` and the CLI both writing) the stream still sees every change, at most `pollSec` late. The page counts elapsed time itself and polls `GET /bots/flow` while the stream is down. Controls: pause/resume all bots, stop a bot's turn, and retry a set-aside message (`retrySetAside` clears `failed_at`, `read_at`, `turn_id` and `attempts`, so the hub picks it up as new). The bot-to-bot map draws the last 20 messages between bots as arrows; an arrow whose message is not handled yet is solid.
+
 ### Memory directory
 
 Each bot has a memory directory of its own, stored in SQLite (`team_memory_files`, with every change in `team_memory_revisions`) so it outlives sessions, handovers and restarts. Every query names the bot, so bots running turns in parallel never read or overwrite each other's memory; what they share goes through the wiki, which has its own revision check.
@@ -651,7 +655,7 @@ The approval input is the one exemption. The exact text is stored in `approvals.
 
 All routes are under `/api` and return JSON. The server binds `127.0.0.1` only and rejects requests whose `Host` is not `127.0.0.1:<port>` or `localhost:<port>`. A foreign `Origin` on a write is 403.
 
-At each start the process makes a 32-byte random token, keeps it in memory, and prints `http://127.0.0.1:<port>/#token=<token>`. Every `/api` request must send `x-taskq-token: <token>`, compared with `timingSafeEqual`; otherwise it is 401. `GET /api/events/stream` also accepts `?token=` because EventSource cannot set headers. Static UI files need no token. At most 8 event streams are open; the 9th is 429.
+At each start the process makes a 32-byte random token, keeps it in memory, and prints `http://127.0.0.1:<port>/#token=<token>`. Every `/api` request must send `x-taskq-token: <token>`, compared with `timingSafeEqual`; otherwise it is 401. `GET /api/events/stream` and `GET /api/bots/flow/stream` also accept `?token=` because EventSource cannot set headers. Static UI files need no token. At most 8 event streams are open; the 9th is 429.
 
 Writes (any non-GET under `/api`) must send `Content-Type: application/json`, optionally followed by `; charset=utf-8`. Any other type, or none, is 415.
 
@@ -746,6 +750,9 @@ Writes (any non-GET under `/api`) must send `Content-Type: application/json`, op
 | `POST /bots/messages/read` | mark unread messages to the user as read; body `{ "agent": "coder" }` limits it to one bot |
 | `POST /bots/threads/:id/close` | close a discussion without a conclusion. 409 when already closed |
 | `POST /bots/pause` `POST /bots/resume` | pause state of the bots, separate from the queue |
+| `GET /bots/flow` | the flow snapshot: hub (lease, slots, limits, next scheduled delivery), inbox counts and the last 40 messages, each bot's open and last turn, the last 20 bot-to-bot messages |
+| `GET /bots/flow/stream` | SSE. The same snapshot as a `flow` event whenever it changes. Takes `?token=`. At most 4 open; the 5th is 429 |
+| `POST /bots/messages/:id/retry` | puts a set-aside message back in the inbox with its attempts reset; 409 when it is not set aside |
 | `GET /bots/wiki?q=` `GET /bots/wiki/page?slug=` | list pages, or search them with `hybridSearch` (`{ slug, title, score, snippet, via? }`); read one page |
 
 `type` and `outcome` are checked against the enum lists in `src/api/params.ts` and anything else returns 400. A date (`from`, `to`) must name a real calendar day, so `2026-13-40` is 400. `output_path` must be a relative path inside `outputs/`, and `repo` an absolute path to an existing directory. The CLI `add` applies the same checks. `lock_key` is limited to 100 characters. Every SQL statement binds request values as parameters. `ORDER BY` and `LIMIT` text comes from fixed strings, and `limit` is an integer validated against 1 to 500.

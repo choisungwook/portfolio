@@ -42,12 +42,18 @@ export interface TeamHub {
   stop(): Promise<void>
   cancel(name: string): boolean   // false when the bot has no turn running
   busy(): string[]
+  status(): HubStatus
   catalog: CatalogFn
+}
+
+// What only the hub knows: the turns it runs right now. The flow view (src/team/flow.ts) joins it with the database.
+export interface HubStatus {
+  turns: { name: string; turn_id: number; started_ms: number; joins: number; messages: number; stopping: boolean }[]
 }
 
 const BATCH = 20                // messages handed to one turn; the rest wait for the next turn
 const STOP_GRACE_MS = 3000      // same grace the task runner gives its runs on shutdown
-const SESSION_MAX_TOKENS = 100_000 // a conversation larger than this is handed over to a new session
+export const SESSION_MAX_TOKENS = 100_000 // a conversation larger than this is handed over to a new session
 const RETRY_AFTER_SEC = 60      // wait after a failed turn, so an outage does not use up every attempt at once
 // Messages sent into a running turn. Past this the turn is left to end, and the rest start a new turn that waits for a
 // free slot like any other; otherwise two bots answering each other could keep one turn open forever.
@@ -416,6 +422,11 @@ export function createTeamHub({ db, config, backend: claude, backends = {}, retr
     cancel,
     catalog,
     busy: () => [...active.keys()],
+    status: () => ({
+      turns: [...active].map(([name, turn]) => ({
+        name, turn_id: turn.turnId, started_ms: turn.startedAt, joins: turn.joins, messages: turn.messages.length, stopping: turn.controller.signal.aborted,
+      })),
+    }),
     async stop() {
       running = false
       stopped.abort()

@@ -397,3 +397,9 @@ export function listTurnSteps(db: Db, agent: string, since: number, limit: numbe
   return db.prepare(`SELECT * FROM (SELECT id, turn_id, at, tool, detail FROM team_turn_steps WHERE agent = ? AND at >= ? ORDER BY id DESC LIMIT ?)
     ORDER BY id`).all(agent, since, limit) as unknown as TurnStep[]
 }
+
+// A message set aside after failed turns goes back to the inbox as new: the user decided to try it again.
+export function retrySetAside(db: Db, id: number): boolean {
+  return db.prepare(`UPDATE team_messages SET failed_at = NULL, read_at = NULL, turn_id = NULL, attempts = 0
+    WHERE id = ? AND failed_at IS NOT NULL`).run(id).changes === 1
+}

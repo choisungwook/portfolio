@@ -20,6 +20,7 @@ import { initSearchView } from './views/search-view.js'
 import { initSharedFolder } from './views/shared-folder.js'
 import { initPluginsView } from './views/plugins-view.js'
 import { initWorkflowsView } from './views/workflows-view.js'
+import { initFlowView } from './views/flow-view.js'
 import { initWikiTransfer } from './views/wiki-transfer.js'
 import { initUsageSettings } from './views/usage-settings.js'
 import { initConnections } from './views/connections.js'
@@ -49,6 +50,7 @@ initSearchView()
 initSharedFolder()
 initPluginsView()
 initWorkflowsView()
+initFlowView()
 initWikiTransfer()
 initUsageSettings()
 initConnections()

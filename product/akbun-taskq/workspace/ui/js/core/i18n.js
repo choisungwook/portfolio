@@ -2,6 +2,14 @@
 // data-i18n (text), data-i18n-placeholder or data-i18n-title with a key; code calls t(key, english). A key missing here
 // shows the English text, so a new string never breaks the page.
 const KO = {
+  'nav.flow': 'Bot 흐름', 'flow.live': '실시간', 'flow.inbox': '메시지 inbox', 'flow.hub': 'Hub (worker)', 'flow.bots': 'Bot turn',
+  'flow.handoffs': 'bot → bot 메시지', 'flow.no_handoffs': '아직 bot끼리 주고받은 메시지가 없습니다.', 'flow.inbox_empty': '아직 bot에게 온 메시지가 없습니다.',
+  'flow.status.pending': '대기', 'flow.status.in_turn': 'turn 처리 중', 'flow.status.scheduled': '예약', 'flow.status.set_aside': '보류', 'flow.status.done': '처리됨(24시간)',
+  'flow.retry': '다시 시도', 'flow.attempts': '시도', 'flow.hub_here': '이 서버에서 실행 중', 'flow.hub_other': '다른 프로세스에서 실행 중', 'flow.hub_none': '실행 중인 worker 없음',
+  'flow.slots': 'turn 자리', 'flow.timeout': 'turn 시간 제한', 'flow.model_turns': 'bot turn당 모델 turn', 'flow.handover': '세션 인계 기준', 'flow.next_delivery': '다음 예약 메시지',
+  'flow.bot.running': '작업 중', 'flow.bot.stopping': '멈추는 중', 'flow.bot.waiting': '자리 대기', 'flow.bot.idle': '쉬는 중', 'flow.bot.off': '꺼짐',
+  'flow.msgs': '메시지', 'flow.joins': '합류', 'flow.tools': '도구 호출', 'flow.last': '마지막 turn', 'flow.ago': '전', 'flow.pending_for': '대기 메시지',
+  'flow.outcome.done': '완료', 'flow.outcome.failed': '실패', 'flow.outcome.cancelled': '취소', 'flow.outcome.interrupted': '중단',
   'nav.calendar': '캘린더', 'nav.board': 'task 상태보드',
   'nav.bots': 'Bots', 'nav.wiki': '위키', 'nav.shared': '공용 폴더', 'nav.search': '통합 검색', 'hero.open': '대화 열기', 'board.inbox': '초안함', 'board.flow': '진행', 'board.waiting': '대기', 'board.ends': '결과',
   'bots.add': 'bot 추가', 'bots.paused': '멈춤', 'bots.pause': '전체 멈추기', 'bots.resume': '전체 다시 켜기',

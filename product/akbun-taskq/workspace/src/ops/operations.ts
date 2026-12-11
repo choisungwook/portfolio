@@ -75,6 +75,8 @@ export const OPERATIONS: Operation[] = [
   op('bot_reload', 'POST', '/bots/:name/reload', 'Reload the bot\'s skills and plugins. Fields: kind (skill|plugin|all).'),
   op('bot_reset', 'POST', '/bots/:name/reset', 'Start a new session on the bot\'s next turn.'),
   op('bot_catalog', 'GET', '/bots/:name/catalog', 'Models, effort levels, permission modes and slash commands for this bot. Fields: refresh (1).'),
+  op('bot_flow', 'GET', '/bots/flow', 'The bot machinery at this moment: the inbox by status with recent messages, the hub (lease, pause, turn slots, limits) and every bot\'s running and last turn.'),
+  op('bot_message_retry', 'POST', '/bots/messages/:id/retry', 'Put a message that was set aside after failed turns back in the inbox.'),
   op('bot_memory_get', 'GET', '/bots/:name/memory', 'The bot\'s index.md (memory), the files of its memory directory and the folder they are mirrored to.'),
   op('bot_memory_set', 'PUT', '/bots/:name/memory', 'Replace the bot\'s index.md. Fields: memory.'),
   op('bot_memory_file_get', 'GET', '/bots/:name/memory/file', 'One file of the bot\'s memory directory with its last 20 revisions. Fields: path (index.md, notes/<name>.md, progress/<name>.md).'),

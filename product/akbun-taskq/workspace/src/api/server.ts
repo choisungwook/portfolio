@@ -18,6 +18,7 @@ import { registerSse } from './sse.ts'
 import { registerSettingsRoutes } from './routes-settings.ts'
 import { registerBotsRoutes } from './routes-bots.ts'
 import { registerMemoryRoutes } from './routes-memory.ts'
+import { registerFlowRoutes } from './routes-flow.ts'
 import { registerFileRoutes } from './routes-files.ts'
 import { registerWorkflowRoutes } from './routes-workflows.ts'
 import { registerWorkspaceRoutes } from './routes-workspace.ts'
@@ -49,6 +50,7 @@ export function createApp(deps: ApiDeps, token: string): Hono {
   registerApprovalRoutes(api, deps)
   registerMiscRoutes(api, deps)
   registerSettingsRoutes(api, deps)
+  registerFlowRoutes(api, deps)
   registerBotsRoutes(api, deps)
   registerMemoryRoutes(api, deps)
   registerFileRoutes(api, deps, deps.opener)
