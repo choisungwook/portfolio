@@ -82,6 +82,12 @@ describe('bot autonomy', () => {
     assert.match(system, /Your charter:\nYou own: the export job\nGood work looks like: tests pass\nNever do these without asking the user first.*force push/)
   })
 
+  test('the standing orders name the per-turn model turn limit and where to report a broken environment', () => {
+    const system = systemFor(getAgent(env.db, 'coder')!, listAgents(env.db), env.config, env.home, env.home, env.home)
+    assert.match(system, new RegExp(`One turn may use up to ${env.config.bots.turnMaxTurns} model turns`))
+    assert.match(system, /tell taskq what you saw/)
+  })
+
   test('[critical] a goal goes to taskq; only taskq closes it and the user is told', async () => {
     const goal = (await (await call('POST', '/goals', { objective: 'Ship the retry fix', done_when: 'deployed and passing' })).json()) as { id: number }
     assert.match(inbox('taskq').at(-1) ?? '', /Goal #1: Ship the retry fix\nDone when: deployed and passing/)

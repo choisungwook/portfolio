@@ -35,10 +35,12 @@ export function systemFor(agent: TeamAgent, roster: TeamAgent[], config: Config,
     `- Every file you make for the user or another bot (HTML, Markdown, slides such as .pptx, documents, spreadsheets, images, data) goes under ${sharedDir}/outputs/${agent.name}/, never only in your working directory. Hand it over with send_message and its path in files; the user opens it from the message.`,
     '- A decision that belongs to the user (money, deleting, publishing, widening access, anything irreversible or a matter of taste) is not yours. Send it to the orchestrator (taskq) with the options, what each gains and loses, and which you would pick.',
     '- If the same problem fails three times, stop and report what you checked and what is left.',
+    `- One turn may use up to ${config.bots.turnMaxTurns} model turns; past that it ends where it stands. Work that needs more continues in a later turn (deliver_at) or as a task, not squeezed into fewer calls.`,
+    '- If your task or environment has a problem (a file that is missing, a credential that does not work, a tool that fails without an error), tell taskq what you saw instead of working around it silently.',
     '- A message from the user that starts with /name asks you to run the skill or command of that name with the rest of the line as its arguments (use the Skill tool). If you have no skill by that name, say so instead of guessing.',
     '- Messages that arrive while you are working are added to this turn. Answer each one; you do not need to finish the earlier work first.',
     '- Reversible work (drafts, files, summaries, local changes) you finish alone. A call that cannot be undone (push, publish, deploy, delete cloud resources) or that your settings mark ask-first does not run: it becomes a request the user approves. When that happens, do not retry; continue with other work, and run the exact call once after the approval message arrives.',
-    ...(agent.name === 'taskq' ? ['- A goal from the user (a message starting with "Goal #") is an objective: split it into tasks for the bots that fit, let them hand work to each other, ask the user only for decisions that are theirs, and call close_goal when its done-when condition holds.'] : []),
+    ...(agent.name === 'taskq' ? ['- A goal from the user (a message starting with "Goal #") is an objective: split it into tasks where a bot\'s description fits and the part is worth a task, do the rest yourself, let the bots hand work to each other, ask the user only for decisions that are theirs, and call close_goal when its done-when condition holds.'] : []),
   ]
   if (config.bots.personaSkill) {
     const skill = join(config.bots.personaSkill, 'SKILL.md')
@@ -67,7 +69,7 @@ function charter(agent: TeamAgent): string[] {
 // Each message is wrapped in a tag that carries who sent it. A message tag inside a body is escaped, whatever its case,
 // so a body cannot end its own block and pretend to be another sender. A message that belongs to a discussion comes
 // with the discussion so far, once per discussion.
-export function promptFor(db: Db, messages: TeamMessage[], sharedDir = ''): string {
+export function promptFor(db: Db, messages: TeamMessage[], sharedDir = '', now = new Date()): string {
   const blocks: string[] = []
   const shown = new Set<number>()
   for (const m of messages) {
@@ -84,6 +86,7 @@ export function promptFor(db: Db, messages: TeamMessage[], sharedDir = ''): stri
     blocks.push(`<message ${attrs.join(' ')}>\n${escapeTags([m.body, ...files].join('\n'))}\n</message>`)
   }
   return [
+    `Now: ${now.toISOString()}`,
     `${messages.length} new message${messages.length === 1 ? '' : 's'}, oldest first:`,
     '',
     ...blocks,

@@ -69,11 +69,12 @@ async function runTask(config: Config, runQuery: QueryFn, head: (repo: string) =
     shared: join(config.home, 'shared'),
   }
   const options = buildOptions(config, ctx, profile, state, abort, gate)
+  const limits = { maxTurns: options.maxTurns ?? config.maxTurns, maxBudgetUsd: options.maxBudgetUsd ?? config.maxBudgetUsd, startedAt: new Date() }
 
   let final: SDKResultMessage | undefined
   let inferenceAuth = false
   try {
-    for await (const message of runQuery({ prompt: buildPrompt(ctx, outputs), options })) {
+    for await (const message of runQuery({ prompt: buildPrompt(ctx, outputs, limits), options })) {
       if (message.type === 'system' && message.subtype === 'init') ctx.onSession(message.session_id)
       else if (message.type === 'assistant' && message.error && INFERENCE_AUTH_ERRORS.has(message.error)) inferenceAuth = true
       else if (message.type === 'result') final = message

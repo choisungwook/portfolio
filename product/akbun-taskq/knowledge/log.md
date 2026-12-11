@@ -2,6 +2,10 @@
 
 concept를 추가·수정·삭제할 때마다 오늘 날짜 섹션을 맨 위에 만들고 한 줄 남긴다. 구분은 `**Creation**`, `**Update**`, `**Deletion**`이다.
 
+## 2026-12-11
+
+* **Creation**: decisions/2026-12-show-limits-not-rituals.md. prompt에 한도·시각·문제 보고 경로를 넣고 의무 위임을 던 이유, 남긴 검사와 backstop.
+
 ## 2026-12-10
 
 * **Creation**: decisions/2026-12-lock-proof-covers-runner-claim-only.md. lock_key 증명과 모델 테스트의 범위, 전이표를 두지 않은 이유, TLA+ 대신 Z3를 고른 이유.

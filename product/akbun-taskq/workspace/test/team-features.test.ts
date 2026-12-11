@@ -220,6 +220,12 @@ describe('discussions', () => {
     const prompt = promptFor(env.db, startTurn(env.db, 'taskq', 5)!.messages)
     assert.equal(prompt.match(/<message /g)?.length, 1)
   })
+
+  test('a turn prompt starts with the current time', () => {
+    postMessage(env.db, { sender: USER, recipient: 'taskq', body: 'remind me tomorrow' })
+    const prompt = promptFor(env.db, startTurn(env.db, 'taskq', 5)!.messages, '', new Date('2026-12-11T09:00:00Z'))
+    assert.match(prompt, /^Now: 2026-12-11T09:00:00\.000Z\n/)
+  })
 })
 
 describe('turn safety', () => {
