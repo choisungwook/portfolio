@@ -64,6 +64,10 @@ describe('bot flow', () => {
     assert.equal((await retry()).status, 200)
     assert.equal(status(id), 'pending')
     assert.equal((await retry()).status, 409)
+    const off = postMessage(env.db, { sender: 'user', recipient: 'reviewer', body: 'x' })
+    env.db.prepare('UPDATE team_messages SET failed_at = 1 WHERE id = ?').run(off)
+    env.db.prepare('UPDATE team_agents SET enabled = 0 WHERE name = ?').run('reviewer')
+    assert.equal((await app().request(`/api/bots/messages/${off}/retry`, { method: 'POST', headers: { ...headers(), 'content-type': 'application/json' }, body: '{}' })).status, 409)
   })
 
   test('the stream accepts the token in the query and sends a first snapshot', async () => {

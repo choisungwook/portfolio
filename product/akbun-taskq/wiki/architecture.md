@@ -752,7 +752,7 @@ Writes (any non-GET under `/api`) must send `Content-Type: application/json`, op
 | `POST /bots/pause` `POST /bots/resume` | pause state of the bots, separate from the queue |
 | `GET /bots/flow` | the flow snapshot: hub (lease, slots, limits, next scheduled delivery), inbox counts and the last 40 messages, each bot's open and last turn, the last 20 bot-to-bot messages |
 | `GET /bots/flow/stream` | SSE. The same snapshot as a `flow` event whenever it changes. Takes `?token=`. At most 4 open; the 5th is 429 |
-| `POST /bots/messages/:id/retry` | puts a set-aside message back in the inbox with its attempts reset; 409 when it is not set aside |
+| `POST /bots/messages/:id/retry` | puts a set-aside message back in the inbox with its attempts reset; 409 when it is not set aside or its bot is off or deleted |
 | `GET /bots/wiki?q=` `GET /bots/wiki/page?slug=` | list pages, or search them with `hybridSearch` (`{ slug, title, score, snippet, via? }`); read one page |
 
 `type` and `outcome` are checked against the enum lists in `src/api/params.ts` and anything else returns 400. A date (`from`, `to`) must name a real calendar day, so `2026-13-40` is 400. `output_path` must be a relative path inside `outputs/`, and `repo` an absolute path to an existing directory. The CLI `add` applies the same checks. `lock_key` is limited to 100 characters. Every SQL statement binds request values as parameters. `ORDER BY` and `LIMIT` text comes from fixed strings, and `limit` is an integer validated against 1 to 500.

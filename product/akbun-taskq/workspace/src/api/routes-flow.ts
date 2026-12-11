@@ -54,7 +54,7 @@ export function registerFlowRoutes(api: Hono, { db, config, bots }: ApiDeps): vo
 
   api.post('/bots/messages/:id/retry', (c) => {
     const id = idParam(c.req.param('id'))
-    if (!retrySetAside(db, id)) throw new HttpError(409, 'that message is not set aside')
+    if (!retrySetAside(db, id)) throw new HttpError(409, 'that message is not set aside, or its bot is off or deleted')
     teamChanged.notify()
     return c.json({ id, status: 'pending' })
   })

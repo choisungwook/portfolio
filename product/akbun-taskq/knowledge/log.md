@@ -4,6 +4,7 @@ concept를 추가·수정·삭제할 때마다 오늘 날짜 섹션을 맨 위�
 
 ## 2026-12-11
 
+* **Update**: decisions/2026-12-show-limits-not-rituals.md. 기존 설치본의 orchestrator 지시문은 바뀌지 않는다는 점 추가.
 * **Creation**: decisions/2026-12-memory-directory-and-single-worker.md. bot 메모리 디렉터리, instance lease, turn watchdog을 들인 이유와 들이지 않은 것.
 * **Update**: decisions/2026-11-bot-workspace.md. 메모리가 bot별 파일 디렉터리로 바뀐 것을 반영.
 * **Creation**: decisions/2026-12-show-limits-not-rituals.md. prompt에 한도·시각·문제 보고 경로를 넣고 의무 위임을 던 이유, 남긴 검사와 backstop.

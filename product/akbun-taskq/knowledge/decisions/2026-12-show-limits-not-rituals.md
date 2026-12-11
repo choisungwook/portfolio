@@ -26,4 +26,5 @@ sources:
 - 무인 실행은 환경 문제를 우회한 결과와 성공을 구분하기 어렵다. task 결과의 `alerts`는 이미 `worker_flag` alert로 이어지는 경로라 용도만 밝히면 됐다.
 - 의무 위임은 비용만 늘리고 정확도를 올리지 못했다는 측정이 있다[^unhobbling]. task 하나는 받는 bot의 turn과 orchestrator의 보고 읽기를 쓴다.
 - security_review는 끝난 결과를 한 번 보는 검사이고, 세 번 실패 규칙과 승인은 backstop이다. 글이 덜어 내라고 한 것은 중간 단계 리뷰와 너무 작은 한도이지 이런 것이 아니다.
+- orchestrator 지시문은 `seedAgents`가 처음 한 번만 DB에 넣으므로, 이미 설치된 곳의 orchestrator는 완화된 위임 문구를 받지 못하고 기존 지시문을 그대로 쓴다.
 - 글의 수치는 저자의 작은 벤치마크라 방향만 따랐다. taskq에는 prompt 변경을 비교할 eval이 없어 효과는 측정하지 않았다.
