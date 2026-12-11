@@ -453,6 +453,12 @@ A Kiro turn that fails is read from kiro-cli's own words (`failure` in `src/agen
 
 ### Usage and context
 
+### From a request to bot turns
+
+The diagram follows one message from the user to the bot turns it starts, and how bots hand work to each other through the same inbox.
+
+![From a request to bot turns](bot-flow.svg)
+
 ### Memory directory
 
 Each bot has a memory directory of its own, stored in SQLite (`team_memory_files`, with every change in `team_memory_revisions`) so it outlives sessions, handovers and restarts. Every query names the bot, so bots running turns in parallel never read or overwrite each other's memory; what they share goes through the wiki, which has its own revision check.
