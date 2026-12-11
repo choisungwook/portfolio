@@ -14,3 +14,8 @@
 ## 다음 세션이 알아야 할 것
 
 - orchestrator instructions는 seedAgents가 처음 한 번만 DB에 넣으므로 기존 설치본에는 반영되지 않음
+
+## 추가 요청 (2차)
+
+- [x] 7. 아키텍처 SVG (`wiki/architecture.svg`, architecture.md에서 링크)
+- [x] 8. bot 삭제 후 설정 창이 남는 버그: `mutate()`가 204의 null을 실패로 반환

@@ -11,3 +11,9 @@ Anthropic 블로그의 "Unhobbling agent harnesses"(2026-12-08)를 기준으로 
 orchestrator의 "요청을 task로 나눠 맞는 bot에게 준다"는 문구는 의무 위임이라 "task로 뺄 만한 일만 넘기고 작은 일은 직접 한다"로 바꿨다. orchestrator 지시문은 `seedAgents`가 처음 한 번만 DB에 넣으므로 기존 설치본의 taskq bot은 바뀌지 않는다. goal 문구는 `systemFor`에 있어 모든 설치본에 적용된다.
 
 `turn safety`의 retry 한도("같은 문제가 세 번 실패하면 멈춘다")와 사용자 승인 규칙은 글도 남기라고 하는 backstop이라 그대로 두었다.
+
+## bot 삭제 후 남던 설정 창
+
+`DELETE /bots/:name`은 204를 돌려주고, `ui/js/core/api.js`의 `request()`는 본문이 없으면 `null`을 돌려준다. `mutate()`는 그 값을 그대로 반환했고 호출부는 `if (await mutate(...))`로 성공을 판단하므로, 삭제는 성공했는데 `dialog.close()`가 실행되지 않았다. 실패일 때 `mutate()`가 `undefined`를 돌려주는 약속은 그대로 두고, 성공한 결과가 `null`이면 `true`를 돌려주도록 `mutate()` 한 곳만 고쳤다. 204를 돌려주는 route(`/bots/:name`, `/bot-mcp-servers/:name`, `/bot-skills`·`/bot-plugins`, `/access-skills`)의 호출부가 모두 같은 판단을 쓰기 때문에 호출부마다 고치지 않았다.
+
+`wiki/architecture.svg`는 process 안의 모듈, client, process 밖의 provider·계정·저장소를 한 장에 그린 그림이고 `wiki/architecture.md`의 Process layout에서 연다.
