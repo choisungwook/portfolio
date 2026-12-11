@@ -4,6 +4,10 @@ akbun-taskq is a personal agent task queue. One local process holds the runner, 
 
 ## Process layout
 
+The diagram shows the modules of the process, the clients that reach it and what lies outside it.
+
+![akbun-taskq architecture](architecture.svg)
+
 The diagram shows what runs inside the single `taskq run` process.
 
 ```text
