@@ -2,6 +2,14 @@
 // data-i18n (text), data-i18n-placeholder or data-i18n-title with a key; code calls t(key, english). A key missing here
 // shows the English text, so a new string never breaks the page.
 const KO = {
+  'nav.flow': 'Bot 흐름', 'flow.live': '실시간', 'flow.inbox': '메시지 inbox', 'flow.hub': 'Hub (worker)', 'flow.bots': 'Bot turn',
+  'flow.handoffs': 'bot → bot 메시지', 'flow.no_handoffs': '아직 bot끼리 주고받은 메시지가 없습니다.', 'flow.inbox_empty': '아직 bot에게 온 메시지가 없습니다.',
+  'flow.status.pending': '대기', 'flow.status.in_turn': 'turn 처리 중', 'flow.status.scheduled': '예약', 'flow.status.set_aside': '보류', 'flow.status.done': '처리됨(24시간)',
+  'flow.retry': '다시 시도', 'flow.attempts': '시도', 'flow.hub_here': '이 서버에서 실행 중', 'flow.hub_other': '다른 프로세스에서 실행 중', 'flow.hub_none': '실행 중인 worker 없음',
+  'flow.slots': 'turn 자리', 'flow.timeout': 'turn 시간 제한', 'flow.model_turns': 'bot turn당 모델 turn', 'flow.handover': '세션 인계 기준', 'flow.next_delivery': '다음 예약 메시지',
+  'flow.bot.running': '작업 중', 'flow.bot.stopping': '멈추는 중', 'flow.bot.waiting': '자리 대기', 'flow.bot.idle': '쉬는 중', 'flow.bot.off': '꺼짐',
+  'flow.msgs': '메시지', 'flow.joins': '합류', 'flow.tools': '도구 호출', 'flow.last': '마지막 turn', 'flow.ago': '전', 'flow.pending_for': '대기 메시지',
+  'flow.outcome.done': '완료', 'flow.outcome.failed': '실패', 'flow.outcome.cancelled': '취소', 'flow.outcome.interrupted': '중단',
   'nav.calendar': '캘린더', 'nav.board': 'task 상태보드',
   'nav.bots': 'Bots', 'nav.wiki': '위키', 'nav.shared': '공용 폴더', 'nav.search': '통합 검색', 'hero.open': '대화 열기', 'board.inbox': '초안함', 'board.flow': '진행', 'board.waiting': '대기', 'board.ends': '결과',
   'bots.add': 'bot 추가', 'bots.paused': '멈춤', 'bots.pause': '전체 멈추기', 'bots.resume': '전체 다시 켜기',
@@ -78,7 +86,7 @@ const KO = {
   'menu.open': '대화 열기', 'menu.settings': '설정…', 'menu.memory': '메모리…', 'menu.reload_skills': 'skill 다시 불러오기',
   'menu.reload_plugins': 'plugin 다시 불러오기', 'menu.new_session': '새 세션 시작', 'menu.cancel': '진행 중인 작업 취소',
   'menu.session_folder': '세션 폴더 열기', 'menu.disable': '끄기', 'menu.enable': '켜기', 'menu.delete': '삭제…',
-  'memory.title': '메모리', 'memory.hint': 'bot이 매 turn 읽는 자기 메모입니다. bot도 memory_write로 고칩니다.',
+  'memory.title': '메모리', 'memory.hint': 'bot의 메모리 디렉터리입니다. index.md는 매 turn 시작에 함께 보내고, notes/와 progress/는 작업에 필요할 때 bot이 읽습니다. bot도 memory 도구로 같은 파일을 고칩니다.', 'memory.new': '새 파일', 'memory.create': '만들기', 'memory.history': '변경 이력', 'memory.delete': '파일 삭제', 'memory.folder': '폴더 열기', 'memory.save': '저장', 'memory.deleted': '삭제됨', 'memory.unsaved': '새 파일, 아직 저장 안 됨', 'memory.restore': '불러오기',
   'search.none': '찾은 항목이 없습니다.', 'search.all': '전체', 'search.messages': '대화', 'search.tasks': '작업', 'search.needs_me': '주의 필요', 'search.recent': '최근 항목',
   'search.open_tasks': '열린 작업', 'search.actions': '작업 메뉴', 'search.unread': '읽지 않음', 'search.run': '지난 실행',
   'shared.title': '공용 폴더', 'shared.hint': '모든 bot이 같은 경로로 읽고 쓰는 폴더입니다. 첨부한 파일은 attachments/ 아래에 저장됩니다.',

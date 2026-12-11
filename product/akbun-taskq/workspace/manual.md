@@ -42,7 +42,7 @@ macOS(Apple silicon)에서는 같은 Release의 `taskq-desktop-darwin-arm64.dmg`
 xattr -cr /Applications/akbun-taskq.app
 ```
 
-앱을 열면 taskq가 시작되고 그 화면이 앱 창에 뜬다. 4절의 `taskq run`과 주소를 여는 과정을 앱이 대신한다. 창을 닫으면 taskq도 끝난다. 셸 프로필에 `TASKQ_HOME`이 있으면 그 폴더를, 없으면 `~/.taskq`를 home으로 쓴다(설정 파일 `~/.taskq/taskq.config.json`). 앱과 같은 데이터를 CLI로 다루려면 `TASKQ_HOME=~/.taskq`를 지정한다. CLI 명령은 앱 안의 실행 파일 `/Applications/akbun-taskq.app/Contents/MacOS/taskq`로 쓴다. 터미널에서 `taskq run`이 이미 돌고 있으면 포트가 겹쳐 앱이 시작하지 못하고 그 오류를 창에 보여 준다.
+앱을 열면 taskq가 시작되고 그 화면이 앱 창에 뜬다. 4절의 `taskq run`과 주소를 여는 과정을 앱이 대신한다. 창을 닫으면 taskq도 끝난다. 셸 프로필에 `TASKQ_HOME`이 있으면 그 폴더를, 없으면 `~/.taskq`를 home으로 쓴다(설정 파일 `~/.taskq/taskq.config.json`). 앱과 같은 데이터를 CLI로 다루려면 `TASKQ_HOME=~/.taskq`를 지정한다. CLI 명령은 앱 안의 실행 파일 `/Applications/akbun-taskq.app/Contents/MacOS/taskq`로 쓴다. 터미널에서 `taskq run`이 이미 돌고 있으면 포트가 겹쳐 앱이 시작하지 못하고 그 오류를 창에 보여 준다. 포트를 바꿔도 같은 데이터 폴더에는 taskq가 하나만 뜬다. 두 번째는 "another taskq (pid …) is already running on this data folder"를 출력하고 끝난다.
 
 바이너리를 쓰면 이 문서의 `node bin/taskq`를 `taskq`로 바꿔 읽는다. `taskq version`이 taskq와 들어 있는 Claude Code의 버전을 출력한다. 설정 파일과 `TASKQ_HOME`은 같다. 들어 있는 Claude Code는 첫 세션 때 임시 디렉터리에 한 번 풀린다.
 
@@ -258,6 +258,8 @@ skill, plugin, MCP server는 bot마다 고르지 않는다. 왼쪽 메뉴의 플
 
 설정과 관계없이 모든 bot은 taskq의 데이터와 설정 파일을 건드릴 수 없다. 건드리려 하면 그 turn이 멈추고 bot 전체가 멈추며 보안 알림이 뜬다.
 
+bot마다 자기 메모리 디렉터리가 있다. `index.md`는 매 turn 시작에 통째로 함께 보내고, `notes/`(배운 것: 내 선호, 저장소 구조, 피할 실수)와 `progress/`(여러 turn에 걸친 일의 진행 상황)는 파일 이름만 알려 주고 필요할 때 bot이 읽는다. 다른 bot의 메모리는 읽거나 고칠 수 없다. bot 오른쪽 버튼 메뉴의 메모리…에서 파일 목록, 내용, 누가 언제 고쳤는지(변경 이력)를 보고 직접 고칠 수 있다. 같은 파일을 bot이 그새 고쳤으면 저장이 거절되고 최신 내용을 다시 불러온다. 폴더 열기는 `TASKQ_HOME/team/<bot>/memory/`의 읽기 전용 사본을 연다. 이 사본을 직접 고쳐도 반영되지 않는다.
+
 bot은 계속 떠 있는 프로세스가 아니다. 메시지가 올 때마다 그 bot의 세션을 이어서 한 번 일하고 멈춘다. 그래서 taskq를 다시 시작해도 대화가 이어지고, 메시지가 없으면 비용이 들지 않는다. 메시지 없이 스스로 깨어나지는 않는다. 나중에 할 일은 bot이 시각을 정한 메시지(`deliver_at`)로 예약하고, 그 시각에 깨어난다. 자기 자신에게는 10분 이상 뒤로만 예약할 수 있다.
 
 작업 하나는 bot 하나가 맡는다(owner). 맡은 bot만 그 태스크를 시작할 수 있고, 시작하면 task 상태보드에서 실행 중으로 바뀌고 Calendar에 그 bot의 실행으로 남는다. 계정을 건드리는 초안은 내가 Queued로 바꿔야 bot이 시작할 수 있다. task 상태보드 카드의 `@coder` 같은 배지와 bot 대화 위의 작업 칩이 누가 무엇을 맡았는지 보여준다. 작업 상세의 Owner에서 다른 bot에게 넘기거나 되찾는다. taskq나 planner 역할 bot이 내 작업을 가져가면 그 bot이 대화로 알린다. bot이 열려 있는 작업과 비슷한 작업을 만들려 하면 거절되고 그 작업의 owner와 이야기하라는 답을 받는다. 이 비슷함 검사는 글자 겹침으로만 판단해서 표현이 다르면 놓치고, 비슷한 문장의 다른 작업을 잘못 막기도 한다.
@@ -281,6 +283,7 @@ bot은 taskq와 함께 항상 돈다. 멈추려면 메뉴 Bots 옆의 Pause all(
 | 키 | 기본값 | 뜻 |
 |---|---|---|
 | `turnMaxTurns` | 30 | bot 턴 한 번의 모델 턴 수 |
+| `turnTimeoutMin` | 60 | bot 턴 하나가 이 시간(분)을 넘기면 멈추고 실패로 센다. 메시지는 다시 시도되고 `maxAttempts`번 실패하면 따로 둔다. 0이면 끈다 |
 | `maxOpenTasks` | 10 | bot이 맡은 태스크 중 대기, 실행, 승인 대기, 로그인 대기 상태인 것의 최대 개수. 초안과 리뷰 대기는 세지 않는다 |
 | `maxConcurrentTurns` | 2 | 동시에 일하는 bot 수 |
 | `maxAttempts` | 3 | 같은 메시지로 실패한 턴이 이 횟수가 되면 그 메시지를 내려놓고 알림을 띄운다 |
@@ -330,6 +333,7 @@ bot과 대화할 때 쓰는 기능은 아래와 같다.
 | 모든 대화에서 찾기 | 왼쪽 메뉴의 검색 또는 Cmd/Ctrl+K로 검색 창을 연다. 전체·대화·작업·Bots 탭이 있고, 한글과 영어 모두 단어 일부로 찾는다. 입력 전에는 주의 필요, 최근 항목, 작업 메뉴를 보인다 |
 | bot끼리 파일 나누기 | 공용 폴더(`TASKQ_HOME/shared`). 모든 bot이 같은 경로로 읽고 쓰고, 왼쪽 메뉴의 공용 폴더에서 보고 올리고 받는다. 보기(목록, 자세히, 아이콘)와 정렬(이름, 종류, 크기, 수정한 날짜)을 고른다 |
 | bot이 만든 파일 보기 | bot이 만든 HTML, 문서, 슬라이드 같은 파일은 공용 폴더의 `outputs/<bot>/`에 저장되고 메시지에 파일 카드(아이콘, 이름, 폴더)로 붙는다. 카드를 누르면 오른쪽에 보인다. 대화 머리글의 파일 아이콘은 이 대화의 모든 파일을, 브라우저 아이콘은 주소를 넣어 페이지(로컬 dev server, https)를 같은 오른쪽 창에 연다. HTML과 Markdown, 이미지, 텍스트는 미리 보고, 그 밖의 파일은 열기(이 컴퓨터의 앱)나 공용 폴더에서 보기를 누른다 |
+| bot들이 지금 무엇을 하는지 보기 | 사이드바의 Bot 흐름. 메시지 inbox, hub, bot마다 진행 중인 turn과 bot끼리 주고받은 메시지가 실시간으로 바뀐다. 보류된 메시지는 다시 시도, 오래 도는 turn은 중단할 수 있다 |
 | bot이 기억할 것 고치기 | bot 오른쪽 버튼 메뉴의 메모리. bot이 매 turn 읽는 자기 메모다 |
 | skill·plugin 새 버전 받기 | Plugins 메뉴에서 업데이트. git 저장소면 받아 오고 쓰는 bot을 모두 다시 불러온다 |
 | 저장소에서 안전하게 일 시키기 | 새 작업에서 저장소를 고르고 "새 git worktree에서 작업"을 켠 채 둔다(기본). 작업은 `TASKQ_HOME/worktrees/`의 자기 폴더와 `taskq/<작업 id>` 브랜치에서 일하고 내 checkout은 그대로다. 작업 상세 오른쪽에서 바뀐 파일과 diff, PR 링크를 보고 VS Code로 연다 |

@@ -183,3 +183,18 @@ test('a new run without a session is told what its last run did', async () => {
     env.cleanup()
   }
 })
+
+test('a run is told its turn and budget limits, when it started and where to report problems', async () => {
+  const env = setup()
+  try {
+    const task = addTask(env.db, { status: 'ready' })
+    const startedAt = new Date('2026-12-11T00:00:00Z')
+    const prompt = buildPrompt({ task: getTask(env.db, task.id)!, similar: [], handoffs: [] }, '/tmp/out', { maxTurns: 60, maxBudgetUsd: 5, startedAt })
+    assert.match(prompt, /60 model turns and 5 USD/)
+    assert.match(prompt, /started at 2026-12-11T00:00:00\.000Z/)
+    assert.match(prompt, /report it in alerts/)
+    assert.doesNotMatch(buildPrompt({ task: getTask(env.db, task.id)!, similar: [], handoffs: [] }, '/tmp/out'), /Limits of this run/)
+  } finally {
+    env.cleanup()
+  }
+})

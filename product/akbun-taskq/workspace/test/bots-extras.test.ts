@@ -12,6 +12,7 @@ import type { TeamBackend } from '../src/team/types.ts'
 import { teamChanged } from '../src/wake.ts'
 import { getTask, insertTask } from '../src/db/tasks.ts'
 import { startBotTask } from '../src/team/bot-work.ts'
+import { getMemory } from '../src/team/memory.ts'
 import { seedTestBots, setup, waitFor, TOKEN, type TestEnv } from './helpers.ts'
 
 describe('files, search, memory and settings', () => {
@@ -72,9 +73,10 @@ describe('files, search, memory and settings', () => {
 
   test('bot memory is read and written by the user and capped', async () => {
     assert.equal((await call('PUT', '/bots/coder/memory', { memory: 'prefers pnpm' })).status, 200)
-    assert.equal(getAgent(env.db, 'coder')?.memory, 'prefers pnpm')
+    assert.equal(getMemory(env.db, 'coder'), 'prefers pnpm')
     assert.equal((await call('PUT', '/bots/coder/memory', { memory: 'x'.repeat(20_000) })).status, 400)
-    assert.deepEqual(await (await call('GET', '/bots/coder/memory')).json(), { memory: 'prefers pnpm', limit: 16000 })
+    const memory = await (await call('GET', '/bots/coder/memory')).json() as { memory: string; limit: number; files: { path: string; updated_by: string }[] }
+    assert.deepEqual([memory.memory, memory.limit, memory.files.map((f) => [f.path, f.updated_by])], ['prefers pnpm', 16000, [['index.md', 'user']]])
   })
 
   test('[critical] appearance, bots and memory survive closing and reopening the database', async () => {
@@ -93,7 +95,7 @@ describe('files, search, memory and settings', () => {
       assert.deepEqual({ ...appearance(reopened) }, { font_family: 'system', font_size: 15, language: 'en', theme: 'dark' })
       const coder = getAgent(reopened, 'coder')!
       assert.equal(coder.sandbox, true)
-      assert.equal(coder.memory, 'remember me')
+      assert.equal(getMemory(reopened, 'coder'), 'remember me')
     } finally {
       reopened.close()
     }

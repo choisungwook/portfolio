@@ -9,7 +9,6 @@ import { BOT_NAME, parseBotSettings } from '../team/bot-settings.ts'
 import { noteReload, reload, reloadAll } from '../team/bot-plugin.ts'
 import { PRESETS } from '../team/roster.ts'
 import { releaseBotTasks } from '../team/bot-work.ts'
-import { getMemory, MEMORY_LIMIT, setMemory } from '../team/memory.ts'
 import { sharedRelative } from '../team/shared.ts'
 import { searchMessages } from '../db/message-search.ts'
 import { botActivity } from '../team/activity.ts'
@@ -59,7 +58,7 @@ export function registerBotsRoutes(api: Hono, { db, config, bots }: ApiDeps): vo
     return c.json({
       paused: isTeamPaused(db),
       pause_reason: teamPauseReason(db),
-      agents: listAgents(db).map(({ instructions: _instructions, memory: _memory, ...agent }) => ({
+      agents: listAgents(db).map(({ instructions: _instructions, ...agent }) => ({
         ...agent, busy: busy.has(agent.name), last_message: lastMessage(agent.name), unread: unreadFrom(agent.name),
         working_since: workingSince(agent.name), running_tasks: runningTasks(agent.name), queued: waiting.get(agent.name) ?? 0,
       })),
@@ -293,21 +292,6 @@ export function registerBotsRoutes(api: Hono, { db, config, bots }: ApiDeps): vo
     // The CLI and the MCP server run in another process than the bots: there the cancel is a marker the hub reads.
     if (!stopTurn(name)) throw new HttpError(409, `${name} is not working right now`)
     return c.json(bots ? { ok: true } : { ok: true, requested: true })
-  })
-
-  api.get('/bots/:name/memory', (c) => {
-    const name = c.req.param('name')
-    if (!getAgent(db, name)) throw new HttpError(404, 'no such bot')
-    return c.json({ memory: getMemory(db, name), limit: MEMORY_LIMIT })
-  })
-
-  api.put('/bots/:name/memory', async (c) => {
-    const name = c.req.param('name')
-    const body = await readJson(c) as { memory?: unknown } | null
-    if (typeof body?.memory !== 'string') throw new HttpError(400, 'memory must be a string')
-    const error = setMemory(db, name, body.memory)
-    if (error) throw new HttpError(error.startsWith('no bot') ? 404 : 400, error)
-    return c.json({ memory: getMemory(db, name) })
   })
 
   // Models and slash commands for the compose bar. `refresh=1` asks the SDK again instead of using the cached answer.

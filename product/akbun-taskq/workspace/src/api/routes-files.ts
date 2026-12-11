@@ -9,6 +9,7 @@ import { getAgent, type TeamAgent } from '../db/team.ts'
 import { agentDir } from '../team/prompt.ts'
 import type { Config } from '../config.ts'
 import { getTask } from '../db/tasks.ts'
+import { memoryDir, mirrorAllMemory } from '../team/memory.ts'
 import { existing, openWithSystem, SESSION_RUNTIMES, sessionFolder, sessionsDir, type Opener, type SessionRuntime } from '../open-folder.ts'
 
 // Document kinds "Open" hands to the system app. Scripts and executables are left out on purpose.
@@ -70,7 +71,7 @@ export function registerFileRoutes(api: Hono, { config, db }: ApiDeps, open: Ope
   })
 
   // Opens one of taskq's own folders on this machine: the shared folder, TASKQ_HOME, one runtime's session transcripts
-  // (runtime: claude, codex or kiro; claude when left out), or the folder where one bot's conversation is kept. Returns the path either way, so the UI can show and copy it.
+  // (runtime: claude, codex or kiro; claude when left out), the folder where one bot's conversation is kept, or the read-only copy of one bot's memory directory. Returns the path either way, so the UI can show and copy it.
   api.post('/open-folder', async (c) => {
     const body = await readJson(c) as { target?: unknown; bot?: unknown; task_id?: unknown; runtime?: unknown } | null
     let path: string | null
@@ -89,13 +90,19 @@ export function registerFileRoutes(api: Hono, { config, db }: ApiDeps, open: Ope
         path = existing(botSessionFolder(config, bot))
         break
       }
+      case 'memory': {
+        if (typeof body.bot !== 'string' || !getAgent(db, body.bot)) throw new HttpError(404, 'no such bot')
+        mirrorAllMemory(db, config, body.bot)
+        path = existing(memoryDir(config, body.bot))
+        break
+      }
       case 'task': {
         const task = typeof body.task_id === 'string' ? getTask(db, body.task_id) : undefined
         if (!task) throw new HttpError(404, 'no such task')
         path = task.data.repo && existsSync(task.data.repo) ? task.data.repo : null
         break
       }
-      default: throw new HttpError(400, 'target must be shared, home, sessions, bot or task')
+      default: throw new HttpError(400, 'target must be shared, home, sessions, bot, memory or task')
     }
     if (!path) throw new HttpError(404, 'that folder does not exist yet; it appears after the first session')
     open(path)

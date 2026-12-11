@@ -1,0 +1,62 @@
+/* Bot flow view: inbox, hub and bot turns as three lanes, then the bot-to-bot message map. */
+[data-area="flow-view"] { padding: 16px 24px; display: grid; gap: 16px; align-content: start; }
+.flow-head { display: flex; align-items: center; gap: 12px; }
+.flow-head h2 { margin: 0; }
+.flow-spacer { flex: 1; }
+.flow-live { font-size: var(--text-small); color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.flow-live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+.flow-live.on::before { background: var(--running); animation: flow-pulse 1.6s infinite; }
+.flow-paused { background: var(--warning-soft); }
+
+.flow-lanes { display: grid; grid-template-columns: minmax(260px, 1.2fr) minmax(220px, 0.8fr) minmax(280px, 1.4fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .flow-lanes { grid-template-columns: 1fr; } }
+.flow-lane { border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--panel); padding: 12px 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.flow-lane h3 { margin: 0; font-size: var(--text-body); }
+
+.flow-counts { display: flex; flex-wrap: wrap; gap: 6px; }
+.flow-count { font-size: var(--text-small); padding: 2px 8px; border-radius: var(--radius-s); background: var(--chip); }
+.flow-messages { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 60vh; overflow: auto; }
+.flow-message { padding: 6px 8px; border-radius: var(--radius); background: var(--panel-soft); }
+.flow-route { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--text-small); }
+.flow-body { font-size: var(--text-small); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-tag { font-size: var(--text-small); padding: 0 6px; border-radius: var(--radius-s); background: var(--chip); }
+.flow-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); flex: none; }
+
+.st-pending .flow-dot, .st-waiting .flow-dot { background: var(--needs-approval); }
+.st-in_turn .flow-dot, .st-running .flow-dot { background: var(--running); animation: flow-pulse 1.6s infinite; }
+.st-scheduled .flow-dot { background: var(--review); }
+.st-set_aside .flow-dot { background: var(--failed); }
+.st-done .flow-dot { background: var(--done); }
+.st-stopping .flow-dot { background: var(--stale); }
+.flow-count.st-set_aside { background: var(--error-soft); }
+.flow-count.st-in_turn { background: var(--info-soft); }
+
+.flow-owner { margin: 0; }
+.flow-kv { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-small); flex-wrap: wrap; }
+.flow-slots { display: inline-flex; gap: 3px; vertical-align: middle; }
+.flow-slots span { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--border-strong); }
+.flow-slots span.used { background: var(--running); border-color: var(--running); }
+
+.flow-bots { display: grid; gap: 8px; }
+.flow-bot { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; display: grid; gap: 6px; background: var(--panel-soft); }
+.flow-bot.st-running { border-color: var(--running); }
+.flow-bot.st-off { opacity: 0.6; }
+.flow-bot-head { display: flex; align-items: center; gap: 8px; }
+.flow-name { font-weight: 600; }
+.flow-bot button[data-action="cancel"] { justify-self: start; }
+.flow-step { font-size: var(--text-small); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-error { font-size: var(--text-small); color: var(--danger); }
+.flow-context { height: 4px; border-radius: 2px; background: var(--chip); overflow: hidden; }
+.flow-context span { display: block; height: 100%; background: var(--border-strong); }
+
+.flow-map svg { max-width: 100%; height: auto; justify-self: center; }
+.flow-edge { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.flow-edge.open { stroke: var(--running); stroke-width: 2.5; stroke-dasharray: none; }
+.flow-edge.st-set_aside { stroke: var(--failed); }
+.flow-arrowhead { fill: var(--border-strong); }
+.flow-node { fill: var(--panel-soft); stroke: var(--border-strong); stroke-width: 1.5; }
+.flow-node.busy { stroke: var(--running); stroke-width: 3; }
+.flow-label { fill: var(--fg); font-size: 11px; }
+
+@keyframes flow-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .flow-live.on::before, .st-in_turn .flow-dot, .st-running .flow-dot { animation: none; } }

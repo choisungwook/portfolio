@@ -31,6 +31,7 @@ describe('CLI and MCP reach every route', () => {
     const all = routes()
     // The UI's live update stream stays open; a one-shot CLI call or MCP tool has nothing to do with it.
     all.delete('GET /events/stream')
+    all.delete('GET /bots/flow/stream')
     const ops = new Set(OPERATIONS.map((op) => `${op.method} ${op.path}`))
     assert.deepEqual([...all].filter((r) => !ops.has(r)), [], 'add these routes to src/ops/operations.ts')
     assert.deepEqual([...ops].filter((o) => !all.has(o)), [], 'these operations name no route')

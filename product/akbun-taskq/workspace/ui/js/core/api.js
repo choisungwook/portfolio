@@ -108,7 +108,8 @@ export async function mutate(fn, okMessage = '') {
     const result = await fn()
     if (okMessage) notify(okMessage)
     requestRefresh()
-    return result
+    // A 204 has no body, so request() gives null; callers test the result for success, which undefined alone means failure.
+    return result ?? true
   } catch (error) {
     notify(error instanceof Error ? error.message : String(error), true)
     return undefined

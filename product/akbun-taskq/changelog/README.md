@@ -10,6 +10,7 @@
 
 | 버전 | 해설 | 첫 항목 |
 |---|---|---|
+| [0.42.0](0.42.0/changelog.md) | [learning](0.42.0/learning_changelog.md) | bot마다 메모리 디렉터리(index.md, notes/, progress/)가 생기고, 메모리 창에서 파일과 변경 이력을 본다. |
 | [0.41.1](0.41.1/changelog.md) | [learning](0.41.1/learning_changelog.md) | 사용자에게 보이는 동작은 그대로이고, 속성·모델·뮤테이션 테스트와 lock_key 배타성 증명이 추가되었다. |
 | [0.41.0](0.41.0/changelog.md) | [learning](0.41.0/learning_changelog.md) | `bots.aimemory` 옵션으로 bot이 `aimem search`/`aimem add`를 호출해 장기 메모리를 조회·기록한다. |
 | [0.40.1](0.40.1/changelog.md) | [learning](0.40.1/learning_changelog.md) | ↑로 불러온 메시지를 고친 뒤 다시 ↑를 눌러도 고친 내용이 사라지지 않는다. |

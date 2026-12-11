@@ -23,6 +23,7 @@ export interface AimemoryConfig {
 export interface BotsConfig {
   maxConcurrentTurns: number   // agent turns running at once, separate from maxConcurrent for tasks
   turnMaxTurns: number         // model turns inside one agent turn
+  turnTimeoutMin: number       // a turn still running after this many minutes is stopped and counts as failed; 0 turns the watchdog off
   maxOpenTasks: number         // tasks created by agents that are not done or failed
   maxAttempts: number          // a message whose turn failed this many times is set aside
   readRoots: string[]          // absolute directories agents may Read besides their own folder and outputs/
@@ -80,7 +81,7 @@ export const DEFAULTS: Omit<Config, 'home'> = {
   trustedRepos: [],
   retrospect: true,
   bots: {
-    maxConcurrentTurns: 2, turnMaxTurns: 30,
+    maxConcurrentTurns: 2, turnMaxTurns: 30, turnTimeoutMin: 60,
     maxOpenTasks: 10, maxAttempts: 3, readRoots: [],
     openaiInputPerMTok: 1.25, openaiOutputPerMTok: 10, bedrockRegion: 'us-west-2', bedrockProfile: '', codexPath: 'codex', kiroPath: 'kiro-cli',
     aimemory: { enabled: false, command: 'aimem' },
@@ -116,7 +117,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (config.caBundle !== undefined && !existsSync(config.caBundle)) throw new Error(`caBundle ${config.caBundle} does not exist`)
   const bots = config.bots
   if (bots.readRoots.some((root) => !isAbsolute(root))) throw new Error('bots.readRoots must be absolute paths')
-  for (const key of ['openaiInputPerMTok', 'openaiOutputPerMTok'] as const) {
+  for (const key of ['openaiInputPerMTok', 'openaiOutputPerMTok', 'turnTimeoutMin'] as const) {
     if (!(Number.isFinite(bots[key]) && bots[key] >= 0)) throw new Error(`bots.${key} must be a number of 0 or more`)
   }
   if (bots.personaSkill !== undefined && !(isAbsolute(bots.personaSkill) && existsSync(join(bots.personaSkill, 'SKILL.md')))) {

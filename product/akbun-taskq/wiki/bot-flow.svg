@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1240" viewBox="0 0 1400 1240" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>akbun-taskq: from a request to bot turns</title>
+  <defs>
+    <marker id="o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c8692a"/>
+    </marker>
+    <marker id="k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#222"/>
+    </marker>
+    <style>
+      .box { fill: #fff; stroke: #222; stroke-width: 3; }
+      .ghost { fill: #fff; stroke: #888; stroke-width: 2; }
+      .panel { fill: #f0eee9; }
+      .row { fill: #fff; stroke: #d9d6cf; stroke-width: 2; }
+      .row-dash { fill: none; stroke: #9b9893; stroke-width: 2; stroke-dasharray: 8 6; }
+      .row-hot { fill: #fff; stroke: #c8692a; stroke-width: 2.5; }
+      .title { font-size: 30px; font-weight: 700; fill: #111; }
+      .sub { font-size: 16px; fill: #666; }
+      .bh { font-size: 26px; font-weight: 700; fill: #111; text-anchor: middle; }
+      .bs { font-size: 18px; fill: #444; text-anchor: middle; }
+      .bx { font-size: 15px; fill: #777; text-anchor: middle; }
+      .src { font-size: 19px; fill: #444; text-anchor: end; }
+      .ph { font-size: 30px; font-weight: 700; fill: #c8692a; }
+      .ps { font-size: 20px; fill: #444; }
+      .col { font-size: 19px; font-weight: 600; fill: #444; }
+      .cell { font-size: 20px; fill: #222; }
+      .cell-m { font-size: 20px; fill: #888; }
+      .hot { font-size: 20px; font-weight: 700; fill: #c8692a; }
+      .step { font-size: 21px; font-weight: 700; fill: #c8692a; }
+      .note { font-size: 16px; fill: #555; }
+      .a { stroke: #c8692a; stroke-width: 3.5; fill: none; marker-end: url(#o); }
+      .ad { stroke: #c8692a; stroke-width: 3; fill: none; stroke-dasharray: 9 7; marker-end: url(#o); }
+      .ak { stroke: #222; stroke-width: 3; fill: none; marker-end: url(#k); }
+    </style>
+  </defs>
+
+  <rect width="1400" height="1240" fill="#fff"/>
+  <text x="40" y="52" class="title">akbun-taskq: from a request to bot turns</text>
+  <text x="40" y="80" class="sub">Every bot is woken by messages, works one turn, and goes back to sleep. Bots talk to each other through the same inbox.</text>
+
+  <!-- Sources -->
+  <text x="420" y="138" class="src">The user (chat · CLI · MCP)</text>
+  <text x="420" y="168" class="src">A task run finished (from "queue")</text>
+  <text x="420" y="198" class="src">A deliver_at time came due</text>
+  <path d="M432,163 L500,163" class="ak"/>
+
+  <!-- Handler -->
+  <rect x="512" y="108" width="380" height="112" rx="16" class="box"/>
+  <text x="702" y="152" class="bh">Handler</text>
+  <text x="702" y="180" class="bs">POST /api/bots/messages</text>
+  <text x="702" y="204" class="bx">and the bots' send_message tool</text>
+
+  <!-- 1. write -->
+  <path d="M760,220 L760,286" class="a"/>
+  <text x="780" y="262" class="step">1. Write the message</text>
+
+  <!-- Inbox panel -->
+  <rect x="190" y="298" width="1020" height="470" rx="22" class="panel"/>
+  <text x="222" y="348" class="ph">Message inbox</text>
+  <text x="478" y="346" class="ps">team_messages · SQLite</text>
+  <text x="240" y="396" class="col">When</text>
+  <text x="340" y="396" class="col">To</text>
+  <text x="460" y="396" class="col">What happened</text>
+  <text x="900" y="396" class="col">Turn</text>
+  <text x="1170" y="396" class="col" text-anchor="end">Status</text>
+
+  <rect x="214" y="414" width="972" height="64" rx="10" class="row"/>
+  <text x="240" y="454" class="cell">09:00</text>
+  <text x="340" y="454" class="cell">taskq</text>
+  <text x="460" y="454" class="cell">user: Goal #3 ship the retry fix</text>
+  <text x="900" y="454" class="cell">#41</text>
+  <text x="1160" y="454" class="cell-m" text-anchor="end">done</text>
+
+  <rect x="214" y="492" width="972" height="64" rx="10" class="row-dash"/>
+  <text x="240" y="532" class="cell-m">10:12</text>
+  <text x="340" y="532" class="cell-m">coder</text>
+  <text x="460" y="532" class="cell-m">Failed in 3 turns (provider outage)</text>
+  <text x="900" y="532" class="cell-m">–</text>
+  <text x="1160" y="532" class="cell-m" text-anchor="end">set aside</text>
+
+  <rect x="214" y="570" width="972" height="64" rx="10" class="row-dash"/>
+  <text x="240" y="610" class="cell-m">tmrw</text>
+  <text x="340" y="610" class="cell-m">planner</text>
+  <text x="460" y="610" class="cell-m">Check the deploy (deliver_at)</text>
+  <text x="900" y="610" class="cell-m">–</text>
+  <text x="1160" y="610" class="cell-m" text-anchor="end">scheduled</text>
+
+  <rect x="214" y="648" width="972" height="104" rx="12" class="row-hot"/>
+  <text x="240" y="688" class="cell">14:02</text>
+  <text x="340" y="688" class="cell">coder</text>
+  <text x="460" y="688" class="cell">taskq: Task t-12 is yours, fix the retry</text>
+  <text x="900" y="688" class="cell">–</text>
+  <text x="1160" y="688" class="hot" text-anchor="end">pending</text>
+  <path d="M240,702 L1160,702" stroke="#e5e2dc" stroke-width="1.5"/>
+  <text x="240" y="736" class="cell">14:05</text>
+  <text x="340" y="736" class="cell">coder</text>
+  <text x="460" y="736" class="cell">user: also add a test</text>
+  <text x="900" y="736" class="cell">–</text>
+  <text x="1160" y="736" class="hot" text-anchor="end">pending</text>
+
+  <!-- 2. wake -->
+  <path d="M600,220 L600,250 L150,250 L150,920 L196,920" class="ad"/>
+  <text x="20" y="560" class="step">2. Wake</text>
+  <text x="20" y="588" class="step">the hub</text>
+  <text x="20" y="614" class="note">signal, or</text>
+  <text x="20" y="634" class="note">60 s</text>
+  <text x="20" y="654" class="note">fallback</text>
+
+  <!-- Worker -->
+  <rect x="200" y="860" width="380" height="130" rx="16" class="box"/>
+  <text x="390" y="904" class="bh">Hub</text>
+  <text x="390" y="932" class="bs">the worker · src/team/hub.ts</text>
+  <text x="390" y="958" class="bx">one turn per bot, 2 bots at once</text>
+  <text x="390" y="978" class="bx">one taskq per data folder (lease)</text>
+
+  <!-- 3 / 6 -->
+  <path d="M260,768 L260,852" class="a"/>
+  <text x="276" y="804" class="step">3. Take what's pending</text>
+  <text x="276" y="828" class="note">startTurn: up to 20, in one transaction</text>
+  <path d="M580,852 L580,776" class="a"/>
+  <text x="596" y="804" class="step">6. Mark done, or give back</text>
+  <text x="596" y="828" class="note">failed: retried, set aside after 3</text>
+
+  <!-- Run (with a parallel turn behind it) -->
+  <rect x="868" y="834" width="420" height="150" rx="16" class="ghost"/>
+  <text x="1078" y="853" class="bx">reviewer's turn, in parallel</text>
+  <rect x="848" y="860" width="420" height="150" rx="16" class="box"/>
+  <text x="1058" y="904" class="bh">Bot turn</text>
+  <text x="1058" y="932" class="bs">the agent loop · resumed session</text>
+  <text x="1058" y="958" class="bx">Claude · OpenAI · Kiro, gate on every tool call</text>
+  <text x="1058" y="980" class="bx">messages that arrive now join this turn</text>
+
+  <!-- 4 / 5 -->
+  <path d="M584,912 L840,912" class="a"/>
+  <text x="604" y="898" class="step">4. Start the turn</text>
+  <path d="M840,960 L588,960" class="a"/>
+  <text x="604" y="990" class="step">5. Wait for it to end</text>
+  <text x="604" y="1014" class="note">watchdog stops it after 60 min</text>
+
+  <!-- 7. multi-agent loop back -->
+  <path d="M1268,930 L1322,930 L1322,560 L1218,560" class="a"/>
+  <text x="1378" y="830" class="step" transform="rotate(-90 1378 830)">7. Messages to other bots</text>
+  <text x="1360" y="1060" class="note" text-anchor="end">send_message, create_task, finish_task</text>
+  <text x="1360" y="1080" class="note" text-anchor="end">write new rows: bots hand work on</text>
+
+  <!-- Memory and shared -->
+  <rect x="200" y="1090" width="560" height="118" rx="16" class="box"/>
+  <text x="222" y="1128" class="cell" font-weight="700">Memory directory, one per bot</text>
+  <text x="222" y="1156" class="note">index.md and what it last told the user: loaded at every turn start</text>
+  <text x="222" y="1178" class="note">notes/ and progress/: read when needed · revisions · the user sees it</text>
+  <text x="222" y="1198" class="note">other bots cannot read or change it</text>
+  <path d="M760,1150 L900,1150 L900,1018" class="a"/>
+  <text x="772" y="1140" class="step">load at start</text>
+  <path d="M950,1018 L950,1180 L768,1180" class="a"/>
+  <text x="780" y="1214" class="step">memory_write</text>
+
+  <rect x="1090" y="1110" width="270" height="80" rx="14" fill="#fff" stroke="#9b9893" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="1225" y="1144" class="note" text-anchor="middle">Shared by all bots: the wiki</text>
+  <text x="1225" y="1166" class="note" text-anchor="middle">(revision check) and shared/</text>
+</svg>

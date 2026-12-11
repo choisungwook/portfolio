@@ -1,6 +1,7 @@
 import { inTransaction, type Db } from './open.ts'
 import { mask } from '../mask.ts'
 import { nowSec } from '../time.ts'
+import { deleteMemoryOf } from './memory-files.ts'
 
 // 'user' is the person; 'queue' is the task queue reporting a finished task. Neither is a bot row.
 export const USER = 'user'
@@ -49,7 +50,6 @@ export interface BotSettings {
 export interface TeamAgent extends BotSettings {
   name: string
   system: boolean
-  memory: string              // the bot's notes to itself, sent with every turn (src/team/memory.ts)
   context_breakdown: Record<string, unknown> | null  // what filled the context at the end of the last turn (ContextBreakdown), Claude only
   session_id: string | null
 }
@@ -100,6 +100,8 @@ function toAgent(row: Record<string, unknown>, all: ReturnType<typeof shared>): 
   agent.mcp_servers = all.mcp_servers
   agent.context_breakdown = row.context_breakdown ? JSON.parse(String(row.context_breakdown)) : null
   delete agent.created_at
+  // The old single-text memory column, emptied by migration 014; memory lives in team_memory_files.
+  delete agent.memory
   return agent as unknown as TeamAgent
 }
 
@@ -147,6 +149,7 @@ export function deleteAgent(db: Db, name: string): boolean {
     db.prepare(`UPDATE alerts SET acked_at = ? WHERE acked_at IS NULL AND ref IN (SELECT 'bot-approval:' || id FROM bot_approvals WHERE bot = ? AND status = 'pending')`).run(nowSec(), name)
     db.prepare(`UPDATE bot_approvals SET status = 'denied', decided_at = ? WHERE bot = ? AND status IN ('pending', 'approved')`).run(nowSec(), name)
     db.prepare('DELETE FROM team_agents WHERE name = ?').run(name)
+    deleteMemoryOf(db, name)
     return true
   })
 }
@@ -393,4 +396,11 @@ export function addTurnStep(db: Db, turnId: number, agent: string, tool: string,
 export function listTurnSteps(db: Db, agent: string, since: number, limit: number): TurnStep[] {
   return db.prepare(`SELECT * FROM (SELECT id, turn_id, at, tool, detail FROM team_turn_steps WHERE agent = ? AND at >= ? ORDER BY id DESC LIMIT ?)
     ORDER BY id`).all(agent, since, limit) as unknown as TurnStep[]
+}
+
+// A message set aside after failed turns goes back to the inbox as new: the user decided to try it again. Only a message
+// to an enabled bot: any other would wait in the inbox with nobody to read it.
+export function retrySetAside(db: Db, id: number): boolean {
+  return db.prepare(`UPDATE team_messages SET failed_at = NULL, read_at = NULL, turn_id = NULL, attempts = 0
+    WHERE id = ? AND failed_at IS NOT NULL AND recipient IN (SELECT name FROM team_agents WHERE enabled = 1)`).run(id).changes === 1
 }

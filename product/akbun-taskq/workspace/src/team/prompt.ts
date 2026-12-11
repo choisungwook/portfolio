@@ -3,11 +3,12 @@ import type { Config } from '../config.ts'
 import type { Db } from '../db/open.ts'
 import type { TeamAgent, TeamMessage } from '../db/team.ts'
 import { getThread, threadPosts } from '../db/threads.ts'
+import type { MemoryView } from './memory.ts'
 
 const REVIEW_ROLES = new Set(['reviewer', 'doc_reviewer'])
 
 // Standing orders for one agent. It is sent on every turn, so a roster change reaches a resumed session too.
-export function systemFor(agent: TeamAgent, roster: TeamAgent[], config: Config, cwd: string, wikiDir: string, sharedDir: string): string {
+export function systemFor(agent: TeamAgent, roster: TeamAgent[], config: Config, cwd: string, wikiDir: string, sharedDir: string, memory: MemoryView = EMPTY_MEMORY): string {
   const team = roster.filter((a) => a.enabled && a.name !== agent.name).map((a) => `- ${a.name} (${a.role}): ${a.description}`)
   const lines = [
     `You are "${agent.name}", the ${agent.role} among the resident bots of akbun-taskq, a personal task queue run by one user.`,
@@ -35,10 +36,12 @@ export function systemFor(agent: TeamAgent, roster: TeamAgent[], config: Config,
     `- Every file you make for the user or another bot (HTML, Markdown, slides such as .pptx, documents, spreadsheets, images, data) goes under ${sharedDir}/outputs/${agent.name}/, never only in your working directory. Hand it over with send_message and its path in files; the user opens it from the message.`,
     '- A decision that belongs to the user (money, deleting, publishing, widening access, anything irreversible or a matter of taste) is not yours. Send it to the orchestrator (taskq) with the options, what each gains and loses, and which you would pick.',
     '- If the same problem fails three times, stop and report what you checked and what is left.',
+    `- One turn may use up to ${config.bots.turnMaxTurns} model turns; past that it ends where it stands. Work that needs more continues in a later turn (deliver_at) or as a task, not squeezed into fewer calls.`,
+    '- If your task or environment has a problem (a file that is missing, a credential that does not work, a tool that fails without an error), tell taskq what you saw instead of working around it silently.',
     '- A message from the user that starts with /name asks you to run the skill or command of that name with the rest of the line as its arguments (use the Skill tool). If you have no skill by that name, say so instead of guessing.',
     '- Messages that arrive while you are working are added to this turn. Answer each one; you do not need to finish the earlier work first.',
     '- Reversible work (drafts, files, summaries, local changes) you finish alone. A call that cannot be undone (push, publish, deploy, delete cloud resources) or that your settings mark ask-first does not run: it becomes a request the user approves. When that happens, do not retry; continue with other work, and run the exact call once after the approval message arrives.',
-    ...(agent.name === 'taskq' ? ['- A goal from the user (a message starting with "Goal #") is an objective: split it into tasks for the bots that fit, let them hand work to each other, ask the user only for decisions that are theirs, and call close_goal when its done-when condition holds.'] : []),
+    ...(agent.name === 'taskq' ? ['- A goal from the user (a message starting with "Goal #") is an objective: split it into tasks where a bot\'s description fits and the part is worth a task, do the rest yourself, let the bots hand work to each other, ask the user only for decisions that are theirs, and call close_goal when its done-when condition holds.'] : []),
   ]
   if (config.bots.personaSkill) {
     const skill = join(config.bots.personaSkill, 'SKILL.md')
@@ -50,8 +53,29 @@ export function systemFor(agent: TeamAgent, roster: TeamAgent[], config: Config,
       lines.push('- That skill is private. Never copy its text into the wiki, messages or task intents; write only your findings.')
     }
   }
-  lines.push('', 'Your memory (your own notes, kept across turns and sessions; change it with memory_write):', agent.memory.trim() || '(empty)')
+  lines.push('', ...memorySection(memory))
   return lines.join('\n')
+}
+
+const EMPTY_MEMORY: MemoryView = { index: '', files: [], told_user: [] }
+
+// The memory directory as a turn starts with it. Only index.md is sent whole; the other files are named so the bot
+// reads the one the work needs (memory_read) instead of carrying all of them in every turn.
+function memorySection(memory: MemoryView): string[] {
+  const lines = [
+    'Your memory directory (yours alone: other bots cannot read or change it; the user can see and edit it). It outlives this conversation; use memory_read, memory_write and memory_delete.',
+    'index.md:',
+    memory.index.trim() || '(empty)',
+  ]
+  if (memory.files.length) {
+    lines.push('Other files (read with memory_read when the work needs them):')
+    for (const file of memory.files) lines.push(`- ${file.path} (revision ${file.revision}, ${new Date(file.updated_at * 1000).toISOString()}): ${file.first_line}`)
+  }
+  if (memory.told_user.length) {
+    lines.push('What you last told the user, oldest first (do not repeat it unless something changed):')
+    for (const message of memory.told_user) lines.push(`- ${new Date(message.at * 1000).toISOString()}: ${message.body}`)
+  }
+  return lines
 }
 
 // The bot's charter, when the user wrote one: what it owns, what good looks like, what it never does without asking.
@@ -67,7 +91,7 @@ function charter(agent: TeamAgent): string[] {
 // Each message is wrapped in a tag that carries who sent it. A message tag inside a body is escaped, whatever its case,
 // so a body cannot end its own block and pretend to be another sender. A message that belongs to a discussion comes
 // with the discussion so far, once per discussion.
-export function promptFor(db: Db, messages: TeamMessage[], sharedDir = ''): string {
+export function promptFor(db: Db, messages: TeamMessage[], sharedDir = '', now = new Date()): string {
   const blocks: string[] = []
   const shown = new Set<number>()
   for (const m of messages) {
@@ -84,6 +108,7 @@ export function promptFor(db: Db, messages: TeamMessage[], sharedDir = ''): stri
     blocks.push(`<message ${attrs.join(' ')}>\n${escapeTags([m.body, ...files].join('\n'))}\n</message>`)
   }
   return [
+    `Now: ${now.toISOString()}`,
     `${messages.length} new message${messages.length === 1 ? '' : 's'}, oldest first:`,
     '',
     ...blocks,

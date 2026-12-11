@@ -15,6 +15,7 @@ import { nowSec } from '../time.ts'
 import { teamChanged } from '../wake.ts'
 import { ROSTER } from './roster.ts'
 import { agentDir, promptFor, systemFor } from './prompt.ts'
+import { memoryView, mirrorAllMemory } from './memory.ts'
 import { hybridSearch } from './search.ts'
 import { teamTools } from './tools.ts'
 import { wikiDir } from './wiki-files.ts'
@@ -41,12 +42,18 @@ export interface TeamHub {
   stop(): Promise<void>
   cancel(name: string): boolean   // false when the bot has no turn running
   busy(): string[]
+  status(): HubStatus
   catalog: CatalogFn
+}
+
+// What only the hub knows: the turns it runs right now. The flow view (src/team/flow.ts) joins it with the database.
+export interface HubStatus {
+  turns: { name: string; turn_id: number; started_ms: number; joins: number; messages: number; stopping: boolean }[]
 }
 
 const BATCH = 20                // messages handed to one turn; the rest wait for the next turn
 const STOP_GRACE_MS = 3000      // same grace the task runner gives its runs on shutdown
-const SESSION_MAX_TOKENS = 100_000 // a conversation larger than this is handed over to a new session
+export const SESSION_MAX_TOKENS = 100_000 // a conversation larger than this is handed over to a new session
 const RETRY_AFTER_SEC = 60      // wait after a failed turn, so an outage does not use up every attempt at once
 // Messages sent into a running turn. Past this the turn is left to end, and the rest start a new turn that waits for a
 // free slot like any other; otherwise two bots answering each other could keep one turn open forever.
@@ -59,6 +66,7 @@ interface ActiveTurn {
   live: LiveInput | undefined
   messages: TeamMessage[]
   joins: number
+  startedAt: number
 }
 
 // Set on a bot the hub turned off for a failed login, so a passing recheck can turn it on again (connections.ts).
@@ -99,6 +107,7 @@ export function createTeamHub({ db, config, backend: claude, backends = {}, retr
   const catalog = createCatalog(db, config, backendFor)
   const active = new Map<string, ActiveTurn>()
   const cancelled = new Set<string>()
+  const timedOut = new Set<string>()
   const stopped = new AbortController()
   const search = hybridSearch(db)
   let running = false
@@ -140,7 +149,7 @@ export function createTeamHub({ db, config, backend: claude, backends = {}, retr
       const messages = [...started.messages]
       const done = backend.runTurn(config, {
         agent,
-        system: systemFor(agent, listAgents(db), config, cwd, wiki, shared),
+        system: systemFor(agent, listAgents(db), config, cwd, wiki, shared, memoryView(db, name)),
         prompt: promptFor(db, started.messages, shared),
         tools: teamTools({ db, config, agent: name, search, turnId: started.turn.id }),
         cwd,
@@ -167,7 +176,7 @@ export function createTeamHub({ db, config, backend: claude, backends = {}, retr
           active.delete(name)
           teamChanged.notify()
         })
-      active.set(name, { controller, done, turnId: started.turn.id, live, messages, joins: 0 })
+      active.set(name, { controller, done, turnId: started.turn.id, live, messages, joins: 0, startedAt: Date.now() })
     } catch (error) {
       // Preparing the turn failed (a folder could not be created, a prompt could not be built). Close the turn so the
       // bot is not left looking busy until the next restart.
@@ -180,7 +189,9 @@ export function createTeamHub({ db, config, backend: claude, backends = {}, retr
     if (result.session_missing) replaceAgentSession(db, name, session, null)
     else if (result.session_id) replaceAgentSession(db, name, session, result.session_id)
     const wasCancelled = cancelled.delete(name)
-    const outcome = wasCancelled ? 'cancelled' : aborted ? 'interrupted' : result.outcome
+    const wasTimedOut = timedOut.delete(name)
+    const outcome = wasCancelled ? 'cancelled' : wasTimedOut ? 'failed' : aborted ? 'interrupted' : result.outcome
+    if (wasTimedOut) result = { ...result, error: `the turn ran longer than ${config.bots.turnTimeoutMin} minutes and was stopped` }
     const cost = turnCost(name, session, result) ?? 0
     const end = endTurn(db, turnId, {
       outcome, error: result.error, turns: result.turns, cost_usd: cost, session_id: result.session_id,
@@ -336,8 +347,21 @@ export function createTeamHub({ db, config, backend: claude, backends = {}, retr
     }
   }
 
+  // A turn that hangs (a model call that never returns, a tool that never exits) would hold its bot and a turn slot until
+  // the next restart. Stopping it counts as a failed attempt, so its messages are retried and set aside after maxAttempts.
+  function stopOverdue(): void {
+    const limitMs = config.bots.turnTimeoutMin * 60_000
+    if (limitMs <= 0) return
+    for (const [name, turn] of active) {
+      if (turn.controller.signal.aborted || Date.now() - turn.startedAt < limitMs) continue
+      timedOut.add(name)
+      turn.controller.abort()
+    }
+  }
+
   function tick(): void {
     cancelRequested()
+    stopOverdue()
     if (isTeamPaused(db)) return
     // A sign-in changed from the CLI or MCP (another process) reaches this one here; the UI applies it at once.
     applyConnectionSettings(db, config)
@@ -353,13 +377,19 @@ export function createTeamHub({ db, config, backend: claude, backends = {}, retr
     }
   }
 
-  // Wakes on an in-process change, at the next scheduled delivery, or every pollSec for writes from the CLI.
+  function untilOverdue(): number {
+    const limitMs = config.bots.turnTimeoutMin * 60_000
+    if (limitMs <= 0 || active.size === 0) return Infinity
+    return Math.max(0, Math.min(...[...active.values()].map((turn) => turn.startedAt + limitMs - Date.now()))) + 50
+  }
+
+  // Wakes on an in-process change, at the next scheduled delivery, at a turn's deadline, or every pollSec for writes from the CLI.
   async function loop(seen: number): Promise<void> {
     while (running) {
       const now = nowSec()
       const due = nextDelivery(db, now) ?? Infinity
       const untilDue = due === Infinity ? Infinity : Math.max(0, (due - now) * 1000)
-      await teamChanged.wait(Math.min(config.pollSec * 1000, untilDue + 50), stopped.signal, seen)
+      await teamChanged.wait(Math.min(config.pollSec * 1000, untilDue + 50, untilOverdue()), stopped.signal, seen)
       if (!running) return
       seen = teamChanged.version()
       try {
@@ -381,6 +411,7 @@ export function createTeamHub({ db, config, backend: claude, backends = {}, retr
           console.error(`taskq: could not load skills and plugins for ${agent.name}: ${String(error)}`)
         }
       }
+      for (const agent of listAgents(db)) mirrorAllMemory(db, config, agent.name)
       for (const { agent, end } of recoverTurns(db)) reportSetAside(agent, end, 'taskq stopped during the turn')
       recoverBotTasks(db)
       running = true
@@ -391,6 +422,11 @@ export function createTeamHub({ db, config, backend: claude, backends = {}, retr
     cancel,
     catalog,
     busy: () => [...active.keys()],
+    status: () => ({
+      turns: [...active].map(([name, turn]) => ({
+        name, turn_id: turn.turnId, started_ms: turn.startedAt, joins: turn.joins, messages: turn.messages.length, stopping: turn.controller.signal.aborted,
+      })),
+    }),
     async stop() {
       running = false
       stopped.abort()
