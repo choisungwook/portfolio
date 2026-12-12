@@ -3,6 +3,7 @@
 
 import * as Tone from 'tone'
 import type { Hand, Timeline, TimelineNote } from '../core/model.ts'
+import { nextOnset, soundEndMs } from '../core/timeline.ts'
 import type { Player, PlayerPosition } from '../core/ports.ts'
 
 const SALAMANDER = 'https://tonejs.github.io/audio/salamander/'
@@ -16,8 +17,33 @@ function salamanderUrls(): Record<string, string> {
   return urls
 }
 
+export type Voice = 'grand' | 'digital'
+
 let sampler: Tone.Sampler | null = null
 let fallback: Tone.PolySynth | null = null
+let digital: Tone.PolySynth | null = null
+let voice: Voice = 'grand'
+
+// The digital piano is synthesized, so it needs no samples and carries no license: two-operator FM with a fast
+// bright attack that decays to a soft sine, the classic electric/digital piano tone.
+function digitalPiano(): Tone.PolySynth {
+  const synth = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 3,
+    modulationIndex: 9,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.002, decay: 1.6, sustain: 0.15, release: 0.9 },
+    modulation: { type: 'sine' },
+    modulationEnvelope: { attack: 0.002, decay: 0.35, sustain: 0.05, release: 0.6 },
+  }).toDestination()
+  synth.maxPolyphony = 64
+  synth.volume.value = -11
+  return synth
+}
+
+export function setVoice(next: Voice): void {
+  instrument()?.releaseAll()
+  voice = next
+}
 let click: Tone.MembraneSynth | null = null
 
 // Salamander samples load from the network the first time; until then (or offline) a plain synth plays.
@@ -34,6 +60,7 @@ export async function loadSynth(): Promise<void> {
 }
 
 function instrument(): Tone.Sampler | Tone.PolySynth | null {
+  if (voice === 'digital') return (digital ??= digitalPiano())
   return sampler?.loaded ? sampler : fallback
 }
 
@@ -47,6 +74,7 @@ export class TimelinePlayer implements Player {
   private hands: Hand[] = ['R', 'L']
   private loop: { fromMs: number; toMs: number } | null = null
   private metronome = false
+  private pedal = false
   private muted = false
   private listeners = new Set<(p: PlayerPosition) => void>()
   private originSec = 0
@@ -88,9 +116,23 @@ export class TimelinePlayer implements Player {
 
   seekMeasure(measure: number): void {
     const start = this.timeline.measureStarts.find((m) => m.measure === measure)
-    if (!start) return
-    this.positionMs = start.ms
-    if (this.playing) this.restartAt(start.ms)
+    if (start) this.seek(start.ms)
+  }
+
+  // Paused stepping: move to the next or previous onset of the selected hands and sound just those notes, so a learner
+  // can look at the hand shape one chord at a time.
+  stepNote(dir: 1 | -1): void {
+    const notes = this.timeline.notes.filter((n) => this.hands.includes(n.hand))
+    const ms = nextOnset(notes, this.positionMs, dir)
+    if (ms === null) return
+    this.seek(ms)
+    if (this.muted) return
+    for (const n of notes) if (Math.abs(n.startMs - ms) < 0.5) playNote(n.pitch, Math.min(1.5, Math.max(0.3, n.durationMs / 1000 / this.scale)), Tone.now())
+  }
+
+  seek(ms: number): void {
+    this.positionMs = ms
+    if (this.playing) this.restartAt(ms)
     this.emit()
   }
 
@@ -116,6 +158,10 @@ export class TimelinePlayer implements Player {
 
   setHands(hands: Hand[]): void {
     this.hands = hands
+  }
+
+  setPedal(on: boolean): void {
+    this.pedal = on
   }
 
   setMetronome(on: boolean): void {
@@ -159,8 +205,12 @@ export class TimelinePlayer implements Player {
     if (this.positionMs >= end) {
       if (this.loop) this.restartAt(this.loop.fromMs)
       else {
-        this.positionMs = 0
-        this.pause()
+        // The piece ends: stop on the last measure and let the final notes ring out (no releaseAll). The next play
+        // starts again from the top.
+        this.positionMs = end
+        this.playing = false
+        cancelAnimationFrame(this.frame)
+        this.emit()
         return
       }
     }
@@ -168,7 +218,8 @@ export class TimelinePlayer implements Player {
     if (!this.muted) {
       for (const note of this.timeline.notes) {
         if (note.startMs >= this.scheduledMs && note.startMs < horizon && this.hands.includes(note.hand)) {
-          playNote(note.pitch, Math.max(0.05, note.durationMs / 1000 / this.scale), Math.max(Tone.now(), this.toSec(note.startMs)))
+          const soundMs = soundEndMs(this.timeline, note, this.pedal) - note.startMs
+          playNote(note.pitch, Math.max(0.05, soundMs / 1000 / this.scale), Math.max(Tone.now(), this.toSec(note.startMs)))
         }
       }
     }

@@ -8,6 +8,11 @@ const PATHS: Record<string, { stroke?: string[]; fill?: string[] }> = {
   repeat: { stroke: ['M4 11V9a3 3 0 0 1 3-3h13', 'M17 3l3 3-3 3', 'M20 13v2a3 3 0 0 1-3 3H4', 'M7 21l-3-3 3-3'] },
   metronome: { stroke: ['M9 3.5h6l4.5 17h-15z', 'M12 15.5l5-10', 'M6.5 15.5h11'] },
   keys: { stroke: ['M2.5 6h19v12h-19z', 'M7 6v12', 'M12 6v12', 'M17 6v12', 'M5.5 6v6.5h3V6', 'M15.5 6v6.5h3V6'] },
+  print: { stroke: ['M7 9V3.5h10V9', 'M7 17H4.5V9h15v8H17', 'M7 14h10v6.5H7z'] },
+  // A piano pedal: lever on its rod.
+  pedal: { stroke: ['M12 3v8', 'M8.5 11h7l1.5 7.5a1 1 0 0 1-1 1.2H8a1 1 0 0 1-1-1.2z', 'M5 21h14'] },
+  // A key with a 1 on it: the finger numbers.
+  fingers: { stroke: ['M6 3.5h12v17H6z', 'M10.5 9.5l2-1.5V16', 'M10.5 16h4'] },
   hand: {
     stroke: [
       'M8 13V5.5a1.5 1.5 0 0 1 3 0V11', 'M11 10.5V4a1.5 1.5 0 0 1 3 0v6.5', 'M14 10.5V5.5a1.5 1.5 0 0 1 3 0V12',

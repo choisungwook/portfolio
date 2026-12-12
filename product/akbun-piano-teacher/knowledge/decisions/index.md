@@ -11,3 +11,4 @@ Decisions in "decision - reason" form. File names are `YYYY-MM-<topic>.md`.
 * [3D piano with virtual hands](2026-11-3d-piano-virtual-hands.md) - a three.js top-down piano where drawn hands follow the score, added on request although the intent document lists 3D as a non-goal.
 * [No recording in 0.1.0](2026-11-no-recording.md) - recording, replay, the report and warm-up were removed on request; the analyzer stays in core.
 * [Self update per platform](2026-11-self-update-per-platform.md) - macOS dmg swap ported from akbun-k8supgradeview; Windows electron-updater pointed at the release of the found tag.
+* [Hands by reach, not by staff](2026-12-hands-by-reach.md) - notes a hand cannot hold within an octave go to the free other hand; what still cannot be reached lights without a finger.

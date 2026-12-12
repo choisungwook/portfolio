@@ -44,7 +44,11 @@ function barlineStyle(barlines: Element[]): { barline: Barline; repeatStart: boo
   return { barline, repeatStart, volta }
 }
 
-export function parseMusicXml(doc: Document, id: string): Score {
+// visit sees every pitched <note> with its staff, score tick and MIDI pitch, so callers can annotate the document with
+// the same tick arithmetic the parser uses.
+export type NoteVisitor = (element: Element, staff: Staff, tick: number, midi: number) => void
+
+export function parseMusicXml(doc: Document, id: string, visit?: NoteVisitor): Score {
   const root = doc.documentElement
   const title = text(child(root, 'work'), 'work-title') ?? text(root, 'movement-title') ?? 'Untitled'
   const part = children(root, 'part')[0]
@@ -94,7 +98,10 @@ export function parseMusicXml(doc: Document, id: string): Score {
         if (sound?.getAttribute('fine')) jump = 'fine'
         for (const type of name === 'direction' ? children(element, 'direction-type') : []) {
           const p = child(type, 'pedal')
-          if (p) pedal.push({ tick: measureStart + position, down: p.getAttribute('type') !== 'stop' })
+          // "change" lifts and presses again at once: a release for every note held so far.
+          const kind = p?.getAttribute('type')
+          if (kind === 'stop' || kind === 'change') pedal.push({ tick: measureStart + position, down: false })
+          if (p && kind !== 'stop') pedal.push({ tick: measureStart + position, down: true })
         }
       } else if (name === 'note') {
         const isChord = !!child(element, 'chord')
@@ -110,6 +117,7 @@ export function parseMusicXml(doc: Document, id: string): Score {
         const ties = children(element, 'tie').map((t) => t.getAttribute('type'))
         const modification = child(element, 'time-modification')
         const fingering = child(child(child(element, 'notations'), 'technical'), 'fingering')?.textContent?.trim()
+        if (pitch && visit) visit(element, staff, measureStart + start, pitch.midi)
 
         const previous = events[events.length - 1]
         if (isChord && previous && previous.measure === number && pitch) {
@@ -258,4 +266,27 @@ export function writeMusicXml(score: Score): string {
   out.push('</part>')
   out.push('</score-partwise>')
   return out.join('\n')
+}
+
+// Writes a fingering into every note that fingerOf knows and the file does not finger already. Right-hand numbers go
+// above the note and left-hand numbers below, so an inner voice of the treble that the left hand takes is numbered
+// between the staves, away from the melody's numbers.
+export function addFingering(doc: Document, fingerOf: (staff: Staff, tick: number, midi: number) => { finger: number; hand: 'L' | 'R' } | undefined): void {
+  parseMusicXml(doc, '', (element, staff, tick, midi) => {
+    const found = fingerOf(staff, tick, midi)
+    if (!found || child(child(child(element, 'notations'), 'technical'), 'fingering')) return
+    const make = (name: string) => element.ownerDocument.createElement(name)
+    let notations = child(element, 'notations')
+    if (!notations) {
+      notations = make('notations')
+      // <notations> comes before <lyric> and <play> in a note.
+      element.insertBefore(notations, child(element, 'lyric') ?? child(element, 'play') ?? null)
+    }
+    let technical = child(notations, 'technical')
+    if (!technical) notations.appendChild((technical = make('technical')))
+    const fingering = make('fingering')
+    fingering.setAttribute('placement', found.hand === 'R' ? 'above' : 'below')
+    fingering.appendChild(element.ownerDocument.createTextNode(String(found.finger)))
+    technical.appendChild(fingering)
+  })
 }

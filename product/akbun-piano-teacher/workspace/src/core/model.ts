@@ -65,12 +65,18 @@ export type TimelineNote = {
   durationMs: number
   hand: Hand
   finger?: number
+  // Staff and voice the note is written in ("1.2"): fingering joins notes legato only within one line.
+  line?: string
+  // When the hand lets go of a key it struck, so it can play elsewhere while the pedal holds the sound.
+  releaseMs?: number
 }
 
 export type Timeline = {
   notes: TimelineNote[]
   beats: { ms: number; downbeat: boolean }[]
   measureStarts: { measure: number; ms: number; tick: number }[]
+  // Where the score lifts the sustain pedal, in play order; empty when it marks no pedal.
+  pedalUps: number[]
   durationMs: number
 }
 
