@@ -3,6 +3,7 @@
 // nearest finger of a hand that shifts only as far as it must, which is how a player moves.
 
 import * as THREE from 'three'
+import { REACH } from '../core/fingering.ts'
 import type { Hand } from '../core/model.ts'
 import { isBlackKey } from '../core/pitch.ts'
 import type { KeyMark } from './keyboard.ts'
@@ -85,6 +86,9 @@ export class Piano3D {
   private camera = new THREE.PerspectiveCamera(24, 1, 1, 200)
   private keys = new Map<number, Key>()
   private hands: Record<Hand, HandModel>
+  private handsVisible = true
+  private activeHands: Hand[] = ['R', 'L']
+  private numbersVisible = true
   private marks: KeyMark[] = []
   private frame = 0
   private observer: ResizeObserver
@@ -116,8 +120,24 @@ export class Piano3D {
     this.resize()
   }
 
+  setNumbersVisible(visible: boolean): void {
+    this.numbersVisible = visible
+  }
+
   setHandsVisible(visible: boolean): void {
-    for (const hand of Object.values(this.hands)) {
+    this.handsVisible = visible
+    this.showHands()
+  }
+
+  // Hands with nothing to play around now are hidden, so an idle hand does not sit on the keys the other hand plays.
+  setActiveHands(active: Hand[]): void {
+    this.activeHands = active
+    this.showHands()
+  }
+
+  private showHands(): void {
+    for (const [name, hand] of Object.entries(this.hands) as [Hand, HandModel][]) {
+      const visible = this.handsVisible && this.activeHands.includes(name)
       hand.palm.visible = visible
       for (const finger of hand.fingers) for (const part of [finger.inner, finger.outer, finger.joint, finger.tip]) part.visible = visible
     }
@@ -245,6 +265,9 @@ export class Piano3D {
     const rest = notes.filter((n) => !n.finger).sort((a, b) => (a.pitch - b.pitch) * hand.dir)
     for (const note of rest) {
       const x = this.keyX(note.pitch)
+      // Beyond an octave from the thumb the key only lights; a finger stretched there would show an impossible hand.
+      const fromThumb = (hand.dir * (x - hand.anchor)) / W
+      if (fromThumb < -1 || fromThumb > REACH) continue
       const free = [0, 1, 2, 3, 4].filter((f) => !result.has(f))
       if (!free.length) break
       free.sort((a, b) => Math.abs(slot(a + 1) - x) - Math.abs(slot(b + 1) - x))
@@ -271,7 +294,7 @@ export class Piano3D {
       key.mesh.position.y = (key.black ? BLACK.h / 2 : -WHITE.h / 2) - key.press
       const target = !mark ? key.base : mark.tone === 'guide' ? colors[mark.hand ?? 'R'] : colors[mark.tone]
       key.material.color.lerp(target, 0.35)
-      const finger = mark?.tone === 'guide' ? mark.finger : undefined
+      const finger = mark?.tone === 'guide' && this.numbersVisible ? mark.finger : undefined
       if (finger) {
         if (!key.number) {
           const size = key.black ? 0.56 : 0.94

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { DOMParser } from '@xmldom/xmldom'
 import { TPQ, type Score } from '../src/core/model.ts'
-import { parseMusicXml, writeMusicXml } from '../src/core/musicxml.ts'
+import { addFingering, parseMusicXml, writeMusicXml } from '../src/core/musicxml.ts'
 import { parseNotationSystem } from '../src/core/notation.ts'
 
 const parse = (xml: string) => parseMusicXml(new DOMParser().parseFromString(xml, 'text/xml') as unknown as Document, 'song')
@@ -62,4 +62,22 @@ test('writeMusicXml output reads back to the same notes', () => {
   assert.deepEqual(shape(back), shape(score))
   assert.equal(back.measures[1].barline, 'final')
   assert.deepEqual(back.tempoMap, [{ tick: 0, bpm: 80 }])
+})
+
+test('addFingering writes fingers by staff, tick and pitch, places them by hand and keeps printed fingering', () => {
+  const xml = `<score-partwise><part id="P1"><measure number="1">
+    <attributes><divisions>1</divisions><staves>2</staves></attributes>
+    <note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><staff>1</staff></note>
+    <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><staff>1</staff></note>
+    <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><staff>1</staff><notations><technical><fingering>3</fingering></technical></notations></note>
+  </measure></part></score-partwise>`
+  const doc = new DOMParser().parseFromString(xml, 'text/xml') as unknown as Document
+  const fingers: Record<string, { finger: number; hand: 'L' | 'R' }> = {
+    [`1:0:72`]: { finger: 5, hand: 'R' },
+    [`1:${TPQ}:64`]: { finger: 2, hand: 'L' },
+    [`1:${TPQ * 2}:67`]: { finger: 1, hand: 'R' },
+  }
+  addFingering(doc, (staff, tick, midi) => fingers[`${staff}:${tick}:${midi}`])
+  const written = [...(doc.getElementsByTagName('fingering') as unknown as Element[])].map((f) => `${f.textContent}${f.getAttribute('placement') ?? ''}`)
+  assert.deepEqual(written, ['5above', '2below', '3'])
 })

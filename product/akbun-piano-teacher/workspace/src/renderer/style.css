@@ -98,6 +98,8 @@ button.icon-toggle[aria-pressed="true"] { background: var(--accent); border-colo
 #view-practice { overflow: hidden; }
 #score { flex: 1; min-height: 0; overflow: auto; background: #fff; border-radius: 6px; border: 1px solid var(--border); }
 #keyboard { width: 100%; height: 120px; flex: none; }
+#waterfall { width: 100%; height: 32vh; min-height: 180px; flex: none; background: #000; border-radius: 6px 6px 0 0; display: block; }
+#waterfall[hidden] { display: none; }
 #piano3d { width: 100%; height: 38vh; min-height: 220px; flex: none; border-radius: 6px; overflow: hidden; background: linear-gradient(#2a2a2e, #101012); }
 #piano3d canvas { display: block; }
 
@@ -112,3 +114,13 @@ button.icon-toggle[aria-pressed="true"] { background: var(--accent); border-colo
 
 #settings-form { display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
 #settings-form label { display: flex; flex-direction: column; gap: 4px; }
+#score svg { cursor: pointer; }
+
+/* Print: only the A4 pages ScoreView.print lays out off screen. */
+#print-score { position: fixed; left: -10000px; top: 0; width: 794px; background: #fff; }
+@media print {
+  @page { size: A4; margin: 0; }
+  body > :not(#print-score) { display: none !important; }
+  #print-score { position: static; width: auto; }
+  #print-score svg { display: block; width: 100% !important; height: auto !important; break-after: page; }
+}

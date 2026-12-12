@@ -2,6 +2,11 @@
 
 Add a dated section at the top for every concept added, changed or deleted: `**Creation**`, `**Update**`, `**Deletion**`.
 
+## 2026-12-12
+
+* **Update**: [Hands by reach, not by staff](decisions/2026-12-hands-by-reach.md) - pedal lets a hand release a struck bass; fingering is chosen by cost over the whole line; a repeated figure takes one fingering; the left hand jumps after the bass to keep its figure; an introduction takes the left-hand shape of the bars that repeat it.
+* **Creation**: [Hands by reach, not by staff](decisions/2026-12-hands-by-reach.md) - why the staff no longer fixes the hand and why the limit is an octave.
+
 ## 2026-11-25
 
 * **Creation**: [No recording in 0.1.0](decisions/2026-11-no-recording.md) - what was removed and what was kept.

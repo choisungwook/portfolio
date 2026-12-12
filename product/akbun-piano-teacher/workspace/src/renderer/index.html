@@ -43,16 +43,25 @@
         </span>
         <label><input id="hand-r" type="checkbox" checked> R</label>
         <label><input id="hand-l" type="checkbox" checked> L</label>
+        <button id="pedal" class="icon-toggle" data-icon="pedal" aria-pressed="false" aria-label="Sustain pedal" title="Sustain pedal: at the score's pedal marks, or lifted at each barline"></button>
+        <select id="voice" aria-label="Sound">
+          <option value="grand">Grand piano</option>
+          <option value="digital">Digital piano</option>
+        </select>
         <button id="metronome" class="icon-toggle" data-icon="metronome" aria-pressed="false" aria-label="Metronome" title="Metronome"></button>
         <button id="keys-toggle" class="icon-toggle" data-icon="keys" aria-pressed="true" aria-label="Piano panel" title="Show or hide the piano"></button>
+        <button id="fingers-toggle" class="icon-toggle" data-icon="fingers" aria-pressed="true" aria-label="Finger numbers" title="Show or hide finger numbers on the score, the keyboard and the 3D piano"></button>
+        <button id="print" class="icon-toggle" data-icon="print" aria-label="Print score" title="Print the score on A4 pages"></button>
         <button id="hands-toggle" class="icon-toggle" data-icon="hand" aria-pressed="true" aria-label="Hide hands" title="Show or hide the hands" hidden></button>
         <select id="view-mode">
           <option value="2d">2D keyboard</option>
           <option value="3d">3D piano</option>
+          <option value="waterfall">Waterfall</option>
         </select>
         <label title="USB-MIDI piano whose keys light up as you play">MIDI <select id="midi-device"><option value="">Connecting…</option></select></label>
       </div>
       <div id="score"></div>
+      <canvas id="waterfall" hidden></canvas>
       <canvas id="keyboard"></canvas>
       <div id="piano3d" hidden></div>
     </section>

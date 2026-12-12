@@ -61,6 +61,7 @@ export function buildTimeline(score: Score): Timeline {
   const notes: TimelineNote[] = []
   const beats: Timeline['beats'] = []
   const measureStarts: Timeline['measureStarts'] = []
+  const pedalUps: number[] = []
   const open = new Map<string, TimelineNote>()
   let ms = 0
 
@@ -71,6 +72,10 @@ export function buildTimeline(score: Score): Timeline {
     measureStarts.push({ measure: measure.number, ms, tick: measure.startTick })
     const beatTicks = (score.ticksPerQuarter * 4) / measure.time.beatType
     for (let t = 0; t < measure.lengthTick; t += beatTicks) beats.push({ ms: ms + toMs(t), downbeat: t === 0 })
+    for (const p of score.pedal ?? []) {
+      const offset = p.tick - measure.startTick
+      if (!p.down && offset >= 0 && offset < measure.lengthTick) pedalUps.push(ms + toMs(offset))
+    }
 
     for (const event of byMeasure.get(measure.number) ?? []) {
       if (event.kind === 'rest' || event.grace) continue
@@ -93,6 +98,7 @@ export function buildTimeline(score: Score): Timeline {
             startMs,
             durationMs,
             hand: event.hand,
+            line: `${event.staff}.${event.voice}`,
             ...(event.finger?.[i] ? { finger: event.finger[i] } : {}),
           }
           notes.push(note)
@@ -105,7 +111,7 @@ export function buildTimeline(score: Score): Timeline {
   })
 
   notes.sort((a, b) => a.startMs - b.startMs || a.pitch - b.pitch)
-  return { notes, beats, measureStarts, durationMs: ms }
+  return { notes, beats, measureStarts, pedalUps, durationMs: ms }
 }
 
 // The part of a timeline a practice run covers: measure range (first pass of each measure in play order) and hands.
@@ -121,4 +127,38 @@ export function sliceTimeline(timeline: Timeline, range: { fromMeasure: number; 
     toMs,
     notes: timeline.notes.filter((n) => n.startMs >= fromMs - 0.5 && n.startMs < toMs - 0.5 && hands.includes(n.hand)),
   }
+}
+
+// Where playback first reaches a score tick (a clicked note or measure). The measure's first pass in play order wins;
+// a tick on the measure start begins at the barline, so a leading rest is heard too. Null past the last measure.
+export function msAtTick(timeline: Timeline, tick: number): number | null {
+  let start: Timeline['measureStarts'][number] | undefined
+  for (const m of timeline.measureStarts) if (m.tick <= tick && (!start || m.tick > start.tick)) start = m
+  if (!start) return null
+  if (tick - start.tick < 1) return start.ms
+  const from = start.ms
+  const note = timeline.notes.find((n) => n.startMs >= from && n.tick >= tick - 0.5)
+  return note ? note.startMs : start.ms
+}
+
+// When a note stops sounding. Without pedal that is its written end. With the sustain pedal down it rings on to the
+// next pedal lift the score marks; a score without pedal marks is pedaled by measure, lifting at each barline, which
+// is how a player pedals most accompaniment.
+// ponytail: one lift per barline when unmarked; harmony changes inside a measure blur until the next barline.
+export function soundEndMs(timeline: Timeline, note: TimelineNote, pedal: boolean): number {
+  const end = note.startMs + note.durationMs
+  if (!pedal) return end
+  const lifts = timeline.pedalUps.length ? timeline.pedalUps : [...timeline.measureStarts.map((m) => m.ms), timeline.durationMs]
+  return Math.max(end, lifts.find((ms) => ms > note.startMs + 1) ?? end)
+}
+
+// The next (dir 1) or previous (dir -1) time a note starts, strictly past ms, or null at either end. Stepping by onsets
+// rather than by notes keeps a chord, or both hands striking together, one step.
+export function nextOnset(notes: TimelineNote[], ms: number, dir: 1 | -1): number | null {
+  let best: number | null = null
+  for (const { startMs } of notes) {
+    if (dir * (startMs - ms) <= 0.5) continue
+    if (best === null || dir * (startMs - best) < 0) best = startMs
+  }
+  return best
 }
