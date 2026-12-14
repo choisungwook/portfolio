@@ -12,7 +12,7 @@
 
 ## 호출 수는 그대로 DB CPU 사용량이 된다
 
-[시나리오 1](./1-count-cost-per-call.md)에서 COUNT 한 번은 인덱스 page 424개와 항목 50만 개를 읽었고, `pg_stat_statements`로 잰 평균 실행 시간은 약 19.5ms였습니다. 이 시간은 디스크를 기다리는 시간이 아니라 shared buffers에 있는 page를 세는 CPU 시간이므로, DB가 1코어를 가졌다면 1초에 처리할 수 있는 COUNT는 `1000 / 19.5 ≈ 51`번입니다. 호출이 51 RPS보다 적으면 DB CPU 사용률은 `RPS × 19.5ms`로 호출 수에 비례하고, 51 RPS를 넘으면 처리하지 못한 요청이 어딘가에 쌓입니다.
+[시나리오 1](./1-count-cost-per-call.md)에서 COUNT 한 번은 인덱스 page 424개와 항목 50만 개를 읽었고(`pg_stat_statements`의 `buffers_per_call`은 EXPLAIN보다 1 많은 425로 기록되며, 세는 범위의 차이로 추정됩니다), `pg_stat_statements`로 잰 평균 실행 시간은 약 19.5ms였습니다. 이 시간은 디스크를 기다리는 시간이 아니라 shared buffers에 있는 page를 세는 CPU 시간이므로, DB가 1코어를 가졌다면 1초에 처리할 수 있는 COUNT는 `1000 / 19.5 ≈ 51`번입니다. 호출이 51 RPS보다 적으면 DB CPU 사용률은 `RPS × 19.5ms`로 호출 수에 비례하고, 51 RPS를 넘으면 처리하지 못한 요청이 어딘가에 쌓입니다.
 
 요청이 쌓이는 곳은 DB가 아니라 API의 커넥션 pool입니다. API는 pool에 커넥션을 10개만 갖고 있으므로 DB에서 동시에 실행되는 COUNT는 최대 10개이고, 나머지 요청은 API 프로세스 안에서 커넥션이 반납되기를 기다립니다. PK 조회처럼 1ms 만에 끝나는 API도 같은 pool에서 커넥션을 빌리므로, COUNT 때문에 생긴 대기열 뒤에 줄을 서게 됩니다.
 
@@ -108,7 +108,7 @@ uv run loadtest/step_load.py --endpoint count --steps 10,20,40,60,80 --duration 
 
 10, 20, 40 RPS에서 DB CPU는 24%, 42%, 73%로 RPS와 거의 비례했습니다. 계산값 `RPS × 19.5ms`는 각각 20%, 39%, 78%이고, 측정값과의 차이는 `docker stats` 표본 오차와 연결 처리 같은 COUNT 밖의 CPU입니다. `buffers_per_call`은 모든 단계에서 425로 같았습니다. 호출 한 번의 비용은 변하지 않았고, 호출 수만큼 곱해졌다는 뜻입니다.
 
-같은 구간에서 COUNT API의 p50은 20~22ms로 변하지 않았습니다. pool 대기도 0ms이고 peak in-flight도 3 이하라, API 쪽에서 보면 40 RPS는 10 RPS와 같은 상태입니다. DB CPU 여유가 22%밖에 남지 않았다는 신호는 API latency에 나타나지 않습니다.
+같은 구간에서 COUNT API의 p50은 20~22ms로 변하지 않았습니다. pool 대기도 0ms이고 peak in-flight도 3 이하라, API 쪽에서 보면 40 RPS는 10 RPS와 같은 상태입니다. 측정한 DB CPU 기준으로 여유가 27%밖에 남지 않았다는 신호는 API latency에 나타나지 않습니다.
 
 API CPU는 7%에서 15%까지 RPS를 따라 올랐지만, COUNT가 아닌 HTTP 처리 비용입니다. [시나리오 3](./3-counter-table.md)의 카운터 테이블 API도 같은 RPS에서 비슷한 API CPU를 썼습니다.
 
@@ -131,7 +131,7 @@ DB_POOL_SIZE=40 docker compose up -d --wait api
 uv run loadtest/step_load.py --endpoint count --steps 40,60 --duration 30 --out results/count-pool40.csv
 ```
 
-원본은 [`results/count-pool40.csv`](../results/count-pool40.csv)입니다. 3단계의 pool 10 결과와 나란히 놓았습니다.
+원본은 [`results/count-pool40.csv`](../results/count-pool40.csv)입니다. 1단계의 pool 10 결과와 나란히 놓았습니다.
 
 | 목표 RPS | pool | p50 | p99 | probe p50 | DB CPU | DB 평균 실행 | peak in-flight | pool 대기 p50 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

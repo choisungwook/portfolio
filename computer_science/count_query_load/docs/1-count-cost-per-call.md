@@ -138,7 +138,7 @@ docker compose exec -T postgres psql -U app -d board -c \
    Buffers: shared hit=69 read=16
 ```
 
-마지막 줄은 `grep`이 함께 잡은 Planning 구간의 buffer이므로 위의 두 `Buffers` 줄만 봅니다. Heap Fetches는 0으로 돌아왔지만 buffer는 424가 아니라 500입니다. UPDATE가 새 행 버전마다 인덱스 항목을 추가하면서 인덱스가 1,695 page에서 1,772 page로 커졌고, VACUUM은 죽은 항목을 지울 뿐 늘어난 page를 합치지 않기 때문입니다. 인덱스 크기는 `SELECT pg_relation_size('idx_posts_board_id') / 8192`로 확인할 수 있습니다. [시나리오 2](./2-load-grows-with-calls.md)는 호출당 424 buffer를 기준으로 비교하므로 여기서 데이터를 새로 만듭니다.
+마지막 줄은 `grep`이 함께 잡은 Planning 구간의 buffer이므로 위의 두 `Buffers` 줄만 봅니다. Heap Fetches는 0으로 돌아왔지만 buffer는 424가 아니라 500입니다. UPDATE가 새 행 버전마다 인덱스 항목을 추가하면서 인덱스가 1,695 page에서 1,772 page로 커졌고, VACUUM은 죽은 항목을 지울 뿐 늘어난 page를 합치지 않기 때문입니다. 인덱스 크기는 `SELECT pg_relation_size('idx_posts_board_id') / 8192`로 확인할 수 있습니다. [시나리오 2](./2-load-grows-with-calls.md)는 처음 상태의 호출당 buffer 수를 기준으로 비교하므로 여기서 데이터를 새로 만듭니다.
 
 ```bash
 docker compose down -v
