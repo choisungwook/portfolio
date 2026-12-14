@@ -1,0 +1,3 @@
+target_rps,ok_rps,errors,p50_ms,p99_ms,probe_p50_ms,db_cpu_pct,api_cpu_pct,db_calls,db_mean_ms,buffers_per_call,peak_in_flight,pool_wait_p50_ms
+40,40.0,0,20,63,4,75,10,1200,18.736,425,3,0.0
+60,60.0,0,2069,4311,1419,99,10,1800,619.067,425,195,1407.2
