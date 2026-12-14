@@ -13,8 +13,6 @@ sources:
     title: pool 40 재측정 원본
 ---
 
-# 호출당 비용이 큰 쿼리는 처리 한계를 계산해 두고, 넘은 뒤에는 pool을 늘려도 풀리지 않는다
-
 DB CPU에 묶인 쿼리의 처리 한계는 `vCPU 수 × 1000 / pg_stat_statements.mean_exec_time(ms)`로 계산한다. 1코어, 평균 19.5ms인 COUNT는 약 51 RPS였고, 40 RPS(한계의 78%)까지 API latency는 10 RPS와 같은 22ms 안팎이라 latency만으로는 여유를 판단할 수 없었다.[^count-csv]
 
 한계를 넘으면 대기열이 API의 pool에 쌓여, 같은 pool을 쓰는 1ms짜리 PK 조회도 초 단위로 느려졌다. pool을 10에서 40으로 늘리면 대기가 DB의 CPU 대기열로 옮겨 가 평균 실행 시간이 152ms에서 619ms로 늘었고 COUNT p50은 그대로, p99는 나빠졌다.[^pool40-csv] client timeout은 서버의 handler를 취소하지 않아 포기된 요청도 DB에서 실행되었다.

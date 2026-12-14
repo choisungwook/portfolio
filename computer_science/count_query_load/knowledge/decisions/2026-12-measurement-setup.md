@@ -13,8 +13,6 @@ sources:
     title: 단계별 부하 스크립트
 ---
 
-# 측정 환경은 1코어 제한, parallel query 끔, open model 부하로 고정한다
-
 ## 결정
 
 - `postgres`와 `api` 컨테이너에 `cpus: 1.0`을 준다.
