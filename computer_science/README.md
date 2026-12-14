@@ -18,3 +18,4 @@
 | 10 | git credential helper 원리와 CodeBuild connection 학습지 (핸즈온 포함) | [링크](./git/git_credential_helper/) |
 | 11 | LiteLLM spend와 Bedrock 청구가 다른 이유 (응답 캐시, prompt caching, 스트림 중단) | [링크](./ai/litellm/scenarios/bedrock-cost/) |
 | 12 | (실습안함) 리눅스 서버 n초 스냅샷 비교 트러블슈팅 (sar, pidstat, nstat, below) | [링크](./linux_snapshot_troubleshooting/) |
+| 13 | (실습안함) 인덱스를 타는 COUNT 쿼리 API의 호출 수와 DB·API 부하 (pg_stat_statements, 카운터 테이블) | [링크](./count_query_load/) |
