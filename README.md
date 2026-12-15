@@ -149,6 +149,7 @@
 135. (실습안함) 리눅스 서버 n초 스냅샷 비교 트러블슈팅: 누적 카운터의 n초 diff 원리와 `/proc` 직접 diff 스크립트, `pidstat -d -r`·`sar -d -B -W -n DEV,TCP,ETCP`·`nstat`로 프로세스별 disk IO·page fault와 대역폭·RST·재전송 비교, swap 사용량과 swap 활동 구분, below 상시 기록·replay (26.12.9) - [링크](./computer_science/linux_snapshot_troubleshooting/)
 136. (실습안함) LLM 레이어 구성과 MoE 핸즈온: block·sublayer 용어와 레이어 카탈로그, config.json과 safetensors 헤더로 dense·MoE 판별과 active parameter 계산(Granite 1b-a400m, Mixtral, Qwen3-30B-A3B), Granite 1b-a400m의 router expert 분포와 top-k sweep 속도·메모리 측정 (26.12.10) - [링크](./computer_science/ai/llm-layer-anatomy/)
 137. (실습안함) 인덱스를 타는 COUNT 쿼리 API의 호출 수와 DB·API 부하: Index Only Scan이 매칭 항목 50만 개를 세는 비용과 Heap Fetches로 40배 늘어나는 조건, 호출 수에 비례하던 DB CPU가 처리 한계(1코어 약 51 RPS)를 넘으면 pool 대기가 PK 조회 API까지 번지고 timeout된 요청도 DB에서 실행되는 과정, pool 크기 확대의 효과, 카운터 테이블의 읽기 비용과 INSERT 경합·보정 (26.12.14) - [링크](./computer_science/count_query_load/)
+138. MLOps 커리어 전환 커리큘럼: LLM 서빙 최적화와 GPU 클러스터 운영 26주(추론 원리, vLLM·SGLang·Triton·TensorRT-LLM 비교, GPU 공유·DCGM·KEDA·Kueue·Karpenter, 금융 LLM·ML 서빙 플랫폼과 Hybrid 통합 프로젝트), 확장 트랙, 공고 매핑, three.js 입체도면 학습지 형식 (26.12.15) - [링크](./mlops/mlops-career-curriculum/)
 
 ## 직접 만든 제품
 
