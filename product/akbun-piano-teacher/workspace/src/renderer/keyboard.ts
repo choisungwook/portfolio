@@ -1,167 +1,178 @@
-// 88-key keyboard on a canvas. Guide notes are colored by hand with the finger number; the user's keys are outlined.
+import type { Hand, Timeline, TimelineNote } from '../core/model.ts'
+import { keys, visibleBar, type KeyRange } from './key-layout.ts'
 
-import type { Hand } from '../core/model.ts'
-import { isBlackKey } from '../core/pitch.ts'
+export type KeyMark = { pitch: number; hand?: Hand; finger?: number; progress?: number; untilMs?: number; velocity?: number; tone: 'guide' | 'played' | 'wrong' | 'missed' }
 
-// progress: how much of a guide note has sounded (0 to 1); the 3D hands lift the finger near the end.
-export type KeyMark = { pitch: number; hand?: Hand; finger?: number; progress?: number; tone: 'guide' | 'played' | 'wrong' | 'missed' }
-
-const LOW = 21
-const HIGH = 108
-
-// White keys share the width evenly; a black key sits over the gap after the white key below it. The waterfall uses
-// the same columns so a falling bar lands on its key.
-function layout(width: number) {
-  const whites = Array.from({ length: HIGH - LOW + 1 }, (_, i) => LOW + i).filter((p) => !isBlackKey(p))
-  const keyWidth = width / whites.length
-  const x = new Map<number, number>()
-  for (const [i, p] of whites.entries()) x.set(p, i * keyWidth)
-  const column = (pitch: number) =>
-    isBlackKey(pitch) ? { left: x.get(pitch - 1)! + keyWidth * 0.68, w: keyWidth * 0.64 } : { left: x.get(pitch)!, w: keyWidth }
-  return { whites, keyWidth, x, column }
-}
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
-
-export function drawKeyboard(canvas: HTMLCanvasElement, marks: KeyMark[]): void {
+function surface(canvas: HTMLCanvasElement, range: KeyRange) {
   const ratio = window.devicePixelRatio || 1
   const width = canvas.clientWidth
   const height = canvas.clientHeight
-  if (canvas.width !== width * ratio) canvas.width = width * ratio
-  if (canvas.height !== height * ratio) canvas.height = height * ratio
+  const pixels = Math.round(width * ratio)
+  const rows = Math.round(height * ratio)
+  if (canvas.width !== pixels) canvas.width = pixels
+  if (canvas.height !== rows) canvas.height = rows
   const g = canvas.getContext('2d')!
   g.setTransform(ratio, 0, 0, ratio, 0, 0)
-  g.clearRect(0, 0, width, height)
+  const style = getComputedStyle(canvas)
+  const color = (name: string) => style.getPropertyValue('--' + name).trim()
+  const unit = width / (range.end - range.start)
+  const columns = keys.filter((key) => key.center > range.start && key.center < range.end).map((key) => ({
+    ...key, x: (key.center - range.start) * unit, w: unit * (key.black ? 0.62 : 1),
+  }))
+  const handColor = (hand?: Hand) => color(hand === 'L' ? 'left' : 'right')
+  return { g, width, height, unit, columns, color, handColor }
+}
 
-  const { whites, keyWidth, x } = layout(width)
-  const color = (mark: KeyMark) =>
-    mark.tone === 'wrong' ? cssVar('--wrong') : mark.tone === 'missed' ? cssVar('--missed') : mark.tone === 'played' ? cssVar('--played') : mark.hand === 'L' ? cssVar('--left') : cssVar('--right')
-  const byPitch = new Map<number, KeyMark[]>()
-  for (const mark of marks) byPitch.set(mark.pitch, [...(byPitch.get(mark.pitch) ?? []), mark])
+function gradient(line: CanvasGradient, ...colors: string[]) {
+  for (const [i, color] of colors.entries()) line.addColorStop(i / (colors.length - 1), color)
+  return line
+}
 
-  const paint = (pitch: number, left: number, w: number, h: number, base: string) => {
-    const list = byPitch.get(pitch) ?? []
-    const fill = list.find((m) => m.tone !== 'played')
-    g.fillStyle = fill ? color(fill) : base
-    g.fillRect(left, 0, w, h)
-    g.strokeStyle = cssVar('--key-border')
-    g.strokeRect(left + 0.5, 0.5, w - 1, h - 1)
-    if (list.some((m) => m.tone === 'played')) {
-      g.lineWidth = 3
-      g.strokeStyle = cssVar('--played')
-      g.strokeRect(left + 2, 2, w - 4, h - 4)
+export function drawKeyboard(canvas: HTMLCanvasElement, marks: KeyMark[], range: KeyRange): void {
+  const { g, width, height, unit, columns, color, handColor } = surface(canvas, range)
+  if (!width || !height) return
+  const dark = color('black-key')
+  const white = color('white-key')
+  const ivory = gradient(g.createLinearGradient(0, 0, 0, height), '#b6bdce', '#eef1f8', white, '#f4f5f8')
+  const ebony = gradient(g.createLinearGradient(0, 0, 0, height * 0.62), '#060a13', '#262b3a', dark)
+  g.fillStyle = color('key-border')
+  g.fillRect(0, 0, width, height)
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  for (const { pitch, x, w, black, label } of columns) {
+    const mark = marks.find((m) => m.pitch === pitch && m.tone !== 'played')
+    const played = marks.some((m) => m.pitch === pitch && m.tone === 'played')
+    const tint = mark?.tone === 'guide' ? handColor(mark.hand) : mark && color(mark.tone)
+    const left = x - w / 2 + 0.5
+    const h = height * (black ? 0.62 : 1)
+    const lip = mark ? 2 : black ? 6 : 5
+    const radius = Math.min(4, w * 0.17)
+    g.beginPath()
+    g.roundRect(left, -radius, w - 1, h + radius, radius)
+    g.fillStyle = black ? '#070912' : '#b5bccc'
+    if (black) {
+      g.shadowColor = '#0b122a88'
+      g.shadowBlur = 5
+      g.shadowOffsetY = 3
+    }
+    g.fill()
+    g.shadowColor = 'transparent'
+    g.shadowOffsetY = 0
+    g.beginPath()
+    g.roundRect(left, -radius, w - 1, h + radius - lip, radius)
+    g.fillStyle = tint ? gradient(g.createLinearGradient(0, 0, 0, h), white, tint, tint) : black ? ebony : ivory
+    g.fill()
+    if (black && !tint) {
+      g.strokeStyle = '#ffffff40'
       g.lineWidth = 1
+      g.stroke()
     }
-    const finger = fill?.finger
-    if (finger) {
-      g.fillStyle = '#ffffff'
-      g.font = `bold ${Math.max(10, w * 0.6)}px system-ui`
-      g.textAlign = 'center'
-      g.fillText(String(finger), left + w / 2, h - 8)
+    if (played) {
+      g.lineWidth = Math.min(3, w / 4)
+      g.strokeStyle = color('played')
+      g.stroke()
     }
-  }
-
-  for (const pitch of whites) paint(pitch, x.get(pitch)!, keyWidth, height, cssVar('--white-key'))
-  for (let pitch = LOW; pitch <= HIGH; pitch++) {
-    if (!isBlackKey(pitch)) continue
-    const { left, w } = layout(width).column(pitch)
-    paint(pitch, left, w, height * 0.62, cssVar('--black-key'))
+    const text = mark?.finger || (!mark && unit > 15 && label)
+    if (text) {
+      const size = mark ? Math.min(20, w * 0.76, h * 0.26) : Math.min(12, unit * 0.49)
+      g.font = (mark ? '800 ' : '600 ') + size + 'px system-ui'
+      g.fillStyle = mark ? dark : color('key-border')
+      g.fillText(String(text), x, h - lip - size)
+    }
   }
 }
 
-export type FallingNote = { pitch: number; startMs: number; endMs: number; hand?: Hand; finger?: number }
-
-// Small deterministic hash so the sparks of one note stay put from frame to frame without keeping state.
 const hash = (n: number) => {
   const x = Math.sin(n * 12.9898) * 43758.5453
   return x - Math.floor(x)
 }
 
-// Notes fall toward the keyboard below on a black stage: the bottom edge is now, the top is windowMs ahead, and a bar
-// is as long as the note sounds. Bars are rounded, outlined in light and glow in their hand's color; a glowing line
-// marks where they meet the keys, and a sounding key throws a soft glow and sparks that rise and fade.
-export function drawWaterfall(canvas: HTMLCanvasElement, notes: FallingNote[], nowMs: number, windowMs: number): void {
-  const ratio = window.devicePixelRatio || 1
-  const width = canvas.clientWidth
-  const height = canvas.clientHeight
-  if (canvas.width !== width * ratio) canvas.width = width * ratio
-  if (canvas.height !== height * ratio) canvas.height = height * ratio
-  const g = canvas.getContext('2d')!
-  g.setTransform(ratio, 0, 0, ratio, 0, 0)
-  g.fillStyle = '#000000'
+function strike(g: CanvasRenderingContext2D, x: number, y: number, unit: number, tint: string, elapsed: number) {
+  const radius = Math.min(unit * 2.4, 96)
+  g.save()
+  g.globalCompositeOperation = 'lighter'
+  g.fillStyle = gradient(g.createRadialGradient(x, y, 0, x, y, radius), tint, tint + '40', tint + '00')
+  g.fillRect(x - radius, y - radius, radius * 2, radius)
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (let i = 0; i < 18; i++) {
+      const age = (elapsed / 850 + i / 18) % 1
+      const sx = x + (hash(i + x) - 0.5) * radius * (0.35 + age * 1.6)
+      const sy = y - age * radius * (0.5 + hash(i + 1))
+      g.globalAlpha = 1 - age
+      g.fillStyle = tint
+      g.beginPath()
+      g.ellipse(sx, sy, 0.9, 1 + 2 * (1 - age), 0, 0, 2 * Math.PI)
+      g.fill()
+    }
+  }
+  g.restore()
+}
+
+type Roll = { notes: TimelineNote[]; beats: Timeline['beats']; now: number; windowMs: number; range: KeyRange }
+
+export function drawWaterfall(canvas: HTMLCanvasElement, roll: Roll): void {
+  const { notes, beats, now, windowMs, range } = roll
+  const { g, width, height, columns, unit, color, handColor } = surface(canvas, range)
+  if (!width || !height) return
+  g.fillStyle = gradient(g.createLinearGradient(0, 0, 0, height), '#090f20', color('stage'), '#1b2944')
   g.fillRect(0, 0, width, height)
-  const { keyWidth, column } = layout(width)
-  const handColor = (hand?: Hand) => (hand === 'L' ? cssVar('--left') : cssVar('--right'))
-  const y = (ms: number) => height - ((ms - nowMs) / windowMs) * height
-
-  // Glow and sparks under the bars, at keys sounding now.
-  for (const n of notes) {
-    if (n.startMs > nowMs || n.endMs <= nowMs) continue
-    const { left, w } = column(n.pitch)
-    const cx = left + w / 2
-    const glow = g.createRadialGradient(cx, height, 0, cx, height, keyWidth * 3)
-    glow.addColorStop(0, handColor(n.hand))
-    glow.addColorStop(1, 'transparent')
-    g.globalCompositeOperation = 'lighter'
-    g.globalAlpha = 0.7
-    g.fillStyle = glow
-    g.fillRect(cx - keyWidth * 3, height - keyWidth * 3, keyWidth * 6, keyWidth * 3)
-    g.shadowColor = handColor(n.hand)
-    g.shadowBlur = 6
-    for (let k = 0; k < 28; k++) {
-      const seed = n.pitch * 97 + Math.round(n.startMs) + k * 13
-      const life = 1100
-      const age = ((nowMs - n.startMs + hash(seed) * life) % life) / life // 0..1, repeating while the key is held
-      const sx = cx + (hash(seed + 1) - 0.5) * keyWidth * 4 * (0.3 + age)
-      const sy = height - age * height * (0.3 + hash(seed + 2) * 0.5)
-      const size = 1.5 + hash(seed + 3) * 2.5
-      g.globalAlpha = (1 - age) * 0.95
-      g.fillStyle = hash(seed + 4) < 0.5 ? '#ffffff' : handColor(n.hand)
-      g.fillRect(sx, sy, size, size)
-    }
-    g.shadowBlur = 0
-    g.globalAlpha = 1
-    g.globalCompositeOperation = 'source-over'
+  const visible = new Map<number, TimelineNote[]>()
+  for (const note of notes) {
+    const list = visible.get(note.pitch) ?? []
+    list.push(note)
+    visible.set(note.pitch, list)
   }
-
-  const sorted = [...notes].sort((a, b) => Number(isBlackKey(a.pitch)) - Number(isBlackKey(b.pitch)))
-  for (const n of sorted) {
-    if (n.startMs > nowMs + windowMs || n.endMs < nowMs) continue
-    const { left, w } = column(n.pitch)
-    const top = Math.max(0, y(n.endMs))
-    const bottom = Math.min(height, y(n.startMs))
-    const barW = Math.max(4, w - 3)
-    const x = left + (w - barW) / 2
-    const radius = barW / 2 // pill-shaped
-    g.beginPath()
-    g.roundRect(x, top, barW, Math.max(barW, bottom - top), radius)
-    g.shadowColor = handColor(n.hand)
-    g.shadowBlur = 16
-    g.fillStyle = handColor(n.hand)
-    g.fill()
-    g.shadowBlur = 0
-    g.lineWidth = 1.5
-    g.strokeStyle = 'rgba(255, 255, 255, 0.85)'
-    g.stroke()
-    if (n.finger && bottom - top > keyWidth * 0.9) {
-      g.fillStyle = '#ffffff'
-      g.font = `bold ${Math.max(9, barW * 0.6)}px system-ui`
-      g.textAlign = 'center'
-      g.fillText(String(n.finger), x + barW / 2, bottom - 5)
+  for (const { x, w, black, label } of columns) {
+    if (black) {
+      g.fillStyle = '#02061630'
+      g.fillRect(x - w / 2, 0, w, height)
+    } else if (label) {
+      g.fillStyle = '#9fbaff36'
+      g.fillRect(x - w / 2, 0, 1, height)
     }
   }
-
-  // The glowing line where bars meet the keys.
-  const line = g.createLinearGradient(0, height - 18, 0, height)
-  line.addColorStop(0, 'transparent')
-  line.addColorStop(1, 'rgba(90, 150, 255, 0.55)')
-  g.fillStyle = line
-  g.fillRect(0, height - 18, width, 18)
-  g.shadowColor = '#5a96ff'
-  g.shadowBlur = 14
-  g.fillStyle = '#d6e6ff'
-  g.fillRect(0, height - 3, width, 3)
-  g.shadowBlur = 0
+  for (const beat of beats) {
+    if (beat.ms < now || beat.ms > now + windowMs) continue
+    g.fillStyle = beat.downbeat ? '#b2ceff42' : '#b2ceff1a'
+    g.fillRect(0, Math.round(height * (1 - (beat.ms - now) / windowMs)), width, 1)
+  }
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  for (const { pitch, x, w, black } of columns) {
+    for (const note of visible.get(pitch) ?? []) {
+      const bar = visibleBar(note, now, windowMs, height)
+      if (!bar) continue
+      const tint = handColor(note.hand)
+      const bw = Math.max(2, w * (black ? 0.88 : 0.8))
+      const left = x - bw / 2
+      const length = bar.bottom - bar.top
+      const h = length - Math.min(length * 0.1, 2)
+      const face = gradient(g.createLinearGradient(left, 0, x + bw / 2, 0), tint + 'be', tint, tint, tint + 'bc')
+      g.beginPath()
+      g.roundRect(left, bar.bottom - h, bw, h, Math.min(bw / 3, 6))
+      g.shadowColor = tint + '80'
+      g.shadowBlur = 10
+      g.fillStyle = face
+      g.fill()
+      g.shadowBlur = 0
+      g.strokeStyle = black ? '#090f20' : '#ffffff92'
+      g.lineWidth = black ? 1.6 : 1
+      g.stroke()
+      if (h > 9) {
+        g.fillStyle = '#ffffff52'
+        g.fillRect(left + bw * 0.22, bar.bottom - h + 1.5, bw * 0.56, 1.2)
+      }
+      if (note.startMs <= now) strike(g, x, height, unit, tint, now - note.startMs)
+      const size = Math.min(18, bw * 0.78)
+      if (note.finger && h >= size + 3) {
+        g.fillStyle = color('stage')
+        g.font = '800 ' + size + 'px system-ui'
+        g.fillText(String(note.finger), x, bar.bottom - Math.min(h / 2, size * 0.85))
+      }
+    }
+  }
+  g.fillStyle = gradient(g.createLinearGradient(0, 0, 0, height * 0.12), '#090f20bb', '#090f2000')
+  g.fillRect(0, 0, width, height * 0.12)
+  g.fillStyle = '#c6e4ff'
+  g.fillRect(0, height - 2, width, 2)
 }

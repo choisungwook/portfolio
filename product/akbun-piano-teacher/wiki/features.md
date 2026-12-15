@@ -8,27 +8,31 @@ What a user can see and act on, by the name this wiki uses for it. Selectors are
 | Notice | `#notice` | Status and error line in the header; click to clear |
 | Task | `#task` | Progress of a running OMR import, with Cancel (`#task-cancel`) |
 | Import button | `#import` | Opens the file dialog for MusicXML, MIDI or page images |
+| Sample study | `#empty-library`, `#example` | When the library is empty, open an eight-measure exercise without saving anything to disk. |
 | Song list | `#song-list` | Songs by title; click to practice |
-| Play button | `#play` | Large round button with a play or pause icon (also Space); orange while playing. Toolbar buttons, checkboxes and menus drop keyboard focus once used, so Space plays and the arrows step notes from anywhere except a text or number field |
-| Note step | ← / → keys | While paused: back or forward to the previous or next time a note starts (a chord is one step) in the selected hands, sounding those notes; cursor, keyboard and hands follow |
-| Position | `#song-title`, `#position` | Song and current measure |
+| Play button | `#play` | Play or pause with Space or the round button. The button turns orange during playback. Keyboard navigation keeps controls focusable with Tab. |
+| Note step | `#previous`, `#next`, ← / → keys | While paused: back or forward to the previous or next time a note starts (a chord is one step) in the selected hands, sounding those notes; cursor, keyboard and hands follow |
+| Position | `#song-title`, `#position` | Song, current measure and last measure |
 | Tempo | `#tempo` | Playback and target tempo, 0.25× to 1.5× |
 | Repeat | `#loop-on`, `#loop-from`, `#loop-to` | Repeat icon, filled while on: plays the measure range over and over |
-| Hands | `#hand-r`, `#hand-l` | Which hands sound and light up |
-| Pedal | `#pedal` | Pedal icon, filled while on: notes ring until the score's pedal lift, or until the next barline when the score marks no pedal. Off plays each note for its written length. Switching it works the fingering out again, since with the pedal a hand may let go of a struck bass note |
+| Hands | `#hand-r`, `#hand-l` | Mint for the left hand and blue for the right. Changes update the keys and falling notes even while paused. |
+| Pedal | `#pedal` | Use the toolbar icon or the 3D Sustain button. The green dot indicates a pedal press. The right heel stays planted and the toe follows the pedal. When enabled, notes ring until the score's pedal lift, or until the next barline when the score marks no pedal. Off plays each note for its written length. Switching it works the fingering out again, since with the pedal a hand may let go of a struck bass note |
+| Dynamics | `#dynamics`, `#level` | Auto dynamics uses stored velocities and marks first. For unmarked notes it estimates the attack from meter, staff, pitch and duration. ≈ indicates an estimate for the loudest active note. Score only keeps unmarked notes even. Even touch ignores all velocity changes. |
 | Sound | `#voice` | Grand piano (sampled, Salamander Grand Piano, CC-BY 3.0) or digital piano (synthesized in the app, no samples). Remembered per machine |
 | Metronome | `#metronome` | Metronome icon, filled while on: click on every beat, accented downbeat |
-| Piano panel | `#keys-toggle` | Keyboard icon, filled while on: hides the 2D keyboard or 3D piano so the score gets the whole height |
+| Piano panel | `#keys-toggle` | Keyboard icon, filled while on: hides the keyboard, 3D piano or waterfall so the score gets the whole height |
 | MIDI input | `#midi-device` | Labeled "MIDI": the USB-MIDI device whose keys light up; "No MIDI input" when none is connected, "Not available" when Web MIDI is denied |
 | Score | `#score` | OSMD rendering, full width, every line starting at the same left edge (no part name); the same bars stay on each line at any window size (a wider window draws them bigger), and they break where the printout does; the cursor follows the note that started last. Eighths and shorter are beamed by beat when the file has no beams of its own. A click on a note or measure moves there (first pass through repeats); playing goes on from that spot, paused stays paused, and switches off a repeat range that does not hold it |
 | Review | `#view-review`, `#omr-list` | One tile per recognized measure: status color on the left edge, notation text, Apply. A separate view so the score fills Practice |
 | Finger numbers | `#fingers-toggle` | Key icon with a 1 in the toolbar, filled while on, shown with or without the piano panel: shows or hides finger numbers on the score (right hand above the note, left hand below; the same fingering the hands use), the 2D keyboard and the 3D piano; the hands still move. Remembered per machine |
 | Print | `#print` | Printer icon: lays the score out again on portrait A4 pages (three to four bars a line, no cursor) and opens the print dialog, where "Save as PDF" also works |
-| Hands toggle | `#hands-toggle` | Hand icon, shown in 3D: filled while the hands show; a click hides or shows them |
-| View mode | `#view-mode` | 2D keyboard, 3D piano or waterfall under the score; remembered per machine |
-| Waterfall | `#waterfall` | Notes fall onto the 2D keyboard on a black stage from the next 2.5 seconds of score time: pill-shaped bars as long as the note is held, outlined in white and glowing in the hand's color, with the finger number at the bottom when the bar is tall enough. A glowing line marks the top of the keys, and a sounding key throws a glow and rising sparks. Follows the hand checkboxes and the finger toggle |
-| Keyboard | `#keyboard` | 2D: 88 keys, right hand blue, left hand green, a finger number on every sounding key a hand can reach (printed or suggested; staff is not hand, see `splitHands`), your keys outlined in orange |
-| 3D piano | `#piano3d` | 3D: one piano from above; sounding keys sink, light by hand and show the finger number at their front edge; virtual hands with jointed fingers strike each key within an octave of the thumb and lift before the note ends; your keys light orange. A hand with no note within 1.5 seconds of now (or whose checkbox is off) is hidden, so an idle hand never covers the keys the other hand plays |
+| Hands toggle | `#hands-toggle` | The hand icon in 3D shows or hides the mannequin and hands together. |
+| View mode | `#view-mode [data-mode]` | Switch directly between 2D keyboard, 3D piano and Waterfall. The app remembers the choice. |
+| Fit song | `#fit-toggle` | Zoom in on the range of the whole piece or show all 88 keys. The 3D camera leaves space for the hands. |
+| Waterfall | `#waterfall` | Bars show the next 2.5 seconds of score time over beat lines and shaded black-key lanes. Each bar reaches the keys on its onset and ends at release. The strike glows and sparks unless reduced motion is on, in which case only the glow remains. |
+| Keyboard | `#keyboard` | 2D: 88 keys, right hand blue, left hand mint, a finger number on every sounding key a hand can reach (printed or suggested; staff is not hand, see `splitHands`), your keys outlined in orange |
+| Camera | `#piano3d canvas`, `[data-camera]` | Full body opens on a seated mannequin. Arms frames the shoulders, elbows and wrists. Pedals shows the feet. Keys returns to the keyboard. Hold the left mouse button over the hands or piano and drag horizontally to orbit 360° or vertically to change elevation. The arrow keys also rotate the focused view. Use the wheel or −/+ to zoom. Left side and Right side give a low view across the keys. Reset view, Home on the canvas or a double-click returns to the keyboard and resets zoom without moving playback. |
+| 3D piano | `#piano3d` | A seated player follows the music with the torso, arms and wrists. The hands lift for leaps and brake before landing. The keys pivot, light by hand and show finger numbers. Virtual hands with jointed fingers cup over nearby keys, open for octaves and lift ahead of repeated strikes; your keys light orange. An idle or muted hand draws back in Full body and Arms and disappears in the keyboard close-up. |
 | Settings | `#settings-form` | Vision provider, Codex path and model, Claude model and API key, library location |
 
 Icon toggles keep their state in `aria-pressed` and remember it per machine in localStorage (`toggle#<id>`).

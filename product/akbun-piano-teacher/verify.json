@@ -1,0 +1,10 @@
+{
+  "cwd": "workspace",
+  "node": "24",
+  "setup": ["npm ci --ignore-scripts"],
+  "steps": [
+    { "name": "typecheck", "layer": "static", "run": "npm run typecheck" },
+    { "name": "bundle", "layer": "static", "run": "npm run build" },
+    { "name": "tests", "layer": "test", "run": "npm test" }
+  ]
+}

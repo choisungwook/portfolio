@@ -1,3 +1,5 @@
+import type { Dynamic } from './dynamics.ts'
+
 // Score and session data model. Score keeps the page as written; playback and analysis use TimelineNote[].
 
 export type Hand = 'L' | 'R'
@@ -21,6 +23,7 @@ export type NoteEvent = {
   startTick: number
   durationTick: number
   pitches: Pitch[]
+  velocities?: (number | null)[]
   tieStart?: boolean
   tieStop?: boolean
   tuplet?: { actual: number; normal: number }
@@ -42,6 +45,7 @@ export type Measure = {
   repeatStart?: boolean
   volta?: number
   jump?: Jump
+  dynamics?: Dynamic[]
 }
 
 export type Score = {
@@ -69,6 +73,8 @@ export type TimelineNote = {
   line?: string
   // When the hand lets go of a key it struck, so it can play elsewhere while the pedal holds the sound.
   releaseMs?: number
+  velocity?: number
+  suggestedVelocity?: number
 }
 
 export type Timeline = {
@@ -77,6 +83,7 @@ export type Timeline = {
   measureStarts: { measure: number; ms: number; tick: number }[]
   // Where the score lifts the sustain pedal, in play order; empty when it marks no pedal.
   pedalUps: number[]
+  pedalChanges?: { ms: number; down: boolean }[]
   durationMs: number
 }
 

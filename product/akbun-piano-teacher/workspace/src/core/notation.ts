@@ -1,3 +1,5 @@
+import { isLevel } from './dynamics.ts'
+
 // piano-notation v1: the short per-measure text an LLM writes for one system, and that a user edits by hand.
 // Example voice: "E5/q D5/8 C5/8 [E4+G4]/h~ {3:2 C5/8 D5/8 E5/8} g:D5/16 r/q E5@3/q".
 // Pitches are read as printed (written accidental only); the key signature and in-measure accidentals are applied here.
@@ -91,7 +93,15 @@ function applyAttribute(attribute: string, state: NotationState, measure: Partia
     const staff = Number(args[0]) as Staff
     state.octaveShift[staff] = args[1] === 'stop' ? 0 : name === '8va' ? 1 : -1
   } else if (name === 'volta') measure.volta = Number(args[0])
-  else if (name === 'repeat-start') measure.repeatStart = true
+  else if (name === 'dynamic') {
+    const [mark, beat = '0'] = args
+    const offset = Math.round(Number(beat) * TPQ)
+    if (!Number.isFinite(offset) || offset < 0 || offset > measureLength(state.time)) return 'invalid dynamic position'
+    measure.dynamics ??= []
+    if (isLevel(mark)) measure.dynamics.push({ offset, level: mark })
+    else if (mark === 'crescendo' || mark === 'diminuendo' || mark === 'stop') measure.dynamics.push({ offset, wedge: mark })
+    else return 'unknown dynamic mark'
+  } else if (name === 'repeat-start') measure.repeatStart = true
   else if (JUMPS.has(name)) measure.jump = name as Jump
   else return `unknown attribute "${attribute}"`
   return null

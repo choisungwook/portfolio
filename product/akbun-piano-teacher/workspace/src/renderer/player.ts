@@ -1,3 +1,5 @@
+import { attack, type DynamicsMode } from '../core/dynamics.ts'
+
 // TimelinePlayer: plays a Timeline through a Tone.js sampler with a look-ahead scheduler driven by requestAnimationFrame.
 // Position is derived from the audio clock, so the cursor and keyboard follow the sound, not the frame rate.
 
@@ -70,6 +72,7 @@ export function playNote(pitch: number, durationSec: number, atSec: number, velo
 
 export class TimelinePlayer implements Player {
   private timeline: Timeline
+  dynamics: DynamicsMode = 'auto'
   private scale = 1
   private hands: Hand[] = ['R', 'L']
   private loop: { fromMs: number; toMs: number } | null = null
@@ -127,7 +130,7 @@ export class TimelinePlayer implements Player {
     if (ms === null) return
     this.seek(ms)
     if (this.muted) return
-    for (const n of notes) if (Math.abs(n.startMs - ms) < 0.5) playNote(n.pitch, Math.min(1.5, Math.max(0.3, n.durationMs / 1000 / this.scale)), Tone.now())
+    for (const n of notes) if (Math.abs(n.startMs - ms) < 0.5) playNote(n.pitch, Math.min(1.5, Math.max(0.3, n.durationMs / 1000 / this.scale)), Tone.now(), attack(n, this.dynamics))
   }
 
   seek(ms: number): void {
@@ -219,7 +222,7 @@ export class TimelinePlayer implements Player {
       for (const note of this.timeline.notes) {
         if (note.startMs >= this.scheduledMs && note.startMs < horizon && this.hands.includes(note.hand)) {
           const soundMs = soundEndMs(this.timeline, note, this.pedal) - note.startMs
-          playNote(note.pitch, Math.max(0.05, soundMs / 1000 / this.scale), Math.max(Tone.now(), this.toSec(note.startMs)))
+          playNote(note.pitch, Math.max(0.05, soundMs / 1000 / this.scale), Math.max(Tone.now(), this.toSec(note.startMs)), attack(note, this.dynamics))
         }
       }
     }

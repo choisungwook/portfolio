@@ -6,7 +6,7 @@ import { TPQ, type Measure, type NoteEvent, type Score } from './model.ts'
 import { INITIAL_STATE, measureToNotation, parseNotationSystem, type NotationState, type ParsedSystem } from './notation.ts'
 import type { MeasureOrigin, OmrResult, TaskContext, VisionLlm, VisionUsage } from './ports.ts'
 
-export const PROMPT_VERSION = 'piano-notation-v1.1'
+export const PROMPT_VERSION = 'piano-notation-v1.2'
 const MAX_RETRIES = 2
 
 export const OMR_SYSTEM = `You transcribe printed piano sheet music into piano-notation v1 JSON. Output one JSON object and nothing else.
@@ -18,6 +18,7 @@ Staff "1" is the upper (right hand) staff, "2" the lower. Each staff holds voice
 - Chord: [C4+E4+G4]/q   Rest: r/q   Durations: /w /h /q /8 /16 /32, dots after: /8. /h..
 - Tie start: append ~ (C5/h~). Tuplet: {3:2 C5/8 D5/8 E5/8}. Grace note: g:D5/16. Printed fingering: E5@3/q, chord [C4+E4]@1+3/q.
 - attributes: "clef:2:F", "key:-1", "time:3/4", "8va:1:start", "8va:1:stop", "volta:1", "repeat-start", "ds", "dc", "coda", "fine", "segno".
+- Include only printed dynamic marks as attributes "dynamic:mp:0" or "dynamic:f:2" with offset in quarter notes from the measure start (zero-based). Use ppp, pp, p, mp, mf, f, ff, fff. For a hairpin use "dynamic:crescendo:0" or "dynamic:diminuendo:0" and "dynamic:stop:3" where it ends. Never infer missing marks.
 - barline: regular, double, final, repeat-end. Every voice of a measure must add up to the time signature.
 - Set "uncertain": true for a measure you cannot read with confidence. Never skip a measure.`
 
