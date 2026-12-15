@@ -8,7 +8,7 @@ import { makePitch } from './pitch.ts'
 export type MidiFileLike = {
   name?: string
   header: { ppq: number; tempos: { ticks: number; bpm: number }[]; timeSignatures: { ticks: number; timeSignature: number[] }[] }
-  tracks: { notes: { midi: number; ticks: number; durationTicks: number }[] }[]
+  tracks: { controlChanges?: { 64?: { ticks: number; value: number }[] }; notes: { midi: number; ticks: number; durationTicks: number; velocity?: number }[] }[]
 }
 
 const SPELL: [Pitch['step'], number][] = [
@@ -31,6 +31,7 @@ export function midiToScore(midi: MidiFileLike, id: string, title: string): Scor
   const notes = tracks.flatMap((track, index) =>
     track.notes.map((n) => ({
       midi: n.midi,
+      velocity: n.velocity,
       start: q(n.ticks),
       duration: Math.max(grid, q(n.durationTicks)),
       staff: (tracks.length >= 2 ? (index === 0 ? 1 : 2) : n.midi >= 60 ? 1 : 2) as Staff,
@@ -56,6 +57,8 @@ export function midiToScore(midi: MidiFileLike, id: string, title: string): Scor
     const starts = [...byStart.keys()].sort((a, b) => a - b)
     starts.forEach((start, i) => {
       const group = byStart.get(start)!
+      const pitches = [...new Set(group.map((n) => n.midi))].sort((a, b) => a - b)
+      const velocities = pitches.map((pitch) => group.find((n) => n.midi === pitch)?.velocity ?? null)
       const next = starts[i + 1] ?? Infinity
       let remaining = Math.min(Math.min(...group.map((n) => n.duration)), next - start)
       let at = start
@@ -71,7 +74,8 @@ export function midiToScore(midi: MidiFileLike, id: string, title: string): Scor
           voice: 1,
           startTick: at,
           durationTick: piece,
-          pitches: [...new Set(group.map((n) => n.midi))].sort((a, b) => a - b).map(pitchOf),
+          pitches: pitches.map(pitchOf),
+          velocities,
           ...(piece < remaining ? { tieStart: true } : {}),
           ...(at > start ? { tieStop: true } : {}),
           hand: handOf(staff),
@@ -85,5 +89,8 @@ export function midiToScore(midi: MidiFileLike, id: string, title: string): Scor
   const tempoMap = midi.header.tempos.length
     ? midi.header.tempos.map((t) => ({ tick: q(t.ticks), bpm: Math.round(t.bpm) }))
     : [{ tick: 0, bpm: 120 }]
-  return { id, title: midi.name || title, source: 'midi', ticksPerQuarter: TPQ, tempoMap, measures, events }
+  const pedal = midi.tracks.flatMap((track) => track.controlChanges?.[64] ?? [])
+    .map((c) => ({ tick: Math.round(c.ticks * scale), down: c.value >= 0.5 }))
+    .sort((a, b) => a.tick - b.tick)
+  return { id, title: midi.name || title, source: 'midi', ticksPerQuarter: TPQ, tempoMap, measures, events, ...(pedal.length ? { pedal } : {}) }
 }

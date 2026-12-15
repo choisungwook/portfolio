@@ -8,11 +8,15 @@
 </head>
 <body>
   <header>
+    <div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="currentColor"/>
+      <path d="M6 8h5v10h1v6H6z M14 8h4v10h1v6h-6v-6h1z M21 8h5v16h-6v-6h1z" fill="var(--paper)"/>
+    </svg>Piano Teacher</div>
     <nav id="nav">
       <button data-view="library">Library</button>
-      <button data-view="practice">Practice</button>
+      <button data-view="practice" disabled>Practice</button>
       <button data-view="review" id="nav-review" hidden>Review</button>
-      <button data-view="settings">Settings</button>
+      <button data-view="settings" data-icon="settings">Settings</button>
     </nav>
     <div id="task" hidden>
       <span id="task-message"></span>
@@ -24,55 +28,101 @@
 
   <main>
     <section id="view-library">
-      <div class="toolbar">
-        <button id="import" class="primary">Import…</button>
-        <button id="open-folder">Open library folder</button>
+      <div class="library-heading">
+        <h1>Music library</h1>
+        <button id="open-folder" data-icon="folder" aria-label="Open library folder" title="Open library folder"></button>
+        <button id="import" class="primary" data-icon="add">Import score</button>
+      </div>
+      <div id="empty-library" hidden>
+        <div class="study">
+          <div class="preview" aria-hidden="true"><canvas id="preview-roll"></canvas><canvas id="preview-keys"></canvas></div>
+          <div class="study-info">
+            <h2>Morning Arpeggios</h2>
+            <p>Two-hand exercise · 8 measures</p>
+            <button id="example" data-icon="play">Try sample</button>
+          </div>
+        </div>
+        <p class="hint">Import a MusicXML file, MIDI file or photos of sheet music to add your own pieces.</p>
       </div>
       <div id="song-list"></div>
     </section>
 
     <section id="view-practice" hidden>
-      <div class="toolbar">
-        <button id="play" class="play" data-icon="play" data-icon-size="24" aria-label="Play"></button>
-        <strong id="song-title"></strong>
-        <span id="position"></span>
-        <label>Tempo <input id="tempo" type="range" min="0.25" max="1.5" step="0.05" value="1"><span id="tempo-label">1.00×</span></label>
+      <div class="transport toolbar">
+        <div class="group">
+          <button id="previous" data-icon="previous" title="Previous note (←)" aria-label="Previous note"></button>
+          <button id="play" title="Play or pause (Space)" class="play" data-icon="play" data-icon-size="24" aria-label="Play"></button>
+          <button id="next" data-icon="next" title="Next note (→)" aria-label="Next note"></button>
+        </div>
+        <div class="track"><strong id="song-title"></strong><span id="position"></span></div>
+        <label class="group">Tempo <input id="tempo" type="range" min="0.25" max="1.5" step="0.05" value="1"><span id="tempo-label">1.00×</span></label>
         <span class="group">
           <button id="loop-on" class="icon-toggle" data-icon="repeat" aria-pressed="false" aria-label="Repeat measures" title="Repeat these measures"></button>
           <input id="loop-from" type="number" min="1" value="1" aria-label="Repeat from measure"> – <input id="loop-to" type="number" min="1" value="8" aria-label="Repeat to measure">
         </span>
-        <label><input id="hand-r" type="checkbox" checked> R</label>
-        <label><input id="hand-l" type="checkbox" checked> L</label>
         <button id="pedal" class="icon-toggle" data-icon="pedal" aria-pressed="false" aria-label="Sustain pedal" title="Sustain pedal: at the score's pedal marks, or lifted at each barline"></button>
         <select id="voice" aria-label="Sound">
           <option value="grand">Grand piano</option>
           <option value="digital">Digital piano</option>
         </select>
+        <label class="group dynamics" title="Auto uses the score first and estimates unmarked notes. Score only leaves unmarked notes even.">
+          <select id="dynamics" aria-label="Dynamics">
+            <option value="auto">Auto dynamics</option>
+            <option value="score">Score only</option>
+            <option value="even">Even touch</option>
+          </select>
+          <span id="level" title="Estimated levels are marked ≈"></span>
+        </label>
         <button id="metronome" class="icon-toggle" data-icon="metronome" aria-pressed="false" aria-label="Metronome" title="Metronome"></button>
-        <button id="keys-toggle" class="icon-toggle" data-icon="keys" aria-pressed="true" aria-label="Piano panel" title="Show or hide the piano"></button>
-        <button id="fingers-toggle" class="icon-toggle" data-icon="fingers" aria-pressed="true" aria-label="Finger numbers" title="Show or hide finger numbers on the score, the keyboard and the 3D piano"></button>
-        <button id="print" class="icon-toggle" data-icon="print" aria-label="Print score" title="Print the score on A4 pages"></button>
-        <button id="hands-toggle" class="icon-toggle" data-icon="hand" aria-pressed="true" aria-label="Hide hands" title="Show or hide the hands" hidden></button>
-        <select id="view-mode">
-          <option value="2d">2D keyboard</option>
-          <option value="3d">3D piano</option>
-          <option value="waterfall">Waterfall</option>
-        </select>
-        <label title="USB-MIDI piano whose keys light up as you play">MIDI <select id="midi-device"><option value="">Connecting…</option></select></label>
+        <button id="print" data-icon="print" aria-label="Print score" title="Print score on A4 pages"></button>
       </div>
-      <div id="score"></div>
-      <canvas id="waterfall" hidden></canvas>
-      <canvas id="keyboard"></canvas>
-      <div id="piano3d" hidden></div>
+      <div class="sheet"><div id="score"></div></div>
+      <div class="toolbar piano-tools">
+        <div id="view-mode" class="group" role="group" aria-label="Piano view">
+          <button data-mode="2d" data-icon="keys">2D keyboard</button>
+          <button data-mode="3d" data-icon="cube">3D piano</button>
+          <button data-mode="waterfall" data-icon="waterfall">Waterfall</button>
+        </div>
+        <div class="group">
+          <label class="hand left"><input id="hand-l" type="checkbox" checked>Left</label>
+          <label class="hand right"><input id="hand-r" type="checkbox" checked>Right</label>
+        </div>
+        <label class="group midi">MIDI <select id="midi-device"><option value="">Connecting…</option></select></label>
+        <div class="group">
+          <button id="hands-toggle" class="icon-toggle" data-icon="hand" aria-pressed="true" aria-label="Virtual hands" title="Show or hide the player and hands" hidden></button>
+          <button id="fit-toggle" class="icon-toggle" data-icon="fit" aria-pressed="false" aria-label="Fit song range" title="Switch between the song range and all 88 keys"><span>Fit song</span></button>
+          <button id="fingers-toggle" class="icon-toggle" data-icon="fingers" aria-pressed="true" aria-label="Finger numbers" title="Show or hide finger numbers"></button>
+          <button id="keys-toggle" class="icon-toggle" data-icon="keys" aria-pressed="true" aria-label="Piano panel" title="Show or hide piano"></button>
+        </div>
+      </div>
+      <canvas id="waterfall" aria-label="Upcoming notes" hidden></canvas>
+      <canvas id="keyboard" aria-label="Piano keys"></canvas>
+      <div id="piano3d" hidden>
+        <div class="camera-tools" role="group" aria-label="Camera">
+          <button data-camera="body" data-camera-mode-choice>Full body</button>
+          <button data-camera="upper" data-camera-mode-choice>Arms</button>
+          <button data-camera="keys" data-camera-mode-choice>Keys</button>
+          <button data-camera="pedals" data-camera-mode-choice>Pedals</button>
+          <button data-camera="left" title="Watch from the left">Left side</button>
+          <button data-camera="right" title="Watch from the right">Right side</button>
+          <button data-camera="farther" aria-label="Zoom out">−</button>
+          <button data-camera="closer" aria-label="Zoom in">+</button>
+          <button data-camera="reset" title="Return to the keyboard and reset zoom">↺ Reset view</button>
+        </div>
+        <button id="stage-pedal" aria-label="Sustain in 3D" aria-pressed="false"><span></span>Sustain <b>Off</b></button>
+        <div class="angles">Left-drag to rotate 360° · Scroll to zoom <output aria-label="Rotation and elevation"></output></div>
+      </div>
     </section>
 
     <section id="view-review" hidden>
+      <h1>Review measures</h1>
       <p class="hint">Measures read from photos. Fix one by editing its piano-notation v1 text, e.g. {"1":{"1":"E5/q D5/8 C5/8 D5/h"},"2":{"1":"C3/w"}}, then Apply.</p>
       <div id="omr-list"></div>
     </section>
 
     <section id="view-settings" hidden>
       <form id="settings-form">
+        <h1>Settings</h1>
         <label>Score recognition
           <select id="set-vision">
             <option value="codex">Codex (ChatGPT plan)</option>
@@ -84,7 +134,7 @@
         <label>Codex model (empty: Codex default) <input id="set-codex-model" type="text"></label>
         <label>Claude model <input id="set-claude-model" type="text"></label>
         <label>Claude API key <input id="set-api-key" type="password" autocomplete="off"></label>
-        <div class="toolbar">
+        <div class="group">
           <button id="settings-save" type="button" class="primary">Save</button>
           <button id="settings-clear-key" type="button">Remove API key</button>
         </div>

@@ -25,7 +25,8 @@ export class ScoreView {
     this.osmd = new OpenSheetMusicDisplay(container, {
       autoResize: false,
       followCursor: true,
-      drawTitle: true,
+      drawTitle: false,
+      cursorsOptions: [{ type: 0, color: getComputedStyle(container).getPropertyValue('--accent').trim(), alpha: 0.35, follow: true }],
       drawPartNames: false,
       drawPartAbbreviations: false,
       stretchLastSystemLine: true,
@@ -58,7 +59,7 @@ export class ScoreView {
 
   // Lays the score out again for the container's current size, keeping the cursor where it was.
   refresh(): void {
-    if (!this.osmd.IsReadyToRender()) return
+    if (!this.container.clientWidth || !this.osmd.IsReadyToRender()) return
     this.fit()
     this.osmd.render()
     this.osmd.cursor.show()

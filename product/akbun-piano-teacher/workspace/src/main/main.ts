@@ -19,7 +19,7 @@ function createWindow(): void {
   window = new BrowserWindow({
     width: 1360,
     height: 900,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#17191d' : '#f7f6f3',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#101522' : '#f3f5fa',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false },
   })
   window.loadFile(path.join(__dirname, 'renderer', 'index.html'))

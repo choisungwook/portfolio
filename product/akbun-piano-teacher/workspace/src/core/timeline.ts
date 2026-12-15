@@ -1,3 +1,5 @@
+import { estimate, scoreVelocity } from './dynamics.ts'
+
 // Score -> playable timeline: repeats unrolled, tied notes merged, ticks turned into milliseconds at tempo 1.0.
 
 import type { Hand, Measure, Score, Timeline, TimelineNote } from './model.ts'
@@ -55,13 +57,14 @@ function bpmAt(score: Score, tick: number): number {
 
 export function buildTimeline(score: Score): Timeline {
   const order = playOrder(score.measures)
+  const velocityAt = scoreVelocity(score.measures)
   const byMeasure = new Map<number, typeof score.events>()
   for (const event of score.events) byMeasure.set(event.measure, [...(byMeasure.get(event.measure) ?? []), event])
 
   const notes: TimelineNote[] = []
   const beats: Timeline['beats'] = []
   const measureStarts: Timeline['measureStarts'] = []
-  const pedalUps: number[] = []
+  const pedalSamples: NonNullable<Timeline['pedalChanges']> = []
   const open = new Map<string, TimelineNote>()
   let ms = 0
 
@@ -74,7 +77,7 @@ export function buildTimeline(score: Score): Timeline {
     for (let t = 0; t < measure.lengthTick; t += beatTicks) beats.push({ ms: ms + toMs(t), downbeat: t === 0 })
     for (const p of score.pedal ?? []) {
       const offset = p.tick - measure.startTick
-      if (!p.down && offset >= 0 && offset < measure.lengthTick) pedalUps.push(ms + toMs(offset))
+      if (offset >= 0 && offset < measure.lengthTick) pedalSamples.push({ ms: ms + toMs(offset), down: p.down })
     }
 
     for (const event of byMeasure.get(measure.number) ?? []) {
@@ -95,6 +98,8 @@ export function buildTimeline(score: Score): Timeline {
             measure: measure.number,
             tick: event.startTick,
             pitch: pitch.midi,
+            velocity: event.velocities?.[i] ?? velocityAt(event.startTick),
+            suggestedVelocity: estimate(event, measure, i, score.ticksPerQuarter),
             startMs,
             durationMs,
             hand: event.hand,
@@ -111,7 +116,11 @@ export function buildTimeline(score: Score): Timeline {
   })
 
   notes.sort((a, b) => a.startMs - b.startMs || a.pitch - b.pitch)
-  return { notes, beats, measureStarts, pedalUps, durationMs: ms }
+  const pedalChanges = pedalSamples
+    .sort((a, b) => a.ms - b.ms)
+    .filter((p, i, samples) => i === 0 || p.down !== samples[i - 1].down)
+  const pedalUps = pedalChanges.filter((p) => !p.down).map((p) => p.ms)
+  return { notes, beats, measureStarts, pedalUps, pedalChanges, durationMs: ms }
 }
 
 // The part of a timeline a practice run covers: measure range (first pass of each measure in play order) and hands.
@@ -141,6 +150,24 @@ export function msAtTick(timeline: Timeline, tick: number): number | null {
   return note ? note.startMs : start.ms
 }
 
+export function pedalDown(timeline: Timeline, ms: number): boolean {
+  if (ms < 0 || ms >= timeline.durationMs) return false
+  if (!timeline.pedalChanges?.length) return true
+  return timeline.pedalChanges.findLast((p) => p.ms <= ms)?.down ?? false
+}
+
+export function pedalDepth(timeline: Timeline, ms: number): number {
+  if (!pedalDown(timeline, ms)) return 0
+  const marked = timeline.pedalChanges?.length
+  const since = ms - (marked
+    ? timeline.pedalChanges?.findLast((p) => p.ms <= ms)?.ms ?? 0
+    : timeline.measureStarts.findLast((m) => m.ms <= ms)?.ms ?? 0)
+  const next = marked
+    ? timeline.pedalUps.find((at) => at > ms)
+    : timeline.measureStarts.find((m) => m.ms > ms)?.ms
+  return Math.min(1, since / 75, ((next ?? timeline.durationMs) - ms) / 65)
+}
+
 // When a note stops sounding. Without pedal that is its written end. With the sustain pedal down it rings on to the
 // next pedal lift the score marks; a score without pedal marks is pedaled by measure, lifting at each barline, which
 // is how a player pedals most accompaniment.
@@ -148,6 +175,10 @@ export function msAtTick(timeline: Timeline, tick: number): number | null {
 export function soundEndMs(timeline: Timeline, note: TimelineNote, pedal: boolean): number {
   const end = note.startMs + note.durationMs
   if (!pedal) return end
+  if (timeline.pedalChanges?.length) {
+    if (!pedalDown(timeline, end - 0.01)) return end
+    return timeline.pedalUps.find((ms) => ms >= end) ?? timeline.durationMs
+  }
   const lifts = timeline.pedalUps.length ? timeline.pedalUps : [...timeline.measureStarts.map((m) => m.ms), timeline.durationMs]
   return Math.max(end, lifts.find((ms) => ms > note.startMs + 1) ?? end)
 }

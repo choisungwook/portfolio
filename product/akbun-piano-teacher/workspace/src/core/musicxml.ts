@@ -1,3 +1,5 @@
+import { isLevel, type Dynamic } from './dynamics.ts'
+
 // MusicXML (partwise) <-> Score. Reads the first part only, which is the piano in a solo score.
 // Takes a parsed Document so the same code runs on the browser DOMParser and on @xmldom/xmldom in node.
 
@@ -23,6 +25,12 @@ function text(element: Element | undefined, name: string): string | undefined {
 function num(element: Element | undefined, name: string, fallback: number): number {
   const value = text(element, name)
   return value === undefined || value === '' ? fallback : Number(value)
+}
+
+function xmlVelocity(element?: Element): number | undefined {
+  const value = element?.getAttribute('dynamics')
+  if (!value || !Number.isFinite(Number(value)) || Number(value) < 0) return undefined
+  return Math.min(1, Number(value) * 90 / 12700)
 }
 
 function barlineStyle(barlines: Element[]): { barline: Barline; repeatStart: boolean; volta?: number } {
@@ -68,6 +76,7 @@ export function parseMusicXml(doc: Document, id: string, visit?: NoteVisitor): S
   for (const xmlMeasure of children(part, 'measure')) {
     index += 1
     const number = Number.parseInt(xmlMeasure.getAttribute('number') ?? '', 10) || index
+    const dynamics: Dynamic[] = []
     let position = 0
     let longest = 0
     let lastStart = 0
@@ -91,12 +100,20 @@ export function parseMusicXml(doc: Document, id: string, visit?: NoteVisitor): S
       else if (name === 'forward') position += toTicks(num(element, 'duration', 0))
       else if (name === 'direction' || name === 'sound') {
         const sound = name === 'sound' ? element : child(element, 'sound')
+        const offset = position + toTicks(num(element, 'offset', 0))
+        const velocity = xmlVelocity(sound)
+        if (velocity !== undefined) dynamics.push({ offset, velocity })
         const tempo = sound?.getAttribute('tempo')
         if (tempo) tempoMap.push({ tick: measureStart + position, bpm: Number(tempo) })
         if (sound?.getAttribute('dacapo') === 'yes') jump = 'dc'
         if (sound?.getAttribute('dalsegno')) jump = 'ds'
         if (sound?.getAttribute('fine')) jump = 'fine'
         for (const type of name === 'direction' ? children(element, 'direction-type') : []) {
+          const marks = child(type, 'dynamics')
+          const level = marks && children(marks)[0]?.nodeName
+          if (velocity === undefined && level && isLevel(level)) dynamics.push({ offset, level })
+          const wedge = child(type, 'wedge')?.getAttribute('type')
+          if (wedge === 'crescendo' || wedge === 'diminuendo' || wedge === 'stop') dynamics.push({ offset, wedge })
           const p = child(type, 'pedal')
           // "change" lifts and presses again at once: a release for every note held so far.
           const kind = p?.getAttribute('type')
@@ -119,8 +136,13 @@ export function parseMusicXml(doc: Document, id: string, visit?: NoteVisitor): S
         const fingering = child(child(child(element, 'notations'), 'technical'), 'fingering')?.textContent?.trim()
         if (pitch && visit) visit(element, staff, measureStart + start, pitch.midi)
 
+        const velocity = xmlVelocity(element)
         const previous = events[events.length - 1]
         if (isChord && previous && previous.measure === number && pitch) {
+          if (velocity !== undefined || previous.velocities) {
+            previous.velocities ??= previous.pitches.map(() => null)
+            previous.velocities.push(velocity ?? null)
+          }
           previous.pitches.push(pitch)
           if (ties.includes('start')) previous.tieStart = true
           if (ties.includes('stop')) previous.tieStop = true
@@ -135,6 +157,7 @@ export function parseMusicXml(doc: Document, id: string, visit?: NoteVisitor): S
             startTick: measureStart + start,
             durationTick: duration,
             pitches: pitch ? [pitch] : [],
+            ...(velocity !== undefined ? { velocities: [velocity] } : {}),
             ...(ties.includes('start') ? { tieStart: true } : {}),
             ...(ties.includes('stop') ? { tieStop: true } : {}),
             ...(modification ? { tuplet: { actual: num(modification, 'actual-notes', 3), normal: num(modification, 'normal-notes', 2) } } : {}),
@@ -162,6 +185,7 @@ export function parseMusicXml(doc: Document, id: string, visit?: NoteVisitor): S
       key,
       time: { ...time },
       clefs: { ...clefs },
+      ...(dynamics.length ? { dynamics } : {}),
       ...barlineStyle(children(xmlMeasure, 'barline')),
       ...(jump ? { jump } : {}),
     })
@@ -222,6 +246,12 @@ export function writeMusicXml(score: Score): string {
       out.push(`<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>`)
     }
 
+    for (const d of measure.dynamics ?? []) {
+      const mark = d.level && isLevel(d.level) ? '<dynamics><' + d.level + '/></dynamics>' : d.wedge && '<wedge type="' + escapeXml(d.wedge) + '"/>'
+      if (mark) out.push('<direction placement="below"><direction-type>' + mark + '</direction-type><offset>' + d.offset + '</offset></direction>')
+      if (d.velocity !== undefined) out.push('<sound dynamics="' + d.velocity * 12700 / 90 + '"><offset>' + d.offset + '</offset></sound>')
+    }
+
     const inMeasure = score.events.filter((e) => e.measure === measure.number)
     const voices = [...new Set(inMeasure.map((e) => `${e.staff}:${e.voice}`))].sort()
     let first = true
@@ -236,7 +266,8 @@ export function writeMusicXml(score: Score): string {
         const { type, dots } = event.grace ? { type: 'eighth', dots: 0 } : noteType(shown)
         const pitches = event.kind === 'rest' ? [undefined] : event.pitches
         pitches.forEach((pitch, i) => {
-          out.push('<note>')
+          const velocity = event.velocities?.[i]
+          out.push(velocity == null ? '<note>' : '<note dynamics="' + velocity * 12700 / 90 + '">')
           if (event.grace) out.push('<grace slash="yes"/>')
           if (i > 0) out.push('<chord/>')
           if (pitch) {

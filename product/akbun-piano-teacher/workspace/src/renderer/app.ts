@@ -1,11 +1,15 @@
+import { attack, nearestLevel, type DynamicsMode } from '../core/dynamics.ts'
 import type { Hand, Score, Timeline, TimelineNote } from '../core/model.ts'
 import { measureToNotation, parseNotationSystem } from '../core/notation.ts'
 import type { Availability, MeasureOrigin, TaskProgress } from '../core/ports.ts'
 import { suggestFingering } from '../core/fingering.ts'
 import { addFingering } from '../core/musicxml.ts'
-import { buildTimeline, msAtTick } from '../core/timeline.ts'
+import { buildTimeline, msAtTick, pedalDepth } from '../core/timeline.ts'
 import { drawKeyboard, drawWaterfall, type KeyMark } from './keyboard.ts'
-import { paintIcons, setIcon } from './icons.ts'
+import { fullRange, noteEnd, songRange } from './key-layout.ts'
+import { exampleStudy } from './study.ts'
+import { icon, paintIcons, setIcon } from './icons.ts'
+import { LOOKAHEAD } from './travel.ts'
 import { Piano3D } from './piano3d.ts'
 import { loadSynth, setVoice, TimelinePlayer, type Voice } from './player.ts'
 import { ScoreView } from './score-view.ts'
@@ -40,6 +44,7 @@ const state = {
   timeline: null as Timeline | null,
   player: null as TimelinePlayer | null,
   view: null as ScoreView | null,
+  range: fullRange,
   played: new Set<number>(),
   scoreStale: false,
 }
@@ -69,9 +74,13 @@ function show(view: View): void {
     else button.removeAttribute('aria-current')
   }
   // OSMD lays the score out by its container's width; a score loaded while Practice was hidden needs a fresh layout.
-  if (view === 'practice' && state.scoreStale) {
+  if (view === 'practice') {
+    if (state.scoreStale) state.view?.refresh()
     state.scoreStale = false
-    state.view?.refresh()
+    applyViewMode()
+  } else {
+    piano3d?.stop()
+    if (state.view) state.scoreStale = true
   }
   if (view === 'library') void guard(renderLibrary)
   if (view === 'settings') void guard(renderSettings)
@@ -83,19 +92,27 @@ async function renderLibrary(): Promise<void> {
   const songs = await api.listSongs()
   const list = $('#song-list')
   list.replaceChildren()
-  if (songs.length === 0) {
-    list.innerHTML = '<p class="empty">No songs yet. Import MusicXML (.musicxml, .mxl), MIDI, or photos of the pages.</p>'
-    return
-  }
+  $('#empty-library').hidden = songs.length !== 0
   for (const song of songs) {
     const row = document.createElement('button')
     row.className = 'song'
     row.innerHTML = `<strong></strong><span></span>`
     row.querySelector('strong')!.textContent = song.title
     row.querySelector('span')!.textContent = `${song.measures} measures · ${song.source}`
+    row.prepend(icon('music'))
+    row.append(icon('next', 16))
     row.addEventListener('click', () => void guard(() => openSong(song.id)))
     list.append(row)
   }
+}
+
+function paintExample(): void {
+  if ($('#empty-library').hidden || $('#view-library').hidden) return
+  const { notes, beats } = buildTimeline(exampleStudy().score)
+  const range = songRange(notes)
+  const marks: KeyMark[] = notes.filter((n) => n.startMs === 0).map((n) => ({ pitch: n.pitch, hand: n.hand, tone: 'guide' }))
+  drawWaterfall($('#preview-roll'), { notes, beats, now: 0, windowMs: 3900, range })
+  drawKeyboard($('#preview-keys'), marks, range)
 }
 
 async function importSong(): Promise<void> {
@@ -108,13 +125,20 @@ async function importSong(): Promise<void> {
 // ---------- Practice ----------
 
 async function openSong(id: string, view: View = 'practice'): Promise<void> {
+  await openScore(await api.loadSong(id), view)
+}
+
+async function openScore(song: NonNullable<typeof state.song>, view: View): Promise<void> {
   state.player?.pause()
-  state.song = await api.loadSong(id)
-  state.timeline = buildTimeline(state.song.score)
+  state.song = song
+  $<HTMLButtonElement>('[data-view="practice"]').disabled = false
+  state.timeline = buildTimeline(song.score)
   suggestFingering(state.timeline.notes, pressed('#pedal'), state.timeline.measureStarts.map((m) => m.ms))
+  state.range = songRange(state.timeline.notes)
+  const last = song.score.measures.at(-1)?.number ?? 1
   state.player = new TimelinePlayer(state.timeline)
   state.player.onPosition((p) => {
-    $('#position').textContent = `m. ${p.measure}`
+    $('#position').textContent = `Measure ${p.measure} / ${last}`
     // Follow the note that started last: a held note (a whole note in the left hand) started earlier and would pin the
     // cursor to the start of the measure.
     const latest = state.player!.activeNotes().reduce<TimelineNote | null>((a, b) => (!a || b.startMs > a.startMs ? b : a), null)
@@ -122,20 +146,20 @@ async function openSong(id: string, view: View = 'practice'): Promise<void> {
     syncPlayButton()
     paintKeyboard()
   })
+  state.scoreStale = false
   show(view)
-  $('#song-title').textContent = state.song.score.title
-  const last = state.song.score.measures[state.song.score.measures.length - 1]?.number ?? 1
+  $('#song-title').title = $('#song-title').textContent = song.score.title
   const from = $<HTMLInputElement>('#loop-from')
   const to = $<HTMLInputElement>('#loop-to')
   from.max = to.max = String(last)
-  from.value = String(state.song.score.measures[0]?.number ?? 1)
+  from.value = String(song.score.measures[0]?.number ?? 1)
   to.value = String(Math.min(last, Number(from.value) + 7))
   state.view ??= new ScoreView($('#score'))
-  await state.view.load(scoreXml(), state.song.score.ticksPerQuarter)
+  await state.view.load(scoreXml(), song.score.ticksPerQuarter)
   state.scoreStale = view !== 'practice'
   applyControls()
   renderOmrPanel()
-  paintKeyboard()
+  state.player.seek(0)
 }
 
 // The MusicXML the score view draws: with the finger numbers switched on, the fingering the keyboard and hands use
@@ -168,12 +192,13 @@ function applyControls(): void {
   if (!player) return
   const scale = Number($<HTMLInputElement>('#tempo').value)
   $('#tempo-label').textContent = `${scale.toFixed(2)}×`
+  player.dynamics = $<HTMLSelectElement>('#dynamics').value as DynamicsMode
   player.setTempoScale(scale)
   player.setHands(hands())
   player.setMetronome(pressed('#metronome'))
   player.setPedal(pressed('#pedal'))
   const range = loopRange()
-  const last = state.song?.score.measures[state.song.score.measures.length - 1]?.number ?? 1
+  const last = state.song?.score.measures.at(-1)?.number ?? 1
   const valid = range.fromMeasure >= 1 && range.fromMeasure <= range.toMeasure && range.toMeasure <= last
   if (pressed('#loop-on') && !valid) notice(`Repeat range ${range.fromMeasure}–${range.toMeasure} is not valid; the whole piece plays.`, true)
   player.setLoop(pressed('#loop-on') && valid ? range : null)
@@ -207,7 +232,7 @@ function refinger(): void {
 }
 
 // Icon toggles keep their state in aria-pressed and remember it per machine under their id.
-const TOGGLES = ['#loop-on', '#metronome', '#pedal', '#keys-toggle', '#fingers-toggle', '#hands-toggle']
+const TOGGLES = ['#loop-on', '#metronome', '#pedal', '#keys-toggle', '#fingers-toggle', '#hands-toggle', '#fit-toggle']
 
 // A field the user types text into: keys there belong to the field, not to playback.
 function typing(target: EventTarget | null): boolean {
@@ -237,70 +262,123 @@ function restoreToggles(): void {
 }
 
 type ViewMode = '2d' | '3d' | 'waterfall'
-const VIEW_MODES: ViewMode[] = ['2d', '3d', 'waterfall']
+let mode: ViewMode = '2d'
 
-function viewMode(): ViewMode {
-  const value = $<HTMLSelectElement>('#view-mode').value as ViewMode
-  return VIEW_MODES.includes(value) ? value : '2d'
-}
-
-// 2D draws the canvas keyboard; 3D hands the same marks to the 3D piano, whose render loop picks them up.
-// The piano icon hides either one so the score gets the whole height; the hand icon only matters in 3D.
 function applyViewMode(): void {
-  const is3d = viewMode() === '3d'
+  const is3d = mode === '3d'
   const panel = pressed('#keys-toggle')
-  try {
-    localStorage.setItem('view-mode', viewMode())
-  } catch {}
+  for (const button of document.querySelectorAll<HTMLElement>('[data-mode]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === mode))
+  }
+  $('#fit-toggle').hidden = !panel
   $('#keyboard').hidden = is3d || !panel
-  $('#waterfall').hidden = viewMode() !== 'waterfall' || !panel
+  $('#waterfall').hidden = mode !== 'waterfall' || !panel
   $('#piano3d').hidden = !is3d || !panel
   $('#hands-toggle').hidden = !is3d || !panel
   $('#view-mode').hidden = !panel
   if (is3d && panel) {
-    piano3d ??= new Piano3D($('#piano3d'))
+    try {
+      piano3d ??= new Piano3D($('#piano3d'))
+    } catch (error) {
+      console.error(error)
+      notice('3D is unavailable. Using the 2D keyboard.', true)
+      mode = '2d'
+      applyViewMode()
+      return
+    }
     piano3d.setHandsVisible(pressed('#hands-toggle'))
     piano3d.start()
   } else piano3d?.stop()
   paintKeyboard()
 }
 
+function showDynamics(notes: TimelineNote[]): void {
+  const player = state.player
+  const label = $('#level')
+  const loudest = player && notes.reduce<TimelineNote | undefined>((a, b) =>
+    !a || attack(a, player.dynamics) < attack(b, player.dynamics) ? b : a, undefined)
+  if (!loudest || !player || player.dynamics === 'even' || (player.dynamics === 'score' && loudest.velocity === undefined)) {
+    label.textContent = '–'
+    return
+  }
+  const estimated = loudest.velocity === undefined
+  const value = attack(loudest, player.dynamics)
+  const text = (estimated ? '≈' : '') + nearestLevel(value)
+  if (label.textContent !== text) label.textContent = text
+}
+
 function paintKeyboard(): void {
+  if ($('#view-practice').hidden) return
+  const activeNotes = state.player?.activeNotes() ?? []
+  showDynamics(activeNotes)
+  if (!pressed('#keys-toggle')) return
+  const range = pressed('#fit-toggle') ? state.range : fullRange
   const ms = state.player?.position ?? 0
   // A key the hand already let go of (the pedal still holds its sound) is no longer shown as pressed.
-  const marks: KeyMark[] = (state.player?.activeNotes() ?? [])
+  const marks: KeyMark[] = activeNotes
     .filter((n) => n.releaseMs === undefined || ms < n.releaseMs)
-    .map((n) => ({ pitch: n.pitch, hand: n.hand, finger: n.finger, progress: (ms - n.startMs) / n.durationMs, tone: 'guide' }))
+    .map((n) => ({ pitch: n.pitch, hand: n.hand, finger: n.finger, progress: (ms - n.startMs) / n.durationMs, velocity: attack(n, state.player!.dynamics), tone: 'guide' }))
   for (const pitch of state.played) marks.push({ pitch, tone: 'played' })
   // The finger icon only hides the numbers; the 3D hands still use the fingers to place themselves.
   const numbers = pressed('#fingers-toggle')
-  if (viewMode() === '3d') {
+  if (mode === '3d') {
+    piano3d?.setRange(range)
     piano3d?.setNumbersVisible(numbers)
-    // A hand shows while it has a note within HAND_IDLE_MS before or after now; one with nothing to play hides.
+    // An idle hand pulls away in full-body view and hides in the close-up.
     const shown = hands()
     const active = (['R', 'L'] as Hand[]).filter(
       (h) =>
         shown.includes(h) &&
         (state.timeline?.notes ?? []).some(
-          (n) => n.hand === h && n.startMs < ms + HAND_IDLE_MS && Math.min(n.startMs + n.durationMs, n.releaseMs ?? Infinity) > ms - HAND_IDLE_MS,
+          (n) => n.hand === h && n.startMs < ms + HAND_IDLE_MS && noteEnd(n) > ms - HAND_IDLE_MS,
         ),
     )
     piano3d?.setActiveHands(active)
-    piano3d?.setMarks(marks)
-  } else drawKeyboard($<HTMLCanvasElement>('#keyboard'), numbers ? marks : marks.map((m) => ({ ...m, finger: undefined })))
-  if (viewMode() === 'waterfall' && state.timeline && pressed('#keys-toggle')) {
-    const shown = hands()
-    const falling = state.timeline.notes
-      .filter((n) => shown.includes(n.hand))
-      .map((n) => ({ pitch: n.pitch, hand: n.hand, startMs: n.startMs, endMs: Math.min(n.startMs + n.durationMs, n.releaseMs ?? Infinity), finger: numbers ? n.finger : undefined }))
-    drawWaterfall($<HTMLCanvasElement>('#waterfall'), falling, ms, WATERFALL_MS)
+    const upcoming: KeyMark[] = []
+    const tempo = Number($<HTMLInputElement>('#tempo').value)
+    const end = state.player?.loopRange?.toMs ?? Infinity
+    for (const n of state.timeline?.notes ?? []) {
+      const untilMs = (n.startMs - ms) / tempo
+      if (untilMs > 0 && untilMs <= LOOKAHEAD && n.startMs < end && n.finger && shown.includes(n.hand)) {
+        upcoming.push({ pitch: n.pitch, hand: n.hand, finger: n.finger, untilMs, progress: Math.max(0, 1 - untilMs / 170), tone: 'guide' })
+      }
+    }
+    upcoming.sort((a, b) => a.untilMs! - b.untilMs!)
+    const pedal = state.timeline && pressed('#pedal') ? pedalDepth(state.timeline, ms) : 0
+    const switch3d = $('#stage-pedal')
+    const enabled = pressed('#pedal')
+    if (pressed('#stage-pedal') !== enabled) {
+      switch3d.setAttribute('aria-pressed', String(enabled))
+      switch3d.querySelector('b')!.textContent = enabled ? 'On' : 'Off'
+    }
+    switch3d.classList.toggle('down', pedal > 0.4)
+    piano3d?.setMarks(marks, upcoming, pedal)
+    return
   }
+  if (!numbers) for (const mark of marks) mark.finger = undefined
+  drawKeyboard($('#keyboard'), marks, range)
+  if (mode === 'waterfall' && state.timeline) {
+    const shown = hands()
+    const notes = state.timeline.notes.filter((n) => n.startMs < ms + WATERFALL_MS && noteEnd(n) > ms && shown.includes(n.hand))
+    drawWaterfall($('#waterfall'), {
+      notes: numbers ? notes : notes.map((n) => ({ ...n, finger: undefined })),
+      beats: state.timeline.beats, now: ms, windowMs: WATERFALL_MS, range,
+    })
+  }
+}
+
+async function stepNote(dir: -1 | 1): Promise<void> {
+  const player = state.player
+  if (!player || player.playing) return
+  await loadSynth()
+  if (player === state.player && !player.playing) player.stepNote(dir)
 }
 
 async function togglePlay(): Promise<void> {
   const player = state.player
   if (!player) return
   await loadSynth()
+  if (player !== state.player) return
   if (player.playing) {
     player.pause()
   } else {
@@ -334,6 +412,8 @@ function syncPlayButton(): void {
   const button = $('#play')
   const next = state.player?.playing ? 'pause' : 'play'
   if (button.dataset.icon === next) return
+  $<HTMLButtonElement>('#previous').disabled = next === 'pause'
+  $<HTMLButtonElement>('#next').disabled = next === 'pause'
   button.dataset.icon = next
   button.setAttribute('aria-label', next === 'play' ? 'Play' : 'Pause')
   button.classList.toggle('playing', next === 'pause')
@@ -349,11 +429,11 @@ async function setupMidi(): Promise<void> {
   try {
     if (!navigator.requestMIDIAccess) throw new Error('Web MIDI is not available.')
     midiAccess = await navigator.requestMIDIAccess()
-  } catch (error) {
+  } catch {
     // Say it in the selector itself, so an empty box never stands there unexplained.
     select.replaceChildren(new Option('Not available', ''))
     select.disabled = true
-    throw error
+    return
   }
   const refresh = () => {
     const current = select.value
@@ -465,12 +545,19 @@ function wire(): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('#nav [data-view]')) {
     button.addEventListener('click', () => show(button.dataset.view as View))
   }
+  new ResizeObserver(paintExample).observe($('#preview-roll'))
+  $('#example').addEventListener('click', () => void guard(() => openScore(exampleStudy(), 'practice')))
+  $('#previous').addEventListener('click', () => void guard(() => stepNote(-1)))
+  $('#next').addEventListener('click', () => void guard(() => stepNote(1)))
   $('#import').addEventListener('click', () => void guard(importSong))
   $('#print').addEventListener('click', () => void guard(async () => state.view?.print()))
   $('#open-folder').addEventListener('click', () => void api.openLibraryFolder())
   $('#play').addEventListener('click', () => void guard(togglePlay))
   for (const id of ['#tempo', '#hand-r', '#hand-l', '#loop-from', '#loop-to']) {
-    $(id).addEventListener('input', applyControls)
+    $(id).addEventListener('input', () => {
+      applyControls()
+      paintKeyboard()
+    })
   }
   for (const id of ['#loop-on', '#metronome', '#pedal']) {
     $(id).addEventListener('click', () => {
@@ -479,6 +566,7 @@ function wire(): void {
       if (id === '#pedal') refinger()
     })
   }
+  $('#stage-pedal').addEventListener('click', () => $('#pedal').click())
   $('#keys-toggle').addEventListener('click', () => {
     setPressed('#keys-toggle', !pressed('#keys-toggle'))
     applyViewMode()
@@ -494,7 +582,27 @@ function wire(): void {
   })
   $('#loop-from').addEventListener('change', () => state.player?.seekMeasure(loopRange().fromMeasure))
   $('#score').addEventListener('click', seekToClick)
-  $('#view-mode').addEventListener('change', applyViewMode)
+  $('#fit-toggle').addEventListener('click', () => {
+    setPressed('#fit-toggle', !pressed('#fit-toggle'))
+    paintKeyboard()
+  })
+  for (const button of document.querySelectorAll<HTMLElement>('[data-mode]')) {
+    button.addEventListener('click', () => {
+      mode = button.dataset.mode as ViewMode
+      applyViewMode()
+      try {
+        localStorage.setItem('view-mode', mode)
+      } catch {}
+    })
+  }
+  $('#dynamics').addEventListener('change', () => {
+    const mode = $<HTMLSelectElement>('#dynamics').value as DynamicsMode
+    if (state.player) state.player.dynamics = mode
+    paintKeyboard()
+    try {
+      localStorage.setItem('dynamics', mode)
+    } catch {}
+  })
   $('#voice').addEventListener('change', () => {
     const value = $<HTMLSelectElement>('#voice').value as Voice
     setVoice(value)
@@ -520,35 +628,34 @@ function wire(): void {
     const log = value as { level: string; message: string }
     if (log.level !== 'info') notice(log.message, log.level === 'error')
   })
-  window.addEventListener('resize', paintKeyboard)
+  const canvasSize = new ResizeObserver(paintKeyboard)
+  canvasSize.observe($('#keyboard'))
+  canvasSize.observe($('#waterfall'))
   // Controls give the keyboard back once used, so Space plays and the arrows step notes instead of pressing the last
   // button again or nudging the tempo slider. A menu lets go after a choice, not on the click that opens it.
   document.addEventListener('click', (event) => {
     const target = event.target
     // The target is often the icon's SVG inside a button, so look up from any element.
-    if (target instanceof Element && !typing(target) && !(target instanceof HTMLSelectElement)) target.closest<HTMLElement>('button, input')?.blur()
+    if (!event.detail || !(target instanceof Element) || typing(target)) return
+    target.closest<HTMLElement>('button, input')?.blur()
   })
   document.addEventListener('change', (event) => {
-    if (event.target instanceof HTMLElement) event.target.blur()
+    if (event.target instanceof HTMLSelectElement) event.target.blur()
   })
   window.addEventListener('keydown', (event) => {
-    // Space plays on the practice screen unless the user is typing in a text field.
+    // Leave Space and arrow keys to controls reached with Tab.
     const target = event.target
-    const control = typing(target)
+    const control = typing(target) || target instanceof HTMLSelectElement || target instanceof HTMLInputElement
+    if (event.code === 'Space' && target instanceof HTMLButtonElement) return
     if (event.code === 'Space' && !control && !$('#view-practice').hidden) {
       event.preventDefault()
       void guard(togglePlay)
     }
     // Left and right step one note back or forward while paused, to study the hand shape chord by chord.
     const dir = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-    const field = typing(target) || target instanceof HTMLSelectElement
-    if (dir && !field && !$('#view-practice').hidden && state.player && !state.player.playing) {
+    if (dir && !control && !$('#view-practice').hidden && state.player && !state.player.playing) {
       event.preventDefault()
-      const player = state.player
-      void guard(async () => {
-        await loadSynth()
-        player.stepNote(dir)
-      })
+      void guard(() => stepNote(dir))
     }
   })
 }
@@ -556,12 +663,13 @@ function wire(): void {
 paintIcons()
 wire()
 try {
+  const dynamics = localStorage.getItem('dynamics')
+  if (dynamics === 'even' || dynamics === 'score') $<HTMLSelectElement>('#dynamics').value = dynamics
   const savedMode = localStorage.getItem('view-mode') as ViewMode
-  $<HTMLSelectElement>('#view-mode').value = VIEW_MODES.includes(savedMode) ? savedMode : '2d'
+  if (savedMode === '3d' || savedMode === 'waterfall') mode = savedMode
   $<HTMLSelectElement>('#voice').value = localStorage.getItem('voice') === 'digital' ? 'digital' : 'grand'
 } catch {}
 setVoice($<HTMLSelectElement>('#voice').value as Voice)
 restoreToggles()
 show('library')
-applyViewMode()
 void guard(setupMidi)

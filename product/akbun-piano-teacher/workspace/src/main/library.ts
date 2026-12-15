@@ -112,6 +112,11 @@ export async function loadSong(root: string, id: string) {
     fs.readFile(path.join(dir, 'score.musicxml'), 'utf8'),
     readJson<{ origins: MeasureOrigin[]; usage: VisionUsage }>(path.join(dir, 'omr', 'origins.json')).catch(() => null),
   ])
+  if (score.source === 'musicxml' && !score.measures.some((m) => m.dynamics) && /<dynamics|<wedge|\bdynamics=/.test(musicxml)) {
+    const parsed = parseMusicXmlText(musicxml, id)
+    score.measures.forEach((m, i) => { m.dynamics = parsed.measures[i]?.dynamics })
+    score.events.forEach((e, i) => { e.velocities = parsed.events[i]?.velocities })
+  }
   return { score, musicxml, origins: omr?.origins ?? null }
 }
 
