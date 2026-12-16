@@ -1,0 +1,890 @@
+[
+ {
+  "run": "none",
+  "turn": 1,
+  "compress_ms": 0.0,
+  "answer": "1일차 주문 중 **status가 `damaged`인 주문**은 아래 1건입니다.\n\n| 주문 번호 | Tracking 번호 |\n|-----------|---------------|\n| D1-",
+  "correct": false,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 60,
+   "prompt_tokens": 3107,
+   "total_tokens": 3167,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 60
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 0,
+    "text_tokens": 1,
+    "cache_write_tokens": 3106,
+    "cache_creation_tokens": 3106,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 3106,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 3106,
+   "cache_read_input_tokens": 0
+  },
+  "client_messages": 4,
+  "client_bytes": 9877,
+  "latency_ms": 2567,
+  "similarity": null,
+  "cost_usd": "0.0125505",
+  "provider": null
+ },
+ {
+  "run": "none",
+  "turn": 2,
+  "compress_ms": 0.0,
+  "answer": "9086783133",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 4215,
+   "total_tokens": 4222,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 3106,
+    "text_tokens": 1,
+    "cache_write_tokens": 1108,
+    "cache_creation_tokens": 1108,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 1108,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 1108,
+   "cache_read_input_tokens": 3106
+  },
+  "client_messages": 8,
+  "client_bytes": 13609,
+  "latency_ms": 844,
+  "similarity": null,
+  "cost_usd": "0.0051948",
+  "provider": null
+ },
+ {
+  "run": "none",
+  "turn": 3,
+  "compress_ms": 0.0,
+  "answer": "8973179728",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 5323,
+   "total_tokens": 5330,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 4214,
+    "text_tokens": 1,
+    "cache_write_tokens": 1108,
+    "cache_creation_tokens": 1108,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 1108,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 1108,
+   "cache_read_input_tokens": 4214
+  },
+  "client_messages": 12,
+  "client_bytes": 17341,
+  "latency_ms": 777,
+  "similarity": null,
+  "cost_usd": "0.0055272",
+  "provider": null
+ },
+ {
+  "run": "none",
+  "turn": 4,
+  "compress_ms": 0.0,
+  "answer": "1692866723",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 6431,
+   "total_tokens": 6438,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 5322,
+    "text_tokens": 1,
+    "cache_write_tokens": 1108,
+    "cache_creation_tokens": 1108,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 1108,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 1108,
+   "cache_read_input_tokens": 5322
+  },
+  "client_messages": 16,
+  "client_bytes": 21074,
+  "latency_ms": 835,
+  "similarity": null,
+  "cost_usd": "0.0058595999999999995",
+  "provider": null
+ },
+ {
+  "run": "none",
+  "turn": 5,
+  "compress_ms": 0.0,
+  "answer": "2133063676",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 7539,
+   "total_tokens": 7546,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 6430,
+    "text_tokens": 1,
+    "cache_write_tokens": 1108,
+    "cache_creation_tokens": 1108,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 1108,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 1108,
+   "cache_read_input_tokens": 6430
+  },
+  "client_messages": 20,
+  "client_bytes": 24806,
+  "latency_ms": 865,
+  "similarity": null,
+  "cost_usd": "0.006192",
+  "provider": null
+ },
+ {
+  "run": "none",
+  "turn": 6,
+  "compress_ms": 0.0,
+  "answer": "9456965186",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 8,
+   "prompt_tokens": 7574,
+   "total_tokens": 7582,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 8
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 7538,
+    "text_tokens": 3,
+    "cache_write_tokens": 33,
+    "cache_creation_tokens": 33,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 33,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 33,
+   "cache_read_input_tokens": 7538
+  },
+  "client_messages": 22,
+  "client_bytes": 24980,
+  "latency_ms": 937,
+  "similarity": null,
+  "cost_usd": "0.0025141499999999997",
+  "provider": null
+ },
+ {
+  "run": "client-once",
+  "turn": 1,
+  "compress_ms": 27.3,
+  "answer": "1일차 주문 중 `damaged` 상태인 주문은 **D1-013** 한 건이며, 해당 주문의 tracking 번호는 **3878940490** 입니다.",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 60,
+   "prompt_tokens": 2607,
+   "total_tokens": 2667,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 60
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 0,
+    "text_tokens": 1,
+    "cache_write_tokens": 2606,
+    "cache_creation_tokens": 2606,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 2606,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 2606,
+   "cache_read_input_tokens": 0
+  },
+  "client_messages": 4,
+  "client_bytes": 7883,
+  "latency_ms": 1209,
+  "similarity": null,
+  "cost_usd": "0.0106755",
+  "provider": null
+ },
+ {
+  "run": "client-once",
+  "turn": 2,
+  "compress_ms": 18.3,
+  "answer": "9086783133",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 3216,
+   "total_tokens": 3223,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 2606,
+    "text_tokens": 1,
+    "cache_write_tokens": 609,
+    "cache_creation_tokens": 609,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 609,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 609,
+   "cache_read_input_tokens": 2606
+  },
+  "client_messages": 8,
+  "client_bytes": 9621,
+  "latency_ms": 829,
+  "similarity": null,
+  "cost_usd": "0.0031735500000000002",
+  "provider": null
+ },
+ {
+  "run": "client-once",
+  "turn": 3,
+  "compress_ms": 18.5,
+  "answer": "8973179728",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 3825,
+   "total_tokens": 3832,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 3215,
+    "text_tokens": 1,
+    "cache_write_tokens": 609,
+    "cache_creation_tokens": 609,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 609,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 609,
+   "cache_read_input_tokens": 3215
+  },
+  "client_messages": 12,
+  "client_bytes": 11359,
+  "latency_ms": 869,
+  "similarity": null,
+  "cost_usd": "0.0033562500000000003",
+  "provider": null
+ },
+ {
+  "run": "client-once",
+  "turn": 4,
+  "compress_ms": 22.9,
+  "answer": "1692866723",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 4434,
+   "total_tokens": 4441,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 3824,
+    "text_tokens": 1,
+    "cache_write_tokens": 609,
+    "cache_creation_tokens": 609,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 609,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 609,
+   "cache_read_input_tokens": 3824
+  },
+  "client_messages": 16,
+  "client_bytes": 13098,
+  "latency_ms": 918,
+  "similarity": null,
+  "cost_usd": "0.00353895",
+  "provider": null
+ },
+ {
+  "run": "client-once",
+  "turn": 5,
+  "compress_ms": 20.8,
+  "answer": "2133063676",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 5043,
+   "total_tokens": 5050,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 4433,
+    "text_tokens": 1,
+    "cache_write_tokens": 609,
+    "cache_creation_tokens": 609,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 609,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 609,
+   "cache_read_input_tokens": 4433
+  },
+  "client_messages": 20,
+  "client_bytes": 14836,
+  "latency_ms": 753,
+  "similarity": null,
+  "cost_usd": "0.00372165",
+  "provider": null
+ },
+ {
+  "run": "client-once",
+  "turn": 6,
+  "compress_ms": 0.0,
+  "answer": "9456965186",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 8,
+   "prompt_tokens": 5078,
+   "total_tokens": 5086,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 8
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 5042,
+    "text_tokens": 3,
+    "cache_write_tokens": 33,
+    "cache_creation_tokens": 33,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 33,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 33,
+   "cache_read_input_tokens": 5042
+  },
+  "client_messages": 22,
+  "client_bytes": 15010,
+  "latency_ms": 1164,
+  "similarity": null,
+  "cost_usd": "0.00176535",
+  "provider": null
+ },
+ {
+  "run": "gateway",
+  "turn": 1,
+  "compress_ms": 0.0,
+  "answer": "1일차 주문 중 **status가 `damaged`인 주문**은 아래 1건입니다.\n\n| 주문 번호 | Tracking 번호 |\n|-----------|---------------|\n| D1-",
+  "correct": false,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 60,
+   "prompt_tokens": 3109,
+   "total_tokens": 3169,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 60
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 0,
+    "text_tokens": 1,
+    "cache_write_tokens": 3108,
+    "cache_creation_tokens": 3108,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 3108,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 3108,
+   "cache_read_input_tokens": 0
+  },
+  "client_messages": 4,
+  "client_bytes": 9905,
+  "latency_ms": 1778,
+  "similarity": null,
+  "cost_usd": "0.012558",
+  "provider": null
+ },
+ {
+  "run": "gateway",
+  "turn": 2,
+  "compress_ms": 0.0,
+  "answer": "9086783133",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 3718,
+   "total_tokens": 3725,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 1689,
+    "text_tokens": 1,
+    "cache_write_tokens": 2028,
+    "cache_creation_tokens": 2028,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 2028,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 2028,
+   "cache_read_input_tokens": 1689
+  },
+  "client_messages": 8,
+  "client_bytes": 13637,
+  "latency_ms": 872,
+  "similarity": null,
+  "cost_usd": "0.008219699999999998",
+  "provider": null
+ },
+ {
+  "run": "gateway",
+  "turn": 3,
+  "compress_ms": 0.0,
+  "answer": "8973179728",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 4327,
+   "total_tokens": 4334,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 1689,
+    "text_tokens": 1,
+    "cache_write_tokens": 2637,
+    "cache_creation_tokens": 2637,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 2637,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 2637,
+   "cache_read_input_tokens": 1689
+  },
+  "client_messages": 12,
+  "client_bytes": 17369,
+  "latency_ms": 918,
+  "similarity": null,
+  "cost_usd": "0.01050345",
+  "provider": null
+ },
+ {
+  "run": "gateway",
+  "turn": 4,
+  "compress_ms": 0.0,
+  "answer": "1692866723",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 4936,
+   "total_tokens": 4943,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 1689,
+    "text_tokens": 1,
+    "cache_write_tokens": 3246,
+    "cache_creation_tokens": 3246,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 3246,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 3246,
+   "cache_read_input_tokens": 1689
+  },
+  "client_messages": 16,
+  "client_bytes": 21102,
+  "latency_ms": 1100,
+  "similarity": null,
+  "cost_usd": "0.0127872",
+  "provider": null
+ },
+ {
+  "run": "gateway",
+  "turn": 5,
+  "compress_ms": 0.0,
+  "answer": "2133063676",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 5545,
+   "total_tokens": 5552,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 1689,
+    "text_tokens": 1,
+    "cache_write_tokens": 3855,
+    "cache_creation_tokens": 3855,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 3855,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 3855,
+   "cache_read_input_tokens": 1689
+  },
+  "client_messages": 20,
+  "client_bytes": 24834,
+  "latency_ms": 983,
+  "similarity": null,
+  "cost_usd": "0.01507095",
+  "provider": null
+ },
+ {
+  "run": "gateway",
+  "turn": 6,
+  "compress_ms": 0.0,
+  "answer": "9456965186",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 8,
+   "prompt_tokens": 5081,
+   "total_tokens": 5089,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 8
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 1689,
+    "text_tokens": 3,
+    "cache_write_tokens": 3389,
+    "cache_creation_tokens": 3389,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 3389,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 3389,
+   "cache_read_input_tokens": 1689
+  },
+  "client_messages": 22,
+  "client_bytes": 25008,
+  "latency_ms": 1054,
+  "similarity": null,
+  "cost_usd": "0.013344449999999999",
+  "provider": null
+ },
+ {
+  "run": "both",
+  "turn": 1,
+  "compress_ms": 17.6,
+  "answer": "1일차 주문 중 `status`가 **damaged**인 주문은 **D1-013** 한 건이며, 해당 주문의 tracking 번호는 **3878940490**입니다.",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 60,
+   "prompt_tokens": 2606,
+   "total_tokens": 2666,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 60
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 0,
+    "text_tokens": 1,
+    "cache_write_tokens": 2605,
+    "cache_creation_tokens": 2605,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 2605,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 2605,
+   "cache_read_input_tokens": 0
+  },
+  "client_messages": 4,
+  "client_bytes": 7911,
+  "latency_ms": 1118,
+  "similarity": null,
+  "cost_usd": "0.010671749999999999",
+  "provider": null
+ },
+ {
+  "run": "both",
+  "turn": 2,
+  "compress_ms": 17.5,
+  "answer": "9086783133",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 3215,
+   "total_tokens": 3222,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 2605,
+    "text_tokens": 1,
+    "cache_write_tokens": 609,
+    "cache_creation_tokens": 609,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 609,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 609,
+   "cache_read_input_tokens": 2605
+  },
+  "client_messages": 8,
+  "client_bytes": 9649,
+  "latency_ms": 827,
+  "similarity": null,
+  "cost_usd": "0.0031732500000000003",
+  "provider": null
+ },
+ {
+  "run": "both",
+  "turn": 3,
+  "compress_ms": 17.5,
+  "answer": "8973179728",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 3824,
+   "total_tokens": 3831,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 3214,
+    "text_tokens": 1,
+    "cache_write_tokens": 609,
+    "cache_creation_tokens": 609,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 609,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 609,
+   "cache_read_input_tokens": 3214
+  },
+  "client_messages": 12,
+  "client_bytes": 11387,
+  "latency_ms": 847,
+  "similarity": null,
+  "cost_usd": "0.00335595",
+  "provider": null
+ },
+ {
+  "run": "both",
+  "turn": 4,
+  "compress_ms": 17.3,
+  "answer": "1692866723",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 4433,
+   "total_tokens": 4440,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 3823,
+    "text_tokens": 1,
+    "cache_write_tokens": 609,
+    "cache_creation_tokens": 609,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 609,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 609,
+   "cache_read_input_tokens": 3823
+  },
+  "client_messages": 16,
+  "client_bytes": 13126,
+  "latency_ms": 850,
+  "similarity": null,
+  "cost_usd": "0.00353865",
+  "provider": null
+ },
+ {
+  "run": "both",
+  "turn": 5,
+  "compress_ms": 17.4,
+  "answer": "2133063676",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 7,
+   "prompt_tokens": 5042,
+   "total_tokens": 5049,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 7
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 4432,
+    "text_tokens": 1,
+    "cache_write_tokens": 609,
+    "cache_creation_tokens": 609,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 609,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 609,
+   "cache_read_input_tokens": 4432
+  },
+  "client_messages": 20,
+  "client_bytes": 14864,
+  "latency_ms": 847,
+  "similarity": null,
+  "cost_usd": "0.00372135",
+  "provider": null
+ },
+ {
+  "run": "both",
+  "turn": 6,
+  "compress_ms": 0.0,
+  "answer": "9456965186",
+  "correct": true,
+  "fact_reached_provider": null,
+  "tool_chars": [],
+  "tools": [],
+  "usage": {
+   "completion_tokens": 8,
+   "prompt_tokens": 5077,
+   "total_tokens": 5085,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0,
+    "text_tokens": 8
+   },
+   "prompt_tokens_details": {
+    "cached_tokens": 5041,
+    "text_tokens": 3,
+    "cache_write_tokens": 33,
+    "cache_creation_tokens": 33,
+    "cache_creation_token_details": {
+     "ephemeral_5m_input_tokens": 33,
+     "ephemeral_1h_input_tokens": 0
+    }
+   },
+   "cache_creation_input_tokens": 33,
+   "cache_read_input_tokens": 5041
+  },
+  "client_messages": 22,
+  "client_bytes": 15038,
+  "latency_ms": 1039,
+  "similarity": null,
+  "cost_usd": "0.0017650499999999998",
+  "provider": null
+ }
+]

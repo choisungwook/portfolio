@@ -1,0 +1,50 @@
+[
+ {
+  "run": "question-only",
+  "relation": "같은 뜻",
+  "question": "배송비는 얼마인가요?",
+  "similarity": 0.989946329640763
+ },
+ {
+  "run": "question-only",
+  "relation": "같은 뜻",
+  "question": "택배비 얼마 내야 해요?",
+  "similarity": 0.9498330767273689
+ },
+ {
+  "run": "question-only",
+  "relation": "다른 뜻",
+  "question": "비닐을 뜯은 만화책도 반품되나요?",
+  "similarity": 0.30887566383390236
+ },
+ {
+  "run": "question-only",
+  "relation": "다른 뜻",
+  "question": "카드로 결제했는데 환불은 며칠 걸려요?",
+  "similarity": 0.3273363296796983
+ },
+ {
+  "run": "with-system",
+  "relation": "같은 뜻",
+  "question": "배송비는 얼마인가요?",
+  "similarity": 0.9997920452820029
+ },
+ {
+  "run": "with-system",
+  "relation": "같은 뜻",
+  "question": "택배비 얼마 내야 해요?",
+  "similarity": 0.9985174172789019
+ },
+ {
+  "run": "with-system",
+  "relation": "다른 뜻",
+  "question": "비닐을 뜯은 만화책도 반품되나요?",
+  "similarity": 0.9757539720909533
+ },
+ {
+  "run": "with-system",
+  "relation": "다른 뜻",
+  "question": "카드로 결제했는데 환불은 며칠 걸려요?",
+  "similarity": 0.9878718465616508
+ }
+]

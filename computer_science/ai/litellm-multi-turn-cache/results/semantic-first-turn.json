@@ -1,0 +1,445 @@
+[
+ {
+  "run": "session-A",
+  "turn": 1,
+  "question": "배송비가 얼마예요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 2,
+  "client_bytes": 5954,
+  "latency_ms": 14088,
+  "similarity": "0.0",
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 2,
+   "roles": [
+    "system",
+    "user"
+   ],
+   "last_user": "배송비가 얼마예요?",
+   "request_bytes": 5973,
+   "prompt_tokens": 1045,
+   "cached_tokens": 1035,
+   "prompt_eval_ms": 196.636,
+   "wall_ms": 1800.0506669050083
+  },
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 2,
+  "question": "제주로 보내면 추가 요금이 있나요?",
+  "answer": "네, 제주로 배송할 때는 기본 배송비 3,000원이 추가됩니다.",
+  "client_messages": 4,
+  "client_bytes": 6552,
+  "latency_ms": 27280,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 4,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "user"
+   ],
+   "last_user": "제주로 보내면 추가 요금이 있나요?",
+   "request_bytes": 6599,
+   "prompt_tokens": 1143,
+   "cached_tokens": 1120,
+   "prompt_eval_ms": 3071.179,
+   "wall_ms": 27252.55138799548
+  },
+  "usage": {
+   "completion_tokens": 26,
+   "prompt_tokens": 1143,
+   "total_tokens": 1169
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 3,
+  "question": "그럼 언제 도착해요?",
+  "answer": "출고된 주문은 수도권 기준 1일, 그 밖의 지역은 2일 안에 도착합니다. 제주와 도서 산간 지역은 최대 4일이 걸린답니다.",
+  "client_messages": 6,
+  "client_bytes": 6814,
+  "latency_ms": 1216,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 6,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user"
+   ],
+   "last_user": "그럼 언제 도착해요?",
+   "request_bytes": 6889,
+   "prompt_tokens": 1186,
+   "cached_tokens": 1168,
+   "prompt_eval_ms": 125.606,
+   "wall_ms": 1196.9519590493292
+  },
+  "usage": {
+   "completion_tokens": 51,
+   "prompt_tokens": 1186,
+   "total_tokens": 1237
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 4,
+  "question": "받은 책이 파본이면 어떻게 하나요?",
+  "answer": "파본, 낙장, 오배송은 수령일로부터 30일 안에 접수하면 배송비 없이 교환하거나 환불이 가능합니다.",
+  "client_messages": 8,
+  "client_bytes": 7267,
+  "latency_ms": 1034,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 8,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user"
+   ],
+   "last_user": "받은 책이 파본이면 어떻게 하나요?",
+   "request_bytes": 7370,
+   "prompt_tokens": 1258,
+   "cached_tokens": 1236,
+   "prompt_eval_ms": 166.343,
+   "wall_ms": 1020.2169170370325
+  },
+  "usage": {
+   "completion_tokens": 40,
+   "prompt_tokens": 1258,
+   "total_tokens": 1298
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 5,
+  "question": "카드로 결제했는데 환불은 며칠 걸려요?",
+  "answer": "신용카드 결제로 환불을 받을 때는 환불 시작 뒤 카드사에 따라 3~5영업일이 걸립니다.",
+  "client_messages": 10,
+  "client_bytes": 7689,
+  "latency_ms": 1141,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 10,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user"
+   ],
+   "last_user": "카드로 결제했는데 환불은 며칠 걸려요?",
+   "request_bytes": 7820,
+   "prompt_tokens": 1324,
+   "cached_tokens": 1297,
+   "prompt_eval_ms": 223.478,
+   "wall_ms": 1125.6649170536548
+  },
+  "usage": {
+   "completion_tokens": 40,
+   "prompt_tokens": 1324,
+   "total_tokens": 1364
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 6,
+  "question": "포인트로 낸 금액은요?",
+  "answer": "포인트로 결제한 금액은 환불 시작과 동시에 포인트로 돌려받습니다. 유효 기간은 원래 기간을 따른답니다.",
+  "client_messages": 12,
+  "client_bytes": 8030,
+  "latency_ms": 1212,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 12,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user"
+   ],
+   "last_user": "포인트로 낸 금액은요?",
+   "request_bytes": 8189,
+   "prompt_tokens": 1385,
+   "cached_tokens": 1363,
+   "prompt_eval_ms": 166.409,
+   "wall_ms": 1194.9647919973359
+  },
+  "usage": {
+   "completion_tokens": 43,
+   "prompt_tokens": 1385,
+   "total_tokens": 1428
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 7,
+  "question": "숲 등급이면 배송비가 달라지나요?",
+  "answer": "숲 등급 회원은 주문 금액과 관계없이 기본 배송비가 무료입니다. 매달 2,000원 쿠폰을 한 장 받는 뿐입니다.",
+  "client_messages": 14,
+  "client_bytes": 8461,
+  "latency_ms": 1264,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 14,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user"
+   ],
+   "last_user": "숲 등급이면 배송비가 달라지나요?",
+   "request_bytes": 8648,
+   "prompt_tokens": 1453,
+   "cached_tokens": 1427,
+   "prompt_eval_ms": 183.913,
+   "wall_ms": 1249.0096250548959
+  },
+  "usage": {
+   "completion_tokens": 47,
+   "prompt_tokens": 1453,
+   "total_tokens": 1500
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 8,
+  "question": "비닐을 뜯은 만화책도 반품되나요?",
+  "answer": "비닐을 뜯은 만화책, 화보집, 음반은 단순 변심으로 반품할 수 없습니다.",
+  "client_messages": 16,
+  "client_bytes": 8882,
+  "latency_ms": 1000,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 16,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user"
+   ],
+   "last_user": "비닐을 뜯은 만화책도 반품되나요?",
+   "request_bytes": 9097,
+   "prompt_tokens": 1526,
+   "cached_tokens": 1499,
+   "prompt_eval_ms": 218.2,
+   "wall_ms": 986.0590420430526
+  },
+  "usage": {
+   "completion_tokens": 32,
+   "prompt_tokens": 1526,
+   "total_tokens": 1558
+  }
+ },
+ {
+  "run": "session-B",
+  "turn": 1,
+  "question": "배송비는 얼마인가요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 2,
+  "client_bytes": 5960,
+  "latency_ms": 12249,
+  "similarity": "0.999791860580444",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-B",
+  "turn": 2,
+  "question": "제주로 보내면 추가 요금이 있나요?",
+  "answer": "네, 제주로 보내면 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 4,
+  "client_bytes": 6558,
+  "latency_ms": 1118,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 4,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "user"
+   ],
+   "last_user": "제주로 보내면 추가 요금이 있나요?",
+   "request_bytes": 6605,
+   "prompt_tokens": 1144,
+   "cached_tokens": 1035,
+   "prompt_eval_ms": 613.336,
+   "wall_ms": 1100.3240409772843
+  },
+  "usage": {
+   "completion_tokens": 23,
+   "prompt_tokens": 1144,
+   "total_tokens": 1167
+  }
+ },
+ {
+  "run": "session-B",
+  "turn": 3,
+  "question": "그럼 언제 도착해요?",
+  "answer": "수령일로부터 1일이 경과하면 도착합니다. 제주와 도서 산간 지역은 최대 4일이 걸릴 수 있습니다.",
+  "client_messages": 6,
+  "client_bytes": 6807,
+  "latency_ms": 923,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 6,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user"
+   ],
+   "last_user": "그럼 언제 도착해요?",
+   "request_bytes": 6882,
+   "prompt_tokens": 1184,
+   "cached_tokens": 1166,
+   "prompt_eval_ms": 146.354,
+   "wall_ms": 908.26441696845
+  },
+  "usage": {
+   "completion_tokens": 37,
+   "prompt_tokens": 1184,
+   "total_tokens": 1221
+  }
+ },
+ {
+  "run": "session-B",
+  "turn": 4,
+  "question": "받은 책이 파본이면 어떻게 하나요?",
+  "answer": "파본이거나 낙장된 책은 수령일로부터 30일 이내에 접수하면 배송비 없이 교환하거나 환불이 가능합니다.",
+  "client_messages": 8,
+  "client_bytes": 7211,
+  "latency_ms": 1022,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 8,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user",
+    "assistant",
+    "user"
+   ],
+   "last_user": "받은 책이 파본이면 어떻게 하나요?",
+   "request_bytes": 7314,
+   "prompt_tokens": 1242,
+   "cached_tokens": 1220,
+   "prompt_eval_ms": 156.084,
+   "wall_ms": 1008.5661669727415
+  },
+  "usage": {
+   "completion_tokens": 40,
+   "prompt_tokens": 1242,
+   "total_tokens": 1282
+  }
+ },
+ {
+  "run": "session-C",
+  "turn": 1,
+  "question": "비닐을 뜯은 만화책도 반품되나요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 2,
+  "client_bytes": 5992,
+  "latency_ms": 12477,
+  "similarity": "0.9757532477379",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ }
+]

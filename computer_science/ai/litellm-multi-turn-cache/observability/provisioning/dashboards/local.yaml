@@ -1,0 +1,5 @@
+apiVersion: 1
+providers:
+  - name: multi-turn-cache
+    type: file
+    options: { path: /etc/grafana/dashboards }

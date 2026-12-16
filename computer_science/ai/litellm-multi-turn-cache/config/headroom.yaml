@@ -1,0 +1,18 @@
+# Headroom guardrail. default_on이 아니므로 요청에 guardrails를 적은 호출만 압축한다
+include: ["base.yaml"]
+
+litellm_settings:
+  callbacks: ["prometheus"]
+  require_auth_for_metrics_endpoint: false
+  num_retries: 0
+
+guardrails:
+  - guardrail_name: headroom          # 기본값: 압축 결과에 복원용 hash가 있으면 headroom_retrieve 도구를 요청에 넣는다
+    litellm_params: &headroom
+      guardrail: headroom
+      mode: pre_call
+      api_base: http://headroom:8787
+      api_key: sk-headroom-local
+      unreachable_fallback: fail_open  # 기본값 fail_closed는 압축 서비스가 죽으면 LLM 호출도 502로 막는다
+  - guardrail_name: headroom-no-ccr
+    litellm_params: { <<: *headroom, ccr_retrieval: false }

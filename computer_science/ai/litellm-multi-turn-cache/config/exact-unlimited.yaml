@@ -1,0 +1,14 @@
+# exact cache. 메시지 수 제한을 풀어 긴 대화도 저장한다
+include: ["base.yaml"]
+
+litellm_settings:
+  callbacks: ["prometheus"]
+  require_auth_for_metrics_endpoint: false
+  num_retries: 0
+  cache: true
+  cache_params:
+    type: redis
+    host: valkey
+    port: 6379
+    ttl: 3600
+    max_messages: null

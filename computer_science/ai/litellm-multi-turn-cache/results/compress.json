@@ -1,0 +1,1910 @@
+[
+ {
+  "run": "none",
+  "turn": 1,
+  "compress_ms": 0.0,
+  "answer": "주문 번호 D1-013의 tracking 번호는 3878940490입니다.",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 29,
+   "prompt_tokens": 2524,
+   "total_tokens": 2553
+  },
+  "client_messages": 4,
+  "client_bytes": 9868,
+  "latency_ms": 11410,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 4,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "1일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 9890,
+   "prompt_tokens": 2524,
+   "cached_tokens": 3,
+   "prompt_eval_ms": 10592.416,
+   "wall_ms": 11390.443047042936
+  }
+ },
+ {
+  "run": "none",
+  "turn": 2,
+  "compress_ms": 0.0,
+  "answer": "9086783133",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   2597,
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 3875,
+   "total_tokens": 3886
+  },
+  "client_messages": 8,
+  "client_bytes": 13600,
+  "latency_ms": 7651,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 8,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "2일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 13652,
+   "prompt_tokens": 3875,
+   "cached_tokens": 2524,
+   "prompt_eval_ms": 7259.268,
+   "wall_ms": 7635.257211979479
+  }
+ },
+ {
+  "run": "none",
+  "turn": 3,
+  "compress_ms": 0.0,
+  "answer": "8973179728",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   2597,
+   2597,
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 5226,
+   "total_tokens": 5237
+  },
+  "client_messages": 12,
+  "client_bytes": 17332,
+  "latency_ms": 8642,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 12,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "3일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 17414,
+   "prompt_tokens": 5226,
+   "cached_tokens": 3885,
+   "prompt_eval_ms": 8183.574,
+   "wall_ms": 8625.519212102517
+  }
+ },
+ {
+  "run": "none",
+  "turn": 4,
+  "compress_ms": 0.0,
+  "answer": "1692866723",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   2597,
+   2597,
+   2597,
+   2598
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 6578,
+   "total_tokens": 6589
+  },
+  "client_messages": 16,
+  "client_bytes": 21065,
+  "latency_ms": 9756,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 16,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "4일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 21177,
+   "prompt_tokens": 6578,
+   "cached_tokens": 5236,
+   "prompt_eval_ms": 9249.739,
+   "wall_ms": 9737.712003989145
+  }
+ },
+ {
+  "run": "none",
+  "turn": 5,
+  "compress_ms": 0.0,
+  "answer": "2133063676",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   2597,
+   2597,
+   2597,
+   2598,
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 7929,
+   "total_tokens": 7940
+  },
+  "client_messages": 20,
+  "client_bytes": 24797,
+  "latency_ms": 10995,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 20,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "5일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 24939,
+   "prompt_tokens": 7929,
+   "cached_tokens": 6588,
+   "prompt_eval_ms": 10391.619,
+   "wall_ms": 10977.827004971914
+  }
+ },
+ {
+  "run": "none",
+  "turn": 6,
+  "compress_ms": 0.0,
+  "answer": "",
+  "correct": false,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   2597,
+   2597,
+   2597,
+   2598,
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 25,
+   "prompt_tokens": 7968,
+   "total_tokens": 7993
+  },
+  "client_messages": 22,
+  "client_bytes": 24971,
+  "latency_ms": 2067,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 22,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user"
+   ],
+   "last_user": "1일차 주문 D1-007의 tracking 번호만 답하세요.",
+   "request_bytes": 25141,
+   "prompt_tokens": 7968,
+   "cached_tokens": 7939,
+   "prompt_eval_ms": 662.215,
+   "wall_ms": 2049.336585099809
+  }
+ },
+ {
+  "run": "client-each",
+  "turn": 1,
+  "compress_ms": 28.8,
+  "answer": "受损된 주문의 tracking 번호는 다음과 같습니다:\n\n- D1-011: 대구, 26,000원\n- D1-023: 부산, 40,000원",
+  "correct": false,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 52,
+   "prompt_tokens": 2020,
+   "total_tokens": 2072
+  },
+  "client_messages": 4,
+  "client_bytes": 7874,
+  "latency_ms": 9509,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 4,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "1일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 7896,
+   "prompt_tokens": 2020,
+   "cached_tokens": 6,
+   "prompt_eval_ms": 8093.011,
+   "wall_ms": 9495.46496302355
+  }
+ },
+ {
+  "run": "client-each",
+  "turn": 2,
+  "compress_ms": 49.9,
+  "answer": "9086783133",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 2865,
+   "total_tokens": 2876
+  },
+  "client_messages": 8,
+  "client_bytes": 9612,
+  "latency_ms": 4528,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 8,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "2일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 9664,
+   "prompt_tokens": 2865,
+   "cached_tokens": 2020,
+   "prompt_eval_ms": 4131.875,
+   "wall_ms": 4513.92683503218
+  }
+ },
+ {
+  "run": "client-each",
+  "turn": 3,
+  "compress_ms": 70.2,
+  "answer": "8973179728",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 3710,
+   "total_tokens": 3721
+  },
+  "client_messages": 12,
+  "client_bytes": 11350,
+  "latency_ms": 5033,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 12,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "3일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 11432,
+   "prompt_tokens": 3710,
+   "cached_tokens": 2875,
+   "prompt_eval_ms": 4585.887,
+   "wall_ms": 5018.387418007478
+  }
+ },
+ {
+  "run": "client-each",
+  "turn": 4,
+  "compress_ms": 91.6,
+  "answer": "1692866723",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 4556,
+   "total_tokens": 4567
+  },
+  "client_messages": 16,
+  "client_bytes": 13089,
+  "latency_ms": 5420,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 16,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "4일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 13201,
+   "prompt_tokens": 4556,
+   "cached_tokens": 3720,
+   "prompt_eval_ms": 5013.501,
+   "wall_ms": 5403.23370997794
+  }
+ },
+ {
+  "run": "client-each",
+  "turn": 5,
+  "compress_ms": 123.3,
+  "answer": "2133063676",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 5401,
+   "total_tokens": 5412
+  },
+  "client_messages": 20,
+  "client_bytes": 14827,
+  "latency_ms": 8969,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 20,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "5일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 14969,
+   "prompt_tokens": 5401,
+   "cached_tokens": 4566,
+   "prompt_eval_ms": 6321.134,
+   "wall_ms": 8940.296837943606
+  }
+ },
+ {
+  "run": "client-each",
+  "turn": 6,
+  "compress_ms": 166.2,
+  "answer": "",
+  "correct": false,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 25,
+   "prompt_tokens": 5440,
+   "total_tokens": 5465
+  },
+  "client_messages": 22,
+  "client_bytes": 15001,
+  "latency_ms": 4511,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 22,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user"
+   ],
+   "last_user": "1일차 주문 D1-007의 tracking 번호만 답하세요.",
+   "request_bytes": 15171,
+   "prompt_tokens": 5440,
+   "cached_tokens": 5411,
+   "prompt_eval_ms": 733.768,
+   "wall_ms": 4486.76583589986
+  }
+ },
+ {
+  "run": "client-once",
+  "turn": 1,
+  "compress_ms": 19.6,
+  "answer": "受损된 주문의 tracking 번호는 D1-011입니다.",
+  "correct": false,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 18,
+   "prompt_tokens": 2018,
+   "total_tokens": 2036
+  },
+  "client_messages": 4,
+  "client_bytes": 7874,
+  "latency_ms": 8879,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 4,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "1일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 7896,
+   "prompt_tokens": 2018,
+   "cached_tokens": 6,
+   "prompt_eval_ms": 8408.457,
+   "wall_ms": 8860.301045002416
+  }
+ },
+ {
+  "run": "client-once",
+  "turn": 2,
+  "compress_ms": 17.9,
+  "answer": "9086783133",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 2863,
+   "total_tokens": 2874
+  },
+  "client_messages": 8,
+  "client_bytes": 9612,
+  "latency_ms": 4565,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 8,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "2일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 9664,
+   "prompt_tokens": 2863,
+   "cached_tokens": 2018,
+   "prompt_eval_ms": 4225.983,
+   "wall_ms": 4549.112168955617
+  }
+ },
+ {
+  "run": "client-once",
+  "turn": 3,
+  "compress_ms": 16.0,
+  "answer": "8973179728",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 3708,
+   "total_tokens": 3719
+  },
+  "client_messages": 12,
+  "client_bytes": 11350,
+  "latency_ms": 4974,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 12,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "3일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 11432,
+   "prompt_tokens": 3708,
+   "cached_tokens": 2873,
+   "prompt_eval_ms": 4591.641,
+   "wall_ms": 4957.129753078334
+  }
+ },
+ {
+  "run": "client-once",
+  "turn": 4,
+  "compress_ms": 17.6,
+  "answer": "1692866723",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 4554,
+   "total_tokens": 4565
+  },
+  "client_messages": 16,
+  "client_bytes": 13089,
+  "latency_ms": 5484,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 16,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "4일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 13201,
+   "prompt_tokens": 4554,
+   "cached_tokens": 3718,
+   "prompt_eval_ms": 5041.937,
+   "wall_ms": 5468.001835979521
+  }
+ },
+ {
+  "run": "client-once",
+  "turn": 5,
+  "compress_ms": 16.3,
+  "answer": "2133063676",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 5399,
+   "total_tokens": 5410
+  },
+  "client_messages": 20,
+  "client_bytes": 14827,
+  "latency_ms": 7202,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 20,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "5일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 14969,
+   "prompt_tokens": 5399,
+   "cached_tokens": 4564,
+   "prompt_eval_ms": 6690.271,
+   "wall_ms": 7181.877837050706
+  }
+ },
+ {
+  "run": "client-once",
+  "turn": 6,
+  "compress_ms": 0.0,
+  "answer": "",
+  "correct": false,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 25,
+   "prompt_tokens": 5438,
+   "total_tokens": 5463
+  },
+  "client_messages": 22,
+  "client_bytes": 15001,
+  "latency_ms": 1641,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 22,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user"
+   ],
+   "last_user": "1일차 주문 D1-007의 tracking 번호만 답하세요.",
+   "request_bytes": 15171,
+   "prompt_tokens": 5438,
+   "cached_tokens": 5409,
+   "prompt_eval_ms": 495.07,
+   "wall_ms": 1619.4302500225604
+  }
+ },
+ {
+  "run": "gateway",
+  "turn": 1,
+  "compress_ms": 0.0,
+  "answer": "주문 번호 D1-009의 tracking 번호는 3878940490입니다.",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 29,
+   "prompt_tokens": 2524,
+   "total_tokens": 2553
+  },
+  "client_messages": 4,
+  "client_bytes": 9896,
+  "latency_ms": 11679,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 4,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "1일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 9890,
+   "prompt_tokens": 2524,
+   "cached_tokens": 5,
+   "prompt_eval_ms": 10842.636,
+   "wall_ms": 11661.834463011473
+  }
+ },
+ {
+  "run": "gateway",
+  "turn": 2,
+  "compress_ms": 0.0,
+  "answer": "9086783133",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 3369,
+   "total_tokens": 3380
+  },
+  "client_messages": 8,
+  "client_bytes": 13628,
+  "latency_ms": 10727,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 8,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "2일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 11658,
+   "prompt_tokens": 3369,
+   "cached_tokens": 1240,
+   "prompt_eval_ms": 10301.337,
+   "wall_ms": 10667.600587941706
+  }
+ },
+ {
+  "run": "gateway",
+  "turn": 3,
+  "compress_ms": 0.0,
+  "answer": "8973179728",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 4214,
+   "total_tokens": 4225
+  },
+  "client_messages": 12,
+  "client_bytes": 17360,
+  "latency_ms": 11901,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 12,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "3일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 13426,
+   "prompt_tokens": 4214,
+   "cached_tokens": 2085,
+   "prompt_eval_ms": 11452.583,
+   "wall_ms": 11836.353130987845
+  }
+ },
+ {
+  "run": "gateway",
+  "turn": 4,
+  "compress_ms": 0.0,
+  "answer": "1692866723",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   2598
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 5060,
+   "total_tokens": 5071
+  },
+  "client_messages": 16,
+  "client_bytes": 21093,
+  "latency_ms": 12596,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 16,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "4일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 15195,
+   "prompt_tokens": 5060,
+   "cached_tokens": 2930,
+   "prompt_eval_ms": 12076.47,
+   "wall_ms": 12511.366047081538
+  }
+ },
+ {
+  "run": "gateway",
+  "turn": 5,
+  "compress_ms": 0.0,
+  "answer": "2133063676",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026,
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 5905,
+   "total_tokens": 5916
+  },
+  "client_messages": 20,
+  "client_bytes": 24825,
+  "latency_ms": 14004,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 20,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "5일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 16963,
+   "prompt_tokens": 5905,
+   "cached_tokens": 3775,
+   "prompt_eval_ms": 13340.546,
+   "wall_ms": 13896.032547927462
+  }
+ },
+ {
+  "run": "gateway",
+  "turn": 6,
+  "compress_ms": 0.0,
+  "answer": "",
+  "correct": false,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 25,
+   "prompt_tokens": 5438,
+   "total_tokens": 5463
+  },
+  "client_messages": 22,
+  "client_bytes": 24999,
+  "latency_ms": 6757,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 22,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user"
+   ],
+   "last_user": "1일차 주문 D1-007의 tracking 번호만 답하세요.",
+   "request_bytes": 15171,
+   "prompt_tokens": 5438,
+   "cached_tokens": 4621,
+   "prompt_eval_ms": 5555.937,
+   "wall_ms": 6622.8135030251
+  }
+ },
+ {
+  "run": "gateway-no-ccr",
+  "turn": 1,
+  "compress_ms": 0.0,
+  "answer": "주문 번호 D1-013의 tracking 번호는 3878940490입니다.",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 29,
+   "prompt_tokens": 2521,
+   "total_tokens": 2550
+  },
+  "client_messages": 4,
+  "client_bytes": 9903,
+  "latency_ms": 11623,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 4,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "1일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 9890,
+   "prompt_tokens": 2521,
+   "cached_tokens": 5,
+   "prompt_eval_ms": 10742.031,
+   "wall_ms": 11607.313839020208
+  }
+ },
+ {
+  "run": "gateway-no-ccr",
+  "turn": 2,
+  "compress_ms": 0.0,
+  "answer": "9086783133",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 3366,
+   "total_tokens": 3377
+  },
+  "client_messages": 8,
+  "client_bytes": 13635,
+  "latency_ms": 10649,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 8,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "2일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 11658,
+   "prompt_tokens": 3366,
+   "cached_tokens": 1237,
+   "prompt_eval_ms": 10244.837,
+   "wall_ms": 10602.665547048673
+  }
+ },
+ {
+  "run": "gateway-no-ccr",
+  "turn": 3,
+  "compress_ms": 0.0,
+  "answer": "8973179728",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 4211,
+   "total_tokens": 4222
+  },
+  "client_messages": 12,
+  "client_bytes": 17367,
+  "latency_ms": 11722,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 12,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "3일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 13426,
+   "prompt_tokens": 4211,
+   "cached_tokens": 2082,
+   "prompt_eval_ms": 11236.716,
+   "wall_ms": 11657.771381083876
+  }
+ },
+ {
+  "run": "gateway-no-ccr",
+  "turn": 4,
+  "compress_ms": 0.0,
+  "answer": "1692866723",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   2598
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 5057,
+   "total_tokens": 5068
+  },
+  "client_messages": 16,
+  "client_bytes": 21100,
+  "latency_ms": 12469,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 16,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "4일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 15195,
+   "prompt_tokens": 5057,
+   "cached_tokens": 2927,
+   "prompt_eval_ms": 11982.332,
+   "wall_ms": 12386.414714972489
+  }
+ },
+ {
+  "run": "gateway-no-ccr",
+  "turn": 5,
+  "compress_ms": 0.0,
+  "answer": "2133063676",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026,
+   2597
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 5902,
+   "total_tokens": 5913
+  },
+  "client_messages": 20,
+  "client_bytes": 24832,
+  "latency_ms": 16592,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 20,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "5일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 16963,
+   "prompt_tokens": 5902,
+   "cached_tokens": 3772,
+   "prompt_eval_ms": 14898.675,
+   "wall_ms": 16488.910006941296
+  }
+ },
+ {
+  "run": "gateway-no-ccr",
+  "turn": 6,
+  "compress_ms": 0.0,
+  "answer": "",
+  "correct": false,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 25,
+   "prompt_tokens": 5435,
+   "total_tokens": 5460
+  },
+  "client_messages": 22,
+  "client_bytes": 25006,
+  "latency_ms": 9697,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 22,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user"
+   ],
+   "last_user": "1일차 주문 D1-007의 tracking 번호만 답하세요.",
+   "request_bytes": 15171,
+   "prompt_tokens": 5435,
+   "cached_tokens": 4618,
+   "prompt_eval_ms": 8278.937,
+   "wall_ms": 9385.872462997213
+  }
+ },
+ {
+  "run": "both",
+  "turn": 1,
+  "compress_ms": 19.5,
+  "answer": "受损된 주문의 tracking 번호는 D1-011입니다.",
+  "correct": false,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 18,
+   "prompt_tokens": 2014,
+   "total_tokens": 2032
+  },
+  "client_messages": 4,
+  "client_bytes": 7902,
+  "latency_ms": 13126,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 4,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "1일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 7896,
+   "prompt_tokens": 2014,
+   "cached_tokens": 5,
+   "prompt_eval_ms": 12569.514,
+   "wall_ms": 13107.971464050934
+  }
+ },
+ {
+  "run": "both",
+  "turn": 2,
+  "compress_ms": 20.2,
+  "answer": "9086783133",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 2859,
+   "total_tokens": 2870
+  },
+  "client_messages": 8,
+  "client_bytes": 9640,
+  "latency_ms": 4656,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 8,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "2일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 9664,
+   "prompt_tokens": 2859,
+   "cached_tokens": 2014,
+   "prompt_eval_ms": 4212.821,
+   "wall_ms": 4609.80895999819
+  }
+ },
+ {
+  "run": "both",
+  "turn": 3,
+  "compress_ms": 16.1,
+  "answer": "8973179728",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 3704,
+   "total_tokens": 3715
+  },
+  "client_messages": 12,
+  "client_bytes": 11378,
+  "latency_ms": 5083,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 12,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "3일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 11432,
+   "prompt_tokens": 3704,
+   "cached_tokens": 2869,
+   "prompt_eval_ms": 4624.508,
+   "wall_ms": 5021.144377999008
+  }
+ },
+ {
+  "run": "both",
+  "turn": 4,
+  "compress_ms": 43.2,
+  "answer": "1692866723",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 4550,
+   "total_tokens": 4561
+  },
+  "client_messages": 16,
+  "client_bytes": 13117,
+  "latency_ms": 5334,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 16,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "4일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 13201,
+   "prompt_tokens": 4550,
+   "cached_tokens": 3714,
+   "prompt_eval_ms": 4823.927,
+   "wall_ms": 5240.863753017038
+  }
+ },
+ {
+  "run": "both",
+  "turn": 5,
+  "compress_ms": 15.7,
+  "answer": "2133063676",
+  "correct": true,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 11,
+   "prompt_tokens": 5395,
+   "total_tokens": 5406
+  },
+  "client_messages": 20,
+  "client_bytes": 14855,
+  "latency_ms": 7272,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 20,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool"
+   ],
+   "last_user": "5일차 주문 중 status가 damaged인 주문의 tracking 번호만 답하세요.",
+   "request_bytes": 14969,
+   "prompt_tokens": 5395,
+   "cached_tokens": 4560,
+   "prompt_eval_ms": 6526.365,
+   "wall_ms": 7161.2557949265465
+  }
+ },
+ {
+  "run": "both",
+  "turn": 6,
+  "compress_ms": 0.0,
+  "answer": "",
+  "correct": false,
+  "fact_reached_provider": true,
+  "tool_chars": [
+   1025,
+   1025,
+   1025,
+   1026,
+   1025
+  ],
+  "tools": [
+   "list_orders"
+  ],
+  "usage": {
+   "completion_tokens": 25,
+   "prompt_tokens": 5434,
+   "total_tokens": 5459
+  },
+  "client_messages": 22,
+  "client_bytes": 15029,
+  "latency_ms": 1843,
+  "similarity": null,
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 22,
+   "roles": [
+    "system",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user",
+    "assistant",
+    "tool",
+    "assistant",
+    "user"
+   ],
+   "last_user": "1일차 주문 D1-007의 tracking 번호만 답하세요.",
+   "request_bytes": 15171,
+   "prompt_tokens": 5434,
+   "cached_tokens": 5405,
+   "prompt_eval_ms": 573.985,
+   "wall_ms": 1697.3599590128288
+  }
+ }
+]

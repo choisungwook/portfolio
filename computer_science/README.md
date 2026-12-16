@@ -19,3 +19,4 @@
 | 11 | LiteLLM spend와 Bedrock 청구가 다른 이유 (응답 캐시, prompt caching, 스트림 중단) | [링크](./ai/litellm/scenarios/bedrock-cost/) |
 | 12 | (실습안함) 리눅스 서버 n초 스냅샷 비교 트러블슈팅 (sar, pidstat, nstat, below) | [링크](./linux_snapshot_troubleshooting/) |
 | 13 | (실습안함) 인덱스를 타는 COUNT 쿼리 API의 호출 수와 DB·API 부하 (pg_stat_statements, 카운터 테이블) | [링크](./count_query_load/) |
+| 14 | (실습안함) LiteLLM 멀티턴 대화에서 레이어별 캐시가 줄이는 것 (exact, semantic, prefix, Responses 세션, Bedrock prompt cache, Headroom 압축 위치) | [링크](./ai/litellm-multi-turn-cache/) |

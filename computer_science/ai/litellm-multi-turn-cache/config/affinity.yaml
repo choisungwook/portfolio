@@ -1,0 +1,16 @@
+# exact.yaml에 session affinity를 더해 한 세션을 같은 배포로 보낸다
+include: ["base.yaml"]
+
+litellm_settings:
+  callbacks: ["prometheus"]
+  require_auth_for_metrics_endpoint: false
+  num_retries: 0
+  cache: true
+  cache_params:
+    type: redis
+    host: valkey
+    port: 6379
+    ttl: 3600
+
+router_settings:
+  optional_pre_call_checks: ["session_affinity"]
