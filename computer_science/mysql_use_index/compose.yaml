@@ -1,0 +1,23 @@
+services:
+  mysql:
+    image: mysql:8.4.7
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: shop
+    command:
+      - mysqld
+      - --innodb-buffer-pool-size=256M
+      - --innodb-buffer-pool-dump-at-shutdown=OFF
+      - --innodb-buffer-pool-load-at-startup=OFF
+      - --local-infile=ON
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "13306:3306"
+    cpus: 2.0
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -uroot -proot -h127.0.0.1 -e 'SELECT 1 FROM shop.seed_done' >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 3s
+      retries: 200

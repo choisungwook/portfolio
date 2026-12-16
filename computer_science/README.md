@@ -20,3 +20,4 @@
 | 12 | (실습안함) 리눅스 서버 n초 스냅샷 비교 트러블슈팅 (sar, pidstat, nstat, below) | [링크](./linux_snapshot_troubleshooting/) |
 | 13 | (실습안함) 인덱스를 타는 COUNT 쿼리 API의 호출 수와 DB·API 부하 (pg_stat_statements, 카운터 테이블) | [링크](./count_query_load/) |
 | 14 | (실습안함) LiteLLM 멀티턴 대화에서 레이어별 캐시가 줄이는 것 (exact, semantic, prefix, Responses 세션, Bedrock prompt cache, Headroom 압축 위치) | [링크](./ai/litellm-multi-turn-cache/) |
+| 15 | (실습안함) MySQL USE INDEX: optimizer가 틀리는 조건, COUNT(*)와 함께 쓸 때의 의미, three.js 3D 자료 | [링크](./mysql_use_index/) |
