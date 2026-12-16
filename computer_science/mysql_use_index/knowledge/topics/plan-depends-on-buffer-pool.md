@@ -13,8 +13,6 @@ sources:
     title: MySQL 8.4 Reference Manual, The Optimizer Cost Model
 ---
 
-# MySQL 실행 계획은 통계가 같아도 buffer pool 내용에 따라 바뀔 수 있다
-
 MySQL 8.4.7에서 `COUNT(*) ... WHERE status = 'paid' AND created_at >= '2026-06-01'`의 계획이 데이터와 통계 변경 없이 두 가지로 나왔다[^raw].
 
 | 상태 | `key` | 시간 |

@@ -16,8 +16,6 @@ sources:
     title: 문서에 쓴 측정 원본 출력
 ---
 
-# buffer pool을 PRIMARY보다 작게 잡고, 재시작으로 cold 상태를 만들어 page 수로 비교한다
-
 ## 결정
 
 - `innodb-buffer-pool-size=256M`, `orders` PRIMARY는 560MB가 되도록 `memo` 220바이트 padding을 넣는다[^compose].
