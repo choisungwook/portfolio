@@ -3,7 +3,8 @@
 A desktop piano practice coach for one player, on macOS and Windows. It imports a score and plays it back with a moving cursor under a full-width score, and a lit 2D keyboard or a 3D piano where virtual hands play along. A USB-MIDI digital piano lights up the keys you press.
 
 - Import MusicXML (`.musicxml`, `.xml`, `.mxl`), MIDI files, or photos of the pages. Photos are read by a vision model (Codex on a ChatGPT plan, or the Claude API with a key) and every measure is checked before you see it.
-- Practice view: score with cursor, an 88-key keyboard in 2D, or a 3D piano seen from above where virtual hands press the keys as the score plays, with hand colors and finger numbers, tempo 0.25 to 1.5, loop a measure range, one hand at a time, metronome.
+- Practice with a score cursor, an 88-key keyboard, Waterfall or a 3D pianist. Choose a hand, loop measures, use the metronome and adjust the tempo from 0.25× to 1.5×.
+- The 3D hands prepare for leaps before the next attack. If a leap needs more time, playback slows briefly and the tempo label shows the current speed. Hide the hands to keep a fixed tempo.
 - Photo-recognized scores get a Review view: every measure as a tile with its status and editable notation.
 - In the 3D piano a hand icon shows or hides the hands.
 - Everything stays in `~/PianoCoach` as JSON and MusicXML files. The API key is kept encrypted by the OS keychain.

@@ -3,7 +3,22 @@ import { MathUtils } from 'three'
 // White-key widths per millisecond, independent of playback and display frame rates.
 const SPEED = 0.052
 const ACCEL = 0.00063
-export const LOOKAHEAD = 1050
+export const LEAP = 2.1
+
+export function palmCenter(chord: { f: number; key: { x: number } }[], dir: number): number {
+  return chord.reduce((sum, { key, f }) => sum + key.x + dir * (2.29 - f), 0) / chord.length
+}
+
+export function arrivalLead(distance: number): number {
+  return travelTime(distance) + 36
+}
+
+export function isolatedTravelTime(distance: number): number {
+  // At contact a fingertip can cover the last quarter of a white key while the palm brakes.
+  return travelTime(distance) - Math.sqrt(2 * 0.27 / ACCEL)
+}
+
+export const LOOKAHEAD = arrivalLead(56)
 
 export function travelTime(distance: number): number {
   const ramp = SPEED / ACCEL

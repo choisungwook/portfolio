@@ -4,6 +4,7 @@ import { attack, type DynamicsMode } from '../core/dynamics.ts'
 // Position is derived from the audio clock, so the cursor and keyboard follow the sound, not the frame rate.
 
 import * as Tone from 'tone'
+import { PerformanceClock } from './performance-clock.ts'
 import type { Hand, Timeline, TimelineNote } from '../core/model.ts'
 import { nextOnset, soundEndMs } from '../core/timeline.ts'
 import type { Player, PlayerPosition } from '../core/ports.ts'
@@ -62,7 +63,10 @@ export async function loadSynth(): Promise<void> {
 }
 
 function instrument(): Tone.Sampler | Tone.PolySynth | null {
-  if (voice === 'digital') return (digital ??= digitalPiano())
+  if (voice === 'digital') {
+    digital ??= digitalPiano()
+    return digital
+  }
   return sampler?.loaded ? sampler : fallback
 }
 
@@ -74,6 +78,10 @@ export class TimelinePlayer implements Player {
   private timeline: Timeline
   dynamics: DynamicsMode = 'auto'
   private scale = 1
+  private clock = new PerformanceClock(1)
+  private plan = this.clock
+  private palms?: () => Partial<Record<Hand, number>>
+  private countdownMs = 0
   private hands: Hand[] = ['R', 'L']
   private loop: { fromMs: number; toMs: number } | null = null
   private metronome = false
@@ -86,6 +94,7 @@ export class TimelinePlayer implements Player {
   private scheduledMs = 0
   private nextBeat = 0
   private frame = 0
+  private pendingStep?: ReturnType<typeof setTimeout>
   playing = false
 
   constructor(timeline: Timeline) {
@@ -111,7 +120,10 @@ export class TimelinePlayer implements Player {
   }
 
   pause(): void {
+    clearTimeout(this.pendingStep)
     this.playing = false
+    this.clock = this.plan
+    this.countdownMs = 0
     cancelAnimationFrame(this.frame)
     instrument()?.releaseAll()
     this.emit()
@@ -128,39 +140,71 @@ export class TimelinePlayer implements Player {
     const notes = this.timeline.notes.filter((n) => this.hands.includes(n.hand))
     const ms = nextOnset(notes, this.positionMs, dir)
     if (ms === null) return
+    const lead = this.clock.leadIn(ms, ms + 1, this.palms?.() ?? {})
     this.seek(ms)
     if (this.muted) return
-    for (const n of notes) if (Math.abs(n.startMs - ms) < 0.5) playNote(n.pitch, Math.min(1.5, Math.max(0.3, n.durationMs / 1000 / this.scale)), Tone.now(), attack(n, this.dynamics))
+    const at = Math.max(Tone.now(), Tone.immediate() + lead / 1000)
+    const sound = () => {
+      for (const n of notes) {
+        if (Math.abs(n.startMs - ms) >= 0.5) continue
+        const duration = Math.min(1.5, Math.max(0.3, n.durationMs / 1000 / this.scale))
+        playNote(n.pitch, duration, Math.max(at, Tone.immediate()), attack(n, this.dynamics))
+      }
+    }
+    const delay = (at - Tone.now()) * 1000
+    if (delay > 0) this.pendingStep = setTimeout(sound, delay)
+    else sound()
   }
 
   seek(ms: number): void {
+    clearTimeout(this.pendingStep)
     this.positionMs = ms
     if (this.playing) this.restartAt(ms)
     this.emit()
   }
 
   setTempoScale(scale: number): void {
+    if (this.scale === scale) return
     this.scale = scale
-    if (this.playing) this.restartAt(this.positionMs)
+    this.refreshClock()
+  }
+
+  followPalms(read?: () => Partial<Record<Hand, number>>): void {
+    if (this.palms === read) return
+    this.palms = read
+    this.refreshClock()
+  }
+
+  refreshClock(): void {
+    const loop = this.loop
+    const notes = loop ? this.timeline.notes.filter((n) => n.startMs >= loop.fromMs && n.startMs < loop.toMs) : this.timeline.notes
+    this.plan = new PerformanceClock(this.scale, notes, this.palms ? this.hands : [])
+    // Tone already owns the attacks and clicks up to scheduledMs.
+    this.clock = this.playing ? this.plan.afterScheduled(this.clock, this.scheduledMs) : this.plan
+  }
+
+  get tempo(): number {
+    return this.playing ? this.clock.rateAt(this.positionMs) : this.scale
+  }
+
+  untilMs(ms: number): number {
+    return this.clock.realMs(ms) - this.clock.realMs(this.positionMs) + this.countdownMs
   }
 
   setLoop(range: { fromMeasure: number; toMeasure: number } | null): void {
-    if (!range) {
-      this.loop = null
-      return
-    }
     const starts = this.timeline.measureStarts
-    const from = starts.find((m) => m.measure === range.fromMeasure)
-    const toIndex = starts.findIndex((m, i) => m.measure === range.toMeasure && (!from || m.ms >= from.ms) && i >= 0)
-    if (!from || toIndex < 0) {
-      this.loop = null
-      return
-    }
-    this.loop = { fromMs: from.ms, toMs: starts[toIndex + 1]?.ms ?? this.timeline.durationMs }
+    const from = range && starts.find((m) => m.measure === range.fromMeasure)
+    const end = from ? starts.findIndex((m) => m.measure === range.toMeasure && m.ms >= from.ms) : -1
+    const next = from && end >= 0 ? { fromMs: from.ms, toMs: starts[end + 1]?.ms ?? this.timeline.durationMs } : null
+    if (this.loop?.fromMs === next?.fromMs && this.loop?.toMs === next?.toMs) return
+    this.loop = next
+    this.refreshClock()
   }
 
   setHands(hands: Hand[]): void {
+    if (hands.join() === this.hands.join()) return
     this.hands = hands
+    this.refreshClock()
   }
 
   setPedal(on: boolean): void {
@@ -185,13 +229,18 @@ export class TimelinePlayer implements Player {
   }
 
   activeNotes(): TimelineNote[] {
+    if (this.countdownMs > 0) return []
     const ms = this.positionMs
     return this.timeline.notes.filter((n) => n.startMs <= ms && ms < n.startMs + n.durationMs && this.hands.includes(n.hand))
   }
 
   private restartAt(ms: number): void {
+    clearTimeout(this.pendingStep)
+    this.clock = this.plan
     instrument()?.releaseAll()
-    this.originSec = Tone.now() + 0.05
+    const lead = this.clock.leadIn(ms, this.loop?.toMs ?? this.timeline.durationMs, this.palms?.() ?? {})
+    this.originSec = Math.max(Tone.now() + 0.05, Tone.immediate() + lead / 1000)
+    this.countdownMs = (this.originSec - Tone.immediate()) * 1000
     this.originMs = ms
     this.positionMs = ms
     this.scheduledMs = ms
@@ -199,11 +248,13 @@ export class TimelinePlayer implements Player {
   }
 
   private toSec(ms: number): number {
-    return this.originSec + (ms - this.originMs) / 1000 / this.scale
+    return this.originSec + (this.clock.realMs(ms) - this.clock.realMs(this.originMs)) / 1000
   }
 
   private step(): void {
-    this.positionMs = this.originMs + (Tone.now() - this.originSec) * 1000 * this.scale
+    const elapsed = (Tone.immediate() - this.originSec) * 1000
+    this.countdownMs = Math.max(0, -elapsed)
+    this.positionMs = elapsed <= 0 ? this.originMs : this.clock.scoreMs(this.clock.realMs(this.originMs) + elapsed)
     const end = this.loop?.toMs ?? this.timeline.durationMs
     if (this.positionMs >= end) {
       if (this.loop) this.restartAt(this.loop.fromMs)
@@ -212,17 +263,22 @@ export class TimelinePlayer implements Player {
         // starts again from the top.
         this.positionMs = end
         this.playing = false
+        this.clock = this.plan
         cancelAnimationFrame(this.frame)
         this.emit()
         return
       }
     }
-    const horizon = Math.min(end, this.positionMs + LOOKAHEAD_MS * this.scale)
+    const horizon = Math.min(end, this.clock.scoreMs(this.clock.realMs(this.positionMs) + LOOKAHEAD_MS - this.countdownMs))
+    if (horizon <= this.scheduledMs) {
+      this.emit()
+      return
+    }
     if (!this.muted) {
       for (const note of this.timeline.notes) {
         if (note.startMs >= this.scheduledMs && note.startMs < horizon && this.hands.includes(note.hand)) {
-          const soundMs = soundEndMs(this.timeline, note, this.pedal) - note.startMs
-          playNote(note.pitch, Math.max(0.05, soundMs / 1000 / this.scale), Math.max(Tone.now(), this.toSec(note.startMs)), attack(note, this.dynamics))
+          const soundMs = this.clock.realMs(soundEndMs(this.timeline, note, this.pedal)) - this.clock.realMs(note.startMs)
+          playNote(note.pitch, Math.max(0.05, soundMs / 1000), Math.max(Tone.now(), this.toSec(note.startMs)), attack(note, this.dynamics))
         }
       }
     }

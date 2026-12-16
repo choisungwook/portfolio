@@ -13,7 +13,7 @@ What a user can see and act on, by the name this wiki uses for it. Selectors are
 | Play button | `#play` | Play or pause with Space or the round button. The button turns orange during playback. Keyboard navigation keeps controls focusable with Tab. |
 | Note step | `#previous`, `#next`, ← / → keys | While paused: back or forward to the previous or next time a note starts (a chord is one step) in the selected hands, sounding those notes; cursor, keyboard and hands follow |
 | Position | `#song-title`, `#position` | Song, current measure and last measure |
-| Tempo | `#tempo` | Playback and target tempo, 0.25× to 1.5× |
+| Tempo | `#tempo`, `#tempo-label` | Choose 0.25× to 1.5×. The label shows the current speed. With 3D hands visible, a fast leap may slow playback briefly. Hide the hands for a fixed tempo. |
 | Repeat | `#loop-on`, `#loop-from`, `#loop-to` | Repeat icon, filled while on: plays the measure range over and over |
 | Hands | `#hand-r`, `#hand-l` | Mint for the left hand and blue for the right. Changes update the keys and falling notes even while paused. |
 | Pedal | `#pedal` | Use the toolbar icon or the 3D Sustain button. The green dot indicates a pedal press. The right heel stays planted and the toe follows the pedal. When enabled, notes ring until the score's pedal lift, or until the next barline when the score marks no pedal. Off plays each note for its written length. Switching it works the fingering out again, since with the pedal a hand may let go of a struck bass note |

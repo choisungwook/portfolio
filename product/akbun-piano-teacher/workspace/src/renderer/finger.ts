@@ -18,8 +18,8 @@ export function knuckles(spread: number): Vector3[] {
     new Vector3(-1.54 - spread * 0.64, -0.97 + spread * 0.32, 0.16),
     new Vector3(-1.11, -0.15, 0.02),
     new Vector3(-0.35, 0, -0.12),
-    new Vector3(0.45, -0.13, 0.04),
-    new Vector3(1.12, -0.46, 0.3),
+    new Vector3(0.45 + spread * 0.1, -0.13, 0.04),
+    new Vector3(1.12 + spread * 0.25, -0.46, 0.3 - spread * 0.12),
   ]
 }
 

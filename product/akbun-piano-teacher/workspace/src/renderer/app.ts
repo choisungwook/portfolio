@@ -80,6 +80,7 @@ function show(view: View): void {
     applyViewMode()
   } else {
     piano3d?.stop()
+    state.player?.followPalms()
     if (state.view) state.scoreStale = true
   }
   if (view === 'library') void guard(renderLibrary)
@@ -227,6 +228,7 @@ function refinger(): void {
   const fresh = buildTimeline(song.score)
   suggestFingering(fresh.notes, pressed('#pedal'), fresh.measureStarts.map((m) => m.ms))
   timeline.notes.splice(0, timeline.notes.length, ...fresh.notes)
+  state.player?.refreshClock()
   paintKeyboard()
   reloadScore()
 }
@@ -264,6 +266,10 @@ function restoreToggles(): void {
 type ViewMode = '2d' | '3d' | 'waterfall'
 let mode: ViewMode = '2d'
 
+function readPalms() {
+  return piano3d?.palmPositions() ?? {}
+}
+
 function applyViewMode(): void {
   const is3d = mode === '3d'
   const panel = pressed('#keys-toggle')
@@ -289,6 +295,7 @@ function applyViewMode(): void {
     piano3d.setHandsVisible(pressed('#hands-toggle'))
     piano3d.start()
   } else piano3d?.stop()
+  state.player?.followPalms(is3d && panel && pressed('#hands-toggle') ? readPalms : undefined)
   paintKeyboard()
 }
 
@@ -307,9 +314,32 @@ function showDynamics(notes: TimelineNote[]): void {
   if (label.textContent !== text) label.textContent = text
 }
 
+function upcomingMarks(shown: Hand[]): KeyMark[] {
+  const player = state.player
+  if (!player?.playing) return []
+  const ms = player.position
+  const upcoming: KeyMark[] = []
+  const end = player.loopRange?.toMs ?? Infinity
+  for (const n of state.timeline?.notes ?? []) {
+    if (!n.finger || n.startMs < ms || n.startMs >= end || !shown.includes(n.hand)) continue
+    const untilMs = player.untilMs(n.startMs)
+    if (untilMs > 0 && untilMs <= LOOKAHEAD) {
+      upcoming.push({ pitch: n.pitch, hand: n.hand, finger: n.finger, untilMs, progress: Math.max(0, 1 - untilMs / 170), tone: 'guide' })
+    }
+  }
+  upcoming.sort((a, b) => a.untilMs! - b.untilMs!)
+  return upcoming
+}
+
 function paintKeyboard(): void {
   if ($('#view-practice').hidden) return
-  const activeNotes = state.player?.activeNotes() ?? []
+  const player = state.player
+  if (player) {
+    const label = $('#tempo-label')
+    const tempo = `${player.tempo.toFixed(2)}×`
+    if (label.textContent !== tempo) label.textContent = tempo
+  }
+  const activeNotes = player?.activeNotes() ?? []
   showDynamics(activeNotes)
   if (!pressed('#keys-toggle')) return
   const range = pressed('#fit-toggle') ? state.range : fullRange
@@ -334,16 +364,7 @@ function paintKeyboard(): void {
         ),
     )
     piano3d?.setActiveHands(active)
-    const upcoming: KeyMark[] = []
-    const tempo = Number($<HTMLInputElement>('#tempo').value)
-    const end = state.player?.loopRange?.toMs ?? Infinity
-    for (const n of state.timeline?.notes ?? []) {
-      const untilMs = (n.startMs - ms) / tempo
-      if (untilMs > 0 && untilMs <= LOOKAHEAD && n.startMs < end && n.finger && shown.includes(n.hand)) {
-        upcoming.push({ pitch: n.pitch, hand: n.hand, finger: n.finger, untilMs, progress: Math.max(0, 1 - untilMs / 170), tone: 'guide' })
-      }
-    }
-    upcoming.sort((a, b) => a.untilMs! - b.untilMs!)
+    const upcoming = upcomingMarks(shown)
     const pedal = state.timeline && pressed('#pedal') ? pedalDepth(state.timeline, ms) : 0
     const switch3d = $('#stage-pedal')
     const enabled = pressed('#pedal')
@@ -578,7 +599,7 @@ function wire(): void {
   })
   $('#hands-toggle').addEventListener('click', () => {
     setPressed('#hands-toggle', !pressed('#hands-toggle'))
-    piano3d?.setHandsVisible(pressed('#hands-toggle'))
+    applyViewMode()
   })
   $('#loop-from').addEventListener('change', () => state.player?.seekMeasure(loopRange().fromMeasure))
   $('#score').addEventListener('click', seekToClick)

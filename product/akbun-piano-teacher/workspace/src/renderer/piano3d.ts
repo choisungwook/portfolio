@@ -153,6 +153,10 @@ export class Piano3D {
     }
   }
 
+  palmPositions() {
+    return { L: this.hands.L.travel.x, R: this.hands.R.travel.x }
+  }
+
   setMarks(marks: KeyMark[], upcoming: KeyMark[], pedal: number): void {
     this.pedal = pedal
     this.upcoming = upcoming
@@ -170,7 +174,7 @@ export class Piano3D {
     this.remaining = 24
     if (this.frame) return
     const loop = (time: number) => {
-      const elapsed = THREE.MathUtils.clamp(time - this.lastFrame, 5, 40)
+      const elapsed = THREE.MathUtils.clamp(time - this.lastFrame, 1, 100)
       this.lastFrame = time
       this.showHands()
       this.step(elapsed)
