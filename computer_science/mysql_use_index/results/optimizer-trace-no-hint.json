@@ -1,0 +1,274 @@
+{
+  "steps": [
+    {
+      "join_preparation": {
+        "select#": 1,
+        "steps": [
+          {
+            "expanded_query": "/* select#1 */ select `orders`.`id` AS `id`,`orders`.`customer_id` AS `customer_id`,`orders`.`amount` AS `amount`,`orders`.`created_at` AS `created_at` from `orders` where (`orders`.`created_at` >= '2026-12-13 00:00:00') order by `orders`.`id` limit 10"
+          }
+        ]
+      }
+    },
+    {
+      "join_optimization": {
+        "select#": 1,
+        "steps": [
+          {
+            "condition_processing": {
+              "condition": "WHERE",
+              "original_condition": "(`orders`.`created_at` >= '2026-12-13 00:00:00')",
+              "steps": [
+                {
+                  "transformation": "equality_propagation",
+                  "resulting_condition": "(`orders`.`created_at` >= '2026-12-13 00:00:00')"
+                },
+                {
+                  "transformation": "constant_propagation",
+                  "resulting_condition": "(`orders`.`created_at` >= '2026-12-13 00:00:00')"
+                },
+                {
+                  "transformation": "trivial_condition_removal",
+                  "resulting_condition": "(`orders`.`created_at` >= TIMESTAMP'2026-12-13 00:00:00')"
+                }
+              ]
+            }
+          },
+          {
+            "substitute_generated_columns": {
+            }
+          },
+          {
+            "table_dependencies": [
+              {
+                "table": "`orders`",
+                "row_may_be_null": false,
+                "map_bit": 0,
+                "depends_on_map_bits": [
+                ]
+              }
+            ]
+          },
+          {
+            "ref_optimizer_key_uses": [
+            ]
+          },
+          {
+            "rows_estimation": [
+              {
+                "table": "`orders`",
+                "range_analysis": {
+                  "table_scan": {
+                    "rows": 1914538,
+                    "cost": 218654
+                  },
+                  "potential_range_indexes": [
+                    {
+                      "index": "PRIMARY",
+                      "usable": false,
+                      "cause": "not_applicable"
+                    },
+                    {
+                      "index": "idx_customer",
+                      "usable": false,
+                      "cause": "not_applicable"
+                    },
+                    {
+                      "index": "idx_created_at",
+                      "usable": true,
+                      "key_parts": [
+                        "created_at",
+                        "id"
+                      ]
+                    },
+                    {
+                      "index": "idx_status_created",
+                      "usable": true,
+                      "key_parts": [
+                        "status",
+                        "created_at",
+                        "id"
+                      ]
+                    },
+                    {
+                      "index": "idx_status",
+                      "usable": false,
+                      "cause": "not_applicable"
+                    }
+                  ],
+                  "setup_range_conditions": [
+                  ],
+                  "group_index_skip_scan": {
+                    "chosen": false,
+                    "cause": "not_group_by_or_distinct"
+                  },
+                  "skip_scan_range": {
+                    "potential_skip_scan_indexes": [
+                      {
+                        "index": "idx_created_at",
+                        "usable": false,
+                        "cause": "query_references_nonkey_column"
+                      },
+                      {
+                        "index": "idx_status_created",
+                        "usable": false,
+                        "cause": "query_references_nonkey_column"
+                      }
+                    ]
+                  },
+                  "analyzing_range_alternatives": {
+                    "range_scan_alternatives": [
+                      {
+                        "index": "idx_created_at",
+                        "ranges": [
+                          "'2026-12-13 00:00:00' <= created_at"
+                        ],
+                        "index_dives_for_eq_ranges": true,
+                        "rowid_ordered": false,
+                        "using_mrr": true,
+                        "index_only": false,
+                        "in_memory": 0.0201932,
+                        "rows": 7041,
+                        "cost": 6025.98,
+                        "chosen": true
+                      },
+                      {
+                        "index": "idx_status_created",
+                        "chosen": false,
+                        "cause": "no_valid_range_for_this_index"
+                      }
+                    ],
+                    "analyzing_roworder_intersect": {
+                      "usable": false,
+                      "cause": "too_few_roworder_scans"
+                    }
+                  },
+                  "chosen_range_access_summary": {
+                    "range_access_plan": {
+                      "type": "range_scan",
+                      "index": "idx_created_at",
+                      "rows": 7041,
+                      "ranges": [
+                        "'2026-12-13 00:00:00' <= created_at"
+                      ]
+                    },
+                    "rows_for_plan": 7041,
+                    "cost_for_plan": 6025.98,
+                    "chosen": true
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "considered_execution_plans": [
+              {
+                "plan_prefix": [
+                ],
+                "table": "`orders`",
+                "best_access_path": {
+                  "considered_access_paths": [
+                    {
+                      "rows_to_scan": 7041,
+                      "filtering_effect": [
+                      ],
+                      "final_filtering_effect": 1,
+                      "access_type": "range",
+                      "range_details": {
+                        "used_index": "idx_created_at"
+                      },
+                      "resulting_rows": 7041,
+                      "cost": 6730.08,
+                      "chosen": true
+                    }
+                  ]
+                },
+                "condition_filtering_pct": 100,
+                "rows_for_plan": 7041,
+                "cost_for_plan": 6730.08,
+                "chosen": true
+              }
+            ]
+          },
+          {
+            "attaching_conditions_to_tables": {
+              "original_condition": "(`orders`.`created_at` >= TIMESTAMP'2026-12-13 00:00:00')",
+              "attached_conditions_computation": [
+                {
+                  "table": "`orders`",
+                  "rechecking_index_usage": {
+                    "recheck_reason": "low_limit",
+                    "limit": 10,
+                    "row_estimate": 7041
+                  }
+                }
+              ],
+              "attached_conditions_summary": [
+                {
+                  "table": "`orders`",
+                  "attached": "(`orders`.`created_at` >= TIMESTAMP'2026-12-13 00:00:00')"
+                }
+              ]
+            }
+          },
+          {
+            "optimizing_distinct_group_by_order_by": {
+              "simplifying_order_by": {
+                "original_clause": "`orders`.`id`",
+                "items": [
+                  {
+                    "item": "`orders`.`id`"
+                  }
+                ],
+                "resulting_clause_is_simple": true,
+                "resulting_clause": "`orders`.`id`"
+              }
+            }
+          },
+          {
+            "reconsidering_access_paths_for_index_ordering": {
+              "clause": "ORDER BY",
+              "steps": [
+              ],
+              "index_order_summary": {
+                "table": "`orders`",
+                "index_provides_order": true,
+                "order_direction": "asc",
+                "index": "PRIMARY",
+                "plan_changed": true,
+                "access_type": "index"
+              }
+            }
+          },
+          {
+            "finalizing_table_conditions": [
+              {
+                "table": "`orders`",
+                "original_table_condition": "(`orders`.`created_at` >= TIMESTAMP'2026-12-13 00:00:00')",
+                "final_table_condition   ": "(`orders`.`created_at` >= TIMESTAMP'2026-12-13 00:00:00')"
+              }
+            ]
+          },
+          {
+            "refine_plan": [
+              {
+                "table": "`orders`"
+              }
+            ]
+          },
+          {
+            "considering_tmp_tables": [
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "join_execution": {
+        "select#": 1,
+        "steps": [
+        ]
+      }
+    }
+  ]
+}
