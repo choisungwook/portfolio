@@ -6,8 +6,6 @@ tags: [worksheet, threejs, curriculum]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T00:00:00Z }
 ---
 
-# 학습지는 주차별 정적 HTML과 three.js 입체도면으로 만든다
-
 ## 결정
 
 - 학습지는 주차별 HTML 한 장과 허브 한 장이다. 공개 저장소 안 정적 파일로 두고 빌드 단계를 두지 않는다.

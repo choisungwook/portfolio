@@ -6,8 +6,6 @@ tags: [curriculum, fundamentals, learning]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T00:00:00Z }
 ---
 
-# 펀더멘털은 별도 Phase가 아니라 주차마다 도구 밑에 하나씩 엮는다
-
 ## 결정
 
 - 주차마다 그 주의 도구가 기대는 고전 원리(운영체제, 컴퓨터 구조, 큐잉 이론, 스케줄링 이론, 분산 시스템 등)를 하나씩 붙인다. 26주 길이는 유지하고, 주당 5시간 중 약 2시간을 펀더멘털에 쓴다.

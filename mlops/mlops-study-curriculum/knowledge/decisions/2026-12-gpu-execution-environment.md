@@ -13,8 +13,6 @@ sources:
     title: k8s-device-plugin WSL2 support issue
 ---
 
-# 실습 GPU 환경은 RTX 5060(WSL2)을 기본으로, 안 되는 실습만 RunPod로 한다
-
 ## 결정
 
 - 기본 환경은 Windows의 RTX 5060(WSL2)이다. 8B 이상 모델, 멀티 GPU, 엔진이 지원하지 않는 경우만 RunPod를 쓴다.
