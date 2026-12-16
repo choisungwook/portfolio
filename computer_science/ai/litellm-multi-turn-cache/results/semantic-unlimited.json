@@ -1,0 +1,220 @@
+[
+ {
+  "run": "session-A",
+  "turn": 1,
+  "question": "배송비가 얼마예요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 2,
+  "client_bytes": 5954,
+  "latency_ms": 19178,
+  "similarity": "0.0",
+  "cost_usd": null,
+  "provider": {
+   "upstream": "a",
+   "path": "/api/chat",
+   "messages": 2,
+   "roles": [
+    "system",
+    "user"
+   ],
+   "last_user": "배송비가 얼마예요?",
+   "request_bytes": 5973,
+   "prompt_tokens": 1045,
+   "cached_tokens": 3,
+   "prompt_eval_ms": 4112.014,
+   "wall_ms": 5705.919210915454
+  },
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 2,
+  "question": "제주로 보내면 추가 요금이 있나요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 4,
+  "client_bytes": 6552,
+  "latency_ms": 25508,
+  "similarity": "0.9893153905869",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 3,
+  "question": "그럼 언제 도착해요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 6,
+  "client_bytes": 7112,
+  "latency_ms": 14277,
+  "similarity": "0.99019074440002",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 4,
+  "question": "받은 책이 파본이면 어떻게 하나요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 8,
+  "client_bytes": 7710,
+  "latency_ms": 15258,
+  "similarity": "0.9664054512978",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 5,
+  "question": "카드로 결제했는데 환불은 며칠 걸려요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 10,
+  "client_bytes": 8320,
+  "latency_ms": 16480,
+  "similarity": "0.973329782486",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 6,
+  "question": "포인트로 낸 금액은요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 12,
+  "client_bytes": 8886,
+  "latency_ms": 17382,
+  "similarity": "0.9772871732712",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 7,
+  "question": "숲 등급이면 배송비가 달라지나요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 14,
+  "client_bytes": 9483,
+  "latency_ms": 18469,
+  "similarity": "0.9792630672455",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-A",
+  "turn": 8,
+  "question": "비닐을 뜯은 만화책도 반품되나요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 16,
+  "client_bytes": 10080,
+  "latency_ms": 19618,
+  "similarity": "0.967066347599",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-B",
+  "turn": 1,
+  "question": "배송비는 얼마인가요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 2,
+  "client_bytes": 5960,
+  "latency_ms": 12237,
+  "similarity": "0.999791860580444",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-B",
+  "turn": 2,
+  "question": "제주로 보내면 추가 요금이 있나요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 4,
+  "client_bytes": 6558,
+  "latency_ms": 13118,
+  "similarity": "0.9886529445648",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-B",
+  "turn": 3,
+  "question": "그럼 언제 도착해요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 6,
+  "client_bytes": 7118,
+  "latency_ms": 14232,
+  "similarity": "0.9887621998787",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ },
+ {
+  "run": "session-B",
+  "turn": 4,
+  "question": "받은 책이 파본이면 어떻게 하나요?",
+  "answer": "배송비는 기본 배송비 3,000원과 주문 금액에 따라 추가됩니다. 주문 금액이 30,000원 이상일 경우 무료 배송이 적용됩니다. 제주와 도서 산간 지역은 추가 배송비 3,000원이 추가됩니다.",
+  "client_messages": 8,
+  "client_bytes": 7716,
+  "latency_ms": 15367,
+  "similarity": "0.9671303629875",
+  "cost_usd": "0.0",
+  "provider": null,
+  "usage": {
+   "completion_tokens": 76,
+   "prompt_tokens": 1045,
+   "total_tokens": 1121
+  }
+ }
+]

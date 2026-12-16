@@ -1,0 +1,328 @@
+{
+ "uid": "multi-turn-cache",
+ "title": "LiteLLM 멀티턴 캐시",
+ "schemaVersion": 41,
+ "refresh": "5s",
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "timezone": "browser",
+ "panels": [
+  {
+   "id": 1,
+   "title": "요청당 provider가 받은 메시지 수",
+   "description": "턴이 쌓일수록 올라가면 history 전체가 전달되고 있다는 뜻이다",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "always",
+      "pointSize": 5,
+      "spanNulls": 60000
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (upstream) (increase(tap_messages_total{path=\"/api/chat\"}[1m])) / (sum by (upstream) (increase(tap_requests_total{path=\"/api/chat\"}[1m])) > 0)",
+     "legendFormat": "ollama-{{upstream}}"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "LiteLLM 응답 캐시: 전체 요청과 HIT (기동 후 누적)",
+   "description": "miss 지표는 이 버전에서 생기지 않는다. 전체 요청에서 HIT를 빼서 읽는다",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "always",
+      "pointSize": 5,
+      "spanNulls": 60000
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(litellm_proxy_total_requests_metric_total{route=\"/v1/chat/completions\"})",
+     "legendFormat": "전체 요청"
+    },
+    {
+     "refId": "B",
+     "expr": "sum(litellm_cache_hits_metric_total) or vector(0)",
+     "legendFormat": "HIT"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Ollama: 받은 prompt token과 재사용한 token",
+   "description": "두 선의 간격이 실제로 다시 계산한 양이다",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "always",
+      "pointSize": 5,
+      "spanNulls": 60000
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(increase(tap_prompt_tokens_total{path=\"/api/chat\"}[1m]))",
+     "legendFormat": "prompt"
+    },
+    {
+     "refId": "B",
+     "expr": "sum(increase(tap_cached_tokens_total{path=\"/api/chat\"}[1m]))",
+     "legendFormat": "cached"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Ollama: 요청당 prompt 계산 시간",
+   "description": "prefix cache가 빗나가면 솟는다",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "always",
+      "pointSize": 5,
+      "spanNulls": 60000
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (upstream) (increase(tap_prompt_eval_ms_total{path=\"/api/chat\"}[1m])) / (sum by (upstream) (increase(tap_requests_total{path=\"/api/chat\"}[1m])) > 0)",
+     "legendFormat": "ollama-{{upstream}}"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Ollama: 배포별 prefix 재사용률",
+   "description": "세션이 배포를 옮겨 다니면 떨어진다",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 16,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "always",
+      "pointSize": 5,
+      "spanNulls": 60000
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (upstream) (increase(tap_cached_tokens_total{path=\"/api/chat\"}[1m])) / (sum by (upstream) (increase(tap_prompt_tokens_total{path=\"/api/chat\"}[1m])) > 0)",
+     "legendFormat": "ollama-{{upstream}}"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Bedrock: prompt cache 읽기와 쓰기 token (기동 후 누적)",
+   "description": "읽기는 0.1배, 쓰기는 1.25배 단가로 과금된다",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 16,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "showPoints": "always",
+      "pointSize": 5,
+      "spanNulls": 60000
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(litellm_provider_cache_read_input_tokens_metric_total) or vector(0)",
+     "legendFormat": "read"
+    },
+    {
+     "refId": "B",
+     "expr": "sum(litellm_provider_cache_creation_input_tokens_metric_total) or vector(0)",
+     "legendFormat": "write"
+    }
+   ]
+  }
+ ]
+}

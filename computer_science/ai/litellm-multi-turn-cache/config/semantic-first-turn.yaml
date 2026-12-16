@@ -1,0 +1,17 @@
+# semantic cache. system과 첫 질문만 있는 요청에만 적용한다
+include: ["base.yaml"]
+
+litellm_settings:
+  callbacks: ["prometheus"]
+  require_auth_for_metrics_endpoint: false
+  num_retries: 0
+  cache: true
+  cache_params:
+    type: valkey-semantic
+    host: valkey
+    port: 6379
+    ttl: 3600
+    similarity_threshold: 0.9
+    valkey_semantic_cache_embedding_model: embed
+    semantic_cache_embedding_timeout: 30   # CPU 추론이라 기본 5초보다 넉넉히 둔다
+    max_messages: 2

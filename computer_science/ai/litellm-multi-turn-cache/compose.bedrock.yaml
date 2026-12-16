@@ -1,0 +1,8 @@
+# Bedrock 시나리오에서만 겹쳐 쓴다. 로컬 AWS 프로파일을 읽기 전용으로 넘긴다
+services:
+  litellm:
+    environment:
+      AWS_PROFILE: ${AWS_PROFILE:-default}
+      AWS_REGION_NAME: ${AWS_REGION_NAME:-us-east-1}
+    volumes:
+      - ${HOME}/.aws:/root/.aws:ro

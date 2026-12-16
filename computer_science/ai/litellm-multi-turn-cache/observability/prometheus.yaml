@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: litellm
+    metrics_path: /metrics/
+    static_configs: [{ targets: ["litellm:4000"] }]
+  - job_name: tap
+    static_configs: [{ targets: ["tap-a:8080", "tap-b:8080"] }]

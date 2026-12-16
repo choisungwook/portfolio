@@ -1,0 +1,24 @@
+# 모든 시나리오가 include로 공유하는 모델과 일반 설정
+model_list:
+  - model_name: chat
+    litellm_params: &a { model: ollama_chat/qwen2.5:1.5b, api_base: "http://tap-a:8080" }
+  - model_name: chat-lb          # 같은 이름의 배포 두 개. 시나리오 4의 대조군
+    litellm_params: *a
+  - model_name: chat-lb
+    litellm_params: { model: ollama_chat/qwen2.5:1.5b, api_base: "http://tap-b:8080" }
+  - model_name: embed            # semantic cache의 임베딩 모델
+    litellm_params: { model: ollama/embeddinggemma, api_base: "http://tap-a:8080" }
+
+  - model_name: sonnet
+    litellm_params: &sonnet { model: bedrock/global.anthropic.claude-sonnet-4-6 }
+  - model_name: sonnet-cached     # LiteLLM이 cachePoint를 대신 넣는다
+    litellm_params:
+      <<: *sonnet
+      cache_control_injection_points:
+        - { location: message, role: system }
+        - { location: message, index: -1 }
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_prompts_in_spend_logs: true   # 시나리오 5: previous_response_id로 대화를 복원할 원본

@@ -1,0 +1,103 @@
+name: litellm-multi-turn-cache
+
+x-ollama: &ollama
+  image: ollama/ollama:0.40.19
+  environment:
+    OLLAMA_CONTEXT_LENGTH: "8192"
+    OLLAMA_NUM_PARALLEL: "1"   # KV cache 슬롯 하나. 앞 요청과 접두사가 같을 때만 재사용된다
+    OLLAMA_KEEP_ALIVE: "-1"
+  volumes:
+    - ollama-models:/root/.ollama
+  healthcheck:
+    test: ["CMD", "ollama", "list"]
+    interval: 3s
+    retries: 20
+
+x-tap: &tap
+  image: python:3.13-alpine
+  command: ["python", "-u", "/app/tap.py"]
+  volumes:
+    - ./tap/tap.py:/app/tap.py:ro
+
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.110.2
+    command: ["--config", "/app/config/${LITELLM_CONFIG:-exact}.yaml", "--port", "4000"]
+    ports:
+      - "127.0.0.1:4030:4000"
+    volumes:
+      - ./config:/app/config:ro
+    environment:
+      LITELLM_MASTER_KEY: sk-local
+      LITELLM_SALT_KEY: sk-local-salt
+      DATABASE_URL: postgresql://litellm:litellm@postgres:5432/litellm
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      model-pull: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request as u; u.urlopen('http://localhost:4000/health/readiness', timeout=5)\""]
+      interval: 5s
+      retries: 40
+
+  # exact cache와 semantic cache의 저장소. ElastiCache for Valkey 자리를 대신한다
+  valkey:
+    image: valkey/valkey-bundle:8.1
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      retries: 15
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: litellm
+      POSTGRES_DB: litellm
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "litellm"]
+      interval: 2s
+      retries: 15
+
+  # LiteLLM과 모델 서버 사이에서 실제로 전달된 요청을 기록한다
+  tap-a:
+    <<: *tap
+    environment: { UPSTREAM: "http://ollama-a:11434", NAME: a }
+    ports: ["127.0.0.1:11501:8080"]
+  tap-b:
+    <<: *tap
+    environment: { UPSTREAM: "http://ollama-b:11434", NAME: b }
+    ports: ["127.0.0.1:11502:8080"]
+
+  ollama-a:
+    <<: *ollama
+  ollama-b:
+    <<: *ollama
+
+  model-pull:
+    image: ollama/ollama:0.40.19
+    entrypoint: ["sh", "-c", "ollama pull qwen2.5:1.5b && ollama pull embeddinggemma"]
+    environment: { OLLAMA_HOST: "http://ollama-a:11434" }
+    depends_on:
+      ollama-a: { condition: service_healthy }
+      ollama-b: { condition: service_healthy }
+
+  prometheus:
+    image: prom/prometheus:v3.5.3
+    ports: ["127.0.0.1:9095:9090"]
+    volumes:
+      - ./observability/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:12.4.15
+    ports: ["127.0.0.1:3005:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./observability/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/dashboards:/etc/grafana/dashboards:ro
+
+volumes:
+  ollama-models:

@@ -1,0 +1,17 @@
+# 시나리오 9에서만 겹쳐 쓴다. 압축 서비스를 더하고 tool 결과가 들어갈 만큼 context를 늘린다
+services:
+  headroom:
+    build: ./headroom
+    ports: ["127.0.0.1:8787:8787"]
+    environment:
+      HEADROOM_COMPRESS_ALLOW_REMOTE: "1"   # 없으면 다른 컨테이너의 /v1/compress 호출이 404가 된다
+      HEADROOM_PROXY_TOKEN: sk-headroom-local   # 0.0.0.0에 바인딩하려면 필수다. LiteLLM은 api_key로 보낸다
+      HEADROOM_TELEMETRY: "off"
+      HEADROOM_OFFLINE: "1"                 # 사용량 전송과 업데이트 확인을 모두 끈다
+
+  litellm:
+    command: ["--config", "/app/config/headroom.yaml", "--port", "4000"]
+
+  ollama-a:
+    environment:
+      OLLAMA_CONTEXT_LENGTH: "16384"
