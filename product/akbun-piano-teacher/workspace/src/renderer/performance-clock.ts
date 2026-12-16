@@ -69,6 +69,19 @@ export class PerformanceClock {
     }
   }
 
+  afterScheduled(previous: PerformanceClock, boundary: number): PerformanceClock {
+    const real = previous.realMs(boundary)
+    const offset = real - this.realMs(boundary)
+    const clock = new PerformanceClock(1)
+    clock.paths = this.paths
+    clock.segments = [
+      ...previous.segments.filter((s) => s.score < boundary),
+      { score: boundary, real, rate: this.rateAt(boundary) },
+      ...this.segments.filter((s) => s.score > boundary).map((s) => ({ ...s, real: s.real + offset })),
+    ]
+    return clock
+  }
+
   realMs(scoreMs: number): number {
     const s = segmentAt(this.segments, 'score', scoreMs)
     return s.real + (scoreMs - s.score) / s.rate

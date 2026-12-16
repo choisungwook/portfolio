@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import test, { type TestContext } from 'node:test'
 import { Group, Vector3 } from 'three'
 import * as Tone from 'tone'
 import type { Hand, TimelineNote } from '../src/core/model.ts'
@@ -61,7 +61,7 @@ test('fast back-and-forth leaps land on each attack at different frame rates wit
   }
 })
 
-test('the cursor and preparation countdown use the audible time across a leap and loop restart', (t) => {
+function audioFrames(t: TestContext) {
   let time = 0
   t.mock.method(Tone.getContext(), 'immediate', () => time)
   t.mock.method(Tone.getContext(), 'now', () => time + 0.1)
@@ -72,6 +72,57 @@ test('the cursor and preparation countdown use the audible time across a leap an
     Reflect.deleteProperty(globalThis, 'requestAnimationFrame')
     Reflect.deleteProperty(globalThis, 'cancelAnimationFrame')
   })
+  return (seconds: number) => {
+    time = seconds
+    tick(0)
+  }
+}
+
+test('hiding hands keeps scheduled attacks and beats on the same clock until the scheduling boundary', (t) => {
+  const frame = audioFrames(t)
+  const notes = [note('R', 500, 60), note('R', 600, 96)]
+  const player = new TimelinePlayer({
+    notes, beats: [{ ms: 500, downbeat: true }], pedalUps: [], durationMs: 1200, measureStarts: [],
+  })
+  player.followPalms(() => ({}))
+  player.setMetronome(true)
+  player.play()
+  frame(0.5)
+  near(player.position, 350)
+  const boundary = player['scheduledMs']
+  assert.ok(boundary > 500 && boundary < 600)
+  player.followPalms()
+  near(player.untilMs(500), 150)
+  assert.equal(player['nextBeat'], 1)
+  near(player['scheduledMs'], boundary)
+  frame(0.65)
+  near(player.position, 500)
+  frame(0.85)
+  near(player.position, boundary + 100)
+  near(player.tempo, 1)
+  player.pause()
+  player.seek(500)
+  near(player.untilMs(600), 100)
+})
+
+test('loop changes exclude leaps across either boundary and restore them when disabled', () => {
+  const player = new TimelinePlayer({
+    notes: [note('R', 900, 60), note('R', 1000, 96)], beats: [], pedalUps: [], durationMs: 2000,
+    measureStarts: [{ measure: 1, ms: 0, tick: 0 }, { measure: 2, ms: 1000, tick: 1000 }],
+  })
+  player.followPalms(() => ({}))
+  player.seek(900)
+  near(player.untilMs(1000), isolatedTravelTime(21))
+  for (const measure of [1, 2]) {
+    player.setLoop({ fromMeasure: measure, toMeasure: measure })
+    near(player.untilMs(1000), 100)
+  }
+  player.setLoop(null)
+  near(player.untilMs(1000), isolatedTravelTime(21))
+})
+
+test('the cursor and preparation countdown use the audible time across a leap and loop restart', (t) => {
+  const frame = audioFrames(t)
   const notes = [note('R', 0, 60), note('R', 100, 84)]
   const player = new TimelinePlayer({ notes, beats: [], pedalUps: [], durationMs: 250, measureStarts: [{ measure: 1, tick: 0, ms: 0 }] })
   player.followPalms(() => ({ R: 13.79 }))
@@ -79,16 +130,14 @@ test('the cursor and preparation countdown use the audible time across a leap an
   player.play()
   near(player.untilMs(0), arrivalLead(14))
   assert.equal(player.activeNotes().length, 0)
-  time = (arrivalLead(14) + isolatedTravelTime(14) - 1) / 1000
-  tick(0)
+  const landing = (arrivalLead(14) + isolatedTravelTime(14)) / 1000
+  frame(landing - 0.001)
   near(player.untilMs(100), 1)
   assert.equal(player.activeNotes().at(-1)?.pitch, 60)
-  time += 0.002
-  tick(0)
+  frame(landing + 0.001)
   assert.equal(player.activeNotes().at(-1)?.pitch, 84)
   near(player.tempo, 1)
-  time += 0.15
-  tick(0)
+  frame(landing + 0.151)
   near(player.untilMs(0), arrivalLead(14))
   player.pause()
   player.followPalms()
