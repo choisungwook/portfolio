@@ -152,7 +152,8 @@
 138. (실습안함) LiteLLM 멀티턴 대화와 캐시: 새 턴에 history 전체가 provider로 가는 이유, exact cache `max_messages`, semantic cache 오답 재현, prefix cache와 session affinity, Responses 세션, Bedrock `cachePoint`로 입력 비용 72% 절감, Headroom 압축을 클라이언트·LiteLLM·양쪽에 둘 때의 비용 비교, 레이어별 관측 (26.12.16) - [링크](./computer_science/ai/litellm-multi-turn-cache/)
 139. (실습안함) MySQL USE INDEX 핸즈온: optimizer가 `ORDER BY id LIMIT`에서 PRIMARY를 골라 199만 행을 읽는 쿼리를 `USE INDEX`로 1,152ms에서 27ms로 줄이는 과정, `USE INDEX`와 `FORCE INDEX`의 차이, `COUNT(*)`에 붙인 hint가 무의미한 경우·430배 느려지는 경우·buffer pool 상태로 흔들리는 계획을 고정해 11배 빨라지는 경우, MySQL 내부 동작을 단계별로 재생하는 three.js 3D interactive 자료 (26.12.15) - [링크](./computer_science/mysql_use_index/)
 140. MLOps 공부 커리큘럼: LLM 서빙 최적화와 GPU 클러스터 운영 26주(추론 원리, vLLM·SGLang·Triton·TensorRT-LLM 비교, GPU 공유·DCGM·KEDA·Kueue·Karpenter, 금융 LLM·ML 서빙 플랫폼과 Hybrid 통합 프로젝트), 주차마다 붙인 펀더멘털(paging, 큐잉 이론, roofline, DRF, bin packing 등)과 남에게 설명하기, 확장 트랙, 공고 매핑, three.js 입체도면 학습지 형식 (26.12.15) - [링크](./mlops/mlops-study-curriculum/)
-141. (실습안함) GPU 커널 이론: CPU가 커널을 launch하는 고정 비용과 비동기 실행, 작은 배치의 LLM decode에서 그 비용이 드러나는 이유, 배치·fusion(`torch.compile`)·CUDA graph 비교, vLLM의 piecewise CUDA graph와 `--enforce-eager`, PyTorch 측정 스크립트 4개와 실습 설계 (26.12.17) - [링크](./computer_science/ai/gpu-kernel/)
+141. (실습안함) Kubernetes v1.38 Pod-level resources와 in-place Pod-level resize 핸즈온: 합계가 같은 예산을 container마다 적으면 app이 0.50 core에서 throttling되고 `spec.resources`에 적으면 1.00 core를 쓰는 차이를 cgroup 값으로 비교, 재시작 없는 resize와 `Deferred`·메모리 limit 축소가 미뤄지는 조건, cgroup 계층 변화를 단계별로 재생하는 three.js 3D interactive 자료 (26.12.17) - [링크](./kubernetes/pod-level-resources/)
+142. (실습안함) GPU 커널 이론: CPU가 커널을 launch하는 고정 비용과 비동기 실행, 작은 배치의 LLM decode에서 그 비용이 드러나는 이유, 배치·fusion(`torch.compile`)·CUDA graph 비교, vLLM의 piecewise CUDA graph와 `--enforce-eager`, PyTorch 측정 스크립트 4개와 실습 설계 (26.12.17) - [링크](./computer_science/ai/gpu-kernel/)
 
 ## 직접 만든 제품
 

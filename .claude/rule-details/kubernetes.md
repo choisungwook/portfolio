@@ -29,7 +29,7 @@
 - `metadata.labels`에 리소스를 식별할 수 있는 label을 포함한다.
 - 리소스 이름은 용도를 알 수 있도록 명확하게 작성한다.
 - 하나의 YAML 파일에 하나의 리소스를 정의한다. 여러 리소스를 묶지 않는다.
-- container에는 `resources.limits`와 `resources.requests`를 명시한다.
+- container에는 `resources.limits`와 `resources.requests`를 명시한다. Pod의 `spec.resources`(Pod-level resources, v1.38 Stable)에 `limits`와 `requests`를 정했으면 container에는 생략할 수 있다.
 
 ## 네이밍 규칙
 

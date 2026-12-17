@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pod-level resources와 in-place resize 3D 학습 자료</title>
+<style>
+  :root { --bg:#0b1020; --panel:rgba(16,22,44,.93); --line:#2a3560; --text:#e8ecff; --dim:#9aa6d6;
+          --pod:#4f8cff; --app:#3ddc97; --side:#ffb347; --bad:#ff5566; --ghost:#b388ff; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; overflow:hidden; }
+  canvas#stage { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #tabs { position:fixed; top:0; left:0; right:0; display:flex; gap:6px; padding:8px; overflow-x:auto;
+    background:linear-gradient(#0b1020,rgba(11,16,32,0)); z-index:3; }
+  #tabs button { flex:0 0 auto; border:1px solid var(--line); background:var(--panel); color:var(--dim);
+    padding:7px 12px; border-radius:18px; font-size:13px; cursor:pointer; white-space:nowrap; }
+  #tabs button.on { color:#fff; border-color:var(--pod); background:#1b2a5c; }
+  #panel { position:fixed; left:10px; top:54px; width:370px; max-height:calc(100% - 64px); overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; z-index:2; }
+  #panel h1 { font-size:16px; margin:0 0 8px; }
+  #code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11px; line-height:1.5; white-space:pre; overflow-x:auto;
+    background:#070b18; border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:10px; }
+  #code b { color:var(--side); font-weight:600; }
+  #stepNo { font-size:12px; color:var(--dim); }
+  #stepTitle { font-size:15px; font-weight:700; margin:2px 0 6px; }
+  #stepDesc { font-size:13.5px; line-height:1.65; color:#d5dbff; }
+  #stepDesc code, #info code { background:#070b18; padding:1px 5px; border-radius:4px; font-size:12px; }
+  #ctrl { display:flex; gap:6px; margin-top:12px; position:sticky; bottom:-14px; background:rgb(16,22,44); padding:6px 0 10px; }
+  #ctrl button { flex:1; padding:9px 4px; border-radius:8px; border:1px solid var(--line); background:#17214a;
+    color:#fff; font-size:13px; cursor:pointer; }
+  #ctrl button.primary { background:var(--pod); border-color:var(--pod); }
+  #ctrl button:disabled { opacity:.35; cursor:default; }
+  #hud { position:fixed; right:10px; bottom:10px; width:330px; background:var(--panel); border:1px solid var(--line);
+    border-radius:12px; padding:12px; z-index:2; font-size:12.5px; }
+  #hud h2 { font-size:12px; color:var(--dim); margin:0 0 6px; font-weight:600; }
+  #hud table { width:100%; border-collapse:collapse; font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+  #hud td, #hud th { padding:3px 4px; text-align:right; border-bottom:1px solid #1c2548; }
+  #hud td:first-child, #hud th:first-child { text-align:left; }
+  #hud th { color:var(--dim); font-weight:500; }
+  #hud .bad { color:var(--bad); } #hud .good { color:var(--app); } #hud .wait { color:var(--ghost); }
+  #legend { position:fixed; right:10px; top:54px; background:var(--panel); border:1px solid var(--line);
+    border-radius:12px; padding:10px 12px; z-index:2; font-size:12px; line-height:1.9; }
+  #legend i { display:inline-block; width:11px; height:11px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+  #legend button { margin-top:6px; width:100%; border:1px solid var(--line); background:#17214a; color:#fff;
+    border-radius:8px; padding:5px; font-size:12px; cursor:pointer; }
+  #info { position:fixed; left:50%; bottom:10px; transform:translateX(-50%); width:min(420px,calc(100% - 20px));
+    background:var(--panel); border:1px solid var(--pod); border-radius:12px; padding:12px; z-index:4; display:none;
+    font-size:13px; line-height:1.6; }
+  #info h2 { font-size:14px; margin:0 0 4px; }
+  #hint { position:fixed; left:50%; top:50px; transform:translateX(-50%); font-size:11.5px; color:var(--dim); z-index:1;
+    pointer-events:none; }
+  #err { position:fixed; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:30px;
+    background:var(--bg); z-index:9; font-size:15px; line-height:1.7; }
+  @media (max-width:820px) {
+    #panel { left:6px; right:6px; top:auto; bottom:6px; width:auto; max-height:44%; }
+    #hud { right:6px; top:50px; bottom:auto; width:250px; padding:8px; }
+    #legend { display:none; } #hint { display:none; }
+    #info { bottom:46%; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="tabs"></div>
+<div id="panel">
+  <h1 id="sceneTitle"></h1>
+  <div id="code"></div>
+  <div id="stepNo"></div>
+  <div id="stepTitle"></div>
+  <div id="stepDesc"></div>
+  <div id="ctrl">
+    <button id="prev">◀ 이전</button>
+    <button id="replay">↻ 다시</button>
+    <button id="next" class="primary">다음 ▶</button>
+  </div>
+</div>
+<div id="legend">
+  <div><i style="background:var(--pod)"></i>Pod cgroup (틀)</div>
+  <div><i style="background:var(--app)"></i>app 사용량</div>
+  <div><i style="background:var(--side)"></i>sidecar 사용량</div>
+  <div><i style="background:var(--bad)"></i>실제로 막는 상한</div>
+  <div><i style="background:var(--ghost)"></i>spec (원하는 값)</div>
+  <div style="color:var(--dim)">가로 = CPU · 세로 = 메모리</div>
+  <button id="spin">자동 회전 끄기</button>
+</div>
+<div id="hud"><h2 id="hudTitle"></h2><div id="hudBody"></div></div>
+<div id="info"><h2 id="infoTitle"></h2><div id="infoBody"></div></div>
+<div id="hint">드래그: 회전 · 휠/핀치: 확대 · 도형 클릭: 설명 · ← →: 단계 이동</div>
+<div id="err">three.js를 CDN(cdn.jsdelivr.net)에서 불러오지 못했습니다.<br>네트워크 연결을 확인한 뒤 새로 고침하세요.</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ---------- 축척: 가로 1 core = 5, 세로 64Mi = 1 ---------- */
+const U = 5, V = 1 / 64, D = 3;
+const C = { pod: 0x4f8cff, app: 0x3ddc97, side: 0xffb347, bad: 0xff5566, ghost: 0xb388ff, sys: 0x5b6aa8, node: 0x1a2450 };
+
+/* ---------- three.js 기본 ---------- */
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1020);
+scene.fog = new THREE.Fog(0x0b1020, 70, 160);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.maxDistance = 90; controls.minDistance = 6;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.7;
+scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(8, 20, 14); scene.add(sun);
+const grid = new THREE.GridHelper(100, 50, 0x24305c, 0x161d3a); grid.position.y = -0.45; scene.add(grid);
+let world = new THREE.Group(); scene.add(world);
+let objs = {};
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  // 넓은 화면에서는 왼쪽 패널에 가리지 않게 장면을 오른쪽으로 민다.
+  if (w > 820) camera.setViewOffset(w, h, -190, 0, w, h); else camera.setViewOffset(w, h, 0, h * 0.17, w, h);
+  // 세로 화면에서는 가로 시야가 좁아지므로 세로 화각을 넓혀 장면 전체가 들어오게 한다.
+  camera.fov = w / h < 1.4 ? Math.min(100, 2 * Math.atan(Math.tan(Math.PI * 25 / 180) * 1.4 / (w / h)) * 180 / Math.PI) : 50;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- tween ---------- */
+let tweens = [], instant = false, token = 0;
+function tween(dur, fn) {
+  const my = token;
+  return new Promise(res => {
+    if (instant) { fn(1); res(); return; }
+    tweens.push({ t: 0, dur, fn, res, my });
+  });
+}
+const wait = ms => tween(ms, () => {});
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+/* ---------- 글자 sprite ---------- */
+function makeLabel(text, color = '#e8ecff') {
+  const cv = document.createElement('canvas'); const ctx = cv.getContext('2d');
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
+  sprite.renderOrder = 10;
+  sprite.userData.set = (t, col = color) => {
+    const lines = String(t).split('\n'); const fs = 44, pad = 14;
+    ctx.font = `600 ${fs}px -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+    const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2, h = lines.length * fs * 1.25 + pad * 2;
+    cv.width = Math.ceil(w); cv.height = Math.ceil(h);
+    ctx.font = `600 ${fs}px -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+    ctx.fillStyle = 'rgba(7,11,24,.78)'; ctx.beginPath(); ctx.roundRect(0, 0, cv.width, cv.height, 14); ctx.fill();
+    ctx.fillStyle = col; ctx.textBaseline = 'top';
+    lines.forEach((l, i) => ctx.fillText(l, pad, pad + i * fs * 1.25));
+    sprite.material.map.dispose(); sprite.material.map = new THREE.CanvasTexture(cv);
+    sprite.scale.set(cv.width / 95, cv.height / 95, 1);
+    sprite.userData.h = cv.height / 95;
+  };
+  sprite.userData.set(text);
+  return sprite;
+}
+
+/* ---------- 상자: 왼쪽 아래 모서리(x0,y0)와 크기(w,h,d)로 다룬다 ---------- */
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const unitEdges = new THREE.EdgesGeometry(unitBox);
+function box(key, o) {
+  const s = Object.assign({ x0: 0, y0: 0, z: 0, w: 1, h: 1, d: D, color: C.pod, opacity: 1, wire: false, label: '', labelAt: 'top', labelDy: 0, info: null }, o);
+  const g = new THREE.Group();
+  const mesh = new THREE.Mesh(unitBox, new THREE.MeshStandardMaterial({ color: s.color, transparent: true, opacity: s.wire ? 0.07 : s.opacity,
+    roughness: .45, metalness: .1, depthWrite: !s.wire, emissive: s.color, emissiveIntensity: 0 }));
+  const edges = new THREE.LineSegments(unitEdges, new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: s.opacity }));
+  g.add(mesh, edges);
+  const label = makeLabel(s.label || ' ', '#' + new THREE.Color(s.color).lerp(new THREE.Color(0xffffff), .55).getHexString());
+  label.visible = !!s.label; world.add(label);
+  world.add(g);
+  const obj = { key, s, g, mesh, edges, label, busy: false };
+  mesh.userData.obj = obj;
+  objs[key] = obj; apply(obj); return obj;
+}
+function apply(o) {
+  const s = o.s, w = Math.max(s.w, 0.001), h = Math.max(s.h, 0.001);
+  o.g.position.set(s.x0 + w / 2, s.y0 + h / 2, s.z); o.g.scale.set(w, h, s.d);
+  o.mesh.material.opacity = s.wire ? 0.07 * s.opacity : s.opacity; o.edges.material.opacity = s.opacity;
+  o.mesh.material.color.setHex(s.color); o.mesh.material.emissive.setHex(s.color); o.edges.material.color.setHex(s.color);
+  o.g.visible = s.opacity > 0.01;
+  const lh = o.label.userData.h || 0.6;
+  if (s.labelAt === 'top') o.label.position.set(s.x0 + w / 2, s.y0 + h + lh / 2 + 0.15 + s.labelDy, s.z);
+  else if (s.labelAt === 'front') o.label.position.set(s.x0 + w / 2, s.y0 + h / 2, s.z + s.d / 2 + 0.3);
+  else o.label.position.set(s.x0 + w / 2, s.y0 - lh / 2 - 0.2 - s.labelDy, s.z + s.d / 2 + 0.4);
+  o.label.material.opacity = Math.min(1, s.opacity * 1.5); o.label.visible = !!s.label && s.opacity > 0.05;
+}
+// 숫자 필드는 보간하고 색·글자는 바로 바꾼다.
+function to(key, target, dur = 900) {
+  const o = objs[key]; if (!o) return Promise.resolve();
+  const from = {}; const nums = ['x0', 'y0', 'z', 'w', 'h', 'd', 'opacity'];
+  nums.forEach(k => { if (k in target) from[k] = o.s[k]; });
+  if ('color' in target) o.s.color = target.color;
+  if ('label' in target) { o.s.label = target.label; o.label.userData.set(target.label || ' '); }
+  if ('busy' in target) o.busy = target.busy;
+  return tween(dur, t => { const e = ease(t); for (const k in from) o.s[k] = from[k] + (target[k] - from[k]) * e; apply(o); });
+}
+// 상한에 부딪힌 것을 알리는 깜빡임.
+function flash(key, times = 3) {
+  const o = objs[key]; if (!o) return Promise.resolve();
+  return tween(times * 420, t => { o.mesh.material.emissiveIntensity = t >= 1 ? 0 : Math.abs(Math.sin(t * Math.PI * times)) * 1.2; });
+}
+function cam(pos, target, dur = 1100) {
+  const p0 = camera.position.clone(), t0 = controls.target.clone();
+  const p1 = new THREE.Vector3(...pos), t1 = new THREE.Vector3(...target);
+  return tween(dur, t => { const e = ease(t); camera.position.lerpVectors(p0, p1, e); controls.target.lerpVectors(t0, t1, e); });
+}
+
+/* ---------- Pod 하나를 만드는 도우미 ---------- */
+// name: 접두사, x: 왼쪽 위치, cpu/mem: Pod cgroup 제한
+function pod(name, x, cpu, mem, title, info) {
+  box(name + '.pod', { x0: x, y0: 0, w: cpu * U, h: mem * V, d: D + .5, color: C.pod, wire: true, label: title, info });
+}
+function usage(key, x, cpuUsed, memUsed, color, label, info) {
+  box(key, { x0: x, y0: 0.02, w: Math.max(cpuUsed * U, .12), h: Math.max(memUsed * V, .15), d: D - .6, color, opacity: .92, label, labelAt: 'bottom', labelDy: color === C.side ? .85 : 0, info });
+}
+function limitFrame(key, x, cpu, mem, label, info) {
+  box(key, { x0: x, y0: 0, w: cpu * U, h: mem * V, d: D, color: C.bad, wire: true, opacity: .9, label, labelAt: 'front', info });
+}
+function ground(x0, w, label) {
+  box('node', { x0, y0: -0.4, w, h: 0.35, d: D + 3, color: C.node, opacity: 1, label, labelAt: 'bottom', labelDy: 1.9,
+    info: ['Node', 'kind node <code>plr-control-plane</code>입니다. CPU 4 core, cgroup v1 환경에서 실측했습니다.'] });
+}
+
+const INFO = {
+  podCg: ['Pod cgroup', 'kubelet이 Pod마다 만드는 cgroup입니다. 여기에 걸린 CPU quota와 memory limit은 하위 container cgroup 전체의 합계에 적용됩니다. Pod-level resources는 이 값을 <code>spec.resources.limits</code>로 직접 정합니다.'],
+  ctrLimit: ['container limit', '<code>spec.containers[].resources.limits</code>에서 온 container cgroup의 제한입니다. Pod 전체에 여유가 있어도 container는 이 틀을 넘지 못합니다.'],
+  app: ['app container 사용량', '가로는 측정 구간에 쓴 CPU(core), 세로는 사용 중인 메모리입니다. <code>scripts/pod-cgroup.sh</code>의 <code>CPU_USED</code> 값을 옮겼습니다.'],
+  side: ['sidecar container 사용량', 'sidecar가 쓰지 않은 몫이 어디로 가는지가 두 방식의 차이입니다.'],
+  spec: ['spec.resources (원하는 값)', '<code>resize</code> subresource로 요청하면 즉시 바뀌는 값입니다. kubelet이 cgroup에 적용하기 전까지는 <code>status.resources</code>와 다릅니다.'],
+};
+
+/* ---------- 장면 ---------- */
+const scenes = [
+{
+  tab: '1. 예산을 적는 두 방식', title: '같은 합계, 다른 cgroup',
+  code: `# per-container            # shared-budget
+containers:                spec:
+- name: app                  <b>resources:</b>
+  resources:                   <b>limits: {cpu: 1, memory: 256Mi}</b>
+    limits: {cpu: 500m,      containers:
+             memory: 128Mi}  - name: app
+- name: sidecar  # 동일      - name: sidecar`,
+  view: [[7, 9, 24], [7, 2, 0]],
+  setup() {
+    ground(-2, 18, 'Node: plr-control-plane');
+    pod('pc', 0, 1, 256, 'per-container\nPod cgroup 1.00 core · 256Mi', INFO.podCg);
+    pod('sb', 9, 1, 256, 'shared-budget\nPod cgroup 1.00 core · 256Mi', INFO.podCg);
+    ['pc.pod', 'sb.pod'].forEach(k => { objs[k].s.opacity = 0; apply(objs[k]); });
+  },
+  steps: [
+    { title: 'Pod cgroup은 두 Pod가 같습니다', desc: '두 Pod 모두 Pod cgroup에 CPU 1.00 core, 메모리 256Mi가 걸립니다. <code>per-container</code>에서는 kubelet이 container limit을 더해 채운 값이고, <code>shared-budget</code>에서는 <code>spec.resources.limits</code>를 그대로 적은 값입니다. 파란 틀의 가로가 CPU, 세로가 메모리입니다.',
+      hud: ['cgroup에 걸린 값', [['', 'CPU', '메모리'], ['per-container pod', '1.00', '256Mi'], ['shared-budget pod', '1.00', '256Mi']]],
+      async run() { await Promise.all([to('pc.pod', { opacity: 1 }), to('sb.pod', { opacity: 1 })]); } },
+    { title: 'container cgroup에서 차이가 납니다', desc: '<code>per-container</code>의 container에는 각각 0.50 core, 128Mi의 틀(빨강)이 따로 걸립니다. <code>shared-budget</code>의 container에는 Pod limit과 같은 값이 걸려 container만의 상한이 없습니다. 실제로 사용량을 막는 것은 Pod cgroup 하나입니다.',
+      hud: ['cgroup에 걸린 값', [['', 'CPU', '메모리'], ['per-container app', '<span class="bad">0.50</span>', '<span class="bad">128Mi</span>'], ['per-container sidecar', '<span class="bad">0.50</span>', '<span class="bad">128Mi</span>'], ['shared-budget app', '1.00', '256Mi'], ['shared-budget sidecar', '1.00', '256Mi']]],
+      async run() {
+        limitFrame('pc.app.lim', 0, .5, 128, 'app\n0.50 · 128Mi', INFO.ctrLimit); limitFrame('pc.side.lim', 2.5, .5, 128, 'sidecar\n0.50 · 128Mi', INFO.ctrLimit);
+        objs['pc.app.lim'].s.opacity = 0; objs['pc.side.lim'].s.opacity = 0;
+        await Promise.all([to('pc.app.lim', { opacity: .9 }), to('pc.side.lim', { opacity: .9 }), to('sb.pod', { color: C.bad, label: 'shared-budget\n상한은 Pod cgroup 하나' })]);
+      } },
+    { title: 'API와 scheduler에게는 같은 크기입니다', desc: '<code>kubectl describe node</code>에서 두 Pod는 모두 CPU request 500m, limit 1, 메모리 request 128Mi, limit 256Mi로 잡힙니다. scheduler는 <code>shared-budget</code>의 크기를 container 합계가 아니라 <code>spec.resources.requests</code>로 계산합니다. 차이는 node 안의 cgroup에서만 드러나고, 다음 장면에서 부하를 걸어 확인합니다.',
+      hud: ['kubectl describe node', [['', 'CPU req/lim', '메모리 req/lim'], ['per-container', '500m / 1', '128Mi / 256Mi'], ['shared-budget', '500m / 1', '128Mi / 256Mi']]],
+      async run() { await cam([7, 5, 20], [7, 2, 0]); } },
+  ],
+},
+{
+  tab: '2. app에만 CPU 부하', title: 'sidecar가 쓰지 않는 CPU의 행방',
+  code: `scripts/burn.sh <b>shared-budget</b> app 30
+scripts/burn.sh <b>per-container</b> app 30
+scripts/pod-cgroup.sh &lt;pod&gt; 8   # 8초 구간 측정`,
+  view: [[7, 8, 22], [7, 2, 0]],
+  setup() {
+    ground(-2, 18, 'Node: plr-control-plane');
+    pod('pc', 0, 1, 256, 'per-container', INFO.podCg); pod('sb', 9, 1, 256, 'shared-budget', INFO.podCg);
+    limitFrame('pc.app.lim', 0, .5, 128, '', INFO.ctrLimit); limitFrame('pc.side.lim', 2.5, .5, 128, '', INFO.ctrLimit);
+    usage('pc.app', 0, 0, 4, C.app, 'app', INFO.app); usage('pc.side', 2.5, 0, 4, C.side, 'sidecar', INFO.side);
+    usage('sb.app', 9, 0, 4, C.app, 'app', INFO.app); usage('sb.side', 13.4, 0, 4, C.side, 'sidecar', INFO.side);
+  },
+  steps: [
+    { title: 'busy loop 2개가 2 core를 요구합니다', desc: '<code>scripts/burn.sh</code>가 두 Pod의 <code>app</code>에서 busy loop를 2개씩 실행합니다. 초록 블록의 가로가 <code>app</code>이 쓰는 CPU입니다. sidecar는 계속 쉬고 있습니다.',
+      hud: ['8초 구간 측정', [['', 'CPU 사용', 'throttled'], ['측정 전', '-', '-']]],
+      async run() { await Promise.all([to('pc.app', { w: .3 * U, busy: true }, 600), to('sb.app', { w: .3 * U, busy: true }, 600)]); } },
+    { title: 'per-container: 0.50 core에서 throttling', desc: '<code>app</code>은 자기 틀인 0.50 core에서 멈춥니다. 옆의 sidecar 틀 0.50 core가 비어 있어도 넘어갈 수 없고, 8초 동안 80회 throttling되었습니다. Pod 전체 사용량은 0.50 core로, Pod cgroup에는 throttling이 기록되지 않습니다.',
+      hud: ['per-container (실측)', [['', 'CPU 사용', 'throttled'], ['pod', '0.50', '+0'], ['app', '<span class="bad">0.50</span>', '<span class="bad">+80</span>'], ['sidecar', '0.00', '+0']]],
+      async run() { await to('pc.app', { w: .5 * U, label: 'app 0.50 core' }, 700); await flash('pc.app.lim'); } },
+    { title: 'shared-budget: 1.00 core를 전부 사용', desc: '<code>app</code>이 sidecar가 쓰지 않는 몫까지 합쳐 1.00 core를 씁니다. throttling은 Pod cgroup에서 걸립니다(<code>pod +80</code>). 상한이 container에서 Pod로 옮겨졌다는 뜻입니다. <code>app</code>에도 <code>+81</code>이 찍힌 것은 container cgroup에 Pod limit과 같은 quota가 걸려 있고 <code>app</code> 혼자 그 양을 다 썼기 때문입니다.',
+      hud: ['shared-budget (실측)', [['', 'CPU 사용', 'throttled'], ['pod', '1.00', '<span class="bad">+80</span>'], ['app', '<span class="good">1.00</span>', '+81'], ['sidecar', '0.00', '+0']]],
+      async run() { await Promise.all([to('sb.app', { w: 1 * U - .15, label: 'app 1.00 core' }, 900), to('sb.side', { x0: 13.85 }, 900), to('sb.pod', { color: C.bad })]); await flash('sb.pod'); } },
+    { title: '같은 예산에서 app의 CPU가 2배', desc: '합계 1 core를 어떻게 적었는지에 따라 <code>app</code>이 쓴 CPU가 0.50 core와 1.00 core로 갈렸습니다. container마다의 최대 사용 시점이 서로 다를수록 이 차이가 커집니다.',
+      hud: ['app의 CPU 사용 비교', [['', 'CPU 사용'], ['per-container', '<span class="bad">0.50 core</span>'], ['shared-budget', '<span class="good">1.00 core</span>']]],
+      async run() { await cam([7, 4, 19], [7, 1.5, 0]); } },
+  ],
+},
+{
+  tab: '3. 둘 다 부하 · 상한 혼용', title: '예산 안에서의 배분과 container 상한',
+  code: `# capped-sidecar: Pod 예산 + sidecar만 상한
+spec:
+  resources: {limits: {cpu: 1, memory: 256Mi}}
+  containers:
+  - name: app
+  - name: sidecar
+    <b>resources: {limits: {cpu: 200m, memory: 64Mi}}</b>`,
+  view: [[7, 8, 22], [7, 2, 0]],
+  setup() {
+    ground(-2, 18, 'Node: plr-control-plane');
+    pod('sb', 0, 1, 256, 'shared-budget', INFO.podCg); pod('cs', 9, 1, 256, 'capped-sidecar', INFO.podCg);
+    usage('sb.app', 0, 0, 4, C.app, 'app', INFO.app); usage('sb.side', 4.4, 0, 4, C.side, 'sidecar', INFO.side);
+    usage('cs.app', 9, 0, 4, C.app, 'app', INFO.app); usage('cs.side', 13, 0, 4, C.side, 'sidecar', INFO.side);
+    limitFrame('cs.side.lim', 13, .2, 64, 'sidecar\n0.20 · 64Mi', INFO.ctrLimit);
+  },
+  steps: [
+    { title: 'shared-budget: 두 container가 2 core씩 요구', desc: '두 container에 동시에 부하를 겁니다. 합계 요구량은 4 core지만 Pod cgroup이 1.00 core로 막습니다. 가중치가 같은 두 container는 0.50 core씩 나눠 쓰고, throttling은 Pod cgroup에만 100회 기록됩니다.',
+      hud: ['shared-budget (10초 실측)', [['', 'CPU 사용', 'throttled'], ['pod', '1.00', '<span class="bad">+100</span>'], ['app', '0.50', '+0'], ['sidecar', '0.50', '+0']]],
+      async run() { await Promise.all([to('sb.app', { w: .5 * U, label: 'app 0.50', busy: true }), to('sb.side', { x0: 2.5, w: .5 * U - .1, label: 'sidecar 0.50', busy: true }), to('sb.pod', { color: C.bad })]); await flash('sb.pod'); } },
+    { title: 'capped-sidecar: sidecar만 0.20 core로 격리', desc: 'Pod 예산은 그대로 두고 <code>sidecar</code>에만 container limit을 적었습니다. 같은 부하에서 <code>sidecar</code>는 자기 틀 0.20 core에서 80회 throttling되고, <code>app</code>이 나머지 0.80 core를 씁니다.',
+      hud: ['capped-sidecar (8초 실측)', [['', 'CPU 사용', 'throttled'], ['pod', '1.00', '+80'], ['app', '<span class="good">0.80</span>', '+0'], ['sidecar', '<span class="bad">0.20</span>', '<span class="bad">+80</span>']]],
+      async run() { await Promise.all([to('cs.app', { w: .8 * U - .1, label: 'app 0.80', busy: true }), to('cs.side', { w: .2 * U, label: 'sidecar 0.20', busy: true })]); await flash('cs.side.lim'); } },
+    { title: '격리가 필요한 container에만 상한을 둡니다', desc: 'Pod-level resources만 쓰면 container 사이의 격리가 사라집니다. 한 container의 memory leak이 Pod 예산을 다 쓰면 다른 container도 OOM 대상이 됩니다. 상한을 둔 container만 격리되고 남는 예산은 여전히 공유되므로, 두 설정을 섞어 쓸 수 있습니다.',
+      hud: ['같은 부하, sidecar의 CPU', [['', 'app', 'sidecar'], ['shared-budget', '0.50', '0.50'], ['capped-sidecar', '0.80', '0.20']]],
+      async run() { await cam([7, 4, 19], [7, 1.5, 0]); } },
+  ],
+},
+{
+  tab: '4. 메모리 160MB', title: '메모리 예산도 같은 방식으로 나뉜다',
+  code: `kubectl exec <b>&lt;pod&gt;</b> -c app -- awk \\
+  'BEGIN{s=sprintf("%160000000s","");
+         print "allocated", length(s)/1000000 "MB"}'`,
+  view: [[7, 7, 22], [7, 2.2, 0]],
+  setup() {
+    ground(-2, 18, 'Node: plr-control-plane');
+    pod('pc', 0, 1, 256, 'per-container', INFO.podCg); pod('sb', 9, 1, 256, 'shared-budget', INFO.podCg);
+    limitFrame('pc.app.lim', 0, .5, 128, 'app limit 128Mi', INFO.ctrLimit); limitFrame('pc.side.lim', 2.5, .5, 128, '', INFO.ctrLimit);
+    usage('pc.app', .2, .4, 4, C.app, 'app', INFO.app); usage('pc.side', 2.7, .4, 4, C.side, 'sidecar', INFO.side);
+    usage('sb.app', 9.2, .4, 4, C.app, 'app', INFO.app); usage('sb.side', 11.7, .4, 4, C.side, 'sidecar', INFO.side);
+  },
+  steps: [
+    { title: 'app이 160MB를 할당합니다', desc: '이번에는 세로(메모리)를 봅니다. <code>awk</code>가 160MB 문자열을 만들면서 초록 블록이 위로 자랍니다.',
+      hud: ['awk 실행 결과', [['', '결과'], ['측정 전', '-']]],
+      async run() { await Promise.all([to('pc.app', { h: 100 * V }, 800), to('sb.app', { h: 100 * V }, 800)]); } },
+    { title: 'per-container: 128Mi에서 종료 (exit 137)', desc: '<code>app</code>의 사용량이 container limit 128Mi에 닿으면 kernel이 process를 종료합니다. <code>kubectl exec</code>는 exit code 137(SIGKILL)을 돌려줍니다. Pod 전체로는 128Mi가 남아 있었습니다.',
+      hud: ['awk 실행 결과', [['', '결과'], ['per-container', '<span class="bad">exit code 137</span>']]],
+      async run() { await to('pc.app', { h: 128 * V - .05, color: C.bad, label: 'app OOM' }, 600); await flash('pc.app.lim'); await to('pc.app', { h: 4 * V + .1, color: C.app, label: 'app (종료됨)' }, 500); } },
+    { title: 'shared-budget: 160MB 할당 성공', desc: 'Pod 예산 256Mi 안이므로 할당이 끝납니다. sidecar가 쓰지 않는 메모리를 <code>app</code>이 썼습니다.',
+      hud: ['awk 실행 결과', [['', '결과'], ['per-container', '<span class="bad">exit code 137</span>'], ['shared-budget', '<span class="good">allocated 160MB</span>']]],
+      async run() { await to('sb.app', { h: 160 * V, label: 'app 160MB' }, 900); } },
+  ],
+},
+{
+  tab: '5. resize 확대', title: '재시작 없이 Pod 예산을 두 배로',
+  code: `kubectl patch pod shared-budget <b>--subresource resize</b> \\
+  --type merge -p '{"spec":{"resources":{
+    "requests":{"cpu":"1","memory":"256Mi"},
+    "limits":{"cpu":"2","memory":"512Mi"}}}}'`,
+  view: [[5, 10, 24], [5, 4, 0]],
+  setup() {
+    ground(-2, 14, 'Node: plr-control-plane');
+    pod('sb', 0, 1, 256, 'shared-budget\nstatus 1.00 core · 256Mi', INFO.podCg);
+    usage('sb.app', .2, .35, 20, C.app, 'app bed1e1a52dd4', INFO.app); usage('sb.side', 2.4, .35, 20, C.side, 'sidecar eb3b0587bbdb', INFO.side);
+  },
+  steps: [
+    { title: 'resize 전: spec과 status가 같습니다', desc: 'container ID 앞 12자리를 기억해 둡니다. 이 값이 끝까지 유지되면 container가 재시작하지 않은 것입니다. <code>spec.resources</code>는 일반 patch로는 바꿀 수 없고 <code>resize</code> subresource로만 바뀝니다.',
+      hud: ['scripts/resize-status.sh', [['', 'CPU lim', '메모리 lim'], ['spec', '1', '256Mi'], ['status', '1', '256Mi'], ['restarts', 'app:0', 'sidecar:0']]],
+      async run() { await wait(300); } },
+    { title: 'API server가 spec을 먼저 바꿉니다', desc: '요청을 받으면 <code>spec.resources</code>가 즉시 2 core, 512Mi가 됩니다(보라 틀). 이 시점의 spec은 원하는 값일 뿐이고 cgroup은 아직 그대로입니다.',
+      hud: ['scripts/resize-status.sh', [['', 'CPU lim', '메모리 lim'], ['spec', '<span class="wait">2</span>', '<span class="wait">512Mi</span>'], ['status', '1', '256Mi'], ['restarts', 'app:0', 'sidecar:0']]],
+      async run() {
+        box('sb.spec', { x0: 0, y0: 0, w: 1 * U, h: 256 * V, d: D + 1, color: C.ghost, wire: true, opacity: .9, label: 'spec 2 core · 512Mi', labelAt: 'top', info: INFO.spec });
+        await to('sb.spec', { w: 2 * U, h: 512 * V }, 900);
+      } },
+    { title: 'kubelet이 cgroup을 고칩니다', desc: 'kubelet이 node에 여유가 있는지 확인한 뒤 Pod cgroup의 CPU quota와 memory limit을 고칩니다. process는 건드리지 않습니다. <code>ResizeStarted</code>와 <code>ResizeCompleted</code> event가 같은 초에 기록되었습니다.',
+      hud: ['scripts/resize-status.sh', [['', 'CPU lim', '메모리 lim'], ['spec', '2', '512Mi'], ['status', '<span class="good">2</span>', '<span class="good">512Mi</span>'], ['restarts', 'app:0', 'sidecar:0']]],
+      async run() { await to('sb.pod', { w: 2 * U, h: 512 * V, label: 'shared-budget\nstatus 2.00 core · 512Mi' }, 1100); await to('sb.spec', { opacity: 0 }, 400); } },
+    { title: 'container ID가 그대로입니다', desc: '<code>restarts</code>는 0이고 container ID도 <code>bed1e1a52dd4</code>, <code>eb3b0587bbdb</code> 그대로입니다. Pod를 다시 만들었다면 warm-up과 연결 재수립 비용을 냈을 변경이 3초 안에 끝났습니다.',
+      hud: ['resize 전후', [['', '전', '후'], ['pod cgroup CPU', '1.00', '2.00'], ['pod cgroup 메모리', '256Mi', '512Mi'], ['app container ID', 'bed1e1…', 'bed1e1…'], ['restartCount', '0', '0']]],
+      async run() { await Promise.all([flash('sb.app', 2), flash('sb.side', 2)]); } },
+  ],
+},
+{
+  tab: '6. 자리가 없을 때', title: 'Deferred: node에 자리가 날 때까지 대기',
+  code: `# node allocatable CPU 4, 다른 Pod의 request 합계 1950m
+kubectl patch pod shared-budget --subresource resize \\
+  --type merge -p '{"spec":{"resources":{
+    <b>"requests":{"cpu":"3"},"limits":{"cpu":"3"}</b>}}}'`,
+  view: [[12, 12, 30], [12, 2, 0]],
+  setup() {
+    box('node', { x0: 0, y0: -0.4, w: 4 * U, h: 0.35, d: D + 3, color: C.node, label: 'Node allocatable CPU 4 core (가로 = CPU request)', labelAt: 'bottom', labelDy: .6,
+      info: ['Node allocatable', 'kubelet은 resize를 받아들일지 정할 때 node의 allocatable에서 다른 Pod의 request 합계를 뺀 여유를 봅니다. 이 장면의 가로는 limit이 아니라 CPU request입니다.'] });
+    box('sys', { x0: 0, y0: 0, w: .95 * U, h: 2, d: D, color: C.sys, opacity: .85, label: 'kube-system\n950m', info: ['kube-system Pod', 'etcd, kube-apiserver, CoreDNS 등의 CPU request 합계 950m입니다.'] });
+    box('pc', { x0: .95 * U, y0: 0, w: .5 * U, h: 2, d: D, color: C.sys, opacity: .85, label: 'per-container\n500m', labelDy: 1.3 });
+    box('cs', { x0: 1.45 * U, y0: 0, w: .5 * U, h: 2, d: D, color: C.sys, opacity: .85, label: 'capped-sidecar\n500m', labelDy: 2.6 });
+    box('sb', { x0: 1.95 * U, y0: 0, w: 1 * U, h: 4, d: D, color: C.pod, opacity: .85, label: 'shared-budget\nallocated 1', info: INFO.podCg });
+  },
+  steps: [
+    { title: '요청 전: node에 1.05 core가 남아 있습니다', desc: '바닥판의 가로가 node의 allocatable CPU 4 core입니다. 다른 Pod의 request가 1950m, <code>shared-budget</code>이 1 core를 차지합니다.',
+      hud: ['node CPU request', [['', 'request'], ['다른 Pod', '1950m'], ['shared-budget', '1000m'], ['합계 / allocatable', '2950m / 4000m']]],
+      async run() { await wait(300); } },
+    { title: 'spec은 3으로 바뀌지만 적용되지 않습니다', desc: '보라 틀이 바닥판 밖으로 나갑니다. 1950m + 3000m이 4000m을 넘기 때문입니다. kubelet은 <code>PodResizePending</code> condition에 reason <code>Deferred</code>를 남기고, cgroup은 2.00 core 그대로 둡니다. <code>kubectl patch</code>는 <code>patched</code>를 출력했습니다.',
+      hud: ['scripts/resize-status.sh', [['', 'CPU'], ['spec.requests', '<span class="wait">3</span>'], ['allocated', '1'], ['condition', '<span class="wait">PodResizePending</span>'], ['reason', '<span class="wait">Deferred</span>']]],
+      async run() {
+        box('sb.spec', { x0: 1.95 * U, y0: 0, w: 1 * U, h: 4, d: D + 1, color: C.ghost, wire: true, opacity: .95, label: 'spec 3 core\nrequested 3000 + used 1950 > 4000', labelAt: 'top', labelDy: 1.6, info: INFO.spec });
+        await to('sb.spec', { w: 3 * U }, 1000); await flash('sb.spec');
+      } },
+    { title: '대기 중인 요청도 node 자리를 차지합니다', desc: '<code>kubectl describe node</code>의 CPU request 합계는 4950m(123%)으로 나옵니다. 아직 적용되지 않은 3 core가 합계에 포함되기 때문입니다. 대기 중인 resize가 있는 node에는 새 Pod가 들어오기 어렵습니다.',
+      hud: ['kubectl describe node', [['', 'request'], ['cpu', '<span class="bad">4950m (123%)</span>'], ['allocatable', '4000m']]],
+      async run() { await cam([14, 9, 28], [12, 2, 0]); } },
+    { title: '다른 Pod 2개를 지우면 kubelet이 다시 시도합니다', desc: '<code>per-container</code>와 <code>capped-sidecar</code>를 지웁니다. resize 요청을 다시 보내지 않았는데 kubelet이 대기 중이던 요청을 적용했습니다. 실측에서는 삭제 후 5초 안에 <code>status</code>가 3이 되었고, container ID는 그대로였습니다.',
+      hud: ['scripts/resize-status.sh', [['', 'CPU'], ['spec.requests', '3'], ['allocated', '<span class="good">3</span>'], ['pod cgroup', '<span class="good">3.00 core</span>'], ['condition', '없음'], ['restarts', 'app:0 sidecar:0']]],
+      async run() {
+        await Promise.all([to('pc', { opacity: 0, y0: 5 }, 800), to('cs', { opacity: 0, y0: 5 }, 800)]);
+        await Promise.all([to('sb', { x0: .95 * U }, 700), to('sb.spec', { x0: .95 * U, label: 'spec 3 core' }, 700)]);
+        await to('sb', { w: 3 * U, label: 'shared-budget\nallocated 3' }, 1100); await to('sb.spec', { opacity: 0 }, 400);
+      } },
+    { title: 'node 크기를 넘는 요청은 처음부터 거부됩니다', desc: 'CPU 64처럼 어떤 Pod를 지워도 들어갈 수 없는 값은 대기하지 않습니다. API 요청 단계에서 <code>Forbidden</code>으로 거부되고 spec도 바뀌지 않습니다.',
+      hud: ['cpu 64 요청', [['', '결과'], ['응답', '<span class="bad">Forbidden</span>'], ['requested', '64000'], ['allocatable', '4000']]],
+      async run() { await wait(300); } },
+  ],
+},
+{
+  tab: '7. 메모리 축소', title: '사용 중인 메모리보다 낮은 limit',
+  code: `# app이 160MB를 60초 동안 사용 중
+kubectl patch pod shared-budget --subresource resize \\
+  --type merge -p '{"spec":{"resources":{
+    "requests":{"cpu":"500m","memory":"128Mi"},
+    <b>"limits":{"cpu":"1","memory":"128Mi"}</b>}}}'`,
+  view: [[7.5, 10, 27], [7.5, 4, 0]],
+  setup() {
+    ground(-2, 19, 'Node: plr-control-plane');
+    pod('sb', 0, 3, 512, 'shared-budget\nstatus 3.00 core · 512Mi', INFO.podCg);
+    usage('sb.app', .2, .4, 160, C.app, 'app 160MB 사용 중', INFO.app); usage('sb.side', 2.6, .4, 8, C.side, 'sidecar', INFO.side);
+  },
+  steps: [
+    { title: 'app이 160MB를 잡고 있습니다', desc: 'Pod cgroup은 앞 장면에서 3.00 core, 512Mi로 커진 상태입니다. <code>app</code>이 160MB를 60초 동안 사용합니다.',
+      hud: ['현재 상태', [['', '값'], ['pod cgroup', '3.00 core · 512Mi'], ['메모리 사용량', '161MB']]],
+      async run() { await wait(300); } },
+    { title: 'limit 128Mi 요청: 사용량보다 낮습니다', desc: '보라 틀(spec)이 초록 블록보다 낮아집니다. request 축소는 node 여유와 무관해 <code>allocated</code>는 바로 바뀌지만, cgroup 적용은 멈춥니다. kubelet은 process를 죽여 limit을 맞추지 않습니다.',
+      hud: ['scripts/resize-status.sh', [['', 'CPU lim', '메모리 lim'], ['spec', '<span class="wait">1</span>', '<span class="wait">128Mi</span>'], ['status', '3', '512Mi'], ['condition', '<span class="bad">InProgress</span>', '<span class="bad">Error</span>']]],
+      async run() {
+        box('sb.spec', { x0: 0, y0: 0, w: 3 * U, h: 512 * V, d: D + 1, color: C.ghost, wire: true, opacity: .95, label: 'spec 1 core · 128Mi', labelAt: 'top', labelDy: 1.3, info: INFO.spec });
+        await to('sb.spec', { w: 1 * U, h: 128 * V }, 1100); await flash('sb.app');
+      } },
+    { title: 'CPU 축소도 함께 미뤄집니다', desc: 'condition의 message는 <code>cannot decrease memory limits: ... below current usage (161484800)</code>입니다. 같은 요청에 들어 있던 CPU 축소도 적용되지 않아 cgroup은 3.00 core 그대로입니다. kubelet은 <code>ResizeError</code> event를 남기며 재시도합니다.',
+      hud: ['pod cgroup (patch 후 20초)', [['', '값'], ['CPU', '<span class="bad">3.00 core</span>'], ['메모리', '<span class="bad">512Mi</span>'], ['event', 'ResizeError']]],
+      async run() { await flash('sb.pod', 2); } },
+    { title: '메모리가 풀리면 재시도가 성공합니다', desc: '<code>awk</code>가 끝나 사용량이 내려가자 kubelet의 재시도가 성공합니다. 실측에서는 patch 후 약 68초에 메모리와 CPU가 함께 내려갔고 재시작은 없었습니다.',
+      hud: ['scripts/resize-status.sh', [['', 'CPU lim', '메모리 lim'], ['spec', '1', '128Mi'], ['status', '<span class="good">1</span>', '<span class="good">128Mi</span>'], ['적용까지', '약 68초', ''], ['restarts', 'app:0', 'sidecar:0']]],
+      async run() {
+        await to('sb.app', { h: 8 * V + .1, label: 'app' }, 900);
+        await to('sb.pod', { w: 1 * U, h: 128 * V, label: 'shared-budget\nstatus 1.00 core · 128Mi' }, 1200);
+        await Promise.all([to('sb.spec', { opacity: 0 }, 400), to('sb.side', { x0: 2.4 }, 400)]);
+      } },
+    { title: '완료 조건은 patch 성공이 아니라 status입니다', desc: '6장면과 7장면 모두 <code>kubectl patch</code>는 성공했지만 cgroup은 한동안 바뀌지 않았습니다. 자동화에서는 <code>status.resources</code>가 <code>spec.resources</code>와 같아졌는지, <code>PodResizePending</code>과 <code>PodResizeInProgress</code> condition이 남아 있는지를 확인해야 합니다.',
+      hud: ['resize가 미뤄지는 두 조건', [['조건', 'condition'], ['node에 request 여유 없음', 'Pending / Deferred'], ['메모리 사용량 > 새 limit', 'InProgress / Error']]],
+      async run() { await cam([6, 5, 20], [4, 1.5, 0]); } },
+  ],
+},
+];
+
+/* ---------- 장면 전환과 단계 재생 ---------- */
+const $ = id => document.getElementById(id);
+let si = 0, st = 0, viewOf = -1;
+function clearWorld() {
+  token++; tweens = [];
+  scene.remove(world); world.traverse(o => { if (o.material?.map) o.material.map.dispose(); if (o.material) o.material.dispose(); });
+  world = new THREE.Group(); scene.add(world); objs = {};
+}
+function setHud(h) {
+  $('hudTitle').textContent = h[0];
+  const rows = h[1];
+  $('hudBody').innerHTML = '<table>' + rows.map((r, i) => '<tr>' + r.map(c => i === 0 ? `<th>${c}</th>` : `<td>${c}</td>`).join('') + '</tr>').join('') + '</table>';
+}
+async function go(sceneIdx, stepIdx) {
+  si = sceneIdx; st = stepIdx;
+  const sc = scenes[si];
+  clearWorld(); const my = token;
+  sc.setup();
+  instant = true; for (let i = 0; i < st; i++) await sc.steps[i].run(); instant = false;
+  [...$('tabs').children].forEach((b, i) => b.classList.toggle('on', i === si));
+  $('sceneTitle').textContent = sc.title; $('code').innerHTML = sc.code;
+  $('stepNo').textContent = `단계 ${st + 1} / ${sc.steps.length}`;
+  $('stepTitle').textContent = sc.steps[st].title; $('stepDesc').innerHTML = sc.steps[st].desc;
+  setHud(sc.steps[st].hud);
+  $('prev').disabled = si === 0 && st === 0;
+  $('next').disabled = si === scenes.length - 1 && st === sc.steps.length - 1;
+  $('next').textContent = st === sc.steps.length - 1 && si < scenes.length - 1 ? '다음 장면 ▶' : '다음 ▶';
+  $('info').style.display = 'none';
+  if (st === 0 || viewOf !== si) { camera.position.set(...sc.view[0]); controls.target.set(...sc.view[1]); viewOf = si; }
+  history.replaceState(null, '', `?scene=${si + 1}&step=${st + 1}`);
+  if (my === token) await sc.steps[st].run();
+}
+function next() { const sc = scenes[si]; if (st < sc.steps.length - 1) go(si, st + 1); else if (si < scenes.length - 1) go(si + 1, 0); }
+function prev() { if (st > 0) go(si, st - 1); else if (si > 0) go(si - 1, scenes[si - 1].steps.length - 1); }
+scenes.forEach((sc, i) => { const b = document.createElement('button'); b.textContent = sc.tab; b.onclick = () => go(i, 0); $('tabs').appendChild(b); });
+$('next').onclick = next; $('prev').onclick = prev; $('replay').onclick = () => go(si, st);
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); });
+$('spin').onclick = () => { controls.autoRotate = !controls.autoRotate; $('spin').textContent = controls.autoRotate ? '자동 회전 끄기' : '자동 회전 켜기'; };
+
+/* ---------- 도형 클릭 설명 ---------- */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let downAt = null;
+canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera);
+  const meshes = Object.values(objs).filter(o => o.s.info && o.g.visible).map(o => o.mesh);
+  // 속이 찬 블록을 틀보다 먼저 고른다.
+  const hits = ray.intersectObjects(meshes).sort((a, b) => (a.object.userData.obj.s.wire - b.object.userData.obj.s.wire) || a.distance - b.distance);
+  if (hits.length) { const [t, b] = hits[0].object.userData.obj.s.info; $('infoTitle').textContent = t; $('infoBody').innerHTML = b; $('info').style.display = 'block'; }
+  else $('info').style.display = 'none';
+});
+
+/* ---------- render loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(now - last, 60); last = now;
+  for (const tw of [...tweens]) {
+    if (tw.my !== token) { tweens.splice(tweens.indexOf(tw), 1); continue; }
+    tw.t += dt; const t = Math.min(tw.t / tw.dur, 1); tw.fn(t);
+    if (t >= 1) { tweens.splice(tweens.indexOf(tw), 1); tw.res(); }
+  }
+  // 부하가 걸린 container는 밝기가 일렁인다.
+  for (const o of Object.values(objs)) if (o.busy) o.mesh.material.emissiveIntensity = Math.max(o.mesh.material.emissiveIntensity, .18 + .14 * Math.sin(now / 130 + o.s.x0));
+  controls.update(); renderer.render(scene, camera);
+  for (const o of Object.values(objs)) if (o.busy) o.mesh.material.emissiveIntensity = 0;
+  requestAnimationFrame(frame);
+}
+const q = new URLSearchParams(location.search);
+const s0 = Math.min(Math.max(parseInt(q.get('scene') || '1', 10) - 1, 0), scenes.length - 1);
+const t0 = Math.min(Math.max(parseInt(q.get('step') || '1', 10) - 1, 0), scenes[s0].steps.length - 1);
+go(s0, t0); requestAnimationFrame(frame);
+window.__viz = { scenes, go, objs: () => objs, done: () => tweens.length === 0 };
+</script>
+<script>
+// module script가 CDN 실패로 실행되지 않으면 안내를 띄운다.
+setTimeout(function () { if (!window.__viz) document.getElementById('err').style.display = 'flex'; }, 6000);
+</script>
+</body>
+</html>
