@@ -141,11 +141,11 @@ sidecar   0.50 core  128Mi      shares=256
 
 ### 3. app container에만 CPU 부하를 걸어 사용량 비교
 
-[`scripts/burn.sh`](../scripts/burn.sh)는 container 안에서 busy loop 2개를 돌려 2 core 분량을 요구합니다. 두 Pod의 `app`에만 20초 동안 부하를 걸고, 8초 구간의 사용량을 잽니다.
+[`scripts/burn.sh`](../scripts/burn.sh)는 container 안에서 busy loop 2개를 돌려 2 core 분량을 요구합니다. 두 Pod의 `app`에만 30초 동안 부하를 걸고, 8초 구간의 사용량을 잽니다. 측정 두 번이 부하 구간 안에서 끝나도록 부하 시간을 넉넉히 잡습니다.
 
 ```bash
-scripts/burn.sh shared-budget app 20
-scripts/burn.sh per-container app 20
+scripts/burn.sh shared-budget app 30
+scripts/burn.sh per-container app 30
 sleep 2
 scripts/pod-cgroup.sh shared-budget 8
 scripts/pod-cgroup.sh per-container 8
@@ -166,9 +166,9 @@ app       0.50 core  128Mi      shares=256    0.50 core  +80
 sidecar   0.50 core  128Mi      shares=256    0.00 core  +0
 ```
 
-throttling이 걸리는 위치도 다릅니다. `per-container`는 `app` cgroup에서만 걸리고 `pod` 줄은 `+0`입니다. `shared-budget`은 `pod` 줄에서 걸립니다. 상한이 Pod cgroup으로 옮겨졌다는 뜻입니다.
+throttling이 걸리는 위치도 다릅니다. `per-container`는 `app` cgroup에서만 걸리고 `pod` 줄은 `+0`입니다. `shared-budget`은 `pod` 줄에서 걸립니다. 상한이 Pod cgroup으로 옮겨졌다는 뜻입니다. `app` 줄에도 `+81`이 찍힌 것은 container cgroup에 Pod limit과 같은 1.00 core quota가 걸려 있고, `app` 혼자 그 양을 다 썼기 때문입니다.
 
-부하가 끝나기를 20초쯤 기다린 뒤, 이번에는 `shared-budget`의 두 container에 동시에 부하를 겁니다.
+부하가 끝나기를 30초쯤 기다린 뒤, 이번에는 `shared-budget`의 두 container에 동시에 부하를 겁니다.
 
 ```bash
 scripts/burn.sh shared-budget app 20
@@ -258,7 +258,7 @@ sidecar   0.20 core  64Mi       shares=102    0.20 core  +80
 
 ## 부록. 실무에서 얻는 것
 
-- **throttling 지표를 보는 위치가 바뀝니다.** Pod-level resources만 쓰는 Pod는 container cgroup에 throttling이 기록되지 않고 Pod cgroup에 기록됩니다(3단계의 `pod +100`, container `+0`). container 단위 `nr_throttled`만 보는 대시보드에서는 이 Pod가 throttling 없이 느린 것처럼 보일 수 있습니다.
+- **throttling 지표를 보는 위치가 바뀝니다.** 여러 container가 예산을 두고 경쟁하면 throttling은 Pod cgroup에만 기록됩니다(3단계 두 번째 출력의 `pod +100`, container `+0`). 한 container가 혼자 Pod quota를 다 쓸 때만 그 container cgroup에도 기록됩니다(3단계 첫 출력의 `app +81`). container 단위 `nr_throttled`만 보는 대시보드에서는 경쟁 중인 Pod가 throttling 없이 느린 것처럼 보일 수 있습니다.
 - **OOM의 범위가 Pod로 넓어집니다.** container limit이 없으면 한 container가 Pod 예산을 다 쓸 수 있습니다. memory leak 가능성이 있는 container와 중요한 container가 같은 Pod에 있으면 6단계처럼 일부 container에 limit을 따로 둘지 판단해야 합니다.
 - **container에 limit만 적으면 request가 따라 올라갑니다.** 5단계의 첫 번째 오류가 이 경우입니다. Pod-level resources와 container limit을 함께 쓸 때는 container request도 명시해야 합계 계산이 예상과 맞습니다.
 - **LimitRange, ResourceQuota, VPA 같은 주변 도구가 `spec.resources`를 어떻게 계산하는지는 이 실습에서 확인하지 않았습니다.** 도입 전에 쓰는 도구별로 확인이 필요합니다(확인 필요).

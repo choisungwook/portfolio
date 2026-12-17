@@ -275,8 +275,8 @@ containers:                spec:
 },
 {
   tab: '2. app에만 CPU 부하', title: 'sidecar가 쓰지 않는 CPU의 행방',
-  code: `scripts/burn.sh <b>shared-budget</b> app 20
-scripts/burn.sh <b>per-container</b> app 20
+  code: `scripts/burn.sh <b>shared-budget</b> app 30
+scripts/burn.sh <b>per-container</b> app 30
 scripts/pod-cgroup.sh &lt;pod&gt; 8   # 8초 구간 측정`,
   view: [[7, 8, 22], [7, 2, 0]],
   setup() {
@@ -293,7 +293,7 @@ scripts/pod-cgroup.sh &lt;pod&gt; 8   # 8초 구간 측정`,
     { title: 'per-container: 0.50 core에서 throttling', desc: '<code>app</code>은 자기 틀인 0.50 core에서 멈춥니다. 옆의 sidecar 틀 0.50 core가 비어 있어도 넘어갈 수 없고, 8초 동안 80회 throttling되었습니다. Pod 전체 사용량은 0.50 core로, Pod cgroup에는 throttling이 기록되지 않습니다.',
       hud: ['per-container (실측)', [['', 'CPU 사용', 'throttled'], ['pod', '0.50', '+0'], ['app', '<span class="bad">0.50</span>', '<span class="bad">+80</span>'], ['sidecar', '0.00', '+0']]],
       async run() { await to('pc.app', { w: .5 * U, label: 'app 0.50 core' }, 700); await flash('pc.app.lim'); } },
-    { title: 'shared-budget: 1.00 core를 전부 사용', desc: '<code>app</code>이 sidecar가 쓰지 않는 몫까지 합쳐 1.00 core를 씁니다. throttling은 Pod cgroup에서 걸립니다(<code>pod +80</code>). 상한이 container에서 Pod로 옮겨졌다는 뜻입니다.',
+    { title: 'shared-budget: 1.00 core를 전부 사용', desc: '<code>app</code>이 sidecar가 쓰지 않는 몫까지 합쳐 1.00 core를 씁니다. throttling은 Pod cgroup에서 걸립니다(<code>pod +80</code>). 상한이 container에서 Pod로 옮겨졌다는 뜻입니다. <code>app</code>에도 <code>+81</code>이 찍힌 것은 container cgroup에 Pod limit과 같은 quota가 걸려 있고 <code>app</code> 혼자 그 양을 다 썼기 때문입니다.',
       hud: ['shared-budget (실측)', [['', 'CPU 사용', 'throttled'], ['pod', '1.00', '<span class="bad">+80</span>'], ['app', '<span class="good">1.00</span>', '+81'], ['sidecar', '0.00', '+0']]],
       async run() { await Promise.all([to('sb.app', { w: 1 * U - .15, label: 'app 1.00 core' }, 900), to('sb.side', { x0: 13.85 }, 900), to('sb.pod', { color: C.bad })]); await flash('sb.pod'); } },
     { title: '같은 예산에서 app의 CPU가 2배', desc: '합계 1 core를 어떻게 적었는지에 따라 <code>app</code>이 쓴 CPU가 0.50 core와 1.00 core로 갈렸습니다. container마다의 최대 사용 시점이 서로 다를수록 이 차이가 커집니다.',

@@ -186,6 +186,8 @@ PodResizePending|True|Deferred|Node didn't have enough resource: cpu, requested:
 cgroup v1
 SCOPE     CPU_LIMIT  MEM_LIMIT  CPU_WEIGHT
 pod       2.00 core  512Mi      shares=1024
+app       2.00 core  512Mi      shares=2
+sidecar   2.00 core  512Mi      shares=2
 ```
 
 대기 중인 요청이 node의 할당 내역에 어떻게 잡히는지도 확인합니다.
@@ -254,10 +256,22 @@ app       3.00 core  512Mi      shares=2
 sidecar   3.00 core  512Mi      shares=2
 ```
 
+kubelet이 재시도할 때마다 남기는 event도 확인합니다.
+
+```bash
+kubectl get events --field-selector involvedObject.name=shared-budget | grep ResizeError
+```
+
+`ResizeError` event의 `error`에 같은 사유가 들어 있습니다. 실측에서는 약 15초 간격으로 반복되었습니다.
+
+```text
+66s         Warning   ResizeError        pod/shared-budget   Pod resize error: {"containers":[{"name":"app","resources":{}},{"name":"sidecar","resources":{}}],"generation":4,"error":"cannot decrease memory limits: attempting to set container \"app\" memory limit (134217728) below current usage (161484800)"}
+```
+
 `awk`가 60초 뒤 끝나 메모리가 풀리면 kubelet의 재시도가 성공합니다. 1분쯤 기다린 뒤 다시 확인합니다.
 
 ```bash
-sleep 60
+sleep 50
 scripts/resize-status.sh shared-budget
 scripts/pod-cgroup.sh shared-budget
 ```
