@@ -38,7 +38,7 @@ GPU 커널은 GPU에서 실행되는 함수 하나입니다. PyTorch 코드 한 
 | fusion | 연속한 연산 여러 개를 커널 하나로 합치는 최적화 | `03_fusion.py`의 `torch.compile` 결과 |
 | CUDA graph | 커널 launch 순서를 한 번 기록해 두고 launch 한 번으로 재생하는 기능 | `04_cuda_graph.py`의 `graph.replay()` |
 | eager 실행 | Python 코드가 실행되는 순서대로 커널을 하나씩 launch하는 PyTorch 기본 방식 | vLLM의 `--enforce-eager` |
-| lazy loading | 커널 코드를 처음 쓸 때 GPU에 올리는 CUDA 동작 | 스크립트가 측정 전에 한 번 예열하는 이유 |
+| lazy loading | 커널 코드를 처음 쓸 때 GPU에 올리는 CUDA 동작 | 스크립트가 측정 전에 예열하는 이유 |
 
 ## 커널 launch 한 번의 비용
 
@@ -82,7 +82,7 @@ CUDA graph는 모델 전체가 아니라 조각 단위로 기록합니다. vLLM�
 
 ## 첫 실행 비용과 측정 주의점
 
-커널은 처음 launch할 때 추가 비용이 듭니다. CUDA의 lazy loading은 CUDA 모듈을 필요해질 때까지 올리지 않는 기능으로, CUDA 11.7에 도입되어 Linux는 12.2부터, Windows는 12.3부터 기본으로 켜져 있습니다. 프로그램 초기화는 빨라지지만, 문서가 경고하듯 모듈 초기화가 측정 구간 안으로 들어와 성능 측정을 왜곡할 수 있습니다[4]. `CUDA_MODULE_LOADING=EAGER`로 끌 수 있습니다. 이 workspace의 스크립트는 환경 변수를 바꾸는 대신 측정 전에 같은 연산을 한 번 실행해 예열합니다.
+커널은 처음 launch할 때 추가 비용이 듭니다. CUDA의 lazy loading은 CUDA 모듈을 필요해질 때까지 올리지 않는 기능으로, CUDA 11.7에 도입되어 Linux는 12.2부터, Windows는 12.3부터 기본으로 켜져 있습니다. 프로그램 초기화는 빨라지지만, 문서가 경고하듯 모듈 초기화가 측정 구간 안으로 들어와 성능 측정을 왜곡할 수 있습니다[4]. `CUDA_MODULE_LOADING=EAGER`로 끌 수 있습니다. 이 workspace의 스크립트는 환경 변수를 바꾸는 대신 측정 전에 같은 연산을 먼저 실행해 예열합니다.
 
 ## 컴포넌트 역할
 

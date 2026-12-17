@@ -6,7 +6,7 @@ GPU 커널의 launch 비용과 그 비용을 줄이는 fusion, CUDA graph의 원
 
 ## 상태
 
-이론 문서와 실습 자료만 있고 실행한 적이 없다. 스크립트는 `ruff`와 `py_compile`만 통과했다. 실습을 진행하면 `docs/2-handson-plan.md`의 가설을 실측값으로 바꾸고 루트 README 목차의 `(실습안함)` 표시를 지운다.
+이론 문서와 실습 자료만 있고 실행한 적이 없다. 스크립트는 `ruff`와 `py_compile`만 통과했다. 실습을 진행하면 `docs/2-handson-plan.md`의 가설 칸은 그대로 두고 실측 칸을 채운 뒤 루트 README 목차의 `(실습안함)` 표시를 지운다.
 
 ## knowledge
 

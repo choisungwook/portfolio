@@ -10,6 +10,7 @@
 | OS | Linux 또는 WSL2 |
 | 드라이버 | `nvidia-smi`가 GPU를 표시하는 상태 |
 | 도구 | [uv](https://docs.astral.sh/uv/) |
+| C 컴파일러 | `gcc` 또는 `clang`. 3단계의 `torch.compile`이 커널을 생성할 때 사용 |
 
 ## 사전 점검
 
@@ -17,6 +18,12 @@ GPU와 드라이버가 보이는지 확인합니다. GPU 이름과 드라이버 
 
 ```bash
 nvidia-smi
+```
+
+C 컴파일러가 있는지 확인합니다. 없으면 Ubuntu 기준 `sudo apt-get install -y build-essential`로 설치합니다.
+
+```bash
+gcc --version
 ```
 
 저장소 루트에서 workspace로 이동한 뒤 PyTorch가 GPU를 인식하는지 확인합니다. 스크립트와 같은 방식으로 `uv`가 `torch`를 임시 환경에 설치하므로 첫 실행은 내려받는 시간이 걸립니다. `True`와 GPU 이름이 출력되면 1~4단계를 실행할 수 있습니다.
