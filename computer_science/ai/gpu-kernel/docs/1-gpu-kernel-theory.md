@@ -76,7 +76,7 @@ CUDA graph는 커널을 합치지 않고 보내는 방식을 바꿉니다. CUDA 
 
 vLLM은 두 방법을 모두 기본으로 씁니다. V1 아키텍처에서 `torch.compile`은 기본으로 켜져 있고, 컴파일 결과는 `~/.cache/vllm/torch_compile_cache` 아래에 캐시됩니다. 컴파일은 요청을 받기 전에 모두 끝나며 요청이 새 컴파일을 일으키지 않는다고 문서가 보장합니다[9].
 
-CUDA graph는 모델 전체가 아니라 조각 단위로 기록합니다. vLLM은 계산 그래프를 attention 연산 기준으로 나누고, attention 사이의 구간만 graph로 기록하며 attention 자체는 eager로 실행합니다(piecewise cudagraph)[9]. graph는 shape이 고정이어야 하므로 배치 크기별로 따로 기록해야 하는데, 기록할 크기는 vLLM이 정하고 `--compilation-config '{"cudagraph_capture_sizes": [1, 2, 4, 8]}'`처럼 직접 지정할 수도 있습니다[9]. 기동 시간이 길어지는 이유와 그 뒤에 남는 첫 실행 비용은 [vLLM 워밍업 설계](../../vllm-warmup/docs/1-vllm-warmup.md)에서 다룹니다.
+CUDA graph는 모델 전체가 아니라 조각 단위로 기록합니다. vLLM은 계산 그래프를 attention 연산 기준으로 나누고, attention 사이의 구간만 graph로 기록하며 attention 자체는 eager로 실행합니다[9]. vLLM은 이 방식을 piecewise cudagraph라고 부릅니다. graph는 shape이 고정이어야 하므로 배치 크기별로 따로 기록해야 하는데, 기록할 크기는 vLLM이 정하고 `--compilation-config '{"cudagraph_capture_sizes": [1, 2, 4, 8]}'`처럼 직접 지정할 수도 있습니다[9]. 기동 시간이 길어지는 이유와 그 뒤에 남는 첫 실행 비용은 [vLLM 워밍업 설계](../../vllm-warmup/docs/1-vllm-warmup.md)에서 다룹니다.
 
 `--enforce-eager`는 이 두 가지를 모두 끄는 옵션입니다. 문서는 이 옵션이 `torch.compile`과 CUDA graph를 함께 비활성화하며 `-cc.mode=none -cc.cudagraph_mode=none`과 같다고 설명합니다[10]. 기동은 빨라지지만 decode에서 launch 비용을 그대로 부담합니다. 디버깅이나 기동 시간이 중요한 개발 환경에서 쓰고, 그 비용이 얼마인지는 실습 5단계에서 잽니다.
 
