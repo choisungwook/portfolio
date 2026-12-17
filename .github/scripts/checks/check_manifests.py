@@ -28,13 +28,24 @@ def load_documents(path: str) -> list[dict] | None:
   return [document for document in documents if isinstance(document, dict)]
 
 
+def has_pod_level_resources(pod_spec: dict) -> bool:
+  """Pod spec이 spec.resources(Pod-level resources)로 limits와 requests를 정했는지 판정한다."""
+  resources = pod_spec.get("resources")
+  return isinstance(resources, dict) and bool(resources.get("limits")) and bool(resources.get("requests"))
+
+
 def find_containers(node: object) -> list[dict]:
-  """문서 어디에 있든 containers와 initContainers 항목을 모은다."""
+  """문서 어디에 있든 resources를 직접 적어야 하는 containers와 initContainers 항목을 모은다.
+
+  Pod-level resources를 정한 Pod의 container는 그 예산을 나눠 쓰므로 모으지 않는다.
+  """
   if isinstance(node, list):
     return [found for item in node for found in find_containers(item)]
   if not isinstance(node, dict):
     return []
   found = [item for key in ("containers", "initContainers") for item in node.get(key) or [] if isinstance(item, dict)]
+  if has_pod_level_resources(node):
+    found = []
   return found + [inner for value in node.values() for inner in find_containers(value)]
 
 

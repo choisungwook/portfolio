@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shared-budget
+  labels:
+    app: shared-budget
+    resource-scope: pod-level
+spec:
+  terminationGracePeriodSeconds: 1
+  # Pod 전체가 나눠 쓰는 예산. container에는 resources를 적지 않는다.
+  resources:
+    requests:
+      cpu: 500m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 256Mi
+  containers:
+    - name: app
+      image: registry.k8s.io/e2e-test-images/busybox:1.37.0-1
+      command: ["sleep", "infinity"]
+    - name: sidecar
+      image: registry.k8s.io/e2e-test-images/busybox:1.37.0-1
+      command: ["sleep", "infinity"]

@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: over-budget
+  labels:
+    app: over-budget
+    resource-scope: pod-level
+spec:
+  terminationGracePeriodSeconds: 1
+  # Pod 예산은 CPU 500m인데 container request 합계가 700m이라 API server가 거부한다.
+  resources:
+    requests:
+      cpu: 500m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 256Mi
+  containers:
+    - name: app
+      image: registry.k8s.io/e2e-test-images/busybox:1.37.0-1
+      command: ["sleep", "infinity"]
+      resources:
+        requests:
+          cpu: 400m
+    - name: sidecar
+      image: registry.k8s.io/e2e-test-images/busybox:1.37.0-1
+      command: ["sleep", "infinity"]
+      resources:
+        requests:
+          cpu: 300m
