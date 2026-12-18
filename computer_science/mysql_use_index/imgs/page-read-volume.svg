@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="638" viewBox="0 0 640 638" role="img"><title>주문 10건을 반환하는 SQL이 16KB 페이지를 누적 165장 읽은 과정</title><rect width="640" height="638" fill="white"/>
+<text x="25" y="32" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="20" fill="#222">① 주문 10건을 요청합니다</text>
+<rect x="25" y="50" width="590" height="126" rx="9" fill="white" stroke="#aaa"/>
+<text x="45" y="78" text-anchor="start" font-family="D2Coding, monospace" font-size="16" fill="#222">SELECT id, customer_id, amount, created_at</text>
+<text x="45" y="104" text-anchor="start" font-family="D2Coding, monospace" font-size="16" fill="#225da6">FROM orders USE INDEX (idx_created_at)</text>
+<text x="45" y="130" text-anchor="start" font-family="D2Coding, monospace" font-size="16" fill="#222">WHERE created_at >= '2026-12-13 00:00:00'</text>
+<text x="45" y="156" text-anchor="start" font-family="D2Coding, monospace" font-size="16" fill="#222">ORDER BY id LIMIT 10;</text>
+<text x="25" y="224" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="20" fill="#222">② 버퍼 풀에 없는 페이지는 한 장 전체를 읽어 옵니다</text>
+<rect x="25" y="245" width="234" height="144" rx="9" fill="white" stroke="#999"/>
+<text x="41" y="273" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">디스크 · 스토리지</text>
+<rect x="150" y="311" width="91" height="20" rx="2" fill="white" stroke="none"/>
+<text x="195" y="326" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">1992959</text>
+<rect x="150" y="332" width="91" height="20" rx="2" fill="#b74b10" stroke="none"/>
+<text x="195" y="347" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="white">1992960</text>
+<rect x="150" y="353" width="91" height="20" rx="2" fill="white" stroke="none"/>
+<text x="195" y="368" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">1992961</text>
+<rect x="148" y="286" width="95" height="92" rx="6" fill="none" stroke="#b74b10"/>
+<text x="195" y="305" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#b74b10">페이지 P</text>
+<rect x="41" y="308" width="42" height="48" rx="5" fill="white" stroke="#666"/>
+<text x="62" y="331" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#666">A</text>
+<path d="M50 339h24m-24 7h24" stroke="#666" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="92" y="308" width="42" height="48" rx="5" fill="white" stroke="#666"/>
+<text x="113" y="331" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#666">B</text>
+<path d="M101 339h24m-24 7h24" stroke="#666" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="381" y="245" width="234" height="144" rx="9" fill="white" stroke="#999"/>
+<text x="397" y="273" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">MySQL · 버퍼 풀</text>
+<rect x="399" y="311" width="91" height="20" rx="2" fill="white" stroke="none"/>
+<text x="444" y="326" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">1992959</text>
+<rect x="399" y="332" width="91" height="20" rx="2" fill="#b74b10" stroke="none"/>
+<text x="444" y="347" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="white">1992960</text>
+<rect x="399" y="353" width="91" height="20" rx="2" fill="white" stroke="none"/>
+<text x="444" y="368" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">1992961</text>
+<rect x="397" y="286" width="95" height="92" rx="6" fill="none" stroke="#b74b10"/>
+<text x="444" y="305" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#b74b10">페이지 P</text>
+<rect x="506" y="308" width="42" height="48" rx="5" fill="white" stroke="#666"/>
+<text x="527" y="331" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#666">A</text>
+<path d="M515 339h24m-24 7h24" stroke="#666" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="557" y="308" width="42" height="48" rx="5" fill="white" stroke="#666"/>
+<text x="578" y="331" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#666">B</text>
+<path d="M566 339h24m-24 7h24" stroke="#666" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M260 329h120m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="273" y="313" text-anchor="start" font-family="D2Coding, monospace" font-size="16" fill="#225da6">16 KB</text>
+<text x="25" y="436" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="20" fill="#222">③ 쿼리가 끝날 때까지 읽어 온 페이지를 셉니다</text>
+<defs><pattern id="unit" width="13" height="13" patternUnits="userSpaceOnUse"><rect width="9" height="10" rx="1" fill="#225da6"/></pattern></defs><rect x="39" y="468" width="195" height="143" rx="0" fill="url(#unit)" stroke="none"/>
+<text x="260" y="493" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#225da6">15열 × 11줄 = 165장</text>
+<text x="260" y="524" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">한 칸은 16 KB 페이지 한 장</text>
+<text x="260" y="572" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#222">총 2,640 KB 읽기</text>
+<text x="260" y="604" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#b74b10">앱에 반환한 주문은 10건</text>
+</svg>

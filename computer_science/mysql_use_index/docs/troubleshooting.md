@@ -1,5 +1,13 @@
 # 트러블슈팅
 
+**목차**
+
+- [`docker compose up`에서 이미지 pull이 429 Too Many Requests로 실패하는 경우](#docker-compose-up에서-이미지-pull이-429-too-many-requests로-실패하는-경우)
+- [`--wait`가 끝나지 않고 컨테이너가 unhealthy 상태인 경우](#--wait가-끝나지-않고-컨테이너가-unhealthy-상태인-경우)
+- [hint 없는 쿼리의 `EXPLAIN`이 문서와 다른 `key`를 출력하는 경우](#hint-없는-쿼리의-explain이-문서와-다른-key를-출력하는-경우)
+- [`measure.sh`의 `disk_reads`가 문서보다 훨씬 작게 나오는 경우](#measuresh의-disk_reads가-문서보다-훨씬-작게-나오는-경우)
+- [실행 시간이 문서와 크게 다른 경우](#실행-시간이-문서와-크게-다른-경우)
+
 ## `docker compose up`에서 이미지 pull이 429 Too Many Requests로 실패하는 경우
 
 Docker Hub의 익명 pull 횟수 제한에 걸린 경우입니다. 같은 이미지를 Google의 Docker Hub mirror에서 받은 뒤 `compose.yaml`이 참조하는 이름으로 tag를 붙입니다.

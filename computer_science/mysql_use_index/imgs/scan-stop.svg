@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="442" viewBox="0 0 640 442" role="img"><title>두 실행 경로의 검색 종료 시점</title><rect width="640" height="442" fill="white"/>
+<text x="24" y="34" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="20" fill="#222">PRIMARY · 주문 번호 순</text>
+<rect x="24" y="56" width="244" height="139" rx="9" fill="white" stroke="#666"/>
+<text x="146" y="82" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">페이지 P</text>
+<path d="M36 95h220" stroke="#ccc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="86" y="121" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">1992959</text>
+<text x="196" y="121" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#222">제외</text>
+<text x="86" y="151" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">1992960</text>
+<text x="196" y="151" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#222">첫 번째</text>
+<text x="86" y="181" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">… 1992967</text>
+<text x="196" y="181" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#222">여덟 번째</text>
+<rect x="372" y="56" width="244" height="139" rx="9" fill="white" stroke="#666"/>
+<text x="494" y="82" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">페이지 Q</text>
+<path d="M384 95h220" stroke="#ccc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="434" y="121" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">1992968</text>
+<text x="544" y="121" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#222">아홉 번째</text>
+<text x="434" y="151" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#b74b10">1992969</text>
+<text x="544" y="151" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#b74b10">열 번째 · 멈춤</text>
+<text x="434" y="181" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#666">1992970</text>
+<text x="544" y="181" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">검사 생략</text>
+<path d="M268 128h102m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="276" y="111" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#225da6">다음 장</text>
+<text x="24" y="253" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="20" fill="#222">idx_created_at · 주문 시각 순</text>
+<rect x="24" y="275" width="244" height="139" rx="9" fill="white" stroke="#666"/>
+<text x="146" y="301" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">12월 13일 0시부터</text>
+<path d="M36 314h220" stroke="#ccc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="86" y="340" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">00:00:00</text>
+<text x="196" y="340" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#222">첫 번째</text>
+<text x="86" y="370" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#225da6">00:02:15</text>
+<text x="196" y="370" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#225da6">열 번째 · 계속</text>
+<text x="86" y="400" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">00:02:30</text>
+<text x="196" y="400" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#222">열한 번째</text>
+<path d="M268 347h102m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="276" y="331" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#225da6">다음 장 …</text>
+<rect x="372" y="275" width="244" height="139" rx="9" fill="white" stroke="#666"/>
+<text x="494" y="301" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">날짜 범위 끝</text>
+<path d="M384 314h220" stroke="#ccc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="434" y="340" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#b74b10">7,041</text>
+<text x="544" y="340" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#b74b10">번째 · 멈춤</text>
+<text x="434" y="370" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">id</text>
+<text x="544" y="370" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#222">순으로 정렬</text>
+<text x="434" y="400" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">10</text>
+<text x="544" y="400" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#222">건 반환</text>
+</svg>

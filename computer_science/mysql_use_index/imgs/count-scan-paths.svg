@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="468" viewBox="0 0 640 468" role="img"><title>고객 4242번의 주문 수를 세는 두 경로</title><rect width="640" height="468" fill="white"/>
+<text x="24" y="33" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="20" fill="#222">① 힌트 없음</text>
+<text x="24" y="76" text-anchor="start" font-family="D2Coding, monospace" font-size="17" fill="#222">idx_customer</text>
+<text x="24" y="103" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#225da6">고객 번호로 탐색</text>
+<path d="M26 127h150m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="182" y="54" width="242" height="151" rx="8" fill="white" stroke="#666"/>
+<text x="303" y="81" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">고객 번호 순</text>
+<text x="303" y="111" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#666">4241</text>
+<rect x="196" y="123" width="214" height="35" rx="5" fill="#225da6" stroke="none"/>
+<text x="303" y="146" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="white">4242   …   4242</text>
+<text x="303" y="181" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#666">4243</text>
+<path d="M424 140h55m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="490" y="134" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="19" fill="#225da6">20건만 집계</text>
+<text x="490" y="163" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">여기서 끝</text>
+<path d="M24 235H616" stroke="#ddd" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="24" y="272" text-anchor="start" font-family="D2Coding, monospace" font-size="20" fill="#222">② USE INDEX (idx_created_at)</text>
+<text x="24" y="312" text-anchor="start" font-family="D2Coding, monospace" font-size="16" fill="#666">idx_customer</text>
+<path d="M23 307h119" stroke="#b74b10" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="24" y="338" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#b74b10">후보에서 제외</text>
+<text x="24" y="378" text-anchor="start" font-family="D2Coding, monospace" font-size="16" fill="#222">idx_created_at</text>
+<text x="24" y="405" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#b74b10">고객 번호 없음</text>
+<path d="M178 363h80m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="270" y="312" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">PRIMARY · 주문 번호 순</text>
+<rect x="270" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="285" y="335" width="10" height="27" rx="2" fill="#225da6" stroke="none"/>
+<rect x="300" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="315" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="330" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="345" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="360" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="375" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="390" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="405" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="420" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="435" y="335" width="10" height="27" rx="2" fill="#225da6" stroke="none"/>
+<rect x="450" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="465" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="480" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="495" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="510" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="525" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="540" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="555" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<rect x="570" y="335" width="10" height="27" rx="2" fill="#225da6" stroke="none"/>
+<rect x="585" y="335" width="10" height="27" rx="2" fill="#ddd" stroke="none"/>
+<path d="M270 376h326m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="270" y="406" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#b74b10">200만 행 모두 검사</text>
+<text x="270" y="438" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#225da6">고객 번호가 4242인 주문 20건</text>
+</svg>

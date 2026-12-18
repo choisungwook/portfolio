@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="458" viewBox="-16 -14 512 458" role="img">
+<title>같은 16 KB 리프 페이지에 PRIMARY는 평균 약 56건, idx_customer는 약 928건이 들어갑니다.</title>
+<rect x="-16" y="-14" width="512" height="458" fill="white"/>
+<g font-family="D2Coding, monospace" font-weight="400">
+<text x="240" y="31" text-anchor="middle" fill="#383838" font-size="19" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">리프 페이지 한 장에 담긴 주문 수</text>
+<text x="120" y="76" text-anchor="middle" fill="#191919" font-size="16">PRIMARY</text>
+<text x="120" y="102" text-anchor="middle" fill="#575757" font-size="16" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">행 전체 · <tspan font-family="D2Coding, Pretendard, monospace" font-size="13" letter-spacing="0">6</tspan>개 열</text>
+<rect x="18" y="126" width="204" height="213" rx="11" fill="#ffffff" stroke="#575757" stroke-width="1.2"/>
+<text x="120" y="154" text-anchor="middle" fill="#555555" font-size="17" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">리프 페이지 · <tspan font-family="D2Coding, Pretendard, monospace" font-size="14" letter-spacing="0">16</tspan> <tspan font-family="D2Coding, Pretendard, monospace" font-size="14" letter-spacing="0">KB</tspan></text>
+<defs><pattern id="p7" width="25.142857142857142" height="19" x="32" y="169" patternUnits="userSpaceOnUse"><rect width="22.142857142857142" height="16" rx="1" fill="#767676"/></pattern></defs><rect x="32" y="169" width="176" height="152" rx="0" fill="url(#p7)"/>
+<text x="120" y="372" text-anchor="middle" fill="#383838" font-size="20" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">평균 약 <tspan font-family="D2Coding, Pretendard, monospace" font-size="18" letter-spacing="0">56</tspan>건</text>
+<text x="360" y="76" text-anchor="middle" fill="#191919" font-size="16">idx_customer</text>
+<text x="360" y="102" text-anchor="middle" fill="#575757" font-size="16" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">고객 번호 + 주문 번호</text>
+<rect x="258" y="126" width="204" height="213" rx="11" fill="#ffffff" stroke="#575757" stroke-width="1.2"/>
+<text x="360" y="154" text-anchor="middle" fill="#555555" font-size="17" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">리프 페이지 · <tspan font-family="D2Coding, Pretendard, monospace" font-size="14" letter-spacing="0">16</tspan> <tspan font-family="D2Coding, Pretendard, monospace" font-size="14" letter-spacing="0">KB</tspan></text>
+<defs><pattern id="p32" width="5.5" height="5.241379310344827" x="272" y="169" patternUnits="userSpaceOnUse"><rect width="4.2" height="3.9413793103448276" rx="1" fill="#767676"/></pattern></defs><rect x="272" y="169" width="176" height="152" rx="0" fill="url(#p32)"/>
+<text x="360" y="372" text-anchor="middle" fill="#383838" font-size="20" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">평균 약 <tspan font-family="D2Coding, Pretendard, monospace" font-size="18" letter-spacing="0">928</tspan>건</text>
+<text x="240" y="413" text-anchor="middle" fill="#575757" font-size="17" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">한 칸 = 주문 한 건에 해당하는 인덱스 항목</text>
+</g>
+</svg>

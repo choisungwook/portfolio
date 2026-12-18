@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img"><title>버퍼 풀에서 다음 리프 페이지 찾기</title><rect width="640" height="300" fill="white"/>
+<text x="24" y="34" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="20" fill="#222">① 페이지 P에서 행 확인</text>
+<text x="358" y="34" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="20" fill="#222">② 다음 페이지 Q 찾기</text>
+<rect x="24" y="60" width="222" height="215" rx="10" fill="white" stroke="#666"/>
+<text x="135" y="89" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">버퍼 풀 · 페이지 P</text>
+<text x="86" y="126" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">1992959</text>
+<text x="186" y="126" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#666">제외</text>
+<text x="86" y="160" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">1992960</text>
+<text x="186" y="160" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#b74b10">첫 번째</text>
+<text x="86" y="194" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">1992961</text>
+<text x="186" y="194" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#b74b10">두 번째</text>
+<path d="M38 211H232" stroke="#ccc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="135" y="250" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#225da6">다음 페이지 번호 42</text>
+<path d="M246 244H296V90H355m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="358" y="60" width="256" height="60" rx="9" fill="white" stroke="#225da6"/>
+<text x="486" y="86" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#225da6">페이지 해시 조회</text>
+<text x="486" y="108" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#222">테이블스페이스 7 · 페이지 42</text>
+<path d="M375 120V241H400m-6 -5 6 5-6 5M375 163H400m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="414" y="160" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#225da6">있으면</text>
+<text x="414" y="184" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">메모리에서 Q 사용</text>
+<text x="414" y="238" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#225da6">없으면</text>
+<text x="414" y="262" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">디스크에서 Q 한 장 읽기</text>
+</svg>

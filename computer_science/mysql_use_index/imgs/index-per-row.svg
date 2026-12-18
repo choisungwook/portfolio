@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="396" viewBox="0 0 640 396" role="img"><title>같은 주문 네 건이 세 인덱스에 각각 한 번씩 기록되는 모습</title><rect width="640" height="396" fill="white"/>
+<text x="24" y="32" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="21" fill="#222">같은 주문 4건 · 인덱스마다 별도의 B+Tree</text>
+<text x="113" y="78" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#222">PRIMARY</text>
+<rect x="71" y="100" width="84" height="32" rx="6" fill="white" stroke="#666"/>
+<text x="113" y="122" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#222">루트 페이지</text>
+<path d="M113 132v15h-48v13m48 -13h48v13" stroke="#666" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="22" y="160" width="86" height="32" rx="6" fill="white" stroke="#666"/>
+<text x="65" y="182" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="14" fill="#222">리프 페이지</text>
+<rect x="118" y="160" width="86" height="32" rx="6" fill="white" stroke="#666"/>
+<text x="161" y="182" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="14" fill="#222">리프 페이지</text>
+<rect x="22" y="213" width="182" height="130" rx="6" fill="white" stroke="#666"/>
+<text x="71" y="235" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="14" fill="#222">고객 번호</text>
+<text x="153" y="235" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">id</text>
+<text x="71" y="262" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">7920</text>
+<text x="153" y="262" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">1</text>
+<text x="71" y="285" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">15839</text>
+<text x="153" y="285" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">2</text>
+<rect x="26" y="292" width="174" height="22" rx="2" fill="#ecf4ff" stroke="none"/>
+<text x="71" y="308" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#225da6">4242</text>
+<text x="153" y="308" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#225da6">76639</text>
+<text x="71" y="331" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">4242</text>
+<text x="153" y="331" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">176639</text>
+<text x="320" y="78" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#222">idx_customer</text>
+<rect x="278" y="100" width="84" height="32" rx="6" fill="white" stroke="#666"/>
+<text x="320" y="122" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#222">루트 페이지</text>
+<path d="M320 132v15h-48v13m48 -13h48v13" stroke="#666" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="229" y="160" width="86" height="32" rx="6" fill="white" stroke="#666"/>
+<text x="272" y="182" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="14" fill="#222">리프 페이지</text>
+<rect x="325" y="160" width="86" height="32" rx="6" fill="white" stroke="#666"/>
+<text x="368" y="182" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="14" fill="#222">리프 페이지</text>
+<rect x="229" y="213" width="182" height="130" rx="6" fill="white" stroke="#666"/>
+<text x="278" y="235" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="14" fill="#222">고객 번호</text>
+<text x="360" y="235" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">id</text>
+<rect x="233" y="246" width="174" height="22" rx="2" fill="#ecf4ff" stroke="none"/>
+<text x="278" y="262" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#225da6">4242</text>
+<text x="360" y="262" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#225da6">76639</text>
+<text x="278" y="285" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">4242</text>
+<text x="360" y="285" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">176639</text>
+<text x="278" y="308" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">7920</text>
+<text x="360" y="308" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">1</text>
+<text x="278" y="331" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">15839</text>
+<text x="360" y="331" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">2</text>
+<text x="527" y="78" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#222">idx_created_at</text>
+<rect x="485" y="100" width="84" height="32" rx="6" fill="white" stroke="#666"/>
+<text x="527" y="122" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#222">루트 페이지</text>
+<path d="M527 132v15h-48v13m48 -13h48v13" stroke="#666" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="436" y="160" width="86" height="32" rx="6" fill="white" stroke="#666"/>
+<text x="479" y="182" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="14" fill="#222">리프 페이지</text>
+<rect x="532" y="160" width="86" height="32" rx="6" fill="white" stroke="#666"/>
+<text x="575" y="182" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="14" fill="#222">리프 페이지</text>
+<rect x="436" y="213" width="182" height="130" rx="6" fill="white" stroke="#666"/>
+<text x="485" y="235" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="14" fill="#222">주문 시각</text>
+<text x="567" y="235" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">id</text>
+<text x="485" y="262" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">01-01</text>
+<text x="567" y="262" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">1</text>
+<text x="485" y="285" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">01-01</text>
+<text x="567" y="285" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">2</text>
+<rect x="440" y="292" width="174" height="22" rx="2" fill="#ecf4ff" stroke="none"/>
+<text x="485" y="308" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#225da6">01-14</text>
+<text x="567" y="308" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#225da6">76639</text>
+<text x="485" y="331" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">01-31</text>
+<text x="567" y="331" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">176639</text>
+<text x="113" y="375" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#222">전체 행 4개</text>
+<text x="320" y="375" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#222">항목 4개</text>
+<text x="527" y="375" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#222">항목 4개</text>
+</svg>

@@ -1,5 +1,15 @@
 # 실습 환경 준비
 
+**목차**
+
+- [준비물](#준비물)
+- [컨테이너 구성](#컨테이너-구성)
+- [기동](#기동)
+- [실습 데이터 구조](#실습-데이터-구조)
+- [동작 확인](#동작-확인)
+- [measure.sh 사용법](#measuresh-사용법)
+- [정리](#정리)
+
 이 핸즈온은 MySQL 8.4.7 컨테이너 하나를 Docker Compose로 띄워 진행합니다. 이후 문서에 나오는 명령은 모두 이 workspace 루트(`computer_science/mysql_use_index`)에서 실행합니다.
 
 ## 준비물
@@ -31,7 +41,7 @@ cd computer_science/mysql_use_index
 docker compose up -d --wait
 ```
 
-MySQL이 처음 기동되면 `db/init.sql`이 실행되어 `orders` 테이블에 200만 행을 삽입하고 보조 인덱스(secondary index) 4개를 생성합니다. 이어서 optimizer가 실행 계획을 세울 때 참고하는 통계 정보를 갱신하도록 `ANALYZE TABLE`까지 자동으로 마치며, 4코어 장비 기준으로 약 1분 걸립니다. 컨테이너의 healthcheck는 시드 스크립트의 마지막 단계에서 생성하는 `seed_done` 테이블의 존재를 확인하므로, `--wait` 명령이 끝나면 데이터 준비도 완료된 상태입니다.
+MySQL이 처음 기동되면 `db/init.sql`이 실행되어 `orders` 테이블에 200만 행을 삽입하고 Secondary Index 4개를 생성합니다. 이어서 optimizer가 실행 계획을 세울 때 참고하는 통계 정보를 갱신하도록 `ANALYZE TABLE`까지 자동으로 마치며, 4코어 장비 기준으로 약 1분 걸립니다. 컨테이너의 healthcheck는 시드 스크립트의 마지막 단계에서 생성하는 `seed_done` 테이블의 존재를 확인하므로, `--wait` 명령이 끝나면 데이터 준비도 완료된 상태입니다.
 
 ## 실습 데이터 구조
 
@@ -57,7 +67,7 @@ FROM mysql.innodb_index_stats
 WHERE database_name = 'shop' AND table_name = 'orders' AND stat_name = 'size';" 2>/dev/null
 ```
 
-정상적으로 시드가 끝났다면 200만 행과 인덱스 5개(PRIMARY 1개, 보조 인덱스 4개)의 page 수 및 용량이 출력됩니다.
+정상적으로 시드가 끝났다면 200만 행과 인덱스 5개(PRIMARY 1개, Secondary Index 4개)의 page 수 및 용량이 출력됩니다.
 
 ```text
 +----------+

@@ -32,7 +32,7 @@ optimizer가 데이터 분포를 몰라 틀린 인덱스를 고를 때 쓰고, �
 | 번호 | 문서 | 내용 |
 | --- | --- | --- |
 | 0 | [실습 환경 준비](./docs/setup.md) | Docker Compose로 MySQL 8.4와 200만 행 테이블 구성, 측정 도구 사용법 |
-| 1 | [배경 지식: page, 인덱스 크기, optimizer](./docs/1-feature-map.md) | page와 buffer pool, PRIMARY와 secondary index의 크기 차이, `EXPLAIN` 읽는 법 |
+| 1 | [배경 지식: page, 인덱스 크기, optimizer](./docs/1-feature-map.md) | page와 buffer pool, PRIMARY와 Secondary Index의 크기 차이, `EXPLAIN` 읽는 법 |
 | 2 | [USE INDEX 문법과 사용 전후 비교](./docs/2-use-index-hint.md) | 문법, 42배 개선, 조건이 넓어졌을 때 106배 손해, 인덱스 이름 변경 시 오류 |
 | 3 | [COUNT(*)와 USE INDEX](./docs/3-count-use-index.md) | `COUNT(*)`에 hint를 붙여 얻는 것이 거의 없는 이유와 잘못 붙였을 때의 손해 |
 | 4 | [시각화 자료로 읽은 page 비교하기](./docs/4-visualization.md) | 읽은 page를 1칸 1 page로 칠해 hint 유무를 나란히 재생 |

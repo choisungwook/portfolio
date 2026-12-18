@@ -8,48 +8,140 @@
   :root { --bg:#f8f9fa; --fg:#212529; --muted:#6c757d; --cell:#dee2e6; --left:#e8590c; --right:#1971c2; --card:#fff; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif; background:var(--bg); color:var(--fg); }
-  header { padding:20px 24px 8px; }
-  h1 { font-size:20px; margin:0 0 6px; }
-  .legend { color:var(--muted); font-size:13px; margin:0; }
-  nav { display:flex; gap:8px; flex-wrap:wrap; padding:8px 24px; }
-  nav button { border:1px solid #ced4da; background:#fff; padding:8px 12px; border-radius:6px; cursor:pointer; font-size:14px; }
-  nav button[aria-selected="true"] { background:var(--fg); color:#fff; border-color:var(--fg); }
-  .intro { padding:4px 24px 0; font-size:15px; line-height:1.6; max-width:1120px; }
-  .controls { padding:8px 24px; display:flex; gap:8px; align-items:center; }
-  .controls { flex-wrap:wrap; }
-  .controls button { padding:6px 14px; font-size:14px; cursor:pointer; white-space:nowrap; }
-  .clock { font-variant-numeric: tabular-nums; color:var(--muted); font-size:14px; }
-  main { display:flex; flex-wrap:wrap; gap:16px; padding:8px 24px 16px; }
-  .panel { background:var(--card); border-radius:10px; padding:14px; flex:1 1 360px; max-width:560px; min-width:0; border-top:4px solid var(--c); }
-  .panel h2 { font-size:16px; margin:0 0 8px; color:var(--c); }
-  pre { margin:0 0 6px; font-size:12px; background:#f1f3f5; padding:8px; border-radius:6px; white-space:pre-wrap; }
-  pre mark { background:#ffe066; }
-  .plan { font-size:12px; color:var(--muted); margin:0 0 10px; font-family: ui-monospace, Menlo, monospace; }
+  body { max-width:1176px; margin:auto; padding:22px clamp(12px,3vw,28px); }
+  header, .controls, .bar, nav { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  header, .bar { justify-content:space-between; }
+  h1 { font-size:21px; margin:0; }
+  button { font:inherit; font-size:14px; padding:9px 13px; border:1px solid #d5dae1; background:white; border-radius:7px; cursor:pointer; color:inherit; }
+  button:hover { border-color:#555; }
+  #play, nav button[aria-selected="true"] { background:#202938; color:white; }
+  nav { margin:18px 0; gap:6px; }
+  .clock, .legend { font-size:13px; color:#536171; }
+  .legend { margin:0; }
+  main { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; margin-top:14px; }
+  .panel { background:white; border:1px solid #dee3eb; border-radius:12px; overflow:hidden; padding:0 16px 14px; }
+  .editor { margin:0 -16px 14px; background:#17202e; color:#eff5ff; }
+  .bar { padding:11px 16px; border-bottom:1px solid #354050; }
+  h2 { font-size:14px; margin:0; }
+  h2::before { content:''; display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--c); margin-right:9px; }
+  .bar span { font:12px monospace; color:#bbcadf; }
+  pre { margin:0; padding:14px 16px; font:clamp(12px,1.22vw,16px)/1.65 Menlo,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+  code { font:inherit; }
+  code strong { color:#92caff; }
+  code em { color:#a1e7c5; font-style:normal; }
+  mark { background:#ffe393; color:#30240a; border-radius:3px; }
+  .plan { font:12px/1.5 monospace; color:#556274; margin:12px 0 0; }
+  @media(max-width:850px) {
+    main { grid-template-columns:minmax(0,1fr); }
+    body { max-width:600px; }
+    nav button { font-size:12px; padding:8px; }
+    .counter b { font-size:15px; }
+  }
   .grid-label { font-size:12px; color:var(--muted); margin:8px 0 2px; }
   canvas { display:block; width:100%; max-width:512px; image-rendering:pixelated; }
   .counters { display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin-top:10px; }
   .counter { background:#f1f3f5; border-radius:6px; padding:6px 8px; }
   .counter b { display:block; font-size:18px; font-variant-numeric: tabular-nums; }
   .counter span { font-size:11px; color:var(--muted); }
-  .done { font-size:13px; margin-top:8px; min-height:1.4em; font-weight:600; color:var(--c); }
+  @media(max-width:420px) { .counter b { font-size:14px; } .counter { padding:6px 3px; } }
+  .done { font-size:13px; font-weight:bold; color:var(--c); }
   footer { padding:0 24px 24px; font-size:15px; line-height:1.6; max-width:1120px; }
   footer .verdict { font-weight:700; }
+  .sample { margin-bottom:18px; }
+  .sample summary { cursor:pointer; font-size:14px; font-weight:600; }
+  .sample summary span { color:#526072; font-weight:400; }
+  .table-wrap { overflow:auto; margin-top:9px; border:1px solid #dde3ea; border-radius:9px; }
+  table { width:100%; border-collapse:collapse; background:white; text-align:left; white-space:nowrap; font:13px Menlo,monospace; }
+  th, td { padding:7px 13px; }
+  th { background:#edf1f6; }
+  th small { font:12px sans-serif; color:#526072; }
+  td { border-top:1px solid #eef1f5; }
+  .match { background:#fff1b9; font-weight:bold; }
+  .goal {
+    display:flex;
+    align-items:center;
+    gap:16px;
+    margin:0 0 22px;
+    padding:17px 20px;
+    background:#eaf2ff;
+    border-left:5px solid #225da6;
+    border-radius:6px;
+    color:#142641;
+    font-size:clamp(20px,2.2vw,26px);
+    font-weight:700;
+    line-height:1.45;
+    word-break:keep-all;
+    text-wrap:balance;
+  }
+  .goal strong {
+    flex:none;
+    padding:4px 11px;
+    background:#225da6;
+    color:white;
+    font-size:16px;
+    border-radius:5px;
+  }
+  .goal em { color:#174f9e; font-style:normal; white-space:nowrap; }
+  @media(max-width:600px) {
+    .goal { flex-direction:column; align-items:flex-start; gap:8px; padding:12px 14px; }
+    .goal strong { font-size:14px; }
+  }
+  .indexes { display:grid; grid-template-columns:repeat(4,1fr) 1.3fr; gap:1px; background:#dce3eb; border:1px solid #dce3eb; border-radius:9px; overflow:hidden; margin:9px 0; }
+  .indexes div { background:white; padding:11px 12px; font:13px/1.6 Menlo,monospace; }
+  .indexes dt { font-weight:bold; }
+  .indexes dd { margin:0; color:#526072; }
+  .indexes dd:last-child { color:#225da6; font:600 13px/1.8 sans-serif; }
+  .indexes .candidate { background:#fff1b9; }
+  .candidate dt::after { content:'힌트'; margin-left:6px; font:12px sans-serif; color:#855000; }
+  .route { font-size:13px; margin:0; line-height:1.7; }
+  .route span:first-child b { color:#ac4009; }
+  .route span:last-child b { color:#165ea2; }
+  .route span { display:inline-block; margin-right:16px; }
+  @media(max-width:1050px) {
+    .indexes { grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); }
+    .indexes div { padding:6px 12px; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>USE INDEX: 쿼리가 읽은 page 비교</h1>
-  <p class="legend">회색 칸 1개 = 16KB page 1개. 색이 칠해진 칸 = 디스크에서 읽은 page(measure.sh의 disk_reads). 칠해진 칸 수와 재생 시간은 실측값에 비례하고, 칸의 위치는 설명을 위한 근사입니다.</p>
-</header>
+<header><h1>USE INDEX · 페이지 읽기 비교</h1><span class="clock" id="clock"></span></header>
 <nav id="tabs" role="tablist"></nav>
-<p class="intro" id="intro"></p>
+<p class="goal"><strong>목표</strong><span id="goal"></span></p>
+<details class="sample" open>
+  <summary>shop.orders · 주문 200만 건 <span> / 샘플 3건</span></summary>
+  <div class="table-wrap">
+    <table aria-label="orders 실습 데이터 일부">
+      <thead><tr>
+        <th>id <small>주문 번호 · PK</small></th>
+        <th>customer_id <small>고객 번호</small></th>
+        <th>status <small>상태</small></th>
+        <th>amount <small>금액</small></th>
+        <th>created_at <small>주문 시각</small></th>
+        <th>memo <small>메모 일부</small></th>
+      </tr></thead>
+      <tbody id="samples"></tbody>
+    </table>
+  </div>
+</details>
+<details class="sample" open>
+  <summary>orders 인덱스 5개 <span> / 직접 지정한 열과 리프에 함께 저장되는 값 · 노란색은 USE INDEX로 지정한 후보</span></summary>
+  <dl class="indexes">
+    <div><dt>PRIMARY</dt><dd>id</dd><dd>리프에 전체 행 저장</dd></div>
+    <div><dt>idx_customer</dt><dd>customer_id</dd><dd>+ id 자동 저장</dd></div>
+    <div><dt>idx_status</dt><dd>status</dd><dd>+ id 자동 저장</dd></div>
+    <div><dt>idx_created_at</dt><dd>created_at</dd><dd>+ id 자동 저장</dd></div>
+    <div><dt>idx_status_created</dt><dd>status, created_at</dd><dd>+ id 자동 저장</dd></div>
+  </dl>
+  <p id="lookup" class="route">idx_created_at에서 id 확인 → PRIMARY에서 해당 id로 customer_id와 amount 조회</p>
+  <p class="route"><span>힌트 없이 실행 → <b id="plain-path"></b></span><span>힌트 적용 후 실행 → <b id="hint-path"></b></span></p>
+</details>
 <div class="controls">
-  <button id="play">재생</button>
+  <button id="play">▶ 시뮬레이션 재생</button>
   <button id="reset">처음으로</button>
-  <span class="clock" id="clock"></span>
+  <p class="legend">한 칸 = 16KB · 색칠한 칸 = 읽어 온 페이지</p>
 </div>
 <main id="panels"></main>
-<footer><p id="verdict" class="verdict"></p><p id="explain"></p></footer>
+<footer><p id="verdict" class="verdict"></p><details><summary>실행 계획 해설</summary><p id="intro"></p><p id="explain"></p></details><p class="legend">실측값을 4배 느리게 재생합니다. 페이지 위치와 읽는 순서는 예시입니다.</p></footer>
 
 <script>
 // 실측값 출처: results/measurements.txt. 인덱스 크기는 setup.md의 innodb_index_stats 결과(전체 page).
@@ -60,36 +152,63 @@ const SPEED = 4; // 실제 1ms를 화면 4ms로 재생
 const SCENARIOS = [
   {
     tab: '1. 사용 전후 비교',
+    goal: '12월 13일 0시부터 들어온 주문 중 id가 가장 작은 10건을 조회합니다.',
+    samples: [
+      [1992959, 42322, "paid", 30483, "2026-12-12 23:59:45"],
+      [1992960, 50241, "refund_requested", 30520, "2026-12-13 00:00:00"],
+      [1992961, 58160, "cancelled", 30557, "2026-12-13 00:00:15"]
+    ],
+    matches: row => row[4] >= '2026-12-13' ? 4 : -1,
     intro: '12월 13일 이후 주문 중 id가 가장 작은 10건을 조회합니다. optimizer는 조건에 맞는 행이 테이블에 고르게 퍼져 있다고 가정하고 PRIMARY를 앞에서부터 읽지만, 실제로는 그 행들이 테이블 맨 끝에 몰려 있습니다.',
     sql: "SELECT id, customer_id, amount, created_at\nFROM orders {HINT}\nWHERE created_at >= '2026-12-13'\nORDER BY id LIMIT 10",
-    left:  { title: 'hint 없음', hint: '', plan: 'type: index | key: PRIMARY', idx: null, idxReads: [], priReads: [[0, 35631]], ms: 1152.3, rows: 1993008 },
+    left:  { title: '힌트 없음', hint: '', plan: 'type: index | key: PRIMARY', idx: null, idxReads: [], priReads: [[0, 35631]], ms: 1152.3, rows: 1993008 },
     right: { title: 'USE INDEX (idx_created_at)', hint: 'USE INDEX (idx_created_at)', plan: 'type: range | key: idx_created_at | Using filesort', idx: 'idx_created_at', idxReads: [[2651, 10]], priReads: [[35685, 155]], ms: 27.3, rows: 7081 },
     verdict: 'USE INDEX가 42배 빠릅니다 (디스크 page 35,631 → 165).',
     explain: 'hint 없이는 PRIMARY 거의 전체를 읽고 199만 행을 버린 뒤 10건을 찾습니다. USE INDEX는 작은 idx_created_at에서 조건 범위만 찾고, 그 행들만 PRIMARY에서 가져옵니다. → docs/2-use-index-hint.md 3단계'
   },
   {
     tab: '2. 조건이 넓어지면',
+    goal: '1월 2일 0시부터 들어온 주문 중 id가 가장 작은 10건을 조회합니다.',
+    samples: [
+      [5759, 5522, "paid", 34083, "2026-01-01 23:59:45"],
+      [5760, 13441, "paid", 34120, "2026-01-02 00:00:00"],
+      [5761, 21360, "cancelled", 34157, "2026-01-02 00:00:15"]
+    ],
+    matches: row => row[4] >= '2026-01-02' ? 4 : -1,
     intro: '같은 쿼리에서 날짜 조건만 2026-01-02로 넓혔습니다. 이제 조건에 맞는 행이 테이블 앞쪽부터 있으므로, hint 없는 계획은 PRIMARY 앞부분만 읽고 끝납니다. 그런데 hint가 코드에 그대로 남아 있다면 어떻게 될까요?',
     sql: "SELECT id, customer_id, amount, created_at\nFROM orders {HINT}\nWHERE created_at >= '2026-01-02'\nORDER BY id LIMIT 10",
-    left:  { title: 'hint 없음', hint: '', plan: 'type: index | key: PRIMARY', idx: null, idxReads: [], priReads: [[0, 180]], ms: 4.9, rows: 5808 },
+    left:  { title: '힌트 없음', hint: '', plan: 'type: index | key: PRIMARY', idx: null, idxReads: [], priReads: [[0, 180]], ms: 4.9, rows: 5808 },
     right: { title: 'USE INDEX (idx_created_at) 그대로', hint: 'USE INDEX (idx_created_at)', plan: 'type: ALL | key: NULL | Using filesort', idx: 'idx_created_at', idxReads: [], priReads: [[0, 35763]], ms: 518.0, rows: 2000001 },
     verdict: '같은 hint가 이번에는 106배 느리게 만듭니다 (디스크 page 180 → 35,763).',
     explain: 'hint가 "PRIMARY를 앞에서부터 읽다 10건에서 멈추는" 경로를 막아서, optimizer는 테이블 전체를 읽고 정렬합니다. FORCE INDEX로 바꾸면 199만 번의 PK 조회로 1,816.6ms가 걸려 더 느립니다. → docs/2-use-index-hint.md 4단계'
   },
   {
     tab: '3. COUNT(*)에 PRIMARY 지정',
+    goal: '전체 주문이 몇 건인지 셉니다.',
+    samples: [
+      [1, 7920, "cancelled", 1037, "2026-01-01 00:00:15"],
+      [76639, 4242, "paid", 46643, "2026-01-14 07:19:45"],
+      [2000000, 1, "refund_requested", 21000, "2026-12-14 05:20:00"]
+    ],
     intro: 'WHERE 없는 COUNT(*)는 어느 인덱스를 끝까지 세어도 결과가 같습니다. optimizer는 이미 가장 작은 idx_customer를 고르므로, hint로 바꿀 수 있는 것은 더 큰 인덱스를 읽게 만드는 것뿐입니다.',
     sql: 'SELECT COUNT(*)\nFROM orders {HINT}',
-    left:  { title: 'hint 없음', hint: '', plan: 'type: index | key: idx_customer | Using index', idx: 'idx_customer', idxReads: [[0, 2160]], priReads: [], ms: 320.8, rows: 2000000 },
+    left:  { title: '힌트 없음', hint: '', plan: 'type: index | key: idx_customer | Using index', idx: 'idx_customer', idxReads: [[0, 2160]], priReads: [], ms: 320.8, rows: 2000000 },
     right: { title: 'USE INDEX (PRIMARY)', hint: 'USE INDEX (PRIMARY)', plan: 'type: index | key: PRIMARY | Using index', idx: 'idx_customer', idxReads: [], priReads: [[0, 35797]], ms: 589.9, rows: 2000000 },
     verdict: '결과는 둘 다 2,000,000건인데 PRIMARY 쪽이 디스크 page를 16.6배 더 읽고 1.8배 느립니다.',
     explain: '반복 실행하면 idx_customer(39MB)는 buffer pool에 남아 디스크를 읽지 않지만, PRIMARY(560MB)는 다 들어가지 않아 매번 26,000여 page를 다시 읽습니다. → docs/3-count-use-index.md 2단계'
   },
   {
     tab: '4. 복사된 hint',
+    goal: '고객 번호가 4242인 주문이 몇 건인지 셉니다.',
+    samples: [
+      [76639, 4242, "paid", 46643, "2026-01-14 07:19:45"],
+      [76640, 12161, "paid", 46680, "2026-01-14 07:20:00"],
+      [176639, 4242, "paid", 56643, "2026-01-31 15:59:45"]
+    ],
+    matches: row => row[1] === 4242 ? 1 : -1,
     intro: '목록 조회 쿼리에 붙여 둔 USE INDEX (idx_created_at)가 같은 FROM 절을 쓰는 건수 쿼리에도 따라온 상황입니다. idx_created_at에는 customer_id가 없어 WHERE 조건을 처리할 수 없습니다.',
     sql: 'SELECT COUNT(*)\nFROM orders {HINT}\nWHERE customer_id = 4242',
-    left:  { title: 'hint 없음', hint: '', plan: 'type: ref | key: idx_customer | Using index', idx: 'idx_customer', idxReads: [[104, 4]], priReads: [], ms: 2.2, rows: 20 },
+    left:  { title: '힌트 없음', hint: '', plan: 'type: ref | key: idx_customer | Using index', idx: 'idx_customer', idxReads: [[104, 4]], priReads: [], ms: 2.2, rows: 20 },
     right: { title: 'USE INDEX (idx_created_at) 복사됨', hint: 'USE INDEX (idx_created_at)', plan: 'type: ALL | key: NULL | possible_keys: NULL', idx: 'idx_created_at', idxReads: [], priReads: [[0, 35747]], ms: 949.2, rows: 2000001 },
     verdict: '같은 20건을 세는 데 430배 느려졌고, MySQL은 오류도 경고도 내지 않습니다.',
     explain: 'hint가 후보를 조건에 쓸 수 없는 인덱스 하나로 줄여서, optimizer에게 남은 선택은 PRIMARY 풀 스캔뿐이었습니다. → docs/3-count-use-index.md 3단계'
@@ -102,7 +221,7 @@ const sum = reads => reads.reduce((a, [, c]) => a + c, 0);
 function makeGrid(parent, label, pages) {
   const l = document.createElement('div');
   l.className = 'grid-label';
-  l.textContent = `${label} (${fmt(pages)} page)`;
+  l.textContent = `${label} (${fmt(pages)}페이지)`;
   const c = document.createElement('canvas');
   const rows = Math.ceil(pages / COLS);
   c.width = COLS * CELL; c.height = rows * CELL;
@@ -129,23 +248,62 @@ function buildPanel(s, side, color) {
   el.className = 'panel';
   el.style.setProperty('--c', color);
   const h = document.createElement('h2'); h.textContent = p.title;
-  const pre = document.createElement('pre');
-  const [before, after] = s.sql.split('{HINT}');
-  pre.append(before);
-  if (p.hint) { const m = document.createElement('mark'); m.textContent = p.hint; pre.append(m); }
-  pre.append(after);
+  const editor = document.createElement('div');
+  editor.className = 'editor';
+  editor.innerHTML = '<div class="bar"><span>SQL</span></div><pre><code></code></pre>';
+  editor.firstChild.prepend(h);
+  const code = editor.querySelector('code');
+  const sql = s.sql.replace(' {HINT}', p.hint ? ' ' + p.hint : '') + ';';
+  for (const token of sql.split(/(USE INDEX \(\w+\)|SELECT|FROM|WHERE|ORDER BY|LIMIT|COUNT|'[^']*'|\b\d+\b)/)) {
+    if (!token) continue;
+    const tag = token === p.hint ? 'mark' : /^[A-Z ]+$/.test(token) ? 'strong' : /^['0-9]/.test(token) ? 'em' : null;
+    if (!tag) code.append(token);
+    else {
+      const part = document.createElement(tag);
+      part.textContent = token;
+      code.append(part);
+    }
+  }
   const plan = document.createElement('p'); plan.className = 'plan'; plan.textContent = 'EXPLAIN → ' + p.plan;
-  el.append(h, pre, plan);
-  const idxGrid = makeGrid(el, `secondary index: ${p.idx || s.left.idx || s.right.idx}`, SIZE[p.idx || s.left.idx || s.right.idx]);
-  const priGrid = makeGrid(el, 'PRIMARY: 행 전체가 들어 있는 테이블 본체', SIZE.PRIMARY);
+  el.append(editor);
+  const idxGrid = makeGrid(el, `Secondary Index · ${p.idx || s.left.idx || s.right.idx}`, SIZE[p.idx || s.left.idx || s.right.idx]);
+  const priGrid = makeGrid(el, 'PRIMARY · 전체 행', SIZE.PRIMARY);
   const counters = document.createElement('div'); counters.className = 'counters';
   counters.innerHTML = '<div class="counter"><b data-k="ms">0</b><span>실행 시간 (ms)</span></div>' +
-    '<div class="counter"><b data-k="pages">0</b><span>디스크에서 읽은 page</span></div>' +
+    '<div class="counter"><b data-k="pages">0</b><span>읽어 온 페이지</span></div>' +
     '<div class="counter"><b data-k="rows">0</b><span>읽은 행 수</span></div>';
   const done = document.createElement('div'); done.className = 'done';
-  el.append(counters, done);
+  el.append(counters, plan, done);
   const jobs = [...p.idxReads.map(r => ({ g: idxGrid, r })), ...p.priReads.map(r => ({ g: priGrid, r }))];
   return { el, p, color, jobs, total: sum(p.idxReads) + sum(p.priReads), drawn: 0, counters, done };
+}
+
+function executionPath(plan) {
+  if (plan.startsWith('type: ALL')) return '테이블 전체 스캔 (PRIMARY)';
+  return plan.match(/key: (\w+)/)[1];
+}
+
+function showIndexes(s) {
+  for (const name of document.querySelectorAll('.indexes dt')) {
+    const selected = s.right.hint === 'USE INDEX (' + name.textContent + ')';
+    name.parentElement.classList.toggle('candidate', selected);
+  }
+  document.getElementById('plain-path').textContent = executionPath(s.left.plan);
+  document.getElementById('hint-path').textContent = executionPath(s.right.plan);
+}
+
+function showSamples(s) {
+  const body = document.getElementById('samples');
+  body.replaceChildren();
+  for (const values of s.samples) {
+    const row = body.insertRow();
+    const match = s.matches?.(values);
+    [...values, 'memo-' + values[0] + '…'].forEach((value, column) => {
+      const cell = row.insertCell();
+      cell.textContent = value;
+      if (column === match) cell.className = 'match';
+    });
+  }
 }
 
 let state = null;
@@ -153,10 +311,22 @@ let state = null;
 function select(i) {
   cancelAnimationFrame(state?.raf);
   const s = SCENARIOS[i];
+  const goal = document.getElementById('goal');
+  goal.replaceChildren();
+  for (const part of s.goal.split(/(\d+월 \d+일 0시|10건|4242)/)) {
+    if (/^\d/.test(part)) {
+      const emphasis = document.createElement('em');
+      emphasis.textContent = part;
+      goal.append(emphasis);
+    } else goal.append(part);
+  }
+  showSamples(s);
+  showIndexes(s);
+  document.getElementById('lookup').hidden = s.right.plan.indexOf('key: idx_created_at') === -1;
   document.querySelectorAll('#tabs button').forEach((b, j) => b.setAttribute('aria-selected', String(i === j)));
   document.getElementById('intro').textContent = s.intro;
   document.getElementById('verdict').textContent = '';
-  document.getElementById('explain').textContent = '';
+  document.getElementById('explain').textContent = s.explain;
   document.getElementById('clock').textContent = '';
   const root = document.getElementById('panels');
   root.replaceChildren();
@@ -202,9 +372,9 @@ function play(skipToEnd = false) {
     let running = false;
     for (const pn of state.panels) {
       const f = Math.min(elapsed / pn.p.ms, 1);
-      if (pn.drawn < pn.total || f < 1) paint(pn, f);
+      if (!pn.done.textContent) paint(pn, f);
       if (f < 1) running = true;
-      else if (!pn.done.textContent) pn.done.textContent = `완료: ${pn.p.ms}ms, ${fmt(pn.total)} page`;
+      else if (!pn.done.textContent) pn.done.textContent = `완료: ${pn.p.ms}ms, ${fmt(pn.total)}페이지`;
     }
     if (running) state.raf = requestAnimationFrame(tick);
     else {
@@ -226,7 +396,7 @@ document.getElementById('play').onclick = () => play();
 document.getElementById('reset').onclick = () => select(state.i);
 const params = new URLSearchParams(location.search);
 const q = Number(params.get('scene'));
-select(q >= 1 && q <= SCENARIOS.length ? q - 1 : 0);
+select(Number.isInteger(q) && q >= 1 && q <= SCENARIOS.length ? q - 1 : 0);
 if (params.has('play')) play(params.get('play') === 'end');
 </script>
 </body>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="859" viewBox="-16 -14 512 859" role="img">
+<title>주문 76639를 찾기 위해 디스크의 페이지 C 전체를 버퍼 풀에 읽어 오는 과정</title>
+<rect x="-16" y="-14" width="512" height="859" fill="white"/>
+<g font-family="D2Coding, monospace" font-weight="400">
+<rect x="105" y="10" width="270" height="41" rx="12" fill="#ffffff" stroke="#575757" stroke-width="1.2"/>
+<text x="240" y="36" text-anchor="middle" fill="#383838" font-size="18" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">주문 조회 앱 · 클라이언트</text>
+<rect x="9" y="133" width="462" height="410" rx="12" fill="#ffffff" stroke="#575757" stroke-width="1.2"/>
+<text x="23" y="162" text-anchor="start" fill="#383838" font-size="19" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em"><tspan font-family="D2Coding, Pretendard, monospace" font-size="16" letter-spacing="0">MySQL</tspan> 서버</text>
+<path d="M131 51v81m-5 -6 5 6 5-6" stroke="#292929" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<text x="144" y="74" text-anchor="start" fill="#191919" font-size="14">① SELECT</text>
+<path d="M348 133V52m-5 6 5-6 5 6" stroke="#252525" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<text x="246" y="115" text-anchor="start" fill="#252525" font-size="17" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em"><tspan font-family="D2Coding, Pretendard, monospace" font-size="14" letter-spacing="0">⑥</tspan> 금액 <tspan font-family="D2Coding, Pretendard, monospace" font-size="14" letter-spacing="0">46643</tspan></text>
+<rect x="22" y="179" width="436" height="68" rx="12" fill="#ffffff" stroke="#575757" stroke-width="1.2"/>
+<text x="81" y="205" text-anchor="middle" fill="#383838" font-size="18" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em"><tspan font-family="D2Coding, Pretendard, monospace" font-size="15" letter-spacing="0">②</tspan> 파서</text>
+<text x="213" y="205" text-anchor="middle" fill="#383838" font-size="18" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">옵티마이저</text>
+<text x="373" y="205" text-anchor="middle" fill="#383838" font-size="18" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">실행기</text>
+<text x="81" y="230" text-anchor="middle" fill="#575757" font-size="16" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em"><tspan font-family="D2Coding, Pretendard, monospace" font-size="13" letter-spacing="0">SQL</tspan> 해석</text>
+<text x="213" y="230" text-anchor="middle" fill="#575757" font-size="15" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">실행 계획 선택</text>
+<text x="373" y="230" text-anchor="middle" fill="#575757" font-size="16" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">계획 실행</text>
+<path d="M126 212h23m-5 -5 5 5-5 5M278 212h32m-5 -5 5 5-5 5" stroke="#292929" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<rect x="22" y="341" width="436" height="181" rx="12" fill="#ffffff" stroke="#575757" stroke-width="1.2"/>
+<text x="34" y="371" text-anchor="start" fill="#383838" font-size="18" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em"><tspan font-family="D2Coding, Pretendard, monospace" font-size="15" letter-spacing="0">InnoDB</tspan> 스토리지 엔진</text>
+<path d="M334 248v92m-5 -6 5 6 5-6" stroke="#292929" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<text x="201" y="270" text-anchor="start" fill="#555555" font-size="17" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em"><tspan font-family="D2Coding, Pretendard, monospace" font-size="14" letter-spacing="0">③</tspan> 주문 <tspan font-family="D2Coding, Pretendard, monospace" font-size="14" letter-spacing="0">76639</tspan> 요청</text>
+<path d="M373 340v-92m-5 6 5-6 5 6" stroke="#252525" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<text x="386" y="323" text-anchor="start" fill="#252525" font-size="17" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">한 행</text>
+<rect x="34" y="388" width="412" height="119" rx="12" fill="#ffffff" stroke="#575757" stroke-width="1.2"/>
+<text x="47" y="415" text-anchor="start" fill="#383838" font-size="18" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em"><tspan font-family="D2Coding, Pretendard, monospace" font-size="15" letter-spacing="0">④</tspan> 버퍼 풀 · 메모리</text>
+<text x="47" y="444" text-anchor="start" fill="#575757" font-size="16" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em"><tspan font-family="D2Coding, Pretendard, monospace" font-size="13" letter-spacing="0">PRIMARY</tspan> 탐색</text>
+<rect x="47" y="455" width="68" height="35" rx="6" fill="#ffffff" stroke="#575757" stroke-width="1.2"/>
+<text x="81" y="478" text-anchor="middle" fill="#555555" font-size="17" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">루트</text>
+<rect x="151" y="455" width="68" height="35" rx="6" fill="#ffffff" stroke="#575757" stroke-width="1.2"/>
+<text x="185" y="478" text-anchor="middle" fill="#555555" font-size="17" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">중간</text>
+<path d="M116 472h34m-6 -5 6 5-6 5M220 472h49m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<text x="402" y="438" text-anchor="middle" fill="#b74b10" font-size="17" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">리프</text>
+<text x="402" y="462" text-anchor="middle" fill="#b74b10" font-size="13">16 KB</text>
+<rect x="9" y="673" width="462" height="148" rx="12" fill="#ffffff" stroke="#575757" stroke-width="1.2"/>
+<text x="22" y="703" text-anchor="start" fill="#555555" font-size="17" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">디스크 · <tspan font-family="D2Coding, Pretendard, monospace" font-size="14" letter-spacing="0">orders</tspan> 테이블스페이스</text>
+<text x="24" y="748" text-anchor="start" fill="#191919" font-size="14">PRIMARY</text>
+<text x="24" y="773" text-anchor="start" fill="#575757" font-size="15" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">데이터 페이지</text>
+<defs><g id="target"><rect x="0" y="0" width="92" height="80" rx="7" fill="#ffffff" stroke="#b74b10" stroke-width="2"/>
+<text x="46" y="17" text-anchor="middle" fill="#555555" font-size="16" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">페이지 <tspan font-family="D2Coding, Pretendard, monospace" font-size="13" letter-spacing="0">C</tspan></text>
+<text x="46" y="35" text-anchor="middle" fill="#191919" font-size="13">76638</text>
+<rect x="4" y="39" width="84" height="19" rx="4" fill="#b74b10"/>
+<text x="46" y="53" text-anchor="middle" fill="#fff" font-size="13">76639</text>
+<text x="46" y="73" text-anchor="middle" fill="#191919" font-size="13">76640</text>
+</g><g id="other"><rect x="0" y="0" width="58" height="68" rx="6" fill="#fff" stroke="#575757" stroke-width="1.2"/>
+<path d="M10 28h38M10 40h38M10 52h38" stroke="#c4c4c4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+</g></defs><use href="#target" x="270" y="407"/><use href="#target" x="270" y="724"/><use href="#other" x="126" y="730"/><text x="155" y="749" text-anchor="middle" fill="#191919" font-size="13">A</text>
+<use href="#other" x="195" y="730"/><text x="224" y="749" text-anchor="middle" fill="#191919" font-size="13">B</text>
+<use href="#other" x="380" y="730"/><text x="409" y="749" text-anchor="middle" fill="#191919" font-size="13">D</text>
+<path d="M313 723V503h-8l11-15 11 15h-8v220Z" fill="#225da6"/><text x="75" y="625" text-anchor="start" fill="#225da6" font-size="18" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em"><tspan font-family="D2Coding, Pretendard, monospace" font-size="15" letter-spacing="0">⑤</tspan> 버퍼 풀에 없으면</text>
+<text x="75" y="651" text-anchor="start" fill="#225da6" font-size="18" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">페이지 <tspan font-family="D2Coding, Pretendard, monospace" font-size="15" letter-spacing="0">C</tspan> 전체를 읽음 (<tspan font-family="D2Coding, Pretendard, monospace" font-size="15" letter-spacing="0">16</tspan> <tspan font-family="D2Coding, Pretendard, monospace" font-size="15" letter-spacing="0">KB</tspan>)</text>
+</g>
+</svg>

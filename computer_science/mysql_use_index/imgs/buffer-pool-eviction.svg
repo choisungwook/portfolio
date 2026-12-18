@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="438" viewBox="0 0 640 438" role="img"><title>가득 찬 버퍼 풀에서 페이지 A를 내보내고 E를 읽는 과정</title><rect width="640" height="438" fill="white"/>
+<text x="25" y="33" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="20" fill="#222">버퍼 풀에 빈자리가 없다면?</text>
+<text x="342" y="72" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">버퍼 풀 · 네 자리</text>
+<text x="26" y="107" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#222">① 페이지 E 요청</text>
+<text x="48" y="133" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#666">버퍼 풀에 E가 없음</text>
+<rect x="330" y="81" width="282" height="70" rx="9" fill="white" stroke="#aaa"/>
+<rect x="348" y="92" width="42" height="48" rx="5" fill="white" stroke="#b74b10"/>
+<text x="369" y="115" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#b74b10">A</text>
+<path d="M357 123h24m-24 7h24" stroke="#b74b10" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="416" y="92" width="42" height="48" rx="5" fill="white" stroke="#646464"/>
+<text x="437" y="115" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#646464">B</text>
+<path d="M425 123h24m-24 7h24" stroke="#646464" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="484" y="92" width="42" height="48" rx="5" fill="white" stroke="#646464"/>
+<text x="505" y="115" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#646464">C</text>
+<path d="M493 123h24m-24 7h24" stroke="#646464" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="552" y="92" width="42" height="48" rx="5" fill="white" stroke="#646464"/>
+<text x="573" y="115" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#646464">D</text>
+<path d="M561 123h24m-24 7h24" stroke="#646464" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="26" y="195" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#222">② 페이지 A를 메모리에서 제거</text>
+<text x="48" y="221" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#666">A는 디스크와 내용이 같음</text>
+<rect x="330" y="169" width="282" height="70" rx="9" fill="white" stroke="#aaa"/>
+<text x="369" y="209" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#225da6">빈칸</text>
+<rect x="416" y="180" width="42" height="48" rx="5" fill="white" stroke="#646464"/>
+<text x="437" y="203" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#646464">B</text>
+<path d="M425 211h24m-24 7h24" stroke="#646464" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="484" y="180" width="42" height="48" rx="5" fill="white" stroke="#646464"/>
+<text x="505" y="203" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#646464">C</text>
+<path d="M493 211h24m-24 7h24" stroke="#646464" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="552" y="180" width="42" height="48" rx="5" fill="white" stroke="#646464"/>
+<text x="573" y="203" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#646464">D</text>
+<path d="M561 211h24m-24 7h24" stroke="#646464" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="26" y="283" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#222">③ 빈자리에 페이지 E 적재</text>
+<text x="48" y="309" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#666">E가 남아 있으면 메모리에서 재사용</text>
+<rect x="330" y="257" width="282" height="70" rx="9" fill="white" stroke="#aaa"/>
+<rect x="348" y="268" width="42" height="48" rx="5" fill="white" stroke="#b74b10"/>
+<text x="369" y="291" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#b74b10">E</text>
+<path d="M357 299h24m-24 7h24" stroke="#b74b10" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="416" y="268" width="42" height="48" rx="5" fill="white" stroke="#646464"/>
+<text x="437" y="291" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#646464">B</text>
+<path d="M425 299h24m-24 7h24" stroke="#646464" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="484" y="268" width="42" height="48" rx="5" fill="white" stroke="#646464"/>
+<text x="505" y="291" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#646464">C</text>
+<path d="M493 299h24m-24 7h24" stroke="#646464" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="552" y="268" width="42" height="48" rx="5" fill="white" stroke="#646464"/>
+<text x="573" y="291" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#646464">D</text>
+<path d="M561 299h24m-24 7h24" stroke="#646464" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="24" y="361" width="588" height="61" rx="9" fill="white" stroke="#aaa"/>
+<text x="41" y="388" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">디스크</text>
+<text x="41" y="409" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="14" fill="#666">원본은 그대로 유지</text>
+<rect x="212" y="367" width="42" height="48" rx="5" fill="white" stroke="#666"/>
+<text x="233" y="390" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#666">A</text>
+<path d="M221 398h24m-24 7h24" stroke="#666" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="280" y="367" width="42" height="48" rx="5" fill="white" stroke="#666"/>
+<text x="301" y="390" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#666">B</text>
+<path d="M289 398h24m-24 7h24" stroke="#666" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="348" y="367" width="42" height="48" rx="5" fill="white" stroke="#666"/>
+<text x="369" y="390" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#666">C</text>
+<path d="M357 398h24m-24 7h24" stroke="#666" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="416" y="367" width="42" height="48" rx="5" fill="white" stroke="#666"/>
+<text x="437" y="390" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#666">D</text>
+<path d="M425 398h24m-24 7h24" stroke="#666" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="484" y="367" width="42" height="48" rx="5" fill="white" stroke="#b74b10"/>
+<text x="505" y="390" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#b74b10">E</text>
+<path d="M493 398h24m-24 7h24" stroke="#b74b10" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="552" y="367" width="42" height="48" rx="5" fill="white" stroke="#666"/>
+<text x="573" y="390" text-anchor="middle" font-family="D2Coding, monospace" font-size="17" fill="#666">F</text>
+<path d="M561 398h24m-24 7h24" stroke="#666" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M501 367V344H369V317m-5 6 5-6 5 6" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="517" y="348" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#225da6">E 읽기</text>
+</svg>

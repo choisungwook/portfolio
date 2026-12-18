@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="712" height="302" viewBox="0 0 712 302" role="img"><title>여러 인덱스에서 옵티마이저가 고객 번호 인덱스를 선택한 예</title><rect width="712" height="302" fill="white"/>
+<text x="356" y="29" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#252525">WHERE customer_id = 4242 AND created_at >= '2026-01-02'</text>
+<text x="99" y="73" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#252525">테이블의 인덱스</text>
+<text x="286" y="73" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#252525">① 옵티마이저</text>
+<text x="469" y="73" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#225da6">② 사용 가능한 후보</text>
+<text x="628" y="73" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#b74b10">③ 최종 선택</text>
+<rect x="16" y="91" width="166" height="193" rx="9" fill="white" stroke="#aaa" stroke-width="1.4"/>
+<text x="99" y="117" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#666">PRIMARY</text>
+<text x="99" y="147" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#225da6">idx_customer</text>
+<text x="99" y="177" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#225da6">idx_created_at</text>
+<text x="99" y="207" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#666">idx_status</text>
+<text x="99" y="237" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#666">idx_status_created</text>
+<text x="99" y="267" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#666">···</text>
+<path d="M182 186h37m-6 -5 6 5-6 5" fill="none" stroke="#252525" stroke-width="1.8" stroke-linejoin="round"/>
+<rect x="220" y="143" width="132" height="86" rx="9" fill="white" stroke="#252525" stroke-width="1.4"/>
+<text x="286" y="167" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#252525">Optimizer</text>
+<text x="286" y="193" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">조회 조건으로</text>
+<text x="286" y="214" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">후보 추리기</text>
+<path d="M352 186H374V131H395m-6 -5 6 5-6 5M374 186V241H395m-6 -5 6 5-6 5" fill="none" stroke="#225da6" stroke-width="1.8" stroke-linejoin="round"/>
+<rect x="396" y="99" width="146" height="64" rx="9" fill="white" stroke="#225da6" stroke-width="1.4"/>
+<text x="469" y="124" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#225da6">idx_customer</text>
+<text x="469" y="148" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#666">20건</text>
+<rect x="396" y="209" width="146" height="64" rx="9" fill="white" stroke="#225da6" stroke-width="1.4"/>
+<text x="469" y="234" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#225da6">idx_created_at</text>
+<text x="469" y="258" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#666">약 199만 건</text>
+<path d="M542 131H559V186H574m-6 -5 6 5-6 5M542 241H559V186" fill="none" stroke="#b74b10" stroke-width="1.8" stroke-linejoin="round"/>
+<rect x="575" y="147" width="124" height="78" rx="9" fill="white" stroke="#b74b10" stroke-width="1.4"/>
+<text x="637" y="173" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#b74b10">key</text>
+<text x="637" y="202" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#b74b10">idx_customer</text>
+<text x="637" y="259" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#666">비용 비교 결과</text>
+</svg>

@@ -1,18 +1,83 @@
 # 3. COUNT(*)와 USE INDEX
 
+**목차**
+
+- [이 시나리오의 목표](#이-시나리오의-목표)
+- [결론: COUNT(*)에 USE INDEX를 붙여 얻는 것은 거의 없다](#결론-count에-use-index를-붙여-얻는-것은-거의-없다)
+  - [고객 번호는 어느 인덱스에 있을까?](#고객-번호는-어느-인덱스에-있을까)
+  - [같은 주문 20건을 세는데 왜 200만 행을 읽을까?](#같은-주문-20건을-세는데-왜-200만-행을-읽을까)
+- [COUNT(*)는 인덱스 하나를 끝까지 순회한다](#count는-인덱스-하나를-끝까지-순회한다)
+- [큰 테이블의 행 수를 얻는 방법 비교](#큰-테이블의-행-수를-얻는-방법-비교)
+- [실행 경로 분기](#실행-경로-분기)
+- [실습](#실습)
+  - [1. WHERE 없는 COUNT(*)의 hint별 실행 계획 비교](#1-where-없는-count의-hint별-실행-계획-비교)
+  - [2. hint별 cold와 warm 측정](#2-hint별-cold와-warm-측정)
+  - [3. 다른 쿼리의 hint가 COUNT 쿼리에 따라온 경우 측정](#3-다른-쿼리의-hint가-count-쿼리에-따라온-경우-측정)
+- [부록 A. 실무 적용 기준](#부록-a-실무-적용-기준)
+- [부록 B. 실행 계획이 흔들릴 때 hint로 고정하는 경우](#부록-b-실행-계획이-흔들릴-때-hint로-고정하는-경우)
+- [참고 문서](#참고-문서)
+
 ## 이 시나리오의 목표
 
 | 항목 | 내용 |
 | --- | --- |
 | 기능 | `SELECT COUNT(*)`에 index hint를 붙였을 때의 실행 계획과 비용 |
 | 사용 도구 | `EXPLAIN`, [`measure.sh`](../measure.sh) |
-| 입력 | `orders` 200만 행, PRIMARY 560MB, secondary index 4개(39~54MB), buffer pool 256MB |
+| 입력 | `orders` 200만 행, PRIMARY 560MB, Secondary Index 4개(39~54MB), buffer pool 256MB |
 | 작업 | 1. `WHERE` 없는 `COUNT(*)`의 hint별 계획 비교, 2. hint별 측정, 3. 다른 쿼리의 hint가 따라온 경우 측정 |
 | 달성할 것 | `COUNT(*)`에 붙인 `USE INDEX`가 결과는 바꾸지 않고 순회하는 인덱스만 바꾼다는 점, 그리고 그 hint로 얻는 것은 거의 없고 잃는 것은 크다는 점을 수치로 확인 |
 
 ## 결론: COUNT(*)에 USE INDEX를 붙여 얻는 것은 거의 없다
 
-`COUNT(*)`에 `USE INDEX`를 붙여서 성능이 좋아지는 경우는 드뭅니다. `WHERE`가 없으면 optimizer가 이미 가장 작은 인덱스를 고르므로 hint는 같은 선택을 반복하거나 더 큰 인덱스를 읽게 만들 뿐입니다. `WHERE`가 있으면 hint가 조건을 처리할 수 없는 인덱스로 후보를 좁혀 풀 스캔을 일으킬 수 있습니다. 이 실습에서 측정한 손익은 다음과 같습니다.
+전체 주문 수를 셀 때는 MySQL이 이미 가장 작은 인덱스를 골랐습니다. 같은 인덱스를 힌트로 지정해도 읽을 페이지 수는 줄지 않았습니다.
+
+### 고객 번호는 어느 인덱스에 있을까?
+
+고객 4242번의 주문 수를 세려면 먼저 어느 인덱스에서 고객 번호(`customer_id`)를 확인할 수 있는지 알아야 합니다. [실습 초기화 SQL](../db/init.sql)은 `orders` 테이블을 만들 때 `PRIMARY KEY (id)`로 주문 번호를 기본 키로 지정합니다. 그다음 아래 두 Secondary Index를 만듭니다. 이미 실습 환경을 준비했다면 이 구문은 다시 실행할 필요가 없습니다.
+
+```sql
+CREATE INDEX idx_customer ON orders (customer_id);
+CREATE INDEX idx_created_at ON orders (created_at);
+```
+
+`CREATE INDEX` 뒤는 인덱스 이름이고, `orders` 뒤 괄호 안은 정렬 기준이 되는 열입니다. 실습 DB에서 다음 SQL을 실행하면 세 인덱스의 이름(`Key_name`)과 정의에 지정한 열(`Column_name`)을 확인할 수 있습니다.
+
+```sql
+SHOW INDEX FROM shop.orders
+WHERE Key_name IN ('PRIMARY', 'idx_customer', 'idx_created_at');
+```
+
+| Key_name | Column_name | 리프 페이지에 담긴 주문 정보 |
+| --- | --- | --- |
+| `PRIMARY` | `id` | 주문 한 건의 여섯 열 전체 |
+| `idx_customer` | `customer_id` | 고객 번호와 주문 번호 |
+| `idx_created_at` | `created_at` | 주문 시각과 주문 번호 |
+
+**Secondary Index를 만들 때 쓰지 않은 주문 번호(`id`)는 왜 들어 있을까요?** InnoDB는 Secondary Index에서 찾은 주문의 나머지 열도 조회할 수 있도록 기본 키를 함께 저장합니다. 예를 들어 아래 두 Secondary Index에서 주문 번호 `76639`를 얻으면 `PRIMARY`에서 해당 주문의 금액을 찾을 수 있습니다.
+
+![주문 76639의 인덱스별 리프 항목. idx_customer에는 고객 번호 4242가 있고 idx_created_at에는 주문 시각과 주문 번호만 있다.](../imgs/count-index-fields.png)
+
+### 같은 주문 20건을 세는데 왜 200만 행을 읽을까?
+
+아래 두 쿼리는 모두 주문 수로 20을 반환합니다.
+
+```sql
+SELECT COUNT(*) FROM orders
+WHERE customer_id = 4242;
+
+SELECT COUNT(*) FROM orders USE INDEX (idx_created_at)
+WHERE customer_id = 4242;
+```
+
+![힌트가 없으면 고객 번호 4242 구간만 센다. 주문 시각 인덱스로 후보를 제한하면 PRIMARY의 200만 행을 모두 검사한다.](../imgs/count-scan-paths.png)
+
+첫 번째 쿼리에서 MySQL은 고객 번호(`customer_id`) 순으로 정렬된 `idx_customer`를 사용합니다. 4242번 고객의 주문이 한곳에 모여 있어 첫 항목을 찾은 뒤 고객 번호가 바뀔 때까지만 세면 됩니다.
+
+두 번째 쿼리의 `USE INDEX (idx_created_at)`는 주문 시각 인덱스만 후보로 남깁니다. **고객 번호로 바로 찾아갈 수 있는 `idx_customer`가 후보에서 빠집니다.** 남은 인덱스에는 주문 시각과 주문 번호만 있어 어느 고객의 주문인지 알 수 없습니다.
+
+이 힌트를 써도 MySQL은 테이블 전체를 읽을 수 있습니다. InnoDB에서 테이블의 모든 행은 기본 키 인덱스(`PRIMARY`)의 리프 페이지에 저장됩니다. 여기서는 주문 번호 순으로 서로 다른 고객의 주문이 섞여 있어 마지막 행까지 확인해야 정확한 수를 알 수 있습니다. 그래서 MySQL은 주문 200만 건을 처음부터 끝까지 읽으며 각 행의 고객 번호가 4242인지 확인했습니다. 이렇게 테이블 전체를 훑는 방식을 **풀 스캔**이라고 합니다.
+
+아래 표의 마지막 행을 보면 같은 주문 20건을 세는 데 디스크에서 읽어 온 페이지가 4장에서 35,747장으로 늘었습니다.
 
 | 경우 | hint 없음 | hint 있음 | 결과 |
 | --- | --- | --- | --- |
@@ -26,7 +91,9 @@ hint가 의미를 가지는 경우는 하나뿐입니다. `WHERE`가 붙어 cove
 
 InnoDB는 전체 행 수를 별도 카운터로 저장하지 않습니다. 동시에 실행 중인 트랜잭션마다 보이는 데이터 스냅샷이 다를 수 있어(MVCC), 같은 순간에도 트랜잭션마다 유효한 행 수가 다르기 때문입니다. 그래서 `COUNT(*)`는 실행할 때마다 인덱스 하나를 골라 leaf page를 끝까지 읽으며 행을 셉니다.
 
-InnoDB에서는 모든 secondary index가 테이블의 모든 행에 대응하는 항목을 하나씩 가지므로, `WHERE` 없는 `COUNT(*)`는 어느 인덱스를 순회해도 결과가 같습니다. 차이는 읽는 page 수뿐입니다. PRIMARY는 행 전체를 담아 35,840 page이고 secondary index는 2,468~3,431 page입니다. MySQL 공식 문서에 따르면 hint로 다른 인덱스를 지정하지 않는 한 InnoDB는 가장 작은 secondary index를 순회합니다. 결국 `COUNT(*)`에 붙인 `USE INDEX`는 **"어느 B+Tree를 순회하며 셀 것인가"**만 바꿉니다.
+이 실습에서는 [주문 한 건마다 각 Secondary Index에 항목이 하나씩](./1-feature-map.md#주문-한-건은-각-인덱스에-어떻게-기록될까) 들어갑니다. 따라서 `WHERE` 조건 없이 전체 주문을 셀 때는 `PRIMARY`에서 주문 행을 세어도, `idx_customer`에서 항목을 세어도 결과는 200만 건입니다. PRIMARY는 행 전체를 담아 35,840 page이고 Secondary Index는 2,468~3,431 page입니다. MySQL 공식 문서에 따르면 hint로 다른 인덱스를 지정하지 않는 한 InnoDB는 가장 작은 Secondary Index를 순회합니다.
+
+여기서 인덱스를 고른다는 것은 어느 B+Tree의 리프 페이지들을 처음부터 끝까지 읽을지 정한다는 뜻입니다. 항목이 작은 인덱스를 고르면 같은 200만 건을 더 적은 페이지에서 셀 수 있습니다.
 
 이 시나리오는 `COUNT(*)`만 다루고 `COUNT(column)`, `COUNT(DISTINCT ...)`, `GROUP BY` 집계, 동시 호출 부하는 다루지 않습니다. 호출 부하는 [COUNT 쿼리 호출 수와 DB·API 부하 핸즈온](../../count_query_load/README.md)에서 PostgreSQL로 다룹니다.
 
@@ -36,7 +103,7 @@ hint로 `COUNT(*)`를 빠르게 만들 수 없다면, 건수가 자주 필요한
 
 | 방법 | 정확도 | 비용 | 적합한 상황 |
 | --- | --- | --- | --- |
-| `SELECT COUNT(*)` | 정확 | 인덱스 하나를 끝까지 순회 | 정확한 건수가 필수일 때. hint 없이 두면 가장 작은 secondary index를 읽음 |
+| `SELECT COUNT(*)` | 정확 | 인덱스 하나를 끝까지 순회 | 정확한 건수가 필수일 때. hint 없이 두면 가장 작은 Secondary Index를 읽음 |
 | `information_schema.TABLES.TABLE_ROWS` | 추정치 (이 실습에서 1,914,538, 실제 2,000,000) | 통계 메타데이터만 조회 | "약 N건"처럼 오차를 허용할 때 |
 | 카운터 테이블 | 정확 | 쓰기 트랜잭션마다 카운터 갱신 | 조회가 매우 잦고 쓰기 경합을 감당할 수 있을 때 ([카운터 테이블 시나리오](../../count_query_load/docs/3-counter-table.md) 참고) |
 
@@ -126,7 +193,7 @@ USE INDEX (idx_created_at)
 | Handler_read_rnd_next | 2000001 |
 ```
 
-hint가 없으면 optimizer는 `idx_customer`로 20개 항목만 읽고 끝납니다. hint가 붙으면 후보가 `idx_created_at` 하나로 줄어드는데, 이 인덱스에는 `customer_id`가 없어 조건을 처리할 수 없으므로 남은 선택은 PRIMARY 풀 스캔뿐입니다(`Handler_read_rnd_next: 2000001`). 같은 20건을 얻는 데 시간은 430배, 디스크 page는 8,900배 늘었고, warm 상태에서도 0.4ms 대 788.5ms로 큰 차이가 납니다. MySQL은 지정한 인덱스가 `WHERE` 조건에 맞는지 검사하지 않으며, 맞지 않아도 오류나 경고를 내지 않습니다.
+hint가 없으면 optimizer는 `idx_customer`로 20개 항목만 읽고 끝납니다. hint가 붙으면 후보가 `idx_created_at` 하나로 줄어드는데, 이 인덱스에는 `customer_id`가 없어 조건을 처리할 수 없으므로 남은 선택은 PRIMARY 풀 스캔뿐입니다(`Handler_read_rnd_next: 2000001`). 같은 20건을 얻는 데 시간은 430배, 디스크 page는 8,900배 늘었고, warm 상태에서도 0.4ms 대 788.5ms로 큰 차이가 납니다. 이처럼 힌트로 지정한 인덱스가 조건에 맞지 않아도 쿼리는 정상적으로 실행됩니다.
 
 ## 부록 A. 실무 적용 기준
 
