@@ -8,7 +8,7 @@
 | --- | --- |
 | Docker와 docker compose v2 | MySQL 컨테이너 실행 |
 | 디스크 여유 2GB | `orders` 테이블(약 740MB)과 트랜잭션 복구용 로그(redo log) 저장 |
-| 브라우저 | `viz/index.html` 3D 자료 열람. three.js를 CDN에서 불러오므로 인터넷 연결이 필요함 |
+| 브라우저 | `viz/index.html` 시각화 자료 열람. 외부 라이브러리가 없어 인터넷 연결 없이 열림 |
 
 ## 컨테이너 구성
 
@@ -31,7 +31,7 @@ cd computer_science/mysql_use_index
 docker compose up -d --wait
 ```
 
-MySQL이 처음 기동될 때 `db/init.sql`이 실행되어 `orders` 테이블에 200만 행을 삽입하고 보조 인덱스(secondary index) 4개를 생성한 뒤, optimizer가 실행 계획을 세울 때 참고하는 통계 정보를 갱신하는 `ANALYZE TABLE`까지 마칩니다. 4코어 장비 기준으로 약 1분 걸립니다. 컨테이너의 healthcheck는 시드 스크립트의 마지막 단계에서 생성하는 `seed_done` 테이블의 존재를 확인하므로, `--wait` 명령이 끝나면 데이터 준비도 완료된 상태입니다.
+MySQL이 처음 기동되면 `db/init.sql`이 실행되어 `orders` 테이블에 200만 행을 삽입하고 보조 인덱스(secondary index) 4개를 생성합니다. 이어서 optimizer가 실행 계획을 세울 때 참고하는 통계 정보를 갱신하도록 `ANALYZE TABLE`까지 자동으로 마치며, 4코어 장비 기준으로 약 1분 걸립니다. 컨테이너의 healthcheck는 시드 스크립트의 마지막 단계에서 생성하는 `seed_done` 테이블의 존재를 확인하므로, `--wait` 명령이 끝나면 데이터 준비도 완료된 상태입니다.
 
 ## 실습 데이터 구조
 
@@ -80,7 +80,7 @@ InnoDB는 데이터를 16KB 크기의 블록 단위인 **page**로 관리합니�
 
 ## measure.sh 사용법
 
-이후 시나리오의 성능 측정은 모두 [`measure.sh`](../measure.sh) 스크립트로 진행합니다. 쿼리를 실행한 뒤 결과 아래에 실행 시간·page 읽기 횟수·행 요청 횟수를 정리한 표 두 개를 출력합니다.
+이후 시나리오의 성능 측정은 모두 [`measure.sh`](../measure.sh) 스크립트로 진행합니다. 쿼리를 실행한 뒤 결과 아래에 실행 시간, page 읽기 횟수, 행 요청 횟수를 정리한 표 두 개를 출력합니다.
 
 ```bash
 ./measure.sh --cold "SELECT COUNT(*) FROM orders"

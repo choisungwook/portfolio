@@ -3,581 +3,231 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MySQL USE INDEX 3D 학습 자료</title>
+<title>USE INDEX: 읽은 page 비교</title>
 <style>
-  :root { --bg:#0b1020; --panel:rgba(16,22,44,.92); --line:#2a3560; --text:#e8ecff; --dim:#9aa6d6;
-          --pk:#4f8cff; --sec:#ffb347; --bad:#ff5566; --good:#3ddc97; --opt:#b388ff; }
-  * { box-sizing:border-box; }
-  html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
-    font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; overflow:hidden; }
-  canvas#stage { position:fixed; inset:0; width:100%; height:100%; display:block; }
-  #tabs { position:fixed; top:0; left:0; right:0; display:flex; gap:6px; padding:8px; overflow-x:auto;
-    background:linear-gradient(#0b1020,rgba(11,16,32,0)); z-index:3; }
-  #tabs button { flex:0 0 auto; border:1px solid var(--line); background:var(--panel); color:var(--dim);
-    padding:7px 12px; border-radius:18px; font-size:13px; cursor:pointer; white-space:nowrap; }
-  #tabs button.on { color:#fff; border-color:var(--pk); background:#1b2a5c; }
-  #panel { position:fixed; left:10px; top:54px; width:370px; max-height:calc(100% - 64px); overflow:auto;
-    background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; z-index:2; }
-  #panel h1 { font-size:16px; margin:0 0 8px; }
-  #sql { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; line-height:1.5; white-space:pre-wrap;
-    background:#070b18; border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:10px; }
-  #sql b { color:var(--sec); }
-  #stepNo { font-size:12px; color:var(--dim); }
-  #stepTitle { font-size:15px; font-weight:700; margin:2px 0 6px; }
-  #stepDesc { font-size:13.5px; line-height:1.65; color:#d5dbff; }
-  #stepDesc code, #info code { background:#070b18; padding:1px 5px; border-radius:4px; font-size:12px; }
-  #ctrl { display:flex; gap:6px; margin-top:12px; position:sticky; bottom:-14px; background:rgb(16,22,44); padding:6px 0 10px; }
-  #ctrl button { flex:1; padding:9px 4px; border-radius:8px; border:1px solid var(--line); background:#17214a;
-    color:#fff; font-size:13px; cursor:pointer; }
-  #ctrl button.primary { background:var(--pk); border-color:var(--pk); }
-  #ctrl button:disabled { opacity:.35; cursor:default; }
-  #hud { position:fixed; right:10px; bottom:10px; width:300px; background:var(--panel); border:1px solid var(--line);
-    border-radius:12px; padding:12px; z-index:2; font-size:12.5px; }
-  #hud .row { display:flex; justify-content:space-between; margin:3px 0; }
-  #hud .row b { font-family:ui-monospace,Menlo,monospace; font-size:14px; }
-  #bars { margin-top:8px; border-top:1px solid var(--line); padding-top:8px; }
-  .bar { margin:5px 0; }
-  .bar span { display:block; color:var(--dim); font-size:11.5px; margin-bottom:2px; }
-  .bar i { display:block; height:10px; border-radius:5px; min-width:2px; transition:width .6s; }
-  #info { position:fixed; right:10px; top:54px; width:300px; background:var(--panel); border:1px solid var(--opt);
-    border-radius:12px; padding:12px; font-size:13px; line-height:1.6; z-index:2; display:none; }
-  #info h2 { font-size:14px; margin:0 0 4px; color:var(--opt); }
-  #hint { position:fixed; left:50%; bottom:8px; transform:translateX(-50%); font-size:11.5px; color:var(--dim); z-index:1; }
-  #err { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:30px; text-align:center; z-index:9; background:var(--bg); }
-  @media (max-width: 820px) {
-    #panel { left:6px; right:6px; top:auto; bottom:6px; width:auto; max-height:44%; }
-    #hud { top:50px; bottom:auto; right:6px; width:190px; padding:8px; font-size:11px; }
-    #hud .row b { font-size:12px; }
-    #info { left:6px; right:auto; top:50px; width:calc(100% - 210px); font-size:12px; }
-    #hint { display:none; }
-  }
+  :root { --bg:#f8f9fa; --fg:#212529; --muted:#6c757d; --cell:#dee2e6; --left:#e8590c; --right:#1971c2; --card:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif; background:var(--bg); color:var(--fg); }
+  header { padding:20px 24px 8px; }
+  h1 { font-size:20px; margin:0 0 6px; }
+  .legend { color:var(--muted); font-size:13px; margin:0; }
+  nav { display:flex; gap:8px; flex-wrap:wrap; padding:8px 24px; }
+  nav button { border:1px solid #ced4da; background:#fff; padding:8px 12px; border-radius:6px; cursor:pointer; font-size:14px; }
+  nav button[aria-selected="true"] { background:var(--fg); color:#fff; border-color:var(--fg); }
+  .intro { padding:4px 24px 0; font-size:15px; line-height:1.6; max-width:1120px; }
+  .controls { padding:8px 24px; display:flex; gap:8px; align-items:center; }
+  .controls { flex-wrap:wrap; }
+  .controls button { padding:6px 14px; font-size:14px; cursor:pointer; white-space:nowrap; }
+  .clock { font-variant-numeric: tabular-nums; color:var(--muted); font-size:14px; }
+  main { display:flex; flex-wrap:wrap; gap:16px; padding:8px 24px 16px; }
+  .panel { background:var(--card); border-radius:10px; padding:14px; flex:1 1 360px; max-width:560px; min-width:0; border-top:4px solid var(--c); }
+  .panel h2 { font-size:16px; margin:0 0 8px; color:var(--c); }
+  pre { margin:0 0 6px; font-size:12px; background:#f1f3f5; padding:8px; border-radius:6px; white-space:pre-wrap; }
+  pre mark { background:#ffe066; }
+  .plan { font-size:12px; color:var(--muted); margin:0 0 10px; font-family: ui-monospace, Menlo, monospace; }
+  .grid-label { font-size:12px; color:var(--muted); margin:8px 0 2px; }
+  canvas { display:block; width:100%; max-width:512px; image-rendering:pixelated; }
+  .counters { display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin-top:10px; }
+  .counter { background:#f1f3f5; border-radius:6px; padding:6px 8px; }
+  .counter b { display:block; font-size:18px; font-variant-numeric: tabular-nums; }
+  .counter span { font-size:11px; color:var(--muted); }
+  .done { font-size:13px; margin-top:8px; min-height:1.4em; font-weight:600; color:var(--c); }
+  footer { padding:0 24px 24px; font-size:15px; line-height:1.6; max-width:1120px; }
+  footer .verdict { font-weight:700; }
 </style>
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-} }
-</script>
 </head>
 <body>
-<canvas id="stage"></canvas>
-<div id="tabs"></div>
-<div id="panel">
-  <h1 id="sceneTitle"></h1>
-  <div id="sql"></div>
-  <div id="stepNo"></div>
-  <div id="stepTitle"></div>
-  <div id="stepDesc"></div>
-  <div id="ctrl">
-    <button id="prev">◀ 이전</button>
-    <button id="replay">↻ 다시</button>
-    <button id="next" class="primary">다음 ▶</button>
-  </div>
+<header>
+  <h1>USE INDEX: 쿼리가 읽은 page 비교</h1>
+  <p class="legend">회색 칸 1개 = 16KB page 1개. 색이 칠해진 칸 = 디스크에서 읽은 page(measure.sh의 disk_reads). 칠해진 칸 수와 재생 시간은 실측값에 비례하고, 칸의 위치는 설명을 위한 근사입니다.</p>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<p class="intro" id="intro"></p>
+<div class="controls">
+  <button id="play">재생</button>
+  <button id="reset">처음으로</button>
+  <span class="clock" id="clock"></span>
 </div>
-<div id="hud">
-  <div class="row"><span>읽은 행 (Handler_read_*)</span><b id="cRows">0</b></div>
-  <div class="row"><span>디스크에서 읽은 page</span><b id="cPages">0</b></div>
-  <div class="row"><span>실행 시간</span><b id="cMs">0 ms</b></div>
-  <div id="bars"></div>
-</div>
-<div id="info"><h2 id="infoTitle"></h2><div id="infoBody"></div></div>
-<div id="hint">드래그: 회전 · 휠/핀치: 확대 · 도형 클릭: 설명</div>
-<div id="err">three.js를 CDN(cdn.jsdelivr.net)에서 불러오지 못했습니다. 네트워크 연결을 확인한 뒤 새로 고침하세요.</div>
+<main id="panels"></main>
+<footer><p id="verdict" class="verdict"></p><p id="explain"></p></footer>
 
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+<script>
+// 실측값 출처: results/measurements.txt. 인덱스 크기는 setup.md의 innodb_index_stats 결과(전체 page).
+const SIZE = { PRIMARY: 35840, idx_created_at: 2661, idx_customer: 2468 };
+const COLS = 256, CELL = 2;
+const SPEED = 4; // 실제 1ms를 화면 4ms로 재생
 
-/* ---------- 실측값 (MySQL 8.4.7, orders 200만 행, buffer pool 256MB, 재시작 직후 측정) ---------- */
-const M = {
-  noHint:   { rows: 1993008, pages: 35631, ms: 1152.3 },
-  useIndex: { rows: 7089 + 7081, pages: 165, ms: 27.3 },
-  cntSec:   { rows: 2000040, pages: 2160, ms: 320.8 },
-  cntPk:    { rows: 40, pages: 35797, ms: 589.9 },
-  cntRef:   { rows: 60, pages: 4, ms: 2.2 },
-  cntCopied:{ rows: 2000001, pages: 35747, ms: 949.2 },
-  flipBad:  { rows: 1599000, pages: 28748, ms: 3607.5 },
-  flipPin:  { rows: 903193, pages: 478, ms: 324.2 },
-};
-const C = { pk: 0x4f8cff, sec: 0xffb347, bad: 0xff5566, good: 0x3ddc97, opt: 0xb388ff, dim: 0x2a3560, white: 0xffffff };
-
-/* ---------- three.js 기본 ---------- */
-const canvas = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b1020);
-scene.fog = new THREE.Fog(0x0b1020, 70, 150);
-const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
-const controls = new OrbitControls(camera, canvas);
-controls.enableDamping = true; controls.maxDistance = 90; controls.minDistance = 6;
-scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(8, 20, 14); scene.add(sun);
-const grid = new THREE.GridHelper(80, 40, 0x24305c, 0x161d3a); grid.position.y = -0.4; scene.add(grid);
-let world = new THREE.Group(); scene.add(world);
-const clickable = [];
-
-function resize() {
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-}
-addEventListener('resize', resize); resize();
-
-/* ---------- tween ---------- */
-let tweens = [], instant = false, token = 0;
-function tween(dur, fn) {
-  const my = token;
-  return new Promise(res => {
-    if (instant) { fn(1); res(); return; }
-    tweens.push({ t: 0, dur, fn, res, my });
-  });
-}
-const wait = ms => tween(ms, () => {});
-const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-
-/* ---------- 도형 헬퍼 ---------- */
-function label(text, size = 1, color = '#e8ecff') {
-  const c = document.createElement('canvas'), g = c.getContext('2d');
-  const font = 'bold 46px -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
-  g.font = font; c.width = Math.ceil(g.measureText(text).width) + 28; c.height = 66;
-  g.font = font; g.fillStyle = 'rgba(7,11,24,.78)'; g.beginPath(); g.roundRect(0, 0, c.width, c.height, 14); g.fill();
-  g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 14, 35);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-  s.scale.set(c.width / 66 * 0.62 * size, 0.62 * size, 1); s.renderOrder = 5;
-  return s;
-}
-function box(w, h, d, color, info) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
-    new THREE.MeshStandardMaterial({ color, roughness: .45, metalness: .1, transparent: true, opacity: 1 }));
-  m.userData.base = color;
-  if (info) { m.userData.info = info; clickable.push(m); }
-  return m;
-}
-function line(a, b, color = 0x3a4780) {
-  return new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color }));
-}
-function paint(mesh, color) { mesh.material.color.setHex(color); mesh.material.emissive.setHex(color); mesh.material.emissiveIntensity = .35; }
-function unpaint(mesh) { mesh.material.color.setHex(mesh.userData.base); mesh.material.emissiveIntensity = 0; }
-function dim(tree, on = true) {
-  tree.all.forEach(m => { m.material.opacity = on ? .16 : 1; });
-  tree.tag.material.opacity = on ? .3 : 1;
-}
-async function pulse(mesh, color = C.white, n = 2) {
-  for (let i = 0; i < n; i++) {
-    await tween(260, k => { mesh.scale.setScalar(1 + .25 * Math.sin(k * Math.PI)); });
+const SCENARIOS = [
+  {
+    tab: '1. 사용 전후 비교',
+    intro: '12월 13일 이후 주문 중 id가 가장 작은 10건을 조회합니다. optimizer는 조건에 맞는 행이 테이블에 고르게 퍼져 있다고 가정하고 PRIMARY를 앞에서부터 읽지만, 실제로는 그 행들이 테이블 맨 끝에 몰려 있습니다.',
+    sql: "SELECT id, customer_id, amount, created_at\nFROM orders {HINT}\nWHERE created_at >= '2026-12-13'\nORDER BY id LIMIT 10",
+    left:  { title: 'hint 없음', hint: '', plan: 'type: index | key: PRIMARY', idx: null, idxReads: [], priReads: [[0, 35631]], ms: 1152.3, rows: 1993008 },
+    right: { title: 'USE INDEX (idx_created_at)', hint: 'USE INDEX (idx_created_at)', plan: 'type: range | key: idx_created_at | Using filesort', idx: 'idx_created_at', idxReads: [[2651, 10]], priReads: [[35685, 155]], ms: 27.3, rows: 7081 },
+    verdict: 'USE INDEX가 42배 빠릅니다 (디스크 page 35,631 → 165).',
+    explain: 'hint 없이는 PRIMARY 거의 전체를 읽고 199만 행을 버린 뒤 10건을 찾습니다. USE INDEX는 작은 idx_created_at에서 조건 범위만 찾고, 그 행들만 PRIMARY에서 가져옵니다. → docs/2-use-index-hint.md 3단계'
+  },
+  {
+    tab: '2. 조건이 넓어지면',
+    intro: '같은 쿼리에서 날짜 조건만 2026-01-02로 넓혔습니다. 이제 조건에 맞는 행이 테이블 앞쪽부터 있으므로, hint 없는 계획은 PRIMARY 앞부분만 읽고 끝납니다. 그런데 hint가 코드에 그대로 남아 있다면 어떻게 될까요?',
+    sql: "SELECT id, customer_id, amount, created_at\nFROM orders {HINT}\nWHERE created_at >= '2026-01-02'\nORDER BY id LIMIT 10",
+    left:  { title: 'hint 없음', hint: '', plan: 'type: index | key: PRIMARY', idx: null, idxReads: [], priReads: [[0, 180]], ms: 4.9, rows: 5808 },
+    right: { title: 'USE INDEX (idx_created_at) 그대로', hint: 'USE INDEX (idx_created_at)', plan: 'type: ALL | key: NULL | Using filesort', idx: 'idx_created_at', idxReads: [], priReads: [[0, 35763]], ms: 518.0, rows: 2000001 },
+    verdict: '같은 hint가 이번에는 106배 느리게 만듭니다 (디스크 page 180 → 35,763).',
+    explain: 'hint가 "PRIMARY를 앞에서부터 읽다 10건에서 멈추는" 경로를 막아서, optimizer는 테이블 전체를 읽고 정렬합니다. FORCE INDEX로 바꾸면 199만 번의 PK 조회로 1,816.6ms가 걸려 더 느립니다. → docs/2-use-index-hint.md 4단계'
+  },
+  {
+    tab: '3. COUNT(*)에 PRIMARY 지정',
+    intro: 'WHERE 없는 COUNT(*)는 어느 인덱스를 끝까지 세어도 결과가 같습니다. optimizer는 이미 가장 작은 idx_customer를 고르므로, hint로 바꿀 수 있는 것은 더 큰 인덱스를 읽게 만드는 것뿐입니다.',
+    sql: 'SELECT COUNT(*)\nFROM orders {HINT}',
+    left:  { title: 'hint 없음', hint: '', plan: 'type: index | key: idx_customer | Using index', idx: 'idx_customer', idxReads: [[0, 2160]], priReads: [], ms: 320.8, rows: 2000000 },
+    right: { title: 'USE INDEX (PRIMARY)', hint: 'USE INDEX (PRIMARY)', plan: 'type: index | key: PRIMARY | Using index', idx: 'idx_customer', idxReads: [], priReads: [[0, 35797]], ms: 589.9, rows: 2000000 },
+    verdict: '결과는 둘 다 2,000,000건인데 PRIMARY 쪽이 디스크 page를 16.6배 더 읽고 1.8배 느립니다.',
+    explain: '반복 실행하면 idx_customer(39MB)는 buffer pool에 남아 디스크를 읽지 않지만, PRIMARY(560MB)는 다 들어가지 않아 매번 26,000여 page를 다시 읽습니다. → docs/3-count-use-index.md 2단계'
+  },
+  {
+    tab: '4. 복사된 hint',
+    intro: '목록 조회 쿼리에 붙여 둔 USE INDEX (idx_created_at)가 같은 FROM 절을 쓰는 건수 쿼리에도 따라온 상황입니다. idx_created_at에는 customer_id가 없어 WHERE 조건을 처리할 수 없습니다.',
+    sql: 'SELECT COUNT(*)\nFROM orders {HINT}\nWHERE customer_id = 4242',
+    left:  { title: 'hint 없음', hint: '', plan: 'type: ref | key: idx_customer | Using index', idx: 'idx_customer', idxReads: [[104, 4]], priReads: [], ms: 2.2, rows: 20 },
+    right: { title: 'USE INDEX (idx_created_at) 복사됨', hint: 'USE INDEX (idx_created_at)', plan: 'type: ALL | key: NULL | possible_keys: NULL', idx: 'idx_created_at', idxReads: [], priReads: [[0, 35747]], ms: 949.2, rows: 2000001 },
+    verdict: '같은 20건을 세는 데 430배 느려졌고, MySQL은 오류도 경고도 내지 않습니다.',
+    explain: 'hint가 후보를 조건에 쓸 수 없는 인덱스 하나로 줄여서, optimizer에게 남은 선택은 PRIMARY 풀 스캔뿐이었습니다. → docs/3-count-use-index.md 3단계'
   }
-  paint(mesh, color);
-}
-
-async function glow(mesh) {
-  await tween(420, k => { mesh.scale.setScalar(1 + .12 * Math.sin(k * Math.PI)); });
-  mesh.material.emissive.setHex(mesh.userData.base); mesh.material.emissiveIntensity = .9;
-}
-/* B+Tree: root → internal → leaf. 상자 하나가 page 묶음이고 leaf 수가 인덱스 크기에 비례한다. */
-function buildTree({ name, sub, x, z, leaves, color, leafInfo, rootInfo }) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); world.add(g);
-  const sp = 0.56, width = (leaves - 1) * sp, all = [];
-  const t = { name, group: g, leaves: [], internals: [], all, color };
-  const nInt = Math.max(1, Math.round(leaves / 8));
-  t.root = box(1.5, .5, 1, color, rootInfo); t.root.position.set(0, 5, 0); g.add(t.root); all.push(t.root);
-  for (let i = 0; i < nInt; i++) {
-    const n = box(1.1, .4, .9, color, { t: `${name} · internal page`, b: '아래 page가 담은 key 범위와 그 page 번호만 가집니다. 행 데이터는 없습니다.' });
-    n.position.set(nInt === 1 ? 0 : -width / 2 + (i + .5) * width / nInt, 3, 0);
-    g.add(n); all.push(n); t.internals.push(n);
-    g.add(line(t.root.position, n.position));
-  }
-  for (let i = 0; i < leaves; i++) {
-    const l = box(.46, .46, 1.3, color, leafInfo); l.position.set(-width / 2 + i * sp, 1, 0);
-    g.add(l); all.push(l); t.leaves.push(l);
-    const p = t.internals[Math.min(nInt - 1, Math.floor(i / leaves * nInt))];
-    g.add(line(p.position, l.position));
-  }
-  g.add(line(new THREE.Vector3(-width / 2, .7, .75), new THREE.Vector3(width / 2, .7, .75), 0x6b7ac0));
-  t.tag = label(name, 1.15, '#' + color.toString(16).padStart(6, '0')); t.tag.position.set(0, 6.1, 0); g.add(t.tag);
-  if (sub) { const s = label(sub, .75, '#9aa6d6'); s.position.set(0, -.15, 1.6); g.add(s); }
-  t.wp = m => m.getWorldPosition(new THREE.Vector3());
-  return t;
-}
-function makeCursor(color = C.white) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(.26, 20, 20), new THREE.MeshBasicMaterial({ color }));
-  world.add(m); return m;
-}
-async function fly(cur, pts, dur = 500) {
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i];
-    await tween(dur, k => { cur.position.lerpVectors(a, b, ease(k)); });
-  }
-}
-async function descend(cur, tree, leafIdx, dur = 450) {
-  const li = Math.min(tree.internals.length - 1, Math.floor(leafIdx / tree.leaves.length * tree.internals.length));
-  const pts = [tree.wp(tree.root), tree.wp(tree.internals[li]), tree.wp(tree.leaves[leafIdx])];
-  cur.position.copy(pts[0]); cur.visible = true;
-  paint(tree.root, C.white); await fly(cur, pts.slice(0, 2), dur); paint(tree.internals[li], C.white);
-  await fly(cur, pts.slice(1), dur);
-}
-/* leaf를 from → to 순서로 칠하면서 HUD 카운터를 목표값까지 올린다. */
-async function sweep(cur, tree, from, to, color, dur, target, base = { rows: 0, pages: 0, ms: 0 }) {
-  const n = Math.abs(to - from) + 1, dir = to >= from ? 1 : -1; let done = -1;
-  cur.visible = true;
-  await tween(dur, k => {
-    const upto = Math.min(n - 1, Math.floor(k * n));
-    for (let i = done + 1; i <= upto; i++) paint(tree.leaves[from + i * dir], color);
-    done = upto;
-    cur.position.copy(tree.wp(tree.leaves[from + upto * dir])); cur.position.y += .5;
-    if (target) setCounters({ rows: base.rows + (target.rows - base.rows) * k, pages: base.pages + (target.pages - base.pages) * k, ms: base.ms + (target.ms - base.ms) * k });
-  });
-}
-
-/* ---------- HUD ---------- */
-const $ = id => document.getElementById(id);
-const fmt = n => Math.round(n).toLocaleString('en-US');
-function setCounters({ rows = 0, pages = 0, ms = 0 }) {
-  $('cRows').textContent = fmt(rows); $('cPages').textContent = fmt(pages);
-  $('cMs').textContent = (ms < 10 ? ms.toFixed(1) : fmt(ms)) + ' ms';
-}
-function setBars(list) {
-  const max = Math.max(...list.map(b => b.v), 1);
-  $('bars').innerHTML = list.map(b => `<div class="bar"><span>${b.name} · ${b.v < 100 ? b.v.toFixed(1) : fmt(b.v)} ms</span><i style="width:${Math.max(1, b.v / max * 100)}%;background:${b.c}"></i></div>`).join('');
-}
-function showInfo(info) {
-  $('info').style.display = info ? 'block' : 'none';
-  if (info) { $('infoTitle').textContent = info.t; $('infoBody').innerHTML = info.b; }
-}
-
-/* ---------- 공통 배치 ---------- */
-const PK_INFO = { t: 'PRIMARY (clustered index) · leaf page', b: 'leaf에 행 전체(<code>id, customer_id, status, amount, created_at, memo</code>)가 들어 있습니다. 행 하나가 약 300바이트라 16KB page 하나에 50여 행만 담깁니다. 이 실습에서는 35,719 leaf page, 560MB입니다.' };
-const PK_ROOT = { t: 'PRIMARY · root page', b: 'InnoDB 테이블은 그 자체가 PK 순서로 정렬된 B+Tree입니다. 테이블 풀 스캔은 이 트리의 leaf를 처음부터 끝까지 읽는 일입니다.' };
-const secInfo = (n, cols, pages) => ({ t: `${n} (secondary index) · leaf page`, b: `leaf에는 <code>${cols}</code>와 PK(<code>id</code>)만 있습니다. 항목이 작아 page 하나에 수백 개가 담기고, 전체가 ${pages} leaf page입니다. 다른 컬럼이 필요하면 PK로 PRIMARY를 다시 찾아가야 합니다.` });
-function optimizerNode(y = 9.2) {
-  const o = box(3.2, .8, 1.6, C.opt, { t: 'Optimizer', b: '사용할 수 있는 인덱스마다 읽을 행 수와 비용을 통계로 추정해 가장 싼 실행 계획을 고릅니다. <code>USE INDEX</code>는 이 후보 목록을 줄이는 지시이고, 고르는 일은 여전히 optimizer가 합니다.' });
-  o.position.set(0, y, 0); world.add(o);
-  const l = label('Optimizer', 1.1, '#b388ff'); l.position.set(0, y + 1, 0); world.add(l);
-  return o;
-}
-function link(a, b, color) { const l = line(a, b, color); world.add(l); return l; }
-function standardTrees(secName, secCols, secPages, secLeaves = 4) {
-  const pk = buildTree({ name: 'PRIMARY', sub: '상자 1개 ≈ 560 page · 총 560MB', x: 0, z: -5, leaves: 64, color: C.pk, leafInfo: PK_INFO, rootInfo: PK_ROOT });
-  const sec = buildTree({ name: secName, sub: `총 ${secPages} leaf page`, x: 0, z: 7, leaves: secLeaves, color: C.sec, leafInfo: secInfo(secName, secCols, secPages), rootInfo: { t: `${secName} · root page`, b: 'secondary index도 별도의 B+Tree입니다. PRIMARY보다 훨씬 작습니다.' } });
-  return { pk, sec };
-}
-function cam(px, py, pz, tx = 0, ty = 2, tz = 1) {
-  // 넓은 화면은 왼쪽 패널만큼 장면을 오른쪽으로, 좁은 화면은 아래 패널만큼 위로 민다.
-  const narrow = innerWidth < 820, k = narrow ? 1.75 : 1, dx = narrow ? 0 : -6, dy = narrow ? -9 : 0;
-  camera.position.set(px * k + dx, py * k + dy, pz * k); controls.target.set(tx + dx, ty + dy, tz);
-}
-
-/* ---------- 장면 정의 ---------- */
-const Q1 = `SELECT id, customer_id, amount, created_at\nFROM orders{H}\nWHERE created_at >= '2026-12-13 00:00:00'\nORDER BY id LIMIT 10;`;
-const scenes = [
-{
-  tab: '1. 쿼리가 지나는 길', title: 'MySQL은 SQL 한 줄을 네 단계로 처리합니다',
-  sql: 'SELECT ... FROM orders WHERE ... ;',
-  build(s) {
-    cam(17, 9, 25, 0, 5, 0);
-    const defs = [
-      ['Client', 0x7f8fc9, '애플리케이션이 TCP 연결로 SQL 문자열을 보냅니다.'],
-      ['Parser', 0x5fb0c9, 'SQL 문법을 검사하고 parse tree로 바꿉니다. <code>USE INDEX (...)</code>도 여기서 읽혀 테이블에 붙는 속성이 됩니다.'],
-      ['Optimizer', C.opt, '테이블 통계(인덱스 cardinality, range 추정)로 후보 인덱스의 비용을 계산해 실행 계획을 고릅니다. index hint는 이 단계의 후보 목록을 바꿉니다. <code>EXPLAIN</code>이 보여 주는 것이 이 단계의 결과입니다.'],
-      ['Executor', C.good, '실행 계획대로 storage engine에 "첫 행", "다음 행", "이 key의 행"을 요청합니다. 이 호출 횟수가 <code>Handler_read_*</code> 상태 변수입니다.'],
-      ['InnoDB · Buffer Pool', C.pk, '16KB page를 메모리에 캐시합니다. 요청한 page가 있으면 바로 쓰고, 없으면 디스크에서 읽습니다. 이 실습은 256MB(16,384 page)로 제한했습니다.'],
-      ['Disk (.ibd)', 0x566089, '테이블 하나의 PRIMARY와 모든 secondary index가 <code>orders.ibd</code> 파일 하나에 page 단위로 저장됩니다. buffer pool에 없는 page를 읽을 때마다 <code>Innodb_pages_read</code>가 오릅니다.'],
-    ];
-    s.layers = defs.map(([n, c, b], i) => {
-      const m = box(7, .9, 3.4, c, { t: n, b }); m.position.set(0, 10 - i * 2, 0); world.add(m);
-      const l = label(n, 1.1); l.position.set(-5.6, 10 - i * 2, 0); world.add(l);
-      return m;
-    });
-    s.cur = makeCursor(); s.cur.position.set(0, 11.2, 0);
-    setBars([]);
-  },
-  steps: [
-    { t: 'Client가 SQL을 보냅니다', d: 'MySQL 서버는 연결마다 thread를 하나 배정하고, 그 thread가 SQL 문자열을 받아 아래 단계를 차례로 실행합니다. 각 층을 클릭하면 역할을 볼 수 있습니다.',
-      async run(s) { await glow(s.layers[0]); } },
-    { t: 'Parser가 문법을 해석합니다', d: '<code>USE INDEX (idx)</code>는 SQL 표준이 아니라 MySQL 문법이고, 테이블 이름 바로 뒤에 붙습니다. Parser는 이 hint를 테이블의 속성으로 기록해 optimizer에 넘깁니다.',
-      async run(s) { await fly(s.cur, [s.layers[0].position, s.layers[1].position]); await glow(s.layers[1]); } },
-    { t: 'Optimizer가 인덱스를 고릅니다', d: '어떤 인덱스로 읽을지는 사람이 아니라 optimizer가 정합니다. 통계로 "이 인덱스를 쓰면 몇 행을 읽는가"를 추정해 비용이 가장 낮은 것을 고릅니다. 추정이 실제 데이터 분포와 어긋나면 느린 계획을 고릅니다. <b>index hint가 개입하는 곳이 여기입니다.</b>',
-      async run(s) { await fly(s.cur, [s.layers[1].position, s.layers[2].position]); await glow(s.layers[2]); } },
-    { t: 'Executor가 handler API로 행을 요청합니다', d: 'Executor는 계획에 적힌 인덱스로 InnoDB에 행을 하나씩 요청합니다. 이 자료의 "읽은 행" 숫자는 이 요청 횟수(<code>Handler_read_next</code> 등)입니다. 결과가 10행이어도 요청은 200만 번일 수 있습니다.',
-      async run(s) { await fly(s.cur, [s.layers[2].position, s.layers[3].position]); await glow(s.layers[3]); } },
-    { t: 'InnoDB가 page를 읽습니다', d: 'InnoDB는 B+Tree의 page를 buffer pool에서 찾고, 없으면 디스크에서 읽습니다. 쿼리 비용의 대부분은 여기서 정해집니다. 읽는 page 수는 어느 B+Tree를 얼마나 넓게 읽는지에 달려 있고, 그것을 정한 것이 3단계의 인덱스 선택입니다.',
-      async run(s) { await fly(s.cur, [s.layers[3].position, s.layers[4].position]); await glow(s.layers[4]); await fly(s.cur, [s.layers[4].position, s.layers[5].position]); await glow(s.layers[5]); await fly(s.cur, [s.layers[5].position, s.layers[0].position], 900); } },
-  ],
-},
-{
-  tab: '2. 인덱스 두 종류', title: 'InnoDB 테이블은 PRIMARY 트리 하나와 secondary 트리 여러 개입니다',
-  sql: 'CREATE TABLE orders (\n  id BIGINT PRIMARY KEY, ...,\n  memo VARCHAR(255)\n);\nCREATE INDEX idx_created_at ON orders (created_at);',
-  build(s) {
-    cam(0, 22, 32);
-    Object.assign(s, standardTrees('idx_created_at', 'created_at', '2,278'));
-    s.cur = makeCursor(); s.cur.visible = false; setBars([]);
-  },
-  steps: [
-    { t: 'PRIMARY는 테이블 그 자체입니다', d: '파란 트리가 clustered index입니다. leaf page에 행 전체가 PK 순서로 들어 있습니다. 행이 약 300바이트라 200만 행이 35,719 leaf page(560MB)를 차지합니다. 이 자료에서 파란 상자 하나는 약 560 page입니다.',
-      async run(s) { await sweep(s.cur, s.pk, 0, 63, C.pk, 1600); s.cur.visible = false; } },
-    { t: 'secondary index는 key와 PK만 가진 작은 트리입니다', d: '주황 트리 <code>idx_created_at</code>의 leaf에는 <code>(created_at, id)</code>만 있습니다. 같은 200만 항목이 2,278 leaf page(인덱스 전체 42MB)에 들어갑니다. PRIMARY의 1/16 크기이고, 그래서 상자가 4개뿐입니다.',
-      async run(s) { await sweep(s.cur, s.sec, 0, 3, C.sec, 900); s.cur.visible = false; } },
-    { t: 'secondary index로 찾은 행은 PRIMARY를 한 번 더 내려갑니다', d: 'secondary index에 없는 컬럼(<code>amount</code> 등)이 필요하면, leaf에서 얻은 <code>id</code>로 PRIMARY의 root부터 다시 내려가 행을 읽습니다. 한 행에 트리 탐색이 한 번 더 붙으므로, 조건에 맞는 행이 많으면 풀 스캔보다 느려집니다. 필요한 컬럼이 모두 인덱스에 있어 이 과정을 생략하는 경우가 covering index(<code>Using index</code>)입니다.',
-      async run(s) {
-        await descend(s.cur, s.sec, 3); paint(s.sec.leaves[3], C.good);
-        for (const i of [60, 61, 63]) { const a = s.sec.wp(s.sec.leaves[3]); await fly(s.cur, [a, s.pk.wp(s.pk.root)], 380); await descend(s.cur, s.pk, i, 300); paint(s.pk.leaves[i], C.good); }
-      } },
-  ],
-},
-{
-  tab: '3. Optimizer 내부', title: 'Optimizer는 옳은 계획을 고른 뒤 마지막 단계에서 뒤집습니다',
-  sql: Q1.replace('{H}', ''),
-  build(s) {
-    cam(0, 15, 42, 0, 3, 0);
-    const X = [-16, -8, 0, 8, 16], names = ['① 후보 수집', '② 비용 추정', '③ 접근 경로 선택', '④ ORDER BY·LIMIT 재검토', '⑤ 추정과 실제'];
-    const info = [
-      { t: '① potential_range_indexes', b: 'WHERE 조건으로 범위를 좁힐 수 있는 인덱스를 고릅니다. <code>optimizer_trace</code>의 <code>potential_range_indexes</code>에 인덱스마다 <code>usable</code>과 탈락 이유가 기록됩니다.' },
-      { t: '② rows_estimation', b: '후보마다 읽을 행 수와 비용을 추정합니다. 풀 스캔은 테이블 통계로, range scan은 인덱스를 실제로 내려가 범위 양 끝을 확인하는 index dive로 계산합니다.' },
-      { t: '③ considered_execution_plans', b: '추정 비용이 가장 낮은 접근 경로를 고릅니다. 테이블이 하나라 JOIN 순서 탐색은 없습니다.' },
-      { t: '④ reconsidering_access_paths_for_index_ordering', b: '<code>ORDER BY ... LIMIT</code>이 있으면, 정렬 순서와 같은 인덱스를 읽다가 일찍 멈추는 계획이 더 싼지 다시 검토합니다. <code>prefer_ordering_index</code>가 이 단계를 켜고 끕니다.' },
-      { t: '⑤ 추정 대 실제', b: 'Optimizer의 추정(<code>EXPLAIN</code>의 <code>rows</code>)과 executor가 실제로 읽은 행(<code>Handler_read_next</code>)의 비교입니다.' },
-    ];
-    s.st = X.map((x, i) => {
-      const b = box(6.6, .3, 6, 0x1b2a5c, info[i]); b.position.set(x, 0, 0); world.add(b);
-      const l = label(names[i], 1.5, '#b388ff'); l.position.set(x, -.4, 4.3); world.add(l);
-      return b;
-    });
-    for (let i = 0; i < 4; i++) link(new THREE.Vector3(X[i] + 3.3, .2, 0), new THREE.Vector3(X[i + 1] - 3.3, .2, 0), 0x6b7ac0);
-    // ① 인덱스 칩 5개
-    const idx = [['PRIMARY', C.pk, false, 'WHERE에 id 조건이 없어 범위를 만들 수 없습니다(<code>not_applicable</code>).'], ['idx_customer', C.sec, false, '<code>customer_id</code> 조건이 없습니다(<code>not_applicable</code>).'],
-      ['idx_created_at', C.sec, true, '<code>created_at >= ...</code> 조건으로 범위를 만들 수 있습니다. key_parts는 <code>(created_at, id)</code>입니다.'],
-      ['idx_status_created', C.sec, false, '후보에는 들지만 첫 컬럼 <code>status</code> 조건이 없어 <code>no_valid_range_for_this_index</code>로 탈락합니다.'], ['idx_status', C.sec, false, '<code>status</code> 조건이 없습니다(<code>not_applicable</code>).']];
-    s.chips = idx.map(([n, c, ok, why], i) => {
-      const m = box(1.9, .5, .8, c, { t: n, b: why }); m.position.set(X[0] - 1.6, .6 + i * .95, 0); world.add(m);
-      const l = label(n, .95); l.position.set(X[0] + 1.6, .6 + i * .95, 0); world.add(l);
-      m.userData.ok = ok; m.material.opacity = .25; return m;
-    });
-    // 막대: 높이는 설명용이다. 숫자는 optimizer_trace 값이고, PRIMARY 10.6과 2,719행만 EXPLAIN ANALYZE 값이다.
-    s.bar = (x, z, h, color, text, inf) => {
-      const m = box(1.5, 1, 1.5, color, inf); m.position.set(x, .15, z); m.scale.y = .001; m.userData.h = h; m.visible = false; world.add(m);
-      const l = label(text, 1.25); l.position.set(x, h + 1.1, z); l.visible = false; world.add(l); m.userData.l = l; return m;
-    };
-    s.grow = async (m) => { m.visible = true; await tween(700, k => { const h = Math.max(.001, m.userData.h * ease(k)); m.scale.y = h; m.position.y = .15 + h / 2; }); m.userData.l.visible = true; };
-    s.bScan = s.bar(X[1] - 1.5, 0, 8, C.bad, '풀 스캔 218,654', { t: 'table_scan', b: '<code>rows: 1914538, cost: 218654</code>. 통계상 행 수 191만을 전부 읽는 비용입니다.' });
-    s.bRange = s.bar(X[1] + 1.5, 0, .35, C.good, 'range 6,026', { t: 'range_scan_alternatives', b: '<code>index: idx_created_at, rows: 7041, cost: 6025.98, chosen: true</code>. index dive로 얻은 7,041은 실제 값과 같습니다.' });
-    s.bPick = s.bar(X[2], 0, .4, C.good, 'range 선택 · 6,730', { t: 'best_access_path', b: '<code>access_type: range, rows_to_scan: 7041, cost: 6730.08, chosen: true</code>. 비용 기반 단계의 결론은 옳은 계획입니다.' });
-    s.bOrd = s.bar(X[3], 0, .12, C.pk, 'PRIMARY · 10.6', { t: 'index_order_summary', b: '<code>index: PRIMARY, index_provides_order: true, plan_changed: true, access_type: index</code>. trace에는 이 계획의 비용이 없어, 10.6과 2,719는 <code>EXPLAIN ANALYZE</code>의 <code>cost=10.6 rows=2719</code>에서 가져왔습니다.' });
-    s.bEst = s.bar(X[4] - 1.5, 0, .1, C.pk, '추정 2,719행', { t: '추정', b: '10 ÷ (7,041 ÷ 1,914,538) = 2,719. 조건에 맞는 행이 고르게 퍼져 있다는 가정입니다.' });
-    s.bAct = s.bar(X[4] + 1.5, 0, 9, C.bad, '실제 1,993,008행', { t: '실제', b: '<code>Handler_read_next: 1993008</code>. 조건에 맞는 행이 PRIMARY의 끝에 몰려 있어 추정의 733배를 읽습니다.' });
-    s.cur = makeCursor(C.opt); s.cur.position.set(X[0], 6.5, 0);
-    s.go = async i => { await fly(s.cur, [s.cur.position.clone(), new THREE.Vector3(X[i], 6.5 + (i === 4 ? 4 : 0), 0)], 500); s.st[i].material.color.setHex(0x3a2f7a); };
-    setBars([{ name: '③까지의 계획: range (추정 비용)', v: 6730.08, c: 'var(--good)' }, { name: '④에서 바뀐 계획: PRIMARY (추정 비용)', v: 10.6, c: 'var(--pk)' }]);
-    $('bars').innerHTML = $('bars').innerHTML.replaceAll(' ms', '');
-  },
-  steps: [
-    { t: '① 조건으로 범위를 만들 수 있는 인덱스를 고릅니다', d: '<code>optimizer_trace</code>로 본 실제 순서입니다. Optimizer는 먼저 인덱스 5개 중 <code>WHERE created_at >= ...</code>로 범위를 좁힐 수 있는 것을 찾습니다. <code>idx_created_at</code>만 남습니다. <code>idx_status_created</code>는 <code>created_at</code>을 가지고 있지만 첫 컬럼 <code>status</code>의 조건이 없어 탈락합니다. PRIMARY도 이 단계에서는 <code>not_applicable</code>입니다.',
-      async run(s) { await s.go(0); for (const c of s.chips) { await tween(180, () => {}); c.material.opacity = c.userData.ok ? 1 : .22; if (c.userData.ok) paint(c, C.good); } } },
-    { t: '② 풀 스캔과 range scan의 비용을 추정합니다', d: '풀 스캔은 통계의 행 수 1,914,538로 비용 218,654를 계산합니다. range scan은 통계 대신 <b>index dive</b>를 씁니다. <code>idx_created_at</code>을 실제로 내려가 범위의 시작과 끝 위치를 확인하므로, 추정 7,041행이 실제 값과 정확히 같습니다. 비용은 6,026입니다. 막대 높이는 설명용이고 숫자가 trace의 값입니다(④의 10.6과 2,719만 <code>EXPLAIN ANALYZE</code>의 값).',
-      async run(s) { await s.go(1); await s.grow(s.bScan); await s.grow(s.bRange); } },
-    { t: '③ 비용이 가장 낮은 range scan을 고릅니다', d: '<code>considered_execution_plans</code>의 결론은 <code>idx_created_at</code> range scan, 비용 6,730입니다. 풀 스캔의 1/32입니다. <b>비용 기반 단계까지는 optimizer가 옳은 계획을 골랐습니다.</b> 이 계획 그대로 실행됐다면 27ms에 끝났습니다.',
-      async run(s) { await s.go(2); await s.grow(s.bPick); } },
-    { t: '④ ORDER BY·LIMIT 재검토가 계획을 PRIMARY로 바꿉니다', d: 'trace에 <code>rechecking_index_usage: {recheck_reason: "low_limit", limit: 10, row_estimate: 7041}</code>이 찍힙니다. LIMIT 10이 추정 7,041행보다 훨씬 작으니, 정렬 순서와 같은 인덱스를 읽다가 일찍 멈추는 편이 싸지 않은지 다시 봅니다. 계산은 10 ÷ (7,041 ÷ 1,914,538) = 2,719행이고, 그 비용은 10.6입니다. 6,730보다 훨씬 작으므로 <code>plan_changed: true</code>, 계획이 PRIMARY index scan으로 바뀝니다.',
-      async run(s) { await s.go(3); await s.grow(s.bOrd); paint(s.bPick, C.dim); s.bPick.material.opacity = .3; await pulse(s.bOrd, C.pk, 3); } },
-    { t: '⑤ 2,719행이라는 추정은 733배 틀립니다', d: '2,719라는 숫자는 조건에 맞는 7,041행이 PRIMARY 전체에 고르게 퍼져 있다는 가정에서 나왔습니다. ②의 index dive는 "몇 행인가"를 정확히 알려 주지만 "그 행이 id 순서로 어디에 있는가"는 알려 주지 않습니다. 실제로는 전부 끝에 몰려 있어 1,993,008행을 읽습니다. 통계가 낡아서가 아니라 통계에 없는 정보라서 생기는 오차입니다.',
-      async run(s) { await s.go(4); await s.grow(s.bEst); await s.grow(s.bAct); setCounters(M.noHint); } },
-    { t: 'USE INDEX가 있으면 ④에서 PRIMARY가 후보가 되지 못합니다', d: '<code>USE INDEX (idx_created_at)</code>는 범위 지정(<code>FOR ORDER BY</code> 등)이 없으면 행 조회, 정렬, 그룹핑 모두에 적용됩니다. ④의 재검토가 볼 수 있는 인덱스에서도 PRIMARY가 빠지므로 trace는 <code>index_provides_order: false, plan_changed: false</code>를 기록합니다. ③의 range scan이 그대로 남고 <code>adding_sort_to_table</code>로 filesort가 붙습니다. hint는 ①~③의 비용 계산을 바꾼 것이 아니라 ④의 뒤집기를 막은 것입니다.',
-      async run(s) { s.bOrd.visible = false; s.bOrd.userData.l.visible = false; s.bEst.visible = s.bAct.visible = false; s.bEst.userData.l.visible = s.bAct.userData.l.visible = false;
-        s.st[3].material.color.setHex(0x1b2a5c); s.st[4].material.color.setHex(0x1b2a5c);
-        await fly(s.cur, [s.cur.position.clone(), new THREE.Vector3(0, 6.5, 0)], 600); s.bPick.material.opacity = 1; await pulse(s.bPick, C.good, 3); setCounters(M.useIndex); } },
-  ],
-},
-{
-  tab: '4. hint 없이 실행', title: 'Optimizer는 정렬을 피하려고 PRIMARY를 고릅니다',
-  sql: Q1.replace('{H}', ''),
-  build(s) {
-    cam(0, 22, 32);
-    Object.assign(s, standardTrees('idx_created_at', 'created_at', '2,278'));
-    s.opt = optimizerNode();
-    s.l1 = link(s.opt.position, s.pk.wp(s.pk.root), C.dim); s.l2 = link(s.opt.position, s.sec.wp(s.sec.root), C.dim);
-    s.cur = makeCursor(C.bad); s.cur.visible = false;
-    setBars([{ name: 'hint 없음 (PRIMARY 스캔)', v: M.noHint.ms, c: 'var(--bad)' }]);
-  },
-  steps: [
-    { t: '후보는 두 가지입니다', d: '어제(12월 13일) 이후 주문 중 <code>id</code>가 가장 작은 10건을 찾는 쿼리입니다. Optimizer에게는 두 길이 있습니다. ① <code>idx_created_at</code>으로 범위를 읽고 <code>id</code>로 정렬한다. ② PRIMARY를 <code>id</code> 순서로 읽으며 조건에 맞는 행 10개가 나오면 멈춘다.',
-      async run(s) { await pulse(s.opt, C.opt); s.l1.material.color.setHex(C.white); s.l2.material.color.setHex(C.white); } },
-    { t: 'Optimizer는 "2,719행만 읽으면 10건이 나온다"고 추정합니다', d: '조건에 맞는 행은 7,041건(0.35%)입니다. Optimizer는 이 행들이 테이블 전체에 고르게 퍼져 있다고 가정하고, PRIMARY를 앞에서부터 2,719행쯤 읽으면 10건이 채워진다고 계산합니다. 정렬(filesort)이 필요 없는 ②가 더 싸 보이므로 PRIMARY를 고릅니다. <code>EXPLAIN</code>의 <code>key: PRIMARY, rows: 2719</code>가 이 판단입니다.',
-      async run(s) { s.l2.material.color.setHex(C.dim); dim(s.sec); await pulse(s.pk.root, C.white); } },
-    { t: '실제로는 테이블 끝까지 읽습니다', d: '<code>created_at</code>은 <code>id</code>와 함께 증가하므로, 12월 13일 이후의 행은 고르게 퍼져 있지 않고 PRIMARY의 맨 끝에 몰려 있습니다. Executor는 id 1부터 199만 행을 읽고 버린 뒤에야 첫 번째 행을 만납니다. 빨간 상자가 읽고 버린 page입니다.',
-      async run(s) { await sweep(s.cur, s.pk, 0, 62, C.bad, 5200, { rows: 1986000, pages: 35500, ms: 1148 }); } },
-    { t: '10건을 찾는 데 1,993,008행, 1.15초', d: '마지막 상자에서 조건에 맞는 10건을 찾고 멈춥니다. 결과 10행을 위해 디스크에서 35,631 page(약 557MB)를 읽었습니다. 통계는 "조건에 맞는 행이 몇 개인가"는 알지만 "그 행이 어디에 있는가"는 모릅니다. 이 간극을 사람이 메우는 수단이 index hint입니다.',
-      async run(s) { paint(s.pk.leaves[63], C.good); s.cur.position.copy(s.pk.wp(s.pk.leaves[63])); s.cur.position.y += .5; setCounters(M.noHint); } },
-  ],
-},
-{
-  tab: '5. USE INDEX', title: 'USE INDEX는 optimizer의 후보를 지정한 인덱스로 좁힙니다',
-  sql: Q1.replace('{H}', ' <b>USE INDEX (idx_created_at)</b>'),
-  build(s) {
-    cam(0, 22, 32);
-    Object.assign(s, standardTrees('idx_created_at', 'created_at', '2,278'));
-    s.opt = optimizerNode();
-    s.l1 = link(s.opt.position, s.pk.wp(s.pk.root), C.white); s.l2 = link(s.opt.position, s.sec.wp(s.sec.root), C.white);
-    s.cur = makeCursor(C.good); s.cur.visible = false;
-    s.sort = box(2.2, .7, 1.4, C.good, { t: 'filesort', b: '읽은 7,041행을 <code>id</code>로 정렬해 앞의 10건만 남깁니다. <code>LIMIT</code>이 있으면 priority queue로 상위 10건만 유지하므로 메모리에서 끝납니다.' });
-    s.sort.position.set(17, 3, 3); s.sort.visible = false; world.add(s.sort);
-    s.sortL = label('filesort → 10행', .9, '#3ddc97'); s.sortL.position.set(17, 4.1, 3); s.sortL.visible = false; world.add(s.sortL);
-    setBars([{ name: 'hint 없음 (PRIMARY 스캔)', v: M.noHint.ms, c: 'var(--bad)' }, { name: 'USE INDEX (idx_created_at)', v: M.useIndex.ms, c: 'var(--good)' }]);
-  },
-  steps: [
-    { t: 'hint가 PRIMARY 순서 스캔을 후보에서 뺍니다', d: '<code>USE INDEX (idx_created_at)</code>는 "이 테이블에서 행을 찾을 때 이 인덱스만 고려하라"는 지시입니다. PRIMARY를 순서대로 읽어 정렬을 피하는 계획이 후보에서 빠집니다. Optimizer는 남은 후보인 <code>idx_created_at</code> range scan을 고릅니다.',
-      async run(s) { await pulse(s.opt, C.opt); s.l1.material.color.setHex(C.dim); s.l1.material.opacity = .3; await pulse(s.sec.root, C.white); } },
-    { t: 'idx_created_at에서 시작 위치로 바로 내려갑니다', d: 'B+Tree는 key 순서로 정렬되어 있으므로 <code>created_at >= \'2026-12-13\'</code>의 첫 항목까지 root에서 page 3개만 읽고 도착합니다. 조건에 맞는 항목은 leaf의 맨 끝 조각에 연속으로 모여 있습니다.',
-      async run(s) { await descend(s.cur, s.sec, 3); paint(s.sec.leaves[3], C.good); setCounters({ rows: 1, pages: 3, ms: 1 }); } },
-    { t: '항목 7,041개를 읽고, 행마다 PRIMARY를 조회합니다', d: '<code>SELECT</code>가 <code>customer_id</code>와 <code>amount</code>를 요구하므로 항목마다 PK로 PRIMARY를 다시 내려갑니다. 조회 대상 7,041행은 PRIMARY의 끝 126 page 안에 모여 있어 읽는 page가 적습니다.',
-      async run(s) {
-        for (let i = 0; i < 5; i++) { await fly(s.cur, [s.sec.wp(s.sec.leaves[3]), s.pk.wp(s.pk.root)], 260); await descend(s.cur, s.pk, 63, 200); paint(s.pk.leaves[63], C.good); setCounters({ rows: 14170 * (i + 1) / 5, pages: 165 * (i + 1) / 5, ms: 5 + 4 * i }); }
-      } },
-    { t: '7,041행을 정렬해 10건을 돌려줍니다: 27ms', d: 'PRIMARY 순서로 읽지 않았으므로 <code>id</code> 정렬이 한 번 필요합니다(<code>Using filesort</code>). 그래도 디스크에서 읽은 page는 165개, 시간은 27.3ms입니다. hint 없는 실행(35,631 page, 1,152ms)보다 page는 216배, 시간은 42배 적습니다. Optimizer가 피하려던 정렬이 실제로는 훨씬 싼 비용이었습니다.',
-      async run(s) { s.sort.visible = true; s.sortL.visible = true; await fly(s.cur, [s.pk.wp(s.pk.leaves[63]), s.sort.position], 600); await pulse(s.sort, C.good); setCounters(M.useIndex); } },
-  ],
-},
-{
-  tab: '6. COUNT(*)', title: 'COUNT(*)에 붙인 USE INDEX는 "어느 트리를 셀지"를 정합니다',
-  sql: 'SELECT COUNT(*) FROM orders;\n\nSELECT COUNT(*) FROM orders <b>USE INDEX (PRIMARY)</b>;',
-  build(s) {
-    cam(0, 22, 32);
-    Object.assign(s, standardTrees('idx_customer', 'customer_id', '2,156'));
-    s.opt = optimizerNode();
-    s.cur = makeCursor(C.good); s.cur.visible = false;
-    setBars([{ name: 'hint 없음 → idx_customer', v: M.cntSec.ms, c: 'var(--good)' }, { name: 'USE INDEX (idx_customer) → 같은 계획', v: 332.2, c: 'var(--good)' }, { name: 'USE INDEX (PRIMARY)', v: M.cntPk.ms, c: 'var(--bad)' }]);
-  },
-  steps: [
-    { t: 'InnoDB는 행 수를 저장해 두지 않습니다', d: '트랜잭션마다 보이는 행이 다르므로(MVCC) InnoDB는 "전체 행 수"를 한 값으로 갖고 있지 않습니다. <code>COUNT(*)</code>는 실행할 때마다 어떤 인덱스 하나의 leaf를 처음부터 끝까지 읽으며 셉니다. 어느 인덱스로 세어도 결과는 같으므로 남는 문제는 "어느 트리가 가장 작은가"입니다.',
-      async run(s) { await pulse(s.opt, C.opt); } },
-    { t: 'hint가 없으면 optimizer가 가장 작은 secondary index를 고릅니다', d: 'Optimizer는 가장 작은 <code>idx_customer</code>(2,156 leaf page)를 고릅니다. 200만 항목을 세는 데 디스크에서 2,160 page를 읽고 321ms가 걸립니다. <code>USE INDEX (idx_customer)</code>를 붙여도 계획과 수치가 같습니다. 이 경우의 hint는 optimizer가 이미 한 선택을 다시 적은 것입니다.',
-      async run(s) { dim(s.pk); await descend(s.cur, s.sec, 0); await sweep(s.cur, s.sec, 0, 3, C.good, 1400, M.cntSec); } },
-    { t: 'USE INDEX (PRIMARY)는 가장 큰 트리를 세게 만듭니다', d: 'hint로 PRIMARY를 지정하면 InnoDB는 행 전체가 든 leaf 35,719 page를 읽습니다. 결과는 똑같이 2,000,000인데 디스크에서 읽는 page가 35,797개로 16.6배 늘고, 시간은 590ms로 1.8배 늘어납니다. 이때 "읽은 행"이 40으로 보이는 것은 executor가 행을 하나씩 요청하지 않고 InnoDB가 내부에서 세기 때문입니다. 시간 차이가 page 차이보다 작은 이유는 PRIMARY 스캔만 4개 thread로 병렬 실행(<code>innodb_parallel_read_threads</code>)하기 때문입니다.',
-      async run(s) { dim(s.pk, false); dim(s.sec); s.cur.material.color.setHex(C.bad); setCounters({}); await descend(s.cur, s.pk, 0); await sweep(s.cur, s.pk, 0, 63, C.bad, 4200, M.cntPk); } },
-    { t: '큰 트리를 읽으면 buffer pool의 다른 page가 밀려납니다', d: 'PRIMARY 560MB는 buffer pool 256MB에 다 들어가지 않습니다. 그래서 두 번째 실행에서도 26,101 page를 디스크에서 다시 읽습니다. <code>idx_customer</code>로 센 경우는 두 번째 실행부터 디스크 읽기가 0입니다. WHERE가 없는 <code>COUNT(*)</code>에 hint를 붙여 얻을 것은 없고, 잘못 붙이면 잃을 것만 있습니다.',
-      async run(s) { await pulse(s.pk.root, C.bad); } },
-  ],
-},
-{
-  tab: '7. 복사된 hint', title: '목록 쿼리의 hint를 COUNT 쿼리에 복사하면 풀 스캔이 됩니다',
-  sql: 'SELECT COUNT(*) FROM orders\n  <b>USE INDEX (idx_created_at)</b>\nWHERE customer_id = 4242;',
-  build(s) {
-    cam(0, 23, 34);
-    s.pk = buildTree({ name: 'PRIMARY', sub: '총 560MB', x: 0, z: -5, leaves: 64, color: C.pk, leafInfo: PK_INFO, rootInfo: PK_ROOT });
-    s.sec = buildTree({ name: 'idx_customer', sub: 'WHERE에 맞는 인덱스', x: -6, z: 7, leaves: 4, color: C.sec, leafInfo: secInfo('idx_customer', 'customer_id', '2,156') });
-    s.sec2 = buildTree({ name: 'idx_created_at', sub: 'hint가 지정한 인덱스', x: 6, z: 7, leaves: 4, color: 0xd98cff, leafInfo: secInfo('idx_created_at', 'created_at', '2,278') });
-    s.opt = optimizerNode();
-    s.cur = makeCursor(C.good); s.cur.visible = false;
-    setBars([{ name: 'hint 없음 → idx_customer ref', v: M.cntRef.ms, c: 'var(--good)' }, { name: 'USE INDEX (idx_created_at) → 풀 스캔', v: M.cntCopied.ms, c: 'var(--bad)' }]);
-  },
-  steps: [
-    { t: 'hint 없이는 idx_customer에서 20개를 세고 끝납니다', d: '고객 4242의 주문 수를 세는 쿼리입니다. <code>idx_customer</code>에서 <code>customer_id = 4242</code> 위치로 내려가 연속된 항목 20개를 셉니다. PRIMARY는 읽지 않습니다(<code>Using index</code>). 디스크 page 4개, 2.2ms입니다.',
-      async run(s) { dim(s.pk); dim(s.sec2); await descend(s.cur, s.sec, 1); paint(s.sec.leaves[1], C.good); setCounters(M.cntRef); } },
-    { t: '목록 쿼리에 있던 hint가 COUNT 쿼리에 따라옵니다', d: '페이지네이션 코드는 목록 쿼리와 COUNT 쿼리를 같은 FROM 절에서 만드는 일이 많습니다. 목록 쿼리(<code>ORDER BY created_at</code>)를 위해 넣은 <code>USE INDEX (idx_created_at)</code>가 COUNT 쿼리에도 붙습니다. 이 hint는 "<code>idx_created_at</code>만 고려하라"는 뜻이므로 <code>idx_customer</code>가 후보에서 빠집니다.',
-      async run(s) { dim(s.pk, false); dim(s.sec2, false); unpaint(s.sec.leaves[1]); unpaint(s.sec.root); s.sec.internals.forEach(unpaint); dim(s.sec); s.cur.visible = false; setCounters({}); await pulse(s.opt, C.opt); await pulse(s.sec2.root, C.white); } },
-    { t: 'idx_created_at은 이 WHERE에 쓸 수 없습니다', d: '<code>idx_created_at</code>에는 <code>customer_id</code>가 없어 조건을 검사할 수 없습니다. 남은 후보가 없으므로 optimizer는 테이블 풀 스캔(<code>type: ALL</code>)을 고릅니다. <code>USE INDEX</code>는 인덱스를 강제하지 않고 후보만 줄이기 때문에, 지정한 인덱스가 쓸모없으면 결과는 "인덱스 없음"입니다.',
-      async run(s) { dim(s.sec2); await pulse(s.pk.root, C.bad); } },
-    { t: '20행을 세려고 200만 행을 읽습니다: 949ms', d: 'PRIMARY 전체를 읽으며 행마다 <code>customer_id = 4242</code>를 검사합니다. 디스크 35,747 page, 949ms입니다. hint 하나가 같은 결과의 쿼리를 430배 느리게 만들었습니다. hint는 쿼리마다 따로 검토해야 하고, FROM 절을 공유하는 코드에서는 특히 그렇습니다.',
-      async run(s) { s.cur.material.color.setHex(C.bad); await sweep(s.cur, s.pk, 0, 63, C.bad, 4200, M.cntCopied); } },
-  ],
-},
-{
-  tab: '8. 계획 고정', title: 'buffer pool 상태에 따라 계획이 바뀌면 hint로 고정할 수 있습니다',
-  sql: "SELECT COUNT(*) FROM orders\n  <b>USE INDEX (idx_status_created)</b>\nWHERE status = 'paid'\n  AND created_at >= '2026-06-01 00:00:00';",
-  build(s) {
-    cam(0, 23, 34);
-    s.pk = buildTree({ name: 'PRIMARY', sub: '총 560MB', x: 0, z: -5, leaves: 64, color: C.pk, leafInfo: PK_INFO, rootInfo: PK_ROOT });
-    s.sec = buildTree({ name: 'idx_status', sub: '(status) · 조건 일부만 포함', x: -7, z: 7, leaves: 4, color: C.sec, leafInfo: secInfo('idx_status', 'status', '2,378') });
-    s.sec2 = buildTree({ name: 'idx_status_created', sub: '(status, created_at) · 조건 전부 포함', x: 7, z: 7, leaves: 6, color: 0xd98cff, leafInfo: secInfo('idx_status_created', 'status, created_at', '2,994') });
-    s.opt = optimizerNode();
-    s.cur = makeCursor(C.good); s.cur.visible = false;
-    setBars([{ name: '재시작 직후: idx_status_created', v: 425.4, c: 'var(--good)' }, { name: 'buffer pool이 찬 뒤: idx_status', v: M.flipBad.ms, c: 'var(--bad)' }, { name: 'USE INDEX (idx_status_created)', v: M.flipPin.ms, c: 'var(--good)' }]);
-  },
-  steps: [
-    { t: '재시작 직후에는 covering index를 고릅니다', d: '<code>idx_status_created</code>는 WHERE의 두 컬럼을 모두 가지고 있어 PRIMARY를 읽지 않고 셀 수 있습니다. MySQL을 재시작한 직후 optimizer는 이 인덱스를 고르고, 903,193건을 425ms에 셉니다.',
-      async run(s) { dim(s.pk); dim(s.sec); await descend(s.cur, s.sec2, 2); await sweep(s.cur, s.sec2, 2, 4, C.good, 1200, { rows: 903197, pages: 1297, ms: 425.4 }); } },
-    { t: 'buffer pool이 PRIMARY page로 차면 계획이 바뀝니다', d: '테이블 풀 스캔을 한 번 실행해 buffer pool을 PRIMARY page로 채운 뒤 같은 <code>EXPLAIN</code>을 다시 실행하면 <code>key</code>가 <code>idx_status</code>로 바뀝니다. 통계와 데이터는 그대로입니다. MySQL의 cost model은 page가 메모리에 있을 때와 디스크에 있을 때의 비용을 다르게 계산하므로, buffer pool 내용이 달라지면 같은 쿼리의 계획도 달라질 수 있습니다.',
-      async run(s) { dim(s.pk, false); dim(s.sec, false); dim(s.sec2); s.sec2.leaves.forEach(unpaint); s.cur.visible = false; setCounters({}); await sweep(s.cur, s.pk, 0, 63, C.pk, 1500); await pulse(s.opt, C.opt); await pulse(s.sec.root, C.bad); } },
-    { t: 'idx_status는 행마다 PRIMARY를 조회해야 합니다: 3.6초', d: '<code>idx_status</code>에는 <code>created_at</code>이 없습니다. <code>status = \'paid\'</code>인 1,599,000건마다 PRIMARY를 내려가 날짜를 확인합니다. PRIMARY는 buffer pool보다 크므로 조회하는 동안 page가 계속 밀려나고 다시 읽힙니다. 같은 결과에 3,608ms가 걸립니다.',
-      async run(s) {
-        s.cur.material.color.setHex(C.bad); s.pk.leaves.forEach(unpaint);
-        await descend(s.cur, s.sec, 0);
-        for (let i = 0; i < 10; i++) { const li = Math.floor(Math.random() * 64); paint(s.sec.leaves[Math.min(3, Math.floor(i / 3))], C.bad); await fly(s.cur, [s.sec.wp(s.sec.leaves[Math.min(3, Math.floor(i / 3))]), s.pk.wp(s.pk.root)], 160); await descend(s.cur, s.pk, li, 130); paint(s.pk.leaves[li], C.bad); setCounters({ rows: M.flipBad.rows * (i + 1) / 10, pages: M.flipBad.pages * (i + 1) / 10, ms: M.flipBad.ms * (i + 1) / 10 }); }
-        s.pk.leaves.forEach(l => paint(l, C.bad));
-      } },
-    { t: 'USE INDEX로 계획을 고정합니다: 324ms', d: '<code>USE INDEX (idx_status_created)</code>를 붙이면 buffer pool 상태와 무관하게 covering index로 셉니다. 324ms로, 바뀐 계획보다 11배 빠릅니다. COUNT 쿼리에서 hint가 의미를 갖는 경우는 이처럼 WHERE가 있고, optimizer의 선택이 흔들리거나 틀리는 것을 실측으로 확인했을 때입니다.',
-      async run(s) { s.pk.leaves.forEach(unpaint); dim(s.pk); dim(s.sec); dim(s.sec2, false); s.cur.material.color.setHex(C.good); setCounters({}); await descend(s.cur, s.sec2, 2); await sweep(s.cur, s.sec2, 2, 4, C.good, 1200, M.flipPin); } },
-  ],
-},
 ];
 
-/* ---------- 장면/스텝 진행 ---------- */
-let si = 0, st = 0, state = {};
-function clearWorld() {
-  scene.remove(world);
-  world.traverse(o => { o.geometry?.dispose?.(); if (o.material) { o.material.map?.dispose?.(); o.material.dispose?.(); } });
-  world = new THREE.Group(); scene.add(world); clickable.length = 0; tweens = [];
-}
-function renderText() {
-  const sc = scenes[si], step = sc.steps[st];
-  $('sceneTitle').textContent = sc.title; $('sql').innerHTML = sc.sql;
-  $('stepNo').textContent = `단계 ${st + 1} / ${sc.steps.length}`;
-  $('stepTitle').textContent = step.t; $('stepDesc').innerHTML = step.d;
-  $('prev').disabled = st === 0 && si === 0;
-  $('next').textContent = st === sc.steps.length - 1 ? (si === scenes.length - 1 ? '처음으로 ⟲' : '다음 장면 ▶') : '다음 ▶';
-  [...$('tabs').children].forEach((b, i) => b.classList.toggle('on', i === si));
-}
-async function goTo(sceneIdx, stepIdx) {
-  const keepCam = sceneIdx === si && state.built;
-  const cp = camera.position.clone(), ct = controls.target.clone();
-  si = sceneIdx; st = stepIdx; const my = ++token;
-  clearWorld(); showInfo(null); setCounters({}); state = { built: true };
-  const sc = scenes[si]; sc.build(state);
-  if (keepCam) { camera.position.copy(cp); controls.target.copy(ct); }
-  renderText();
-  instant = true;
-  for (let i = 0; i < st; i++) await sc.steps[i].run(state);
-  instant = false;
-  if (my !== token) return;
-  await sc.steps[st].run(state);
-}
-scenes.forEach((sc, i) => { const b = document.createElement('button'); b.textContent = sc.tab; b.onclick = () => goTo(i, 0); $('tabs').appendChild(b); });
-$('next').onclick = () => {
-  if (st < scenes[si].steps.length - 1) goTo(si, st + 1);
-  else goTo((si + 1) % scenes.length, 0);
-};
-$('prev').onclick = () => { if (st > 0) goTo(si, st - 1); else if (si > 0) goTo(si - 1, scenes[si - 1].steps.length - 1); };
-$('replay').onclick = () => goTo(si, st);
-addEventListener('keydown', e => { if (e.key === 'ArrowRight') $('next').click(); if (e.key === 'ArrowLeft') $('prev').click(); });
+const fmt = n => n.toLocaleString('ko-KR');
+const sum = reads => reads.reduce((a, [, c]) => a + c, 0);
 
-/* ---------- 클릭 설명 ---------- */
-const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let down = null;
-canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
-canvas.addEventListener('pointerup', e => {
-  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  ray.setFromCamera(mouse, camera);
-  const hit = ray.intersectObjects(clickable, false)[0];
-  showInfo(hit ? hit.object.userData.info : null);
-});
+function makeGrid(parent, label, pages) {
+  const l = document.createElement('div');
+  l.className = 'grid-label';
+  l.textContent = `${label} (${fmt(pages)} page)`;
+  const c = document.createElement('canvas');
+  const rows = Math.ceil(pages / COLS);
+  c.width = COLS * CELL; c.height = rows * CELL;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--cell');
+  for (let i = 0; i < pages; i++) ctx.fillRect((i % COLS) * CELL, Math.floor(i / COLS) * CELL, CELL - 0.5, CELL - 0.5);
+  parent.append(l, c);
+  return { c, ctx, pages };
+}
 
-/* ---------- loop ---------- */
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min(64, now - last); last = now;
-  for (const tw of [...tweens]) {
-    if (tw.my !== token) { tweens.splice(tweens.indexOf(tw), 1); continue; }
-    tw.t += dt; const k = Math.min(1, tw.t / tw.dur); tw.fn(k);
-    if (k >= 1) { tweens.splice(tweens.indexOf(tw), 1); tw.res(); }
+// 읽은 page가 적으면 2px 칸이 잘 안 보이므로 그 영역에 테두리를 그린다.
+function ring(grid, start, count, color) {
+  if (count > 600) return;
+  const r0 = Math.floor(start / COLS), r1 = Math.floor((start + count - 1) / COLS);
+  const x0 = r0 === r1 ? (start % COLS) * CELL : 0;
+  const x1 = r0 === r1 ? ((start + count - 1) % COLS + 1) * CELL : COLS * CELL;
+  grid.ctx.strokeStyle = color; grid.ctx.lineWidth = 2;
+  grid.ctx.strokeRect(Math.max(x0 - 4, 1), Math.max(r0 * CELL - 4, 1), Math.min(x1 - x0 + 8, COLS * CELL - 2), (r1 - r0 + 1) * CELL + 8);
+}
+
+function buildPanel(s, side, color) {
+  const p = s[side];
+  const el = document.createElement('section');
+  el.className = 'panel';
+  el.style.setProperty('--c', color);
+  const h = document.createElement('h2'); h.textContent = p.title;
+  const pre = document.createElement('pre');
+  const [before, after] = s.sql.split('{HINT}');
+  pre.append(before);
+  if (p.hint) { const m = document.createElement('mark'); m.textContent = p.hint; pre.append(m); }
+  pre.append(after);
+  const plan = document.createElement('p'); plan.className = 'plan'; plan.textContent = 'EXPLAIN → ' + p.plan;
+  el.append(h, pre, plan);
+  const idxGrid = makeGrid(el, `secondary index: ${p.idx || s.left.idx || s.right.idx}`, SIZE[p.idx || s.left.idx || s.right.idx]);
+  const priGrid = makeGrid(el, 'PRIMARY: 행 전체가 들어 있는 테이블 본체', SIZE.PRIMARY);
+  const counters = document.createElement('div'); counters.className = 'counters';
+  counters.innerHTML = '<div class="counter"><b data-k="ms">0</b><span>실행 시간 (ms)</span></div>' +
+    '<div class="counter"><b data-k="pages">0</b><span>디스크에서 읽은 page</span></div>' +
+    '<div class="counter"><b data-k="rows">0</b><span>읽은 행 수</span></div>';
+  const done = document.createElement('div'); done.className = 'done';
+  el.append(counters, done);
+  const jobs = [...p.idxReads.map(r => ({ g: idxGrid, r })), ...p.priReads.map(r => ({ g: priGrid, r }))];
+  return { el, p, color, jobs, total: sum(p.idxReads) + sum(p.priReads), drawn: 0, counters, done };
+}
+
+let state = null;
+
+function select(i) {
+  cancelAnimationFrame(state?.raf);
+  const s = SCENARIOS[i];
+  document.querySelectorAll('#tabs button').forEach((b, j) => b.setAttribute('aria-selected', String(i === j)));
+  document.getElementById('intro').textContent = s.intro;
+  document.getElementById('verdict').textContent = '';
+  document.getElementById('explain').textContent = '';
+  document.getElementById('clock').textContent = '';
+  const root = document.getElementById('panels');
+  root.replaceChildren();
+  const css = getComputedStyle(document.documentElement);
+  const panels = [buildPanel(s, 'left', css.getPropertyValue('--left').trim()), buildPanel(s, 'right', css.getPropertyValue('--right').trim())];
+  panels.forEach(p => root.append(p.el));
+  state = { s, panels, t0: null, raf: 0, i };
+  try { history.replaceState(null, '', '?scene=' + (i + 1)); } catch { /* file://에서 막히는 브라우저가 있음 */ }
+}
+
+// 진행률 f(0~1)까지 각 panel의 읽은 page를 순서대로 칠한다.
+function paint(pn, f) {
+  const target = Math.round(pn.total * f);
+  let left = target;
+  for (const job of pn.jobs) {
+    const { g, r: [start, count] } = job;
+    const n = Math.min(count, left);
+    g.ctx.fillStyle = pn.color;
+    for (let k = job.drawn ?? 0; k < n; k++) {
+      const i = start + k;
+      g.ctx.fillRect((i % COLS) * CELL, Math.floor(i / COLS) * CELL, CELL - 0.5, CELL - 0.5);
+    }
+    if (n === count && job.drawn !== count) ring(g, start, count, pn.color);
+    job.drawn = Math.max(job.drawn ?? 0, n);
+    left -= n;
   }
-  controls.update(); renderer.render(scene, camera); requestAnimationFrame(frame);
+  pn.drawn = target;
+  const q = k => pn.counters.querySelector(`[data-k="${k}"]`);
+  q('ms').textContent = (pn.p.ms * f).toFixed(1);
+  q('pages').textContent = fmt(target);
+  q('rows').textContent = fmt(Math.round(pn.p.rows * f));
 }
-window.__viz = { goTo, scenes, ready: true };
-const q = new URLSearchParams(location.search);
-goTo(Math.min(scenes.length - 1, Math.max(0, (+q.get('scene') || 1) - 1)), 0);
-requestAnimationFrame(frame);
-</script>
-<script>
-  // module script가 실행되지 못하면(오프라인 등) 안내를 보여 준다.
-  addEventListener('load', () => setTimeout(() => { if (!window.__viz) document.getElementById('err').style.display = 'flex'; }, 4000));
+
+function play(skipToEnd = false) {
+  select(state.i);
+  if (skipToEnd) state.t0 = -1e9; // 캡처용: 첫 프레임에 끝 상태를 그린다
+  const s = state.s;
+  const tick = now => {
+    state.t0 ??= now;
+    const elapsed = (now - state.t0) / SPEED;
+    const shown = Math.min(elapsed, Math.max(...state.panels.map(pn => pn.p.ms)));
+    document.getElementById('clock').textContent = `경과 ${shown.toFixed(1)}ms (실제 시간을 ${SPEED}배 느리게 재생)`;
+    let running = false;
+    for (const pn of state.panels) {
+      const f = Math.min(elapsed / pn.p.ms, 1);
+      if (pn.drawn < pn.total || f < 1) paint(pn, f);
+      if (f < 1) running = true;
+      else if (!pn.done.textContent) pn.done.textContent = `완료: ${pn.p.ms}ms, ${fmt(pn.total)} page`;
+    }
+    if (running) state.raf = requestAnimationFrame(tick);
+    else {
+      document.getElementById('verdict').textContent = s.verdict;
+      document.getElementById('explain').textContent = s.explain;
+    }
+  };
+  state.raf = requestAnimationFrame(tick);
+}
+
+const tabs = document.getElementById('tabs');
+SCENARIOS.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.setAttribute('role', 'tab'); b.textContent = s.tab;
+  b.onclick = () => select(i);
+  tabs.append(b);
+});
+document.getElementById('play').onclick = () => play();
+document.getElementById('reset').onclick = () => select(state.i);
+const params = new URLSearchParams(location.search);
+const q = Number(params.get('scene'));
+select(q >= 1 && q <= SCENARIOS.length ? q - 1 : 0);
+if (params.has('play')) play(params.get('play') === 'end');
 </script>
 </body>
 </html>

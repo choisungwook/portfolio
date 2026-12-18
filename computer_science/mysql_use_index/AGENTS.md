@@ -1,6 +1,6 @@
 # MySQL USE INDEX 핸즈온
 
-MySQL 8.4의 index hint(`USE INDEX`)가 optimizer의 인덱스 선택을 어떻게 바꾸는지, `COUNT(*)`와 함께 쓰면 무엇이 달라지는지 docker compose로 실측하고 three.js 3D 자료로 내부 동작을 설명하는 핸즈온이다.
+MySQL 8.4의 index hint(`USE INDEX`) 문법, 사용 전후 성능 차이, `COUNT(*)`에 쓰는 의미, 잘못 쓰거나 남용했을 때의 손해를 docker compose로 실측하고, 읽은 page 수를 2D 시각화 자료로 비교하는 핸즈온이다.
 
 글로벌 규칙은 @../../AGENTS.md 를 따른다.
 
