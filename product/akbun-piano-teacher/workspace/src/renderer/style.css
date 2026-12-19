@@ -135,7 +135,6 @@ button.play.playing { background: var(--played); color: var(--stage); }
 #song-title { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #position, .midi { color: var(--muted); font-size: 12px; }
 #tempo { padding: 0; width: clamp(70px, 9vw, 160px); }
-#level { min-width: 36px; color: var(--active); font: bold italic 17px Georgia, serif; }
 #tempo-label { min-width: 5ch; }
 input[type="number"] { width: 56px; padding: 5px; }
 .sheet { flex: 1; min-height: 140px; overflow: auto; scrollbar-gutter: stable; background: var(--paper); isolation: isolate; }
@@ -172,23 +171,10 @@ input[type="number"] { width: 56px; padding: 5px; }
   background: radial-gradient(ellipse at 50% 68%, #354664, #172337 56%, #10182b);
 }
 .camera-tools button[aria-pressed="true"] { color: #fff; background: #355bdc; }
-#stage-pedal {
-  position: absolute;
-  right: 10px;
-  top: 10px;
-  font-size: 12px;
-  background: #111b2e;
-  border: 1px solid #42536e;
-  color: white;
-}
-#stage-pedal span { height: 8px; width: 8px; border-radius: 50%; background: #8494af; }
-#stage-pedal[aria-pressed="true"] { border-color: var(--left); }
-#stage-pedal.down span { background: var(--left); box-shadow: 0 0 8px var(--left); }
-#piano3d[data-camera-mode="keys"] #stage-pedal { display: none; }
 #piano3d canvas { display: block; touch-action: none; user-select: none; -webkit-app-region: no-drag; cursor: grab; }
 #piano3d canvas:active { cursor: grabbing; }
 #piano3d canvas:focus-visible { outline-offset: -3px; }
-.camera-tools, .angles {
+.camera-tools {
   position: absolute;
   display: flex;
   align-items: center;
@@ -201,15 +187,12 @@ input[type="number"] { width: 56px; padding: 5px; }
 }
 .camera-tools { left: 10px; white-space: nowrap; }
 .camera-tools button { background: transparent; padding: 4px 8px; min-height: 28px; min-width: 28px; border: 0; }
-.angles { right: 10px; padding: 6px 10px; gap: 12px; pointer-events: none; }
-.angles output { color: var(--left); }
 @media (max-width: 580px) {
   .camera-tools { width: calc(100% - 18px); overflow-x: auto; }
   .camera-tools button { flex: none; }
   #piano3d:is([data-camera-mode="body"], [data-camera-mode="upper"]) { height: clamp(230px, 40vh, 390px); }
 }
 @media (max-width: 940px) {
-  .angles { display: none; }
   #piano3d { height: clamp(230px, 38vh, 360px); }
   .camera-tools { left: 50%; transform: translateX(-50%); }
 }

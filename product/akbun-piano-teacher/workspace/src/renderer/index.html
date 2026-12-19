@@ -65,14 +65,6 @@
           <option value="grand">Grand piano</option>
           <option value="digital">Digital piano</option>
         </select>
-        <label class="group dynamics" title="Auto uses the score first and estimates unmarked notes. Score only leaves unmarked notes even.">
-          <select id="dynamics" aria-label="Dynamics">
-            <option value="auto">Auto dynamics</option>
-            <option value="score">Score only</option>
-            <option value="even">Even touch</option>
-          </select>
-          <span id="level" title="Estimated levels are marked ≈"></span>
-        </label>
         <button id="metronome" class="icon-toggle" data-icon="metronome" aria-pressed="false" aria-label="Metronome" title="Metronome"></button>
         <button id="print" data-icon="print" aria-label="Print score" title="Print score on A4 pages"></button>
       </div>
@@ -101,16 +93,7 @@
         <div class="camera-tools" role="group" aria-label="Camera">
           <button data-camera="keys" data-camera-mode-choice>Keys</button>
           <button data-camera="body" data-camera-mode-choice>Full body</button>
-          <button data-camera="upper" data-camera-mode-choice>Arms</button>
-          <button data-camera="pedals" data-camera-mode-choice>Pedals</button>
-          <button data-camera="left" title="Watch from the left">Left side</button>
-          <button data-camera="right" title="Watch from the right">Right side</button>
-          <button data-camera="farther" aria-label="Zoom out">−</button>
-          <button data-camera="closer" aria-label="Zoom in">+</button>
-          <button data-camera="reset" title="Return to the keyboard and reset zoom">↺ Reset view</button>
         </div>
-        <button id="stage-pedal" aria-label="Sustain in 3D" aria-pressed="false"><span></span>Sustain <b>Off</b></button>
-        <div class="angles">Left-drag to rotate 360° · Scroll to zoom <output aria-label="Rotation and elevation"></output></div>
       </div>
     </section>
 
@@ -130,6 +113,13 @@
           </select>
         </label>
         <p>Status: <span id="set-status"></span></p>
+        <label title="Auto uses the score first and estimates unmarked notes. Score only leaves unmarked notes even.">Dynamics
+          <select id="dynamics">
+            <option value="auto">Auto dynamics</option>
+            <option value="score">Score only</option>
+            <option value="even">Even touch</option>
+          </select>
+        </label>
         <label>Codex CLI path <input id="set-codex-path" type="text"></label>
         <label>Codex model (empty: Codex default) <input id="set-codex-model" type="text"></label>
         <label>Claude model <input id="set-claude-model" type="text"></label>

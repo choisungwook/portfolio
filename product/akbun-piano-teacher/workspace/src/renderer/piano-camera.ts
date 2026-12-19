@@ -98,26 +98,17 @@ export class PianoCamera {
 
 export function wireCamera(container: HTMLElement, view: PianoCamera, redraw: () => void): () => void {
   const canvas = container.querySelector('canvas')!
-  const angles = container.querySelector('output')!
   const update = () => {
     container.dataset.cameraMode = view.mode
     for (const button of container.querySelectorAll<HTMLButtonElement>('[data-camera-mode-choice]')) {
       button.setAttribute('aria-pressed', String(button.dataset.camera === view.mode))
     }
-    angles.textContent = Math.round(view.yaw) + '° / ' + Math.round(view.elevation) + '°'
     redraw()
   }
   const zoom = (factor: number) => { view.zoom = clamp(view.zoom * factor, 0.75, 3) }
   const actions: Record<string, () => void> = {
     body: () => view.pianist(),
-    upper: () => view.upper(),
-    pedals: () => view.pedals(),
     keys: () => view.reset(),
-    left: () => view.side(-1),
-    right: () => view.side(1),
-    closer: () => zoom(1.2),
-    farther: () => zoom(1 / 1.2),
-    reset: () => view.reset(),
   }
   for (const button of container.querySelectorAll<HTMLButtonElement>('[data-camera]')) {
     button.addEventListener('click', () => {

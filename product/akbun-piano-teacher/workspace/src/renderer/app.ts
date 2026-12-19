@@ -1,4 +1,4 @@
-import { attack, nearestLevel, type DynamicsMode } from '../core/dynamics.ts'
+import { attack, type DynamicsMode } from '../core/dynamics.ts'
 import type { Hand, Score, Timeline, TimelineNote } from '../core/model.ts'
 import { measureToNotation, parseNotationSystem } from '../core/notation.ts'
 import type { Availability, MeasureOrigin, TaskProgress } from '../core/ports.ts'
@@ -301,21 +301,6 @@ function applyViewMode(): void {
   paintKeyboard()
 }
 
-function showDynamics(notes: TimelineNote[]): void {
-  const player = state.player
-  const label = $('#level')
-  const loudest = player && notes.reduce<TimelineNote | undefined>((a, b) =>
-    !a || attack(a, player.dynamics) < attack(b, player.dynamics) ? b : a, undefined)
-  if (!loudest || !player || player.dynamics === 'even' || (player.dynamics === 'score' && loudest.velocity === undefined)) {
-    label.textContent = '–'
-    return
-  }
-  const estimated = loudest.velocity === undefined
-  const value = attack(loudest, player.dynamics)
-  const text = (estimated ? '≈' : '') + nearestLevel(value)
-  if (label.textContent !== text) label.textContent = text
-}
-
 function upcomingMarks(shown: Hand[]): KeyMark[] {
   const player = state.player
   if (!player?.playing) return []
@@ -342,7 +327,6 @@ function paintKeyboard(): void {
     if (label.textContent !== tempo) label.textContent = tempo
   }
   const activeNotes = player?.activeNotes() ?? []
-  showDynamics(activeNotes)
   if (!pressed('#keys-toggle')) return
   const range = pressed('#fit-toggle') ? state.range : fullRange
   const ms = state.player?.position ?? 0
@@ -368,13 +352,6 @@ function paintKeyboard(): void {
     piano3d?.setActiveHands(active)
     const upcoming = upcomingMarks(shown)
     const pedal = state.timeline && pressed('#pedal') ? pedalDepth(state.timeline, ms) : 0
-    const switch3d = $('#stage-pedal')
-    const enabled = pressed('#pedal')
-    if (pressed('#stage-pedal') !== enabled) {
-      switch3d.setAttribute('aria-pressed', String(enabled))
-      switch3d.querySelector('b')!.textContent = enabled ? 'On' : 'Off'
-    }
-    switch3d.classList.toggle('down', pedal > 0.4)
     piano3d?.setMarks(marks, upcoming, pedal)
     return
   }
@@ -589,7 +566,6 @@ function wire(): void {
       if (id === '#pedal') refinger()
     })
   }
-  $('#stage-pedal').addEventListener('click', () => $('#pedal').click())
   $('#keys-toggle').addEventListener('click', () => {
     setPressed('#keys-toggle', !pressed('#keys-toggle'))
     applyViewMode()

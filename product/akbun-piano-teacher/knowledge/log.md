@@ -4,6 +4,7 @@ Add a dated section at the top for every concept added, changed or deleted: `**C
 
 ## 2026-12-19
 
+* **Update**: [Practice opens plain](decisions/2026-12-practice-opens-plain.md) - camera bar down to Keys and Full body, Dynamics moved to Settings, 3D Sustain button removed.
 * **Creation**: [Practice opens plain](decisions/2026-12-practice-opens-plain.md) - why 3D opens on Keys with only the hands and why Repeat is not remembered.
 
 ## 2026-12-12
