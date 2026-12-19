@@ -90,7 +90,19 @@ InnoDB는 데이터를 16KB 크기의 블록 단위인 **page**로 관리합니�
 
 ## measure.sh 사용법
 
-이후 시나리오의 성능 측정은 모두 [`measure.sh`](../measure.sh) 스크립트로 진행합니다. 쿼리를 실행한 뒤 결과 아래에 실행 시간, page 읽기 횟수, 행 요청 횟수를 정리한 표 두 개를 출력합니다.
+[`measure.sh`](../measure.sh)는 SQL 실행 전후의 시각과 MySQL 서버 전체의 누적 읽기 통계를 비교합니다. 두 시각의 차이로 실행 시간(`elapsed_ms`)을 구하고, 누적값의 차이로 버퍼 풀에 페이지를 요청한 횟수(`page_requests`)와 디스크에서 읽어 온 페이지 수(`disk_reads`)를 구합니다. 예를 들어 페이지 읽기 누적값이 1,000에서 1,165로 늘었다면 그동안 165장을 읽어 온 셈입니다.
+
+![SQL 실행 전후의 시각과 누적 읽기 통계를 비교하는 예시](../imgs/measure-sh.png)
+
+아래는 `measure.sh`에서 측정에 쓰는 SQL을 발췌한 코드입니다. 셸은 `${SQL}` 자리에 측정할 쿼리를 넣습니다. 그림의 시각과 누적값은 계산을 보여 주기 위한 예시입니다.
+
+**실행 시간**은 쿼리 직전에 `NOW(6)`으로 읽은 시각을 세션 변수 `@t0`에 저장해 계산합니다. 쿼리가 끝난 뒤 다음 `SELECT`가 시작될 때까지의 차이를 `TIMESTAMPDIFF`로 구하면 예시에서는 12,200마이크로초입니다. 1,000으로 나누고 소수 첫째 자리까지 반올림한 `elapsed_ms`는 12.2ms입니다.
+
+**읽어 온 페이지 수**는 `performance_schema.global_status`에서 `VARIABLE_NAME`이 `Innodb_pages_read`인 행을 두 번 읽어 구합니다. 실행 전의 `VARIABLE_VALUE`를 세션 변수 `@disk0`에 저장합니다. 실행 후 누적값 1,165에서 저장한 1,000을 빼면 `disk_reads`는 165입니다.
+
+![measure.sh에서 시작 시각과 경과 시간을 계산하는 코드 및 페이지 누적값 비교](../imgs/measure-code.png)
+
+아래 명령으로 전체 주문 수를 세는 쿼리를 측정합니다.
 
 ```bash
 ./measure.sh --cold "SELECT COUNT(*) FROM orders"
@@ -105,7 +117,7 @@ InnoDB는 데이터를 16KB 크기의 블록 단위인 **page**로 관리합니�
 | `disk_reads` | `Innodb_pages_read` 증가분 | 메모리에 없어 디스크에서 실제로 읽어 들인 16KB page 수 |
 | `Handler_read_*` | 세션 상태 변수 | MySQL 실행 엔진(executor)이 스토리지 엔진(InnoDB)에 행을 요청한 횟수 |
 
-`--cold` 옵션을 붙이면 측정 직전에 MySQL 컨테이너를 재시작해 buffer pool을 완전히 비웁니다. 재시작 직후 첫 쿼리에는 테이블 정의 등 메타데이터(data dictionary)를 읽어 오는 초기 비용이 함께 포함되므로 `Handler_read_key`가 약 40회, `disk_reads`가 수십 page 정도 더 높게 측정됩니다. 또한 `page_requests`와 `disk_reads`는 서버 전체 누적 카운터이므로, 측정 중 다른 세션에서 쿼리를 동시에 실행하면 값이 섞일 수 있습니다.
+`--cold` 옵션을 붙이면 측정 직전에 MySQL 컨테이너를 재시작해 이전 실행의 버퍼 풀 캐시 영향을 줄입니다. 재시작 직후 첫 쿼리에는 테이블 정의 등 메타데이터(data dictionary)를 읽어 오는 초기 비용이 함께 포함되므로 `Handler_read_key`가 약 40회, `disk_reads`가 수십 page 정도 더 높게 측정됩니다. 또한 `page_requests`와 `disk_reads`는 서버 전체 누적 카운터이므로, 측정 중 다른 세션에서 쿼리를 동시에 실행하면 값이 섞일 수 있습니다.
 
 ## 정리
 

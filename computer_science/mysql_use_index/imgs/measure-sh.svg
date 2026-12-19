@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="354" viewBox="0 0 640 354" role="img"><title>measure.sh로 SQL 실행 시간과 페이지 읽기 증가량 측정하기</title><rect width="640" height="354" fill="white"/>
+<text x="22" y="30" text-anchor="start" font-family="D2Coding, monospace" font-size="20" fill="#222">measure.sh</text>
+<text x="618" y="30" text-anchor="end" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#666">예시 · MySQL 서버 전체 누적값</text>
+<text x="246" y="76" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#222">① 실행 전</text>
+<text x="391" y="76" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#222">② SQL 실행</text>
+<text x="544" y="76" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="18" fill="#222">③ 실행 후</text>
+<path d="M294 69h40m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M450 69h42m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="18" y="96" width="604" height="124" rx="8" fill="white" stroke="#bbb"/>
+<text x="34" y="124" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#222">시각</text>
+<text x="246" y="124" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">10:00:00.0000</text>
+<text x="391" y="124" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#225da6">+12.2 ms</text>
+<text x="544" y="124" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">10:00:00.0122</text>
+<text x="34" y="164" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#222">페이지 요청</text>
+<text x="246" y="164" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">5,000</text>
+<text x="391" y="164" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#225da6">+22,535</text>
+<text x="544" y="164" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">27,535</text>
+<text x="34" y="204" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#222">읽어 온 페이지</text>
+<text x="246" y="204" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">1,000</text>
+<text x="391" y="204" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#225da6">+165</text>
+<text x="544" y="204" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">1,165</text>
+<path d="M30 138H610M30 178H610" stroke="#eee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="22" y="257" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">출력 · 실행 후 값에서 실행 전 값을 뺀 결과</text>
+<rect x="18" y="271" width="604" height="70" rx="7" fill="#f3f6fa" stroke="none"/>
+<text x="116" y="296" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">elapsed_ms</text>
+<text x="116" y="326" text-anchor="middle" font-family="D2Coding, monospace" font-size="19" fill="#225da6">12.2 ms</text>
+<text x="320" y="296" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">page_requests</text>
+<text x="320" y="326" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="19" fill="#225da6">22,535회</text>
+<text x="524" y="296" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">disk_reads</text>
+<text x="524" y="326" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="19" fill="#225da6">165장</text>
+</svg>
