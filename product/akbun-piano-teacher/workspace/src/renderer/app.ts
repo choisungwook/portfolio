@@ -1,4 +1,4 @@
-import { attack, nearestLevel, type DynamicsMode } from '../core/dynamics.ts'
+import { attack, type DynamicsMode } from '../core/dynamics.ts'
 import type { Hand, Score, Timeline, TimelineNote } from '../core/model.ts'
 import { measureToNotation, parseNotationSystem } from '../core/notation.ts'
 import type { Availability, MeasureOrigin, TaskProgress } from '../core/ports.ts'
@@ -15,7 +15,7 @@ import { loadSynth, setVoice, TimelinePlayer, type Voice } from './player.ts'
 import { ScoreView } from './score-view.ts'
 
 type SongSummary = { id: string; title: string; source: string; measures: number }
-type Settings = { vision: 'codex' | 'claude-api'; codexPath: string; codexModel: string; claudeModel: string; hasApiKey: boolean; root: string }
+type Settings = { vision: 'codex' | 'claude-api'; codexPath: string; codexModel: string; claudeModel: string; hasApiKey: boolean; root: string; version: string }
 
 declare global {
   interface Window {
@@ -32,6 +32,7 @@ declare global {
       setApiKey(key: string | null): Promise<void>
       visionStatus(): Promise<Availability>
       openLibraryFolder(): Promise<void>
+      checkUpdate(): Promise<void>
     }
   }
 }
@@ -301,21 +302,6 @@ function applyViewMode(): void {
   paintKeyboard()
 }
 
-function showDynamics(notes: TimelineNote[]): void {
-  const player = state.player
-  const label = $('#level')
-  const loudest = player && notes.reduce<TimelineNote | undefined>((a, b) =>
-    !a || attack(a, player.dynamics) < attack(b, player.dynamics) ? b : a, undefined)
-  if (!loudest || !player || player.dynamics === 'even' || (player.dynamics === 'score' && loudest.velocity === undefined)) {
-    label.textContent = '–'
-    return
-  }
-  const estimated = loudest.velocity === undefined
-  const value = attack(loudest, player.dynamics)
-  const text = (estimated ? '≈' : '') + nearestLevel(value)
-  if (label.textContent !== text) label.textContent = text
-}
-
 function upcomingMarks(shown: Hand[]): KeyMark[] {
   const player = state.player
   if (!player?.playing) return []
@@ -337,12 +323,16 @@ function paintKeyboard(): void {
   if ($('#view-practice').hidden) return
   const player = state.player
   if (player) {
+    // With 3D hands the player may slow for a leap. Say so on the label itself, not only in a tooltip, so a slower
+    // passage reads as the app waiting for the hands and not as a wrong tempo setting.
     const label = $('#tempo-label')
-    const tempo = `${player.tempo.toFixed(2)}×`
+    const slowed = player.tempo < Number($<HTMLInputElement>('#tempo').value) - 0.005
+    const tempo = `${player.tempo.toFixed(2)}×${slowed ? ' · leap' : ''}`
     if (label.textContent !== tempo) label.textContent = tempo
+    label.classList.toggle('slowed', slowed)
+    label.title = slowed ? 'Slowed so the 3D hands reach the next keys in time. Hide the hands to keep a fixed tempo.' : ''
   }
   const activeNotes = player?.activeNotes() ?? []
-  showDynamics(activeNotes)
   if (!pressed('#keys-toggle')) return
   const range = pressed('#fit-toggle') ? state.range : fullRange
   const ms = state.player?.position ?? 0
@@ -368,13 +358,6 @@ function paintKeyboard(): void {
     piano3d?.setActiveHands(active)
     const upcoming = upcomingMarks(shown)
     const pedal = state.timeline && pressed('#pedal') ? pedalDepth(state.timeline, ms) : 0
-    const switch3d = $('#stage-pedal')
-    const enabled = pressed('#pedal')
-    if (pressed('#stage-pedal') !== enabled) {
-      switch3d.setAttribute('aria-pressed', String(enabled))
-      switch3d.querySelector('b')!.textContent = enabled ? 'On' : 'Off'
-    }
-    switch3d.classList.toggle('down', pedal > 0.4)
     piano3d?.setMarks(marks, upcoming, pedal)
     return
   }
@@ -541,6 +524,7 @@ async function renderSettings(): Promise<void> {
   $<HTMLInputElement>('#set-claude-model').value = settings.claudeModel
   $<HTMLInputElement>('#set-api-key').placeholder = settings.hasApiKey ? 'Saved in the OS keychain' : 'sk-ant-…'
   $('#set-root').textContent = settings.root
+  $('#set-version').textContent = settings.version
   const status = await api.visionStatus()
   $('#set-status').textContent = status.ok ? 'Ready' : status.hint
 }
@@ -589,7 +573,6 @@ function wire(): void {
       if (id === '#pedal') refinger()
     })
   }
-  $('#stage-pedal').addEventListener('click', () => $('#pedal').click())
   $('#keys-toggle').addEventListener('click', () => {
     setPressed('#keys-toggle', !pressed('#keys-toggle'))
     applyViewMode()
@@ -634,6 +617,15 @@ function wire(): void {
     } catch {}
   })
   $('#settings-save').addEventListener('click', () => void guard(saveSettings))
+  $('#check-update').addEventListener('click', () => void guard(async () => {
+    const button = $<HTMLButtonElement>('#check-update')
+    button.disabled = true
+    try {
+      await api.checkUpdate()
+    } finally {
+      button.disabled = false
+    }
+  }))
   $('#settings-clear-key').addEventListener('click', () => void guard(async () => {
     await api.setApiKey(null)
     await renderSettings()

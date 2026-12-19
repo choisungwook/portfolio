@@ -19,4 +19,5 @@ contextBridge.exposeInMainWorld('api', {
   setApiKey: (key: string | null) => ipcRenderer.invoke('settings:set-api-key', key),
   visionStatus: () => ipcRenderer.invoke('vision:status'),
   openLibraryFolder: () => ipcRenderer.invoke('shell:open-library'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
 })

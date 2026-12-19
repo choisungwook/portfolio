@@ -20,8 +20,10 @@ const PATHS: Record<string, { stroke?: string[]; fill?: string[] }> = {
   print: { stroke: ['M7 9V3.5h10V9', 'M7 17H4.5V9h15v8H17', 'M7 14h10v6.5H7z'] },
   // A piano pedal: lever on its rod.
   pedal: { stroke: ['M12 3v8', 'M8.5 11h7l1.5 7.5a1 1 0 0 1-1 1.2H8a1 1 0 0 1-1-1.2z', 'M5 21h14'] },
-  // A key with a 1 on it: the finger numbers.
-  fingers: { stroke: ['M6 3.5h12v17H6z', 'M10.5 9.5l2-1.5V16', 'M10.5 16h4'] },
+  // A circled 1, the badge finger numbers wear on the keys: not a key, so it does not read as the keyboard icon.
+  fingers: { stroke: ['M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 1 0-17 0', 'M10.5 9.5l2-1.5V16', 'M10.5 16h4'] },
+  // A window with its bottom strip: show or hide the piano panel under the score (keys is the 2D keyboard mode).
+  panel: { stroke: ['M3 4.5h18v15H3z', 'M3 14.5h18', 'M7 14.5v5 M11 14.5v5 M15 14.5v5'] },
   hand: {
     stroke: [
       'M8 13V5.5a1.5 1.5 0 0 1 3 0V11', 'M11 10.5V4a1.5 1.5 0 0 1 3 0v6.5', 'M14 10.5V5.5a1.5 1.5 0 0 1 3 0V12',

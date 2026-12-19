@@ -89,7 +89,7 @@ function registerIpc(): void {
   ipcMain.handle('task:cancel', () => task?.abort())
   ipcMain.handle('settings:get', async () => {
     const { apiKeyEncrypted, ...rest } = await loadSettings(ROOT)
-    return { ...rest, hasApiKey: !!apiKeyEncrypted, root: ROOT }
+    return { ...rest, hasApiKey: !!apiKeyEncrypted, root: ROOT, version: app.getVersion() }
   })
   ipcMain.handle('settings:save', async (_e, input: unknown) => saveSettings(ROOT, mergeSettings(await loadSettings(ROOT), input)))
   ipcMain.handle('settings:set-api-key', async (_e, key: unknown) => {
@@ -102,6 +102,8 @@ function registerIpc(): void {
   })
   ipcMain.handle('vision:status', async () => visionFor(await loadSettings(ROOT)).available())
   ipcMain.handle('shell:open-library', () => shell.openPath(ROOT))
+  // Settings asks the same question as the app menu, with the same dialogs, so both paths install the same way.
+  ipcMain.handle('update:check', () => runUpdateCheck())
 }
 
 function appBundlePath(): string {
