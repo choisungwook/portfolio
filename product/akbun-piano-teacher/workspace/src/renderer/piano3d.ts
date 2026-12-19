@@ -113,7 +113,6 @@ export class Piano3D {
     this.scene.add(sun, rim)
 
     this.buildPiano()
-    this.view.pianist()
     this.scene.add(this.pianist.stage, this.pianist.body, this.pianist.arms)
     const fill = new THREE.DirectionalLight(0xf5edff, 1.3)
     fill.position.set(25, 18, 14)
@@ -147,6 +146,8 @@ export class Piano3D {
     this.pianist.stage.visible = wide
     this.pianist.bench.visible = this.view.mode !== 'pedals'
     this.pianist.body.visible = wide && this.handsVisible
+    // Keys is the close-up for learning the hand shape: only the hands, no arms or body crossing the keys.
+    this.pianist.arms.visible = wide
     for (const [name, hand] of Object.entries(this.hands) as [Hand, HandModel][]) {
       const visible = this.handsVisible && (wide || this.activeHands.includes(name))
       hand.palm.visible = visible

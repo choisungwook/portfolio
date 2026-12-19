@@ -14,7 +14,7 @@ What a user can see and act on, by the name this wiki uses for it. Selectors are
 | Note step | `#previous`, `#next`, ← / → keys | While paused: back or forward to the previous or next time a note starts (a chord is one step) in the selected hands, sounding those notes; cursor, keyboard and hands follow |
 | Position | `#song-title`, `#position` | Song, current measure and last measure |
 | Tempo | `#tempo`, `#tempo-label` | Choose 0.25× to 1.5×. The label shows the current speed. With 3D hands visible, a fast leap may slow playback briefly. Hide the hands for a fixed tempo. |
-| Repeat | `#loop-on`, `#loop-from`, `#loop-to` | Repeat icon, filled while on: plays the measure range over and over |
+| Repeat | `#loop-on`, `#loop-from`, `#loop-to` | Repeat icon, filled while on: plays the measure range over and over. Starts off on every launch and is not remembered, since the range resets to measures 1–8 for each song |
 | Hands | `#hand-r`, `#hand-l` | Mint for the left hand and blue for the right. Changes update the keys and falling notes even while paused. |
 | Pedal | `#pedal` | Use the toolbar icon or the 3D Sustain button. The green dot indicates a pedal press. The right heel stays planted and the toe follows the pedal. When enabled, notes ring until the score's pedal lift, or until the next barline when the score marks no pedal. Off plays each note for its written length. Switching it works the fingering out again, since with the pedal a hand may let go of a struck bass note |
 | Dynamics | `#dynamics`, `#level` | Auto dynamics uses stored velocities and marks first. For unmarked notes it estimates the attack from meter, staff, pitch and duration. ≈ indicates an estimate for the loudest active note. Score only keeps unmarked notes even. Even touch ignores all velocity changes. |
@@ -31,11 +31,11 @@ What a user can see and act on, by the name this wiki uses for it. Selectors are
 | Fit song | `#fit-toggle` | Zoom in on the range of the whole piece or show all 88 keys. The 3D camera leaves space for the hands. |
 | Waterfall | `#waterfall` | Bars show the next 2.5 seconds of score time over beat lines and shaded black-key lanes. Each bar reaches the keys on its onset and ends at release. The strike glows and sparks unless reduced motion is on, in which case only the glow remains. |
 | Keyboard | `#keyboard` | 2D: 88 keys, right hand blue, left hand mint, a finger number on every sounding key a hand can reach (printed or suggested; staff is not hand, see `splitHands`), your keys outlined in orange |
-| Camera | `#piano3d canvas`, `[data-camera]` | Full body opens on a seated mannequin. Arms frames the shoulders, elbows and wrists. Pedals shows the feet. Keys returns to the keyboard. Hold the left mouse button over the hands or piano and drag horizontally to orbit 360° or vertically to change elevation. The arrow keys also rotate the focused view. Use the wheel or −/+ to zoom. Left side and Right side give a low view across the keys. Reset view, Home on the canvas or a double-click returns to the keyboard and resets zoom without moving playback. |
+| Camera | `#piano3d canvas`, `[data-camera]` | Keys is the first button and the view 3D opens on: only the hands over the keys, no arms or body. Full body shows the seated mannequin. Arms frames the shoulders, elbows and wrists. Pedals shows the feet. Keys returns to the keyboard. Hold the left mouse button over the hands or piano and drag horizontally to orbit 360° or vertically to change elevation. The arrow keys also rotate the focused view. Use the wheel or −/+ to zoom. Left side and Right side give a low view across the keys. Reset view, Home on the canvas or a double-click returns to the keyboard and resets zoom without moving playback. |
 | 3D piano | `#piano3d` | A seated player follows the music with the torso, arms and wrists. The hands lift for leaps and brake before landing. The keys pivot, light by hand and show finger numbers. Virtual hands with jointed fingers cup over nearby keys, open for octaves and lift ahead of repeated strikes; your keys light orange. An idle or muted hand draws back in Full body and Arms and disappears in the keyboard close-up. |
 | Settings | `#settings-form` | Vision provider, Codex path and model, Claude model and API key, library location |
 
-Icon toggles keep their state in `aria-pressed` and remember it per machine in localStorage (`toggle#<id>`).
+Icon toggles keep their state in `aria-pressed` and remember it per machine in localStorage (`toggle#<id>`), except Repeat.
 
 ## Planned, not built
 
