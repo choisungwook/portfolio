@@ -234,7 +234,9 @@ function refinger(): void {
 }
 
 // Icon toggles keep their state in aria-pressed and remember it per machine under their id.
-const TOGGLES = ['#loop-on', '#metronome', '#pedal', '#keys-toggle', '#fingers-toggle', '#hands-toggle', '#fit-toggle']
+// The repeat range resets to measures 1–8 on every song, so a remembered Repeat would silently loop the first eight
+// bars of the next song. It starts off each time.
+const TOGGLES = ['#metronome', '#pedal', '#keys-toggle', '#fingers-toggle', '#hands-toggle', '#fit-toggle']
 
 // A field the user types text into: keys there belong to the field, not to playback.
 function typing(target: EventTarget | null): boolean {

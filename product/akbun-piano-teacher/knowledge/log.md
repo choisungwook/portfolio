@@ -2,6 +2,10 @@
 
 Add a dated section at the top for every concept added, changed or deleted: `**Creation**`, `**Update**`, `**Deletion**`.
 
+## 2026-12-19
+
+* **Creation**: [Practice opens plain](decisions/2026-12-practice-opens-plain.md) - why 3D opens on Keys with only the hands and why Repeat is not remembered.
+
 ## 2026-12-12
 
 * **Update**: [Hands by reach, not by staff](decisions/2026-12-hands-by-reach.md) - pedal lets a hand release a struck bass; fingering is chosen by cost over the whole line; a repeated figure takes one fingering; the left hand jumps after the bass to keep its figure; an introduction takes the left-hand shape of the bars that repeat it.
