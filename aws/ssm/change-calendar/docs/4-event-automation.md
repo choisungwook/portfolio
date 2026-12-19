@@ -218,7 +218,7 @@ aws ssm get-parameter --name /change-calendar/calendar-state --query 'Parameter.
 
 03:46:00Z의 OPEN 전환에서 runbook이 1초 안에 시작해 0.6초 만에 끝났고 parameter 값이 `OPEN`이 되었습니다. `ExecutedBy`가 EventBridge가 assume한 role입니다. `Version`은 독자의 환경에서 기록 횟수에 따라 달라집니다.
 
-이 대상은 처음 두 번의 전환에서 실행되지 않았습니다. EventBridge의 role에 필요한 `ssm:StartAutomationExecution`의 리소스가 target ARN과 다른 형식이었기 때문이며, 원인과 수정 내용은 [troubleshooting](troubleshooting.md#eventbridge-대상인-ssm-automation이-실행되지-않음)에 있습니다.
+이 대상은 처음 세 번의 전환에서 실행되지 않았습니다. EventBridge의 role에 필요한 `ssm:StartAutomationExecution`의 리소스가 target ARN과 다른 형식이었기 때문이며, 원인과 수정 내용은 [troubleshooting](troubleshooting.md#eventbridge-대상인-ssm-automation이-실행되지-않음)에 있습니다.
 
 ### 6. gate runbook이 CLOSED에서 멈추는지 확인
 
@@ -271,7 +271,7 @@ aws ssm get-automation-execution --automation-execution-id "$EXEC" \
 
 ## 부록. 실무에서 얻는 것
 
-- target이 실패해도 이벤트를 보낸 쪽에는 오류가 돌아오지 않습니다. 이 실습에서 Automation 대상은 두 번의 전환 동안 조용히 실패했고, 다른 세 대상이 정상이라 log group만 봐서는 알 수 없었습니다. 대상을 추가하면 실제 전환으로 한 번 실행해 보고, rule의 `FailedInvocations` 지표에 알람을 걸어 둡니다.
+- target이 실패해도 이벤트를 보낸 쪽에는 오류가 돌아오지 않습니다. 이 실습에서 Automation 대상은 세 번의 전환 동안 조용히 실패했고, 다른 세 대상이 정상이라 log group만 봐서는 알 수 없었습니다. 대상을 추가하면 실제 전환으로 한 번 실행해 보고, rule의 `FailedInvocations` 지표에 알람을 걸어 둡니다.
 - 캘린더 전환은 한 번 시험하는 데 15분 이상이 걸립니다. 대상의 권한과 input transformer는 임의의 `source`를 받는 임시 rule에 같은 target을 붙이고 `aws events put-events`로 먼저 검증하면 수 초 만에 확인할 수 있습니다.
 - push로 실행하는 작업은 멱등이어야 합니다. 캘린더 이벤트를 전환 직전에 수정하면 EventBridge 이벤트가 중복될 수 있기 때문입니다[1]. 이 실습의 runbook은 같은 값을 다시 쓰고, Lambda는 같은 값을 다시 patch합니다.
 - Systems Manager의 State Manager association과 maintenance window도 캘린더를 gate로 쓸 수 있습니다[1]. EC2 패치처럼 Systems Manager가 직접 실행하는 작업은 runbook에 단계를 넣지 않고 그 설정을 쓰는 편이 간단합니다. 이 핸즈온은 EC2를 만들지 않아 다루지 않았습니다.
