@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="578" viewBox="-16 -14 512 578" role="img">
+<title>16KB 리프 페이지에서 주문 76639 한 항목 확대. PRIMARY 여섯 열 245B, idx_customer 두 열 12B</title>
+<rect x="-16" y="-14" width="512" height="578" fill="white"/>
+<g font-family="D2Coding, monospace" font-weight="400">
+<text x="16" y="23" text-anchor="start" fill="#191919" font-size="16">PRIMARY</text>
+<text x="181" y="23" text-anchor="start" fill="#383838" font-size="18" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">주문 <tspan font-family="D2Coding, Pretendard, monospace" font-size="15" letter-spacing="0">76639</tspan> 한 행 확대</text>
+<g transform="translate(0 75)"><path d="M16 0H123L141 18V144H16ZM123 0V18H141" fill="none" stroke="#444" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="77" y="24" text-anchor="middle" fill="#555555" font-size="17" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">페이지 <tspan font-family="D2Coding, Pretendard, monospace" font-size="14" letter-spacing="0">C</tspan></text>
+<text x="78" y="44" text-anchor="middle" fill="#575757" font-size="13">16 KB</text>
+<circle cx="24" cy="17" r="2.4" fill="#bbb"/><circle cx="24" cy="44" r="2.4" fill="#bbb"/><circle cx="24" cy="71" r="2.4" fill="#bbb"/><circle cx="24" cy="98" r="2.4" fill="#bbb"/><circle cx="24" cy="125" r="2.4" fill="#bbb"/><path d="M33 54H137" fill="none" stroke="#ddd" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="86" y="66" text-anchor="middle" fill="#575757" font-size="12">…</text>
+<path d="M33 70H137" fill="none" stroke="#ddd" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="86" y="82" text-anchor="middle" fill="#575757" font-size="12">76638</text>
+<rect x="32" y="86" width="109" height="16" rx="2" fill="#b74b10"/>
+<text x="86" y="98" text-anchor="middle" fill="white" font-size="12">76639</text>
+<path d="M33 102H137" fill="none" stroke="#ddd" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="86" y="114" text-anchor="middle" fill="#575757" font-size="12">76640</text>
+<path d="M33 118H137" fill="none" stroke="#ddd" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="86" y="130" text-anchor="middle" fill="#575757" font-size="12">…</text>
+</g><path d="M141 161L181 50M141 177L181 264" fill="none" stroke="#b74b10" stroke-width="1.2" stroke-linejoin="round"/>
+<rect x="181" y="50" width="288" height="214" rx="5" fill="white" stroke="#b74b10" stroke-width="1.4"/><text x="191" y="75" text-anchor="start" fill="#575757" font-size="13">id</text>
+<text x="343" y="75" text-anchor="middle" fill="#191919" font-size="13">76639</text>
+<text x="460" y="75" text-anchor="end" fill="#191919" font-size="13">8 B</text>
+<text x="191" y="101" text-anchor="start" fill="#575757" font-size="13">customer_id</text>
+<text x="343" y="101" text-anchor="middle" fill="#191919" font-size="13">4242</text>
+<text x="460" y="101" text-anchor="end" fill="#191919" font-size="13">4 B</text>
+<text x="191" y="127" text-anchor="start" fill="#575757" font-size="13">status</text>
+<text x="343" y="127" text-anchor="middle" fill="#191919" font-size="13">paid</text>
+<text x="460" y="127" text-anchor="end" fill="#191919" font-size="13">4 B</text>
+<text x="191" y="153" text-anchor="start" fill="#575757" font-size="13">amount</text>
+<text x="343" y="153" text-anchor="middle" fill="#191919" font-size="13">46643</text>
+<text x="460" y="153" text-anchor="end" fill="#191919" font-size="13">4 B</text>
+<text x="191" y="179" text-anchor="start" fill="#575757" font-size="13">created_at</text>
+<text x="343" y="179" text-anchor="middle" fill="#191919" font-size="13">2026-01-14 07:19:45</text>
+<text x="460" y="179" text-anchor="end" fill="#191919" font-size="13">5 B</text>
+<text x="191" y="205" text-anchor="start" fill="#575757" font-size="13">memo</text>
+<text x="343" y="205" text-anchor="middle" fill="#191919" font-size="13">memo-76639xxx…</text>
+<text x="460" y="205" text-anchor="end" fill="#191919" font-size="13">220 B</text>
+<path d="M191 222h268" fill="none" stroke="#bebebe" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="191" y="247" text-anchor="start" fill="#555555" font-size="15" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">열 값 합계</text>
+<rect x="276" y="237" width="120.05" height="10" rx="2" fill="#484848"/>
+<text x="460" y="247" text-anchor="end" fill="#b74b10" font-size="15">245 B</text>
+<path d="M16 291H467" fill="none" stroke="#ddd" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="16" y="324" text-anchor="start" fill="#191919" font-size="16">idx_customer</text>
+<text x="181" y="324" text-anchor="start" fill="#383838" font-size="17" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">Secondary Index 항목 확대</text>
+<g transform="translate(0 351)"><path d="M16 0H123L141 18V144H16ZM123 0V18H141" fill="none" stroke="#444" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="77" y="24" text-anchor="middle" fill="#555555" font-size="15" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">리프 페이지</text>
+<text x="78" y="44" text-anchor="middle" fill="#575757" font-size="13">16 KB</text>
+<circle cx="24" cy="17" r="2.4" fill="#bbb"/><circle cx="24" cy="44" r="2.4" fill="#bbb"/><circle cx="24" cy="71" r="2.4" fill="#bbb"/><circle cx="24" cy="98" r="2.4" fill="#bbb"/><circle cx="24" cy="125" r="2.4" fill="#bbb"/><path d="M33 54H137" fill="none" stroke="#ddd" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="86" y="66" text-anchor="middle" fill="#575757" font-size="12">…</text>
+<rect x="32" y="70" width="109" height="16" rx="2" fill="#b74b10"/>
+<text x="86" y="82" text-anchor="middle" fill="white" font-size="12">4242 · 76639</text>
+<path d="M33 86H137" fill="none" stroke="#ddd" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="86" y="98" text-anchor="middle" fill="#575757" font-size="12">4242 · 176639</text>
+<path d="M33 102H137" fill="none" stroke="#ddd" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="86" y="114" text-anchor="middle" fill="#575757" font-size="12">4242 · 276639</text>
+<path d="M33 118H137" fill="none" stroke="#ddd" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="86" y="130" text-anchor="middle" fill="#575757" font-size="12">…</text>
+</g><path d="M141 421L181 376M141 437L181 485" fill="none" stroke="#b74b10" stroke-width="1.2" stroke-linejoin="round"/>
+<rect x="181" y="376" width="288" height="109" rx="5" fill="white" stroke="#b74b10" stroke-width="1.4"/><text x="191" y="401" text-anchor="start" fill="#575757" font-size="13">customer_id</text>
+<text x="343" y="401" text-anchor="middle" fill="#191919" font-size="13">4242</text>
+<text x="460" y="401" text-anchor="end" fill="#191919" font-size="13">4 B</text>
+<text x="191" y="427" text-anchor="start" fill="#575757" font-size="13">id</text>
+<text x="343" y="427" text-anchor="middle" fill="#191919" font-size="13">76639</text>
+<text x="460" y="427" text-anchor="end" fill="#191919" font-size="13">8 B</text>
+<path d="M191 443h268" fill="none" stroke="#bebebe" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="191" y="468" text-anchor="start" fill="#555555" font-size="15" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">열 값 합계</text>
+<rect x="276" y="458" width="5.88" height="10" rx="2" fill="#484848"/>
+<text x="460" y="468" text-anchor="end" fill="#b74b10" font-size="15">12 B</text>
+<text x="240" y="531" text-anchor="middle" fill="#575757" font-size="16" font-family="KyoboHandwriting2019A1, 'Kyobo Handwriting 2019', '교보 손글씨 2019', 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em">열 값만 비교 · 레코드 관리 정보 제외</text>
+</g>
+</svg>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="348" viewBox="0 0 640 348" role="img"><title>주문 시각으로 범위를 좁히는 경로와 주문 번호 순으로 읽는 경로</title><rect width="640" height="348" fill="white"/>
+<text x="22" y="30" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="19" fill="#222">① 주문 시각<tspan font-family="D2Coding, monospace" font-size="16" letter-spacing="0">(created_at)</tspan>으로 먼저 찾기</text>
+<text x="616" y="30" text-anchor="end" font-family="D2Coding, monospace" font-size="16" fill="#666">idx_created_at</text>
+<rect x="23" y="76" width="21" height="31" rx="3" fill="white" stroke="#c5c5c5"/>
+<rect x="48" y="76" width="21" height="31" rx="3" fill="white" stroke="#c5c5c5"/>
+<rect x="73" y="76" width="21" height="31" rx="3" fill="white" stroke="#c5c5c5"/>
+<rect x="98" y="76" width="21" height="31" rx="3" fill="white" stroke="#c5c5c5"/>
+<rect x="123" y="76" width="21" height="31" rx="3" fill="white" stroke="#c5c5c5"/>
+<rect x="148" y="76" width="21" height="31" rx="3" fill="#f4f7fd" stroke="#225da6"/>
+<rect x="173" y="76" width="21" height="31" rx="3" fill="#f4f7fd" stroke="#225da6"/>
+<rect x="198" y="76" width="21" height="31" rx="3" fill="#f4f7fd" stroke="#225da6"/>
+<rect x="223" y="76" width="21" height="31" rx="3" fill="#f4f7fd" stroke="#225da6"/>
+<text x="148" y="63" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#225da6">12월 13일</text>
+<path d="M148 67v43" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="82" y="133" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#666">이전 주문 생략</text>
+<text x="196" y="133" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#225da6">7,041건</text>
+<path d="M260 92h40m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="313" y="58" width="162" height="68" rx="9" fill="white" stroke="#999"/>
+<text x="394" y="85" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">주문별로 행 조회</text>
+<text x="394" y="110" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#222">주문 번호<tspan font-family="D2Coding, monospace" font-size="16" letter-spacing="0">(id)</tspan>로 정렬</text>
+<path d="M488 92h36m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="574" y="85" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">앞에서</text>
+<text x="574" y="111" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="21" fill="#b74b10">10건</text>
+<path d="M22 172H618" stroke="#ddd" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="22" y="208" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="19" fill="#222">② 주문 번호<tspan font-family="D2Coding, monospace" font-size="16" letter-spacing="0">(id)</tspan> 순으로 읽기</text>
+<text x="616" y="208" text-anchor="end" font-family="D2Coding, monospace" font-size="16" fill="#666">PRIMARY</text>
+<text x="23" y="242" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#225da6">1번부터 날짜 확인</text>
+<path d="M24 253h302m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="23" y="265" width="22" height="28" rx="3" fill="white" stroke="#bbb"/>
+<rect x="49" y="265" width="22" height="28" rx="3" fill="white" stroke="#bbb"/>
+<rect x="75" y="265" width="22" height="28" rx="3" fill="white" stroke="#bbb"/>
+<rect x="101" y="265" width="22" height="28" rx="3" fill="white" stroke="#bbb"/>
+<rect x="127" y="265" width="22" height="28" rx="3" fill="white" stroke="#bbb"/>
+<rect x="153" y="265" width="22" height="28" rx="3" fill="white" stroke="#bbb"/>
+<rect x="179" y="265" width="22" height="28" rx="3" fill="white" stroke="#bbb"/>
+<rect x="205" y="265" width="22" height="28" rx="3" fill="white" stroke="#bbb"/>
+<rect x="231" y="265" width="22" height="28" rx="3" fill="white" stroke="#bbb"/>
+<rect x="257" y="265" width="22" height="28" rx="3" fill="white" stroke="#bbb"/>
+<rect x="283" y="265" width="22" height="28" rx="3" fill="white" stroke="#bbb"/>
+<rect x="309" y="265" width="22" height="28" rx="3" fill="white" stroke="#bbb"/>
+<rect x="344" y="265" width="14" height="28" rx="2" fill="#b74b10" stroke="none"/>
+<rect x="362" y="265" width="14" height="28" rx="2" fill="#b74b10" stroke="none"/>
+<rect x="380" y="265" width="14" height="28" rx="2" fill="#b74b10" stroke="none"/>
+<rect x="398" y="265" width="14" height="28" rx="2" fill="#b74b10" stroke="none"/>
+<rect x="416" y="265" width="14" height="28" rx="2" fill="#b74b10" stroke="none"/>
+<rect x="434" y="265" width="14" height="28" rx="2" fill="#b74b10" stroke="none"/>
+<rect x="452" y="265" width="14" height="28" rx="2" fill="#b74b10" stroke="none"/>
+<rect x="470" y="265" width="14" height="28" rx="2" fill="#b74b10" stroke="none"/>
+<rect x="488" y="265" width="14" height="28" rx="2" fill="#b74b10" stroke="none"/>
+<rect x="506" y="265" width="14" height="28" rx="2" fill="#b74b10" stroke="none"/>
+<text x="430" y="246" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#b74b10">조건에 맞는 10건</text>
+<path d="M526 253v50" stroke="#b74b10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="573" y="274" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#b74b10">즉시 종료</text>
+<text x="573" y="297" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="15" fill="#666">정렬 생략</text>
+<text x="165" y="322" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">12월 13일 이전 주문을 하나씩 검사</text>
+</svg>

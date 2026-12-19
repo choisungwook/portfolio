@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="454" viewBox="0 0 640 454" role="img"><title>주문 시각으로 id를 찾고 PRIMARY에서 해당 주문으로 내려가는 경로</title><rect width="640" height="454" fill="white"/>
+<text x="22" y="32" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="20" fill="#222">① idx_created_at · 주문 시각으로 찾기</text>
+<text x="23" y="76" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">직접 지정</text>
+<text x="23" y="105" text-anchor="start" font-family="D2Coding, monospace" font-size="16" fill="#222">(created_at)</text>
+<path d="M154 91h67m-6 -5 6 5-6 5" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="228" y="49" width="390" height="102" rx="8" fill="white" stroke="#666"/>
+<text x="355" y="75" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#222">created_at</text>
+<text x="523" y="75" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#225da6">id · 자동 저장</text>
+<path d="M242 86H605" stroke="#ddd" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="355" y="111" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">2026-12-13 00:00:00</text>
+<text x="523" y="111" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#225da6">1992960</text>
+<text x="355" y="137" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#666">2026-12-13 00:00:15</text>
+<text x="523" y="137" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#666">1992961</text>
+<path d="M569 105h30v82H330v37m-5 -6 5 6 5 -6" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="22" y="204" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="20" fill="#222">② PRIMARY · id로 찾기</text>
+<text x="379" y="177" text-anchor="start" font-family="D2Coding, monospace" font-size="16" fill="#225da6">id = 1992960</text>
+<rect x="265" y="226" width="130" height="36" rx="6" fill="white" stroke="#225da6"/>
+<text x="330" y="250" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#225da6">루트 페이지</text>
+<path d="M330 262L130 290" stroke="#ccc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M330 262L467 290" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="55" y="290" width="150" height="36" rx="6" fill="white" stroke="#666"/>
+<text x="130" y="314" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">중간 페이지</text>
+<rect x="392" y="290" width="150" height="36" rx="6" fill="white" stroke="#225da6"/>
+<text x="467" y="314" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#225da6">중간 페이지</text>
+<path d="M130 326L72 357M130 326L190 357M467 326L314 357" stroke="#ccc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M467 326L505 357" stroke="#225da6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="20" y="357" width="104" height="36" rx="6" fill="white" stroke="#666"/>
+<text x="72" y="381" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">첫 리프</text>
+<rect x="139" y="357" width="104" height="36" rx="6" fill="white" stroke="#666"/>
+<text x="191" y="381" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">리프</text>
+<rect x="262" y="357" width="104" height="36" rx="6" fill="white" stroke="#666"/>
+<text x="314" y="381" text-anchor="middle" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">리프</text>
+<rect x="394" y="357" width="224" height="83" rx="7" fill="white" stroke="#b74b10"/>
+<text x="506" y="380" text-anchor="middle" font-family="D2Coding, monospace" font-size="16" fill="#b74b10">id = 1992960</text>
+<text x="506" y="406" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">customer_id 50241</text>
+<text x="506" y="427" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">amount 30520</text>
+<text x="24" y="419" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="16" fill="#666">첫 행부터 읽지 않음</text>
+</svg>

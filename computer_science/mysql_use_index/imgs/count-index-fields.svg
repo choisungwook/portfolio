@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="316" viewBox="0 0 640 316" role="img"><title>주문 한 건이 세 인덱스에 저장되는 모습</title><rect width="640" height="316" fill="white"/>
+<text x="24" y="33" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="20" fill="#222">PRIMARY · 주문 76639의 전체 행</text>
+<rect x="24" y="52" width="592" height="74" rx="7" fill="white" stroke="#666"/>
+<text x="60" y="77" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">id</text>
+<text x="60" y="108" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">76639</text>
+<path d="M96 53v72" stroke="#ddd" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="152" y="77" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#225da6">customer_id</text>
+<text x="152" y="108" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#225da6">4242</text>
+<path d="M208 53v72" stroke="#ddd" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="247" y="77" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">status</text>
+<text x="247" y="108" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">paid</text>
+<path d="M286 53v72" stroke="#ddd" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="324" y="77" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">amount</text>
+<text x="324" y="108" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">46643</text>
+<path d="M362 53v72" stroke="#ddd" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="445" y="77" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">created_at</text>
+<text x="445" y="108" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">01-14 07:19:45</text>
+<path d="M528 53v72" stroke="#ddd" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="572" y="77" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">memo</text>
+<text x="572" y="108" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">memo-…</text>
+<text x="24" y="177" text-anchor="start" font-family="D2Coding, monospace" font-size="17" fill="#222">idx_customer</text>
+<text x="314" y="177" text-anchor="start" font-family="D2Coding, monospace" font-size="17" fill="#222">idx_created_at</text>
+<rect x="24" y="193" width="248" height="74" rx="7" fill="white" stroke="#666"/>
+<text x="96" y="218" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#225da6">customer_id</text>
+<text x="96" y="249" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#225da6">4242</text>
+<path d="M168 194v72" stroke="#ddd" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="220" y="218" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">id</text>
+<text x="220" y="249" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">76639</text>
+<rect x="314" y="193" width="278" height="74" rx="7" fill="white" stroke="#666"/>
+<text x="405" y="218" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">created_at</text>
+<text x="405" y="249" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">01-14 07:19:45</text>
+<path d="M496 194v72" stroke="#ddd" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="544" y="218" text-anchor="middle" font-family="D2Coding, monospace" font-size="14" fill="#222">id</text>
+<text x="544" y="249" text-anchor="middle" font-family="D2Coding, monospace" font-size="15" fill="#222">76639</text>
+<text x="24" y="296" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#225da6">고객 번호 확인 가능</text>
+<text x="314" y="296" text-anchor="start" font-family="KyoboHandwriting2019A1, 교보손글씨2019, Pretendard, sans-serif" letter-spacing="0.35px" word-spacing="0.15em" font-size="17" fill="#b74b10">고객 번호 없음</text>
+</svg>

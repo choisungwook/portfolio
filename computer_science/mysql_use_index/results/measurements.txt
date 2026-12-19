@@ -680,3 +680,154 @@ $ ALTER TABLE orders ADD INDEX idx_status (status); ANALYZE TABLE orders
 +-------------+---------+----------+----------+
 | shop.orders | analyze | status   | OK       |
 +-------------+---------+----------+----------+
+
+# ---- 추가 측정 (2026-12-18): 날짜 범위별 hint 손익, 인덱스 이름 변경 시 hint 반응 ----
++----+-------------+--------+------------+-------+----------------+---------+---------+------+------+----------+-------------+
+| id | select_type | table  | partitions | type  | possible_keys  | key     | key_len | ref  | rows | filtered | Extra       |
++----+-------------+--------+------------+-------+----------------+---------+---------+------+------+----------+-------------+
+|  1 | SIMPLE      | orders | NULL       | index | idx_created_at | PRIMARY | 8       | NULL |   20 |    50.00 | Using where |
++----+-------------+--------+------------+-------+----------------+---------+---------+------+------+----------+-------------+
++----+-------------+--------+------------+------+----------------+------+---------+------+---------+----------+-----------------------------+
+| id | select_type | table  | partitions | type | possible_keys  | key  | key_len | ref  | rows    | filtered | Extra                       |
++----+-------------+--------+------------+------+----------------+------+---------+------+---------+----------+-----------------------------+
+|  1 | SIMPLE      | orders | NULL       | ALL  | idx_created_at | NULL | NULL    | NULL | 1914538 |    50.00 | Using where; Using filesort |
++----+-------------+--------+------------+------+----------------+------+---------+------+---------+----------+-----------------------------+
++----+-------------+--------+------------+-------+----------------+----------------+---------+------+--------+----------+--------------------------------------------------+
+| id | select_type | table  | partitions | type  | possible_keys  | key            | key_len | ref  | rows   | filtered | Extra                                            |
++----+-------------+--------+------------+-------+----------------+----------------+---------+------+--------+----------+--------------------------------------------------+
+|  1 | SIMPLE      | orders | NULL       | range | idx_created_at | idx_created_at | 5       | NULL | 957269 |   100.00 | Using index condition; Using MRR; Using filesort |
++----+-------------+--------+------------+-------+----------------+----------------+---------+------+--------+----------+--------------------------------------------------+
+$ measure --cold SELECT id, customer_id, amount, created_at FROM orders  WHERE created_at >= '2026-01-02 00:00:00' ORDER BY id LIMIT 10
++------------+---------------+------------+
+| elapsed_ms | page_requests | disk_reads |
++------------+---------------+------------+
+|        4.9 |           688 |        180 |
++------------+---------------+------------+
++--------------------+----------------+
+| variable_name      | variable_value |
++--------------------+----------------+
+| Handler_read_first | 1              |
+| Handler_read_key   | 48             |
+| Handler_read_next  | 5808           |
++--------------------+----------------+
+$ measure --cold SELECT id, customer_id, amount, created_at FROM orders USE INDEX (idx_created_at) WHERE created_at >= '2026-01-02 00:00:00' ORDER BY id LIMIT 10
++------------+---------------+------------+
+|      518.0 |         73141 |      35763 |
++------------+---------------+------------+
++-----------------------+----------------+
+| variable_name         | variable_value |
++-----------------------+----------------+
+| Handler_read_first    | 1              |
+| Handler_read_key      | 48             |
+| Handler_read_next     | 40             |
+| Handler_read_rnd_next | 2000001        |
+| Sort_rows             | 10             |
++-----------------------+----------------+
+$ measure --cold SELECT id, customer_id, amount, created_at FROM orders FORCE INDEX (idx_created_at) WHERE created_at >= '2026-01-02 00:00:00' ORDER BY id LIMIT 10
++------------+---------------+------------+
+| elapsed_ms | page_requests | disk_reads |
++------------+---------------+------------+
+|     1816.6 |       6343528 |      38022 |
++------------+---------------+------------+
++-------------------+----------------+
+| variable_name     | variable_value |
++-------------------+----------------+
+| Handler_read_key  | 1994289        |
+| Handler_read_next | 1994281        |
+| Sort_rows         | 10             |
++-------------------+----------------+
+$ measure --cold 12-13 no hint (env check)
++------------+---------------+------------+
+|      954.0 |         78653 |      35630 |
++------------+---------------+------------+
++--------------------+----------------+
+| variable_name      | variable_value |
++--------------------+----------------+
+| Handler_read_first | 1              |
+| Handler_read_key   | 48             |
+| Handler_read_next  | 1993008        |
++--------------------+----------------+
+$ EXPLAIN 12-01 no hint
++----+-------------+--------+------------+-------+----------------+---------+---------+------+------+----------+-------------+
+| id | select_type | table  | partitions | type  | possible_keys  | key     | key_len | ref  | rows | filtered | Extra       |
++----+-------------+--------+------------+-------+----------------+---------+---------+------+------+----------+-------------+
+|  1 | SIMPLE      | orders | NULL       | index | idx_created_at | PRIMARY | 8       | NULL |  119 |     8.38 | Using where |
++----+-------------+--------+------------+-------+----------------+---------+---------+------+------+----------+-------------+
+$ measure --cold SELECT id, customer_id, amount, created_at FROM orders  WHERE created_at >= '2026-12-01 00:00:00' ORDER BY id LIMIT 10
++------------+---------------+------------+
+| elapsed_ms | page_requests | disk_reads |
++------------+---------------+------------+
+|      394.3 |        114709 |      34418 |
++------------+---------------+------------+
++--------------------+----------------+
+| variable_name      | variable_value |
++--------------------+----------------+
+| Handler_read_first | 1              |
+| Handler_read_key   | 48             |
+| Handler_read_next  | 1923888        |
++--------------------+----------------+
+$ measure --cold SELECT id, customer_id, amount, created_at FROM orders USE INDEX (idx_created_at) WHERE created_at >= '2026-12-01 00:00:00' ORDER BY id LIMIT 10
++------------+---------------+------------+
+| elapsed_ms | page_requests | disk_reads |
++------------+---------------+------------+
+|       73.4 |        242398 |       1479 |
++------------+---------------+------------+
++-------------------+----------------+
+| variable_name     | variable_value |
++-------------------+----------------+
+| Handler_read_key  | 76209          |
+| Handler_read_next | 76201          |
+| Sort_rows         | 10             |
++-------------------+----------------+
+$ rename index test
+ERROR 1176 (42000) at line 5: Key 'idx_created_at' doesn't exist in table 'orders'
++----------+
+| COUNT(*) |
++----------+
+|     7041 |
++----------+
++---------+------+---------------------------------------------------------------------+
+| Level   | Code | Message                                                             |
++---------+------+---------------------------------------------------------------------+
+| Warning | 3128 | Unresolved name `orders`@`select#1` `idx_created_at` for INDEX hint |
++---------+------+---------------------------------------------------------------------+
+Table	Non_unique	Key_name	Seq_in_index	Column_name	Collation	Cardinality	Sub_part	Packed	Null	Index_type	Comment	Index_comment	Visible	Expression
+orders	1	idx_created_at	1	created_at	A	1914538	NULL	NULL		BTREE			YES	NULL
+$ measure --cold 12-13 USE INDEX (same session)
++------------+---------------+------------+
+|       10.3 |         22535 |        165 |
++------------+---------------+------------+
++-------------------+----------------+
+| variable_name     | variable_value |
++-------------------+----------------+
+| Handler_read_key  | 7089           |
+| Handler_read_next | 7081           |
+| Sort_rows         | 10             |
++-------------------+----------------+
+--------------
+SELECT COUNT(*) AS customer_rows FROM orders WHERE customer_id=4242
+--------------
+
++---------------+
+| customer_rows |
++---------------+
+|            20 |
++---------------+
+--------------
+SELECT COUNT(*) AS date_rows FROM orders WHERE created_at >= '2026-01-02'
+--------------
+
++-----------+
+| date_rows |
++-----------+
+|   1994241 |
++-----------+
+--------------
+EXPLAIN SELECT id, amount FROM orders WHERE customer_id = 4242 AND created_at >= '2026-01-02'
+--------------
+
++----+-------------+--------+------------+------+-----------------------------+--------------+---------+-------+------+----------+-------------+
+| id | select_type | table  | partitions | type | possible_keys               | key          | key_len | ref   | rows | filtered | Extra       |
++----+-------------+--------+------------+------+-----------------------------+--------------+---------+-------+------+----------+-------------+
+|  1 | SIMPLE      | orders | NULL       | ref  | idx_customer,idx_created_at | idx_customer | 4       | const |   20 |    50.00 | Using where |
++----+-------------+--------+------------+------+-----------------------------+--------------+---------+-------+------+----------+-------------+

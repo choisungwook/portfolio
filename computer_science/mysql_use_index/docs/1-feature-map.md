@@ -1,103 +1,242 @@
-# 1. 기능 지도: 쿼리 실행 흐름과 InnoDB 인덱스 구조
+# 1. 배경 지식: 페이지, 버퍼 풀, 인덱스와 옵티마이저
 
-이 핸즈온은 MySQL의 `USE INDEX`를 세 가지 관점에서 다룹니다. index hint가 쿼리를 빠르게 만드는 경우, `COUNT(*)`에 붙였을 때 발생하는 현상, 그리고 그 내부 실행 과정을 3D 자료로 확인하는 과정입니다. 세 문서 모두 결국 **"쿼리가 어느 B+Tree를 얼마나 넓게 읽는가"**라는 하나의 질문으로 모입니다. 데이터베이스 내부 동작에 익숙하지 않은 소프트웨어 엔지니어도 이후 시나리오를 막힘없이 따라갈 수 있도록, MySQL의 쿼리 실행 단계와 InnoDB 저장 구조, 그리고 실행 계획 관측 도구를 먼저 정리합니다.
+## 목차
 
-## 전체 실행 흐름과 시나리오 구성
+- [MySQL에서 주문 한 건을 조회하는 과정](#mysql에서-주문-한-건을-조회하는-과정)
+- [page와 buffer pool](#page와-buffer-pool)
+  - [버퍼 풀이 가득 찼을 때의 페이지 교체](#버퍼-풀이-가득-찼을-때의-페이지-교체)
+- [기본 키와 인덱스](#기본-키와-인덱스)
+  - [PRIMARY와 Secondary Index](#primary와-secondary-index)
+  - [주문 한 건은 각 인덱스에 어떻게 기록될까?](#주문-한-건은-각-인덱스에-어떻게-기록될까)
+  - [고객 번호로 주문 금액을 찾는 과정](#고객-번호로-주문-금액을-찾는-과정)
+  - [옵티마이저의 인덱스 후보 선정](#옵티마이저의-인덱스-후보-선정)
+- [PRIMARY와 Secondary Index의 크기 차이](#primary와-secondary-index의-크기-차이)
+- [optimizer와 USE INDEX의 관계](#optimizer와-use-index의-관계)
+  - [같은 SQL을 다시 실행할 때 드는 비용](#같은-sql을-다시-실행할-때-드는-비용)
+  - [옵티마이저의 예상이 빗나가는 경우](#옵티마이저의-예상이-빗나가는-경우)
+- [관측 도구와 EXPLAIN 읽는 법](#관측-도구와-explain-읽는-법)
+  - [EXPLAIN 주요 컬럼](#explain-주요-컬럼)
+  - [Handler_read_* 주요 변수](#handler_read_-주요-변수)
+- [참고 문서](#참고-문서)
 
-SQL 한 줄이 MySQL 서버 안에서 거치는 단계, 각 단계를 관측하는 도구, 그리고 index hint가 개입하는 위치는 다음과 같습니다.
+같은 주문 10건을 반환하는 두 쿼리가 각각 35,631페이지와 165페이지를 읽었습니다. [다음 실습](./2-use-index-hint.md)에서 이 차이가 왜 생기는지 이해하기 위해, 먼저 주문 한 건을 찾는 과정을 따라가 보겠습니다.
 
-```mermaid
-flowchart TD
-  C["Client<br/>SQL 전송"] --> P["Parser<br/>USE INDEX를 테이블 속성으로 기록"]
-  P --> O["Optimizer<br/>후보 인덱스의 비용 추정, 실행 계획 선택"]
-  H["index hint<br/>USE / FORCE / IGNORE INDEX"] -. "후보 목록 변경" .-> O
-  O --> E["Executor<br/>handler API로 행 요청"]
-  E --> I["InnoDB<br/>B+Tree page 탐색"]
-  I --> BP["Buffer Pool<br/>메모리의 page 캐시"]
-  BP -. "없는 page만 디스크 읽기" .-> D["Disk<br/>orders.ibd"]
-  O -. "EXPLAIN" .-> X1["실행 계획 관측"]
-  E -. "Handler_read_*" .-> X2["읽은 행 수 관측"]
-  D -. "Innodb_pages_read" .-> X3["디스크 page 수 관측"]
+## MySQL에서 주문 한 건을 조회하는 과정
+
+주문 조회 앱에서 주문 번호가 `76639`인 주문의 금액을 요청했다고 가정하겠습니다. 앱이 MySQL 서버에 보내는 SQL은 다음과 같습니다.
+
+```sql
+SELECT amount FROM orders WHERE id = 76639;
 ```
 
-각 시나리오는 위 흐름의 특정 지점을 실측과 시각화로 검증합니다.
+MySQL 서버 안에서 **SQL 처리 계층**은 어떤 데이터를 어떻게 찾을지 결정하고, **InnoDB 스토리지 엔진**은 그 계획에 따라 데이터를 읽습니다. 파란 화살표를 따라가면 **페이지 C**를 읽는 과정을 볼 수 있습니다. 주황색 테두리는 페이지 전체를, 그 안의 주황색 줄은 앱이 요청한 **주문 한 건**을 표시합니다.
 
-| 학습 주제 | 사용 도구 | 문서 |
-| --- | --- | --- |
-| optimizer의 인덱스 선택 원리와 `USE INDEX` 효과 | `EXPLAIN`, `EXPLAIN ANALYZE`, `measure.sh` | [2. USE INDEX의 동작 원리와 실행 계획 개선](./2-use-index-hint.md) |
-| `USE INDEX`와 `FORCE INDEX`의 차이, hint가 손해인 조건 | `EXPLAIN`, `measure.sh` | [2. USE INDEX의 동작 원리와 실행 계획 개선](./2-use-index-hint.md) |
-| `COUNT(*)`의 인덱스 선택 규칙과 hint의 영향 | `EXPLAIN`, `measure.sh` | [3. COUNT(*)와 USE INDEX의 관계](./3-count-use-index.md) |
-| buffer pool 상태에 따른 실행 계획 변화와 고정 | `EXPLAIN`, `information_schema.innodb_buffer_page` | [3. COUNT(*)와 USE INDEX의 관계](./3-count-use-index.md) |
-| 위 실행 과정의 단계별 3D 재생 | `viz/index.html` | [4. 3D 자료로 실행 과정 따라가기](./4-3d-visualization.md) |
+![디스크의 A~D 중 주문 76639가 든 페이지 C 전체를 버퍼 풀에 읽어 온 뒤 앱에 금액 46643을 반환한다.](../imgs/page-buffer-pool.png)
 
-## 쿼리 실행 4단계와 비용 결정 원리
+1. **앱**이 MySQL 서버에 `SELECT` 문을 보냅니다.
+2. **파서**가 SQL의 문법과 구조를 분석하고, **옵티마이저**가 주문을 찾을 방법을 고릅니다. 이 예에서는 주문 번호 순으로 정리된 `PRIMARY` 인덱스를 이용합니다.
+3. **실행기**가 계획에 따라 InnoDB에 주문 번호 `76639`에 해당하는 행을 요청합니다.
+4. **InnoDB**는 인덱스를 따라가면서 필요한 데이터 조각인 페이지가 메모리의 버퍼 풀에 있는지 확인합니다. 있으면 그 페이지를 바로 사용합니다.
+5. **버퍼 풀에 페이지 C가 없으면** 디스크에서 C 전체를 읽어 옵니다. 그림의 위쪽 C는 이렇게 메모리에 보관한 사본입니다.
+6. **InnoDB**가 찾은 행을 실행기에 전달하면 MySQL 서버는 앱이 요청한 금액 `46643`을 반환합니다.
 
-MySQL 서버는 SQL을 받으면 네 단계로 처리합니다. 먼저 **Parser**가 SQL 문법을 해석해 내부 구조로 만들고, `USE INDEX` 같은 hint도 이 시점에 테이블 메타데이터로 기록합니다. 다음으로 **Optimizer**가 테이블과 인덱스의 통계를 바탕으로 여러 실행 전략의 예상 비용을 계산해 가장 저렴한 실행 계획을 선택합니다. 이어서 **Executor**가 확정된 실행 계획에 따라 스토리지 엔진인 **InnoDB**에 행을 요청하고, InnoDB가 실제 데이터를 찾아 돌려줍니다.
+## page와 buffer pool
 
-Executor와 InnoDB 사이의 인터페이스를 **handler API**라고 합니다. "인덱스의 첫 항목을 달라", "다음 항목을 달라", "특정 키에 해당하는 행을 달라" 같은 요청이 행 단위로 오가며, `Handler_read_next` 같은 상태 변수는 바로 이 API 호출 횟수를 기록합니다.
+앱이 받은 값은 숫자 하나인데, 왜 그림의 ⑤에서는 16KB를 읽을까요? InnoDB가 디스크에서 데이터를 읽는 단위가 **페이지(page)**이기 때문입니다. 이 실습에서 페이지 한 장의 크기는 16KB입니다. 주문 여러 건이 한 페이지에 함께 들어가므로 주문 한 건만 필요해도 그 페이지 전체를 읽어 옵니다.
 
-InnoDB는 디스크와 메모리 사이에서 데이터를 행 단위가 아니라 **16KB 크기의 page 단위**로 읽고 씁니다. 단 한 행만 필요하더라도 그 행이 속한 16KB page 전체를 읽어 와야 합니다. InnoDB는 요청받은 page를 먼저 메모리 캐시인 **buffer pool**에서 찾고, 메모리에 없을 때만 디스크에서 읽어 buffer pool에 올립니다. 쿼리 응답 시간의 대부분은 이 page 읽기 비용에서 결정됩니다. 그리고 어느 B+Tree의 어느 범위를 읽을지는 이미 Optimizer 단계에서 확정되며, Executor와 InnoDB는 실행 도중 계획을 바꾸지 않습니다.
+**버퍼 풀(buffer pool)**은 InnoDB가 읽어 온 페이지를 보관하는 메모리 영역입니다. 그림 하단의 **테이블스페이스(tablespace)**는 테이블의 데이터와 인덱스가 저장되는 디스크 공간입니다. 버퍼 풀 안의 루트와 중간 페이지는 다음에 읽을 페이지를 알려 주고, 마지막 리프 페이지 C에 주문이 들어 있습니다. 그림에서는 루트와 중간 페이지가 이미 메모리에 있다고 가정합니다. A~D는 페이지를 구분하기 위해 붙인 이름입니다. C 안에는 주문 번호 세 개만 예로 표시했습니다.
 
-Optimizer는 실제 데이터를 미리 읽어 보지 않고, 테이블에 저장된 통계 정보만으로 비용을 추정합니다. 인덱스마다 "조건에 맞는 행이 대략 몇 건인가"를 계산하고, 그 행을 읽는 데 드는 page I/O 비용과 정렬(CPU·메모리) 비용을 합산해 가장 싼 계획을 고릅니다. 문제는 통계가 조건에 맞는 행의 **개수**는 알려 주지만, 그 행들이 테이블의 **물리적 어느 위치**에 몰려 있는지는 알려 주지 않는다는 점입니다. [시나리오 2](./2-use-index-hint.md)에서 다루는 느린 쿼리는 바로 이 통계의 구조적 빈틈에서 발생합니다.
+그림의 ④와 ⑤는 인덱스를 탐색하면서 필요한 페이지마다 반복됩니다. 따라서 주문 한 건을 찾을 때 여러 페이지를 읽을 수도 있습니다. 예를 들어 다음에 주문 `76640`을 조회할 때 페이지 C가 버퍼 풀에 남아 있다면, ④에서 C를 바로 사용하므로 ⑤를 건너뜁니다.
 
-## InnoDB의 저장 구조: PRIMARY와 secondary index
+### 버퍼 풀이 가득 찼을 때의 페이지 교체
 
-MySQL의 기본 스토리지 엔진인 InnoDB는 모든 인덱스를 **B+Tree** 자료구조로 관리합니다. B+Tree는 최상단 root page와 중간 internal page를 거쳐 가장 아래층의 **leaf page**에 도달하는 정렬된 트리이며, leaf page들은 서로 양방향 링크로 연결되어 있어 특정 지점을 찾은 뒤 범위(range)를 순차적으로 읽기 유리합니다.
+버퍼 풀에 네 장만 들어간다고 가정해 보겠습니다. A부터 D까지 네 페이지가 이미 들어 있는데 다음 조회에 E가 필요합니다. 버퍼 풀에 E가 없는 상황을 **캐시 미스(cache miss)**라고 합니다.
 
-InnoDB에서 반드시 이해해야 할 핵심 특징은 **테이블 데이터 자체가 기본 키(PRIMARY KEY) 순서로 정렬된 하나의 B+Tree**라는 점입니다. 이 트리를 **clustered index(PRIMARY)**라고 부릅니다. PRIMARY의 leaf page에는 키뿐 아니라 해당 행의 모든 컬럼 데이터가 통째로 들어 있습니다. 따라서 InnoDB에서 "테이블 풀 스캔(full table scan)"을 수행한다는 것은 PRIMARY B+Tree의 leaf page를 처음부터 끝까지 순차적으로 읽는 동작과 같습니다.
+![버퍼 풀의 네 자리가 모두 찼다. 디스크와 내용이 같은 A를 메모리에서 내보낸 뒤 그 자리에 디스크의 E를 읽어 온다. 디스크에는 A와 E가 모두 남는다.](../imgs/buffer-pool-eviction.png)
 
-반면 `CREATE INDEX`로 추가하는 **secondary index**는 PRIMARY와 완전히 별개로 유지되는 B+Tree입니다. secondary index의 leaf page에는 전체 행이 아니라 **(인덱스 컬럼 값, PRIMARY KEY 값)** 쌍만 저장됩니다. 저장하는 데이터가 훨씬 작기 때문에 같은 200만 행이라도 전체 page 수가 크게 줄어듭니다. 이 실습의 `orders` 테이블에서 PRIMARY는 560MB(35,840 page)인 반면, secondary index는 39MB에서 54MB(2,468~3,431 page) 수준입니다.
+그림에서 바뀐 곳은 버퍼 풀의 첫 번째 자리입니다. InnoDB가 A를 교체 대상으로 골랐다고 가정했습니다. **A의 메모리 사본을 내보내도 디스크에 저장된 A는 그대로 남습니다.** 나중에 A가 다시 필요하면 디스크에서 다시 읽어 옵니다.
 
-| 구분 | PRIMARY (clustered index) | secondary index |
-| --- | --- | --- |
-| leaf page에 저장되는 내용 | 행 전체 데이터 (모든 컬럼) | 인덱스 컬럼 값과 PK(`id`) |
-| 이 실습에서의 크기 | 35,840 page (560MB) | 2,468~3,431 page (39~54MB) |
-| 정렬 순서 | PK(`id`) 오름차순 | 인덱스 컬럼 오름차순, 동률이면 PK(`id`) 오름차순 |
-| 인덱스에 없는 컬럼 조회 시 | leaf에 이미 있으므로 추가 탐색 없음 | 찾은 PK로 PRIMARY 트리를 root부터 다시 탐색 |
+어떤 페이지를 내보낼지는 운영체제의 페이지 교체와 비슷한 문제입니다. InnoDB는 자체적으로 [변형된 LRU(Least Recently Used) 알고리즘](https://dev.mysql.com/doc/refman/8.4/en/innodb-buffer-pool.html)을 사용합니다. 페이지 목록을 새 영역(Young)과 오래된 영역(Old)으로 나누고, 새로 읽은 페이지는 Old 영역의 앞쪽에 넣습니다. 재사용 조건을 충족한 페이지는 Young 영역으로 옮기고, 오랫동안 사용하지 않은 페이지는 Old 영역 끝에서 교체 후보가 됩니다. 이렇게 하면 한 번만 훑고 지나가는 페이지가 자주 쓰는 페이지를 밀어내는 현상을 줄일 수 있습니다.
 
-secondary index로 조건에 맞는 항목을 찾았는데, `SELECT` 절이나 다른 `WHERE` 조건에 그 인덱스에 없는 컬럼이 필요하다면 InnoDB는 얻어 낸 PK 값을 가지고 PRIMARY B+Tree를 root부터 leaf까지 한 번 더 탐색해야 합니다(PK lookup). 조건에 맞는 행이 수천 건 이하로 적을 때는 이 추가 탐색 비용이 크지 않지만, 수십만 행 이상이면 차라리 PRIMARY 전체를 순차 스캔하는 것보다 비싸집니다.
+교체할 때는 메모리의 변경 내용이 디스크에 반영됐는지도 중요합니다.
 
-반대로 쿼리에 필요한 모든 컬럼이 secondary index 안에 이미 포함되어 있어 PRIMARY 트리를 전혀 읽지 않아도 되는 경우를 **covering index**라고 합니다. covering index가 적용되면 `EXPLAIN`의 `Extra` 컬럼에 `Using index`가 표시됩니다.
+- **클린 페이지(Clean Page)**는 그림의 A처럼 디스크와 내용이 같아 추가로 쓸 필요가 없습니다.
+- **더티 페이지(Dirty Page)**는 메모리에서 수정한 내용이 아직 디스크에 반영되지 않았습니다. 그 공간을 재사용하려면 먼저 변경 내용을 디스크에 기록해야 합니다. InnoDB는 [백그라운드에서 미리 기록하는 작업](https://dev.mysql.com/doc/refman/8.4/en/innodb-buffer-pool-flushing.html)도 수행합니다.
+
+이 실습의 버퍼 풀은 256MB로, 16KB 페이지 16,384장에 해당합니다. 페이지를 교체하면서 같은 자리를 재사용할 수 있으므로 [한 쿼리가 읽어 온 페이지의 누적 수](./2-use-index-hint.md#실행-경로-비교)는 이보다 클 수 있습니다.
+
+## 기본 키와 인덱스
+
+주문 200만 건 중에서 InnoDB는 어떻게 `76639`가 있는 페이지를 찾을까요? 먼저 주문 번호와 고객 번호의 차이를 살펴보겠습니다.
+
+- **주문 번호(`id`)**는 주문마다 다릅니다. 이처럼 테이블에서 한 행을 유일하게 구분하도록 지정한 열 또는 열의 조합을 **기본 키(Primary Key, PK)**라고 합니다.
+- **고객 번호(`customer_id`)**는 한 고객이 여러 번 주문하면 반복됩니다. 이 실습에서는 고객 한 명당 주문이 20건입니다.
+
+**인덱스(index)**는 특정 열의 값 순서로 항목을 정리해 원하는 데이터를 빠르게 찾도록 만든 자료 구조입니다. 이 실습에서는 **인덱스 하나가 여러 층의 페이지로 이루어진 B+Tree 한 그루**입니다. 트리에서 가지가 갈라지는 지점도, 가지 끝도 각각 페이지 한 장입니다.
+
+맨 위의 **루트 페이지**와 그 아래의 **중간 페이지**에는 검색 범위를 나누는 기준값과 다음 페이지를 가리키는 정보가 들어 있습니다. 기준값을 따라 내려가면 실제 항목이 있는 **리프 페이지(leaf page)**에 도착합니다. 리프 페이지끼리는 키 순서로 연결되어 있어 다음 범위를 이어서 읽을 수 있습니다.
+
+### PRIMARY와 Secondary Index
+
+[`orders` 테이블을 만들 때](../db/init.sql) `PRIMARY KEY (id)`를 지정했습니다. InnoDB는 이 테이블의 주문을 `id` 순서로 정리하고 리프 페이지에 **주문의 모든 열**을 저장합니다. 이처럼 행 자체를 담은 인덱스를 **클러스터형 인덱스(clustered index)**라고 합니다. 이 테이블에서는 기본 키가 그 기준이 되며, 실행 계획에 표시되는 인덱스 이름이 **`PRIMARY`**입니다. 테이블 전체를 훑는 풀 스캔은 이 리프 페이지들을 처음부터 끝까지 읽는 작업입니다.
+
+고객 번호로 주문을 찾을 때는 주문 번호 순서만으로는 어디서부터 읽어야 할지 알기 어렵습니다. InnoDB에서 클러스터형 인덱스를 제외한 나머지 인덱스를 **Secondary Index**라고 합니다. 이 실습에서는 `PRIMARY`가 클러스터형 인덱스이고, `CREATE INDEX`로 만든 네 개가 모두 Secondary Index입니다. `idx_customer`의 리프 페이지에는 고객 번호와 해당 주문의 기본 키인 `id`가 함께 들어갑니다. 아래처럼 인덱스를 만들 때 `customer_id`만 지정해도 InnoDB가 기본 키를 함께 저장합니다. 실습 환경을 준비할 때 이미 실행한 구문입니다.
+
+```sql
+CREATE INDEX idx_customer ON orders (customer_id);
+```
+
+### 주문 한 건은 각 인덱스에 어떻게 기록될까?
+
+이 실습에서는 **인덱스 하나가 B+Tree 하나**입니다. 페이지 한 장은 트리의 노드 하나에 해당합니다. 루트와 중간 페이지는 다음에 찾아갈 페이지를 안내하고, 리프 페이지에는 주문 데이터나 Secondary Index 항목이 들어 있습니다.
+
+아래 그림은 주문 네 건을 골라 세 인덱스의 리프 페이지에 어떤 순서로 담기는지 보여 줍니다. 트리의 층과 페이지 수는 단순화했고, `PRIMARY`의 여섯 열 중 두 열만 표시했습니다. 주문 시각은 월과 일만 표시했습니다.
+
+![세 B+Tree의 리프에 같은 주문 네 건이 각각 한 번씩 기록된다. 파란색 주문 76639는 고객 번호 순으로 정렬하면 위치가 바뀐다.](../imgs/index-per-row.png)
+
+파란색 주문 `76639`를 따라가 보세요. `PRIMARY`에는 주문 한 행 전체가, `idx_customer`에는 고객 번호와 주문 번호가, `idx_created_at`에는 주문 시각과 주문 번호가 들어갑니다. 이렇게 Secondary Index에 주문 한 건을 가리키는 값들을 묶어 놓은 것이 **인덱스 항목 하나**입니다.
+
+고객 `4242`가 주문을 두 번 하면 어떻게 될까요? `idx_customer`에는 `(4242, 76639)`와 `(4242, 176639)`가 나란히 들어갑니다. 고객 번호가 같아도 주문 번호가 다르므로 두 항목으로 남습니다. 그래서 이 실습처럼 주문이 200만 건이면 **각 Secondary Index에도 주문마다 하나씩 200만 개의 항목**이 있습니다.
+
+### 고객 번호로 주문 금액을 찾는 과정
+
+다음 쿼리는 고객 `4242`의 주문 번호와 금액을 조회합니다.
+
+```sql
+SELECT id, amount FROM orders WHERE customer_id = 4242;
+```
+
+아래 그림에서 위쪽 트리의 리프는 고객 번호 순으로, 아래쪽 트리의 리프는 주문 번호 순으로 정렬되어 있습니다. 각 페이지에서 일부 값만 표시했습니다. 가지가 갈라지는 원리를 보여 주기 위해 기준값을 예시로 정하고 한 페이지에서 두 갈래로만 나누었습니다.
+
+![고객 번호 순으로 정렬한 Secondary Index와 주문 번호 순으로 정렬한 PRIMARY의 루트, 중간, 리프 페이지. 고객 4242의 주문 번호 76639로 페이지 C를 찾는다.](../imgs/index-lookup.png)
+
+각 트리에서 **① 루트 → ② 중간 → ③ 리프** 순서로 화살표를 따라갑니다. 찾는 값이 기준값보다 작으면 왼쪽, 크거나 같으면 오른쪽으로 내려갑니다.
+
+1. **고객 번호로 검색**합니다. `4242`는 `4000`보다 크고 `6000`보다 작으므로 오른쪽, 왼쪽 순으로 내려갑니다. 주황색 테두리의 리프 페이지에서 고객의 주문 20건 중 하나인 `76639`를 찾습니다.
+2. **주문 번호로 검색**합니다. 아래쪽 트리에서 `76639`는 `70000`보다 크고 `90000`보다 작으므로 리프 페이지 C에 도착합니다. 첫 그림에서 버퍼 풀에 읽어 온 바로 그 페이지입니다.
+
+`idx_customer`에는 금액이 없으므로 주문 번호 `76639`를 이용해 `PRIMARY`에서 해당 행을 찾습니다. 이런 추가 탐색을 **PK lookup**이라고 합니다. 주문 20건의 금액을 모두 얻으려면 각 주문에 대해 이 과정을 거칩니다.
+
+반대로 위 쿼리에서 `amount`를 빼고 주문 번호만 조회하면 조건에 쓰는 `customer_id`와 결과로 필요한 `id`가 모두 `idx_customer`에 있습니다. 이렇게 쿼리에 필요한 열을 모두 갖춘 인덱스를 그 쿼리의 **커버링 인덱스(covering index)**라고 합니다.
+
+### 옵티마이저의 인덱스 후보 선정
+
+앞에서는 고객 번호로 주문을 찾았습니다. 이번에는 고객 번호와 날짜를 함께 지정합니다. 고객 번호부터 찾는 방법과 날짜부터 찾는 방법 중 MySQL은 어느 쪽을 선택할까요?
+
+실습 환경에서 다음 SQL을 실행하면 `EXPLAIN`으로 MySQL이 선택한 실행 계획을 확인할 수 있습니다.
+
+```sql
+EXPLAIN SELECT id, amount
+FROM orders
+WHERE customer_id = 4242 AND created_at >= '2026-01-02';
+```
+
+![옵티마이저가 왼쪽의 여러 인덱스에서 idx_customer와 idx_created_at을 후보로 추린 뒤 idx_customer를 선택한다.](../imgs/index-candidates.png)
+
+왼쪽의 점 세 개는 테이블에 인덱스가 더 있을 수 있다는 뜻입니다. 실습 테이블에는 그림에 이름을 적은 다섯 개가 있습니다.
+
+1. 옵티마이저는 조회 조건에 사용할 수 있는 인덱스를 추립니다. 이 쿼리의 `possible_keys`에는 고객 번호로 찾는 `idx_customer`와 날짜로 찾는 `idx_created_at`이 표시됩니다.
+2. 고객 번호 조건에 맞는 주문은 20건이고, 날짜 조건에 맞는 주문은 1,994,241건입니다. 그림의 숫자는 각 조건을 따로 적용해 센 값입니다. 옵티마이저는 실행 전에 통계 등을 이용해 비용을 추정합니다.
+3. 실습에서 `key`는 `idx_customer`였습니다. 고객 번호로 주문 20건을 찾은 뒤 날짜 조건을 확인하는 계획입니다.
+
+## PRIMARY와 Secondary Index의 크기 차이
+
+왼쪽의 노트 한 장은 16KB 리프 페이지입니다. 두 페이지에서 주문 `76639`에 해당하는 한 줄을 골라 오른쪽에 확대했습니다. **`PRIMARY`의 리프에는 주문 한 행의 여섯 열이 모두 들어갑니다.** 고객 번호로 검색하는 `idx_customer`에는 고객 번호와 기본 키인 주문 번호만 들어갑니다.
+
+![16KB 리프 페이지에서 주문 76639 한 줄을 확대하면 열 값은 PRIMARY에서 여섯 열 245바이트, idx_customer에서 두 열 12바이트다.](../imgs/index-record.png)
+
+이 주문은 `memo` 값만 220바이트입니다. [MySQL 자료형별 저장 크기](https://dev.mysql.com/doc/refman/8.4/en/storage-requirements.html)를 기준으로 열 값만 더하면 `PRIMARY`는 245바이트, `idx_customer`는 12바이트입니다. 실제 레코드에는 문자열 길이와 레코드 헤더 같은 관리 정보도 들어갑니다.
+
+두 인덱스는 모두 주문 200만 건을 담습니다. **한 항목이 작을수록 같은 16KB 페이지에 더 많은 항목이 들어가고, 전체 주문을 저장하는 데 필요한 페이지 수도 줄어듭니다.**
+
+![16KB 리프 페이지 한 장에 PRIMARY는 평균 약 56건, idx_customer는 약 928건의 항목이 들어간다.](../imgs/index-size.png)
+
+주문 200만 건을 [실습에서 확인한 리프 페이지 수](./setup.md#동작-확인)로 나누면 `PRIMARY`는 35,719장에 **장당 약 56건**, `idx_customer`는 2,156장에 **장당 약 928건**입니다. 같은 크기의 페이지에 Secondary Index 항목이 약 16.6배 더 들어갑니다. 그림의 칸 수는 평균을 반올림한 값이며, 실제 페이지마다 항목 수는 다를 수 있습니다.
+
+아래 표의 전체 페이지 수에는 리프 외에 루트와 중간 페이지 등도 포함됩니다.
+
+| 인덱스 | leaf에 저장되는 내용 | 전체 page | 크기 |
+| --- | --- | --- | --- |
+| PRIMARY | 행 전체 (`id`, `customer_id`, `status`, `amount`, `created_at`, `memo`) | 35,840 | 560MB |
+| `idx_created_at` | `created_at`, `id` | 2,661 | 42MB |
+| `idx_customer` | `customer_id`, `id` | 2,468 | 39MB |
+| `idx_status` | `status`, `id` | 2,725 | 43MB |
+| `idx_status_created` | `status`, `created_at`, `id` | 3,431 | 54MB |
+
+이 실습의 버퍼 풀은 256MB입니다. 39MB인 `idx_customer`는 통째로 들어갈 수 있지만 560MB인 `PRIMARY`는 한 번에 다 들어가지 않습니다. [전체 주문 수를 세는 실습](./3-count-use-index.md)에서 같은 쿼리를 반복해도 어떤 인덱스를 읽느냐에 따라 디스크에서 다시 읽는 페이지 수가 달라지는 이유입니다.
+
+다만 금액처럼 Secondary Index에 없는 열을 조회할 때는 PK lookup 비용도 고려해야 합니다. 조건에 맞는 주문이 많으면 주문마다 `PRIMARY`를 찾아가는 것보다 처음부터 `PRIMARY`를 순서대로 읽는 편이 더 빠를 수 있습니다.
+
+## optimizer와 USE INDEX의 관계
+
+MySQL에서 쿼리의 실행 계획을 고르는 구성 요소를 **옵티마이저(optimizer)**라고 합니다. 옵티마이저는 통계 등을 바탕으로 비용을 추정하기 때문에, "조건에 맞는 행이 테이블 끝에 몰려 있다" 같은 분포를 모른 채 비효율적인 인덱스를 고를 수 있습니다. `USE INDEX`는 optimizer가 고를 수 있는 후보를 줄일 뿐 최종 결정은 여전히 optimizer가 내리므로, hint를 붙여도 풀 스캔 쪽이 비용이 덜 든다고 판단하면 지정한 인덱스를 쓰지 않습니다.
+
+### 같은 SQL을 다시 실행할 때 드는 비용
+
+이 실습처럼 일반 `SELECT` 문을 MySQL 서버에 보낼 때는 같은 SQL을 다시 보내도 서버가 매번 SQL을 해석하고 실행 계획을 세웁니다. 버퍼 풀에 필요한 페이지가 이미 있어도 이 과정은 거칩니다. 버퍼 풀은 데이터와 인덱스 페이지를 보관하는 공간입니다.
+
+애플리케이션에서 같은 연결로 [Prepared Statement](https://dev.mysql.com/doc/refman/8.4/en/statement-caching.html)를 반복 실행하면 서버가 미리 해석한 SQL의 내부 구조를 재사용할 수 있습니다. 그렇다고 처음 선택한 인덱스가 이후 실행에서도 고정된다는 뜻은 아닙니다.
+
+[`measure.sh`](../measure.sh)의 `elapsed_ms`에는 계획을 세우는 시간도 포함됩니다. 이 중 얼마를 계획 수립에 썼는지 알아보기 위해 [다음 실습](./2-use-index-hint.md)의 12월 13일 주문 조회를 MySQL 8.4.7에서 별도로 측정했습니다.
+
+[Performance Schema](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-query-profiling.html)는 SQL 문 전체와 그 안의 각 처리 단계에 걸린 시간을 기록합니다. 같은 실행에서 [초기 최적화(`optimizing`), 통계 계산(`statistics`), 실행 준비(`preparing`)](https://dev.mysql.com/doc/refman/8.4/en/general-thread-states.html) 시간을 더한 뒤 SQL 문 전체 시간으로 나눴습니다. 세 단계의 합은 **계획 수립에 관련된 시간의 근삿값**입니다. SQL 파싱이나 테이블 열기 시간은 분자에 포함하지 않았습니다.
+
+힌트 유무별로 MySQL 재시작 직후 첫 조회와 같은 연결에서 바로 반복한 조회를 한 쌍으로 묶어 다섯 번씩 측정했습니다. 아래는 [각 실행의 측정값](../results/plan-timing.tsv)을 조건별로 집계한 결과입니다.
+
+| 조회 방법 | 측정 시점 | 계획 관련 시간 | SQL 전체 시간 | 계획 관련 비중 |
+| --- | --- | ---: | ---: | ---: |
+| 힌트 없음 | 재시작 직후 | 0.723ms | 425.18ms | 0.15% |
+| `USE INDEX (idx_created_at)` | 재시작 직후 | 0.671ms | 10.96ms | 6.13% |
+| 힌트 없음 | 바로 재실행 | 0.200ms | 532.51ms | 0.04% |
+| `USE INDEX (idx_created_at)` | 바로 재실행 | 0.053ms | 5.65ms | 0.93% |
+
+각 열은 다섯 번의 중앙값입니다. 비중은 실행마다 먼저 계산한 뒤 중앙값을 구했으므로 표의 두 시간을 나눈 값과 조금 다를 수 있습니다. 원본에서 `plain`은 힌트 없음, `hinted`는 힌트 사용이며 `_us`는 마이크로초 단위입니다.
+
+재시작 직후 두 쿼리는 계획 수립에 모두 약 0.7ms를 썼습니다. 힌트를 사용한 쪽의 비중이 6.13%로 더 큰 이유는 전체 시간이 약 11ms로 짧아졌기 때문입니다. 이 실습에서 성능을 크게 좌우한 것은 선택한 계획으로 실제 몇 행을 읽었는지입니다. 서버 상태와 계측 비용에 따라 수치는 달라지며, 다음 장의 페이지 측정은 별도 실행에서 얻은 결과입니다.
+
+### 옵티마이저의 예상이 빗나가는 경우
+
+[다음 실습](./2-use-index-hint.md)에서는 옵티마이저가 주문 시각 인덱스를 검토한 뒤, 정렬을 피하려고 `PRIMARY`를 최종 선택합니다. 두 경로를 비교하는 일은 실행 전에 끝납니다. 예상과 달랐던 것은 **주문 번호 순으로 몇 행을 읽어야 날짜 조건을 만족하는 주문 10건을 찾을 수 있는가**입니다.
+
+예를 들어 주문 번호가 커질수록 주문 시각도 늦어지는 서비스에서 최근 주문을 오래된 주문 번호부터 찾으면, 조건에 맞는 주문은 대부분 맨 뒤에 있습니다. 이때 `ORDER BY id LIMIT 10`을 보고 앞부분에서 곧 10건을 찾을 것으로 예상하면 읽을 양을 크게 과소평가합니다. [MySQL 공식 문서](https://dev.mysql.com/doc/refman/8.4/en/switchable-optimizations.html)도 정렬된 인덱스를 우선하는 판단이 데이터의 균등 분포를 가정해 빗나갈 수 있다고 설명합니다.
 
 ## 관측 도구와 EXPLAIN 읽는 법
 
-이 핸즈온에서는 세 가지 도구를 조합해 쿼리의 내부 동작을 검증합니다. 각 도구는 서로 다른 실행 계층의 정보를 보여 줍니다.
+이 핸즈온은 세 가지 도구로 쿼리 동작을 확인합니다.
 
-| 도구 | 관측 계층 | 답하는 질문 |
-| --- | --- | --- |
-| `EXPLAIN` | Optimizer | 어떤 인덱스를 선택했고, 몇 행을 읽을 것으로 추정했는가 |
-| `Handler_read_*` | Executor | 실행 엔진이 스토리지 엔진에 실제로 몇 행을 요청했는가 |
-| `Innodb_pages_read` | InnoDB | 메모리 캐시에 없어 디스크에서 실제로 몇 page를 읽었는가 |
+| 도구 | 답하는 질문 |
+| --- | --- |
+| `EXPLAIN` | optimizer가 어떤 인덱스를 골랐고, 몇 행을 읽을 것으로 추정했는가 |
+| `Handler_read_*` | 실행 엔진이 행을 읽기 위해 어떤 요청을 몇 번 보냈는가 |
+| `Innodb_pages_read` (`measure.sh`의 `disk_reads`) | 디스크에서 실제로 몇 page를 읽었는가 |
 
-`EXPLAIN`의 `rows`는 실행 전 **추정치**이고, `Handler_read_*`는 실행 후 **실측치**입니다. 두 값의 차이가 수백 배 이상 벌어진다면 optimizer의 통계 가정이 실제 데이터 분포와 크게 어긋났다는 신호입니다. 시나리오 2에서 이 차이는 추정 2,719행 대 실측 1,993,008행으로 나타납니다.
+`EXPLAIN`의 `rows`는 실행 전 추정치이고 `Handler_read_*`는 실행 후 실측치입니다. 두 값이 수백 배 이상 벌어지면 optimizer의 추정이 실제 데이터와 크게 어긋났다는 신호입니다.
 
 ### EXPLAIN 주요 컬럼
 
-이후 시나리오에서 자주 등장하는 `EXPLAIN` 출력 컬럼의 의미는 다음과 같습니다.
+시나리오에서 자주 보는 `EXPLAIN` 컬럼의 의미입니다.
 
 | 컬럼 | 의미 | 시나리오에서 자주 보는 값 |
 | --- | --- | --- |
-| `type` | 인덱스를 읽는 접근 방식 | `ref`(동등 `=` 조건 탐색), `range`(특정 범위 탐색), `index`(인덱스 전체 순회), `ALL`(PRIMARY 전체 풀 스캔) |
-| `possible_keys` | 조건을 처리할 수 있는 후보 인덱스 목록 | `idx_created_at` 등. `NULL`이면 조건에 쓸 후보 인덱스가 없음 |
-| `key` | optimizer가 최종 선택한 인덱스 | `PRIMARY`, `idx_created_at` 등. `NULL`이면 인덱스 미사용 |
-| `rows` | optimizer가 읽을 것으로 추정한 행 수 | 실제 읽은 행 수와 다를 수 있음 |
-| `filtered` | 읽은 행 중 `WHERE` 조건을 통과할 것으로 추정한 비율(%) | `100.00`이면 읽은 행이 모두 조건을 만족한다고 추정 |
-| `Extra` | 추가 실행 정보 | `Using index`(covering index), `Using where`(엔진에서 받은 행에 추가 조건 필터링), `Using filesort`(별도 정렬 단계 수행), `Using index condition`(인덱스 단계에서 조건 먼저 필터링), `Using MRR`(PK lookup 전 PK를 정렬해 디스크 I/O 최적화) |
+| `type` | 인덱스를 읽는 방식 | `ref`(동등 조건 탐색), `range`(범위 탐색), `index`(인덱스 전체 순회), `ALL`(PRIMARY 풀 스캔) |
+| `possible_keys` | 조건을 처리할 수 있는 후보 인덱스 | `NULL`이면 조건에 쓸 인덱스가 없음 |
+| `key` | 최종 선택한 인덱스 | `NULL`이면 인덱스 미사용 |
+| `rows` | 읽을 것으로 추정한 행 수 | 실제 읽은 행 수와 다를 수 있음 |
+| `Extra` | 추가 실행 정보 | `Using index`(covering index), `Using where`(읽은 행에 조건 필터링), `Using filesort`(별도 정렬) |
 
 ### Handler_read_* 주요 변수
 
-`measure.sh`가 출력하는 `Handler_read_*` 변수는 실행 엔진이 어떤 패턴으로 행을 읽었는지 보여 줍니다.
+`measure.sh`가 출력하는 `Handler_read_*` 변수는 행을 어떤 패턴으로 읽었는지 보여 줍니다.
 
 | 상태 변수 | 의미 |
 | --- | --- |
-| `Handler_read_first` | 인덱스의 맨 첫 항목을 읽은 횟수. `type: index`로 인덱스 처음부터 순회할 때 증가 |
-| `Handler_read_key` | 특정 키 값을 지정해 B+Tree를 탐색한 횟수. 범위 시작점을 찾거나 PK lookup을 할 때 증가 |
-| `Handler_read_next` | 키 순서대로 다음 항목을 읽은 횟수. 인덱스 범위 스캔이나 전체 인덱스 스캔에서 주로 증가 |
-| `Handler_read_rnd_next` | 인덱스를 쓰지 않고 테이블의 다음 행을 순차적으로 읽은 횟수. 풀 스캔(`type: ALL`)에서 행 수만큼 증가 |
+| `Handler_read_first` | 인덱스의 첫 항목에서 순회를 시작한 횟수 |
+| `Handler_read_key` | 키를 지정해 읽기를 요청한 횟수. InnoDB 내부의 PK lookup 횟수와 일치하지는 않음 |
+| `Handler_read_next` | 인덱스 순서대로 다음 항목을 읽은 횟수 |
+| `Handler_read_rnd_next` | 인덱스 없이 테이블의 다음 행을 읽은 횟수. 풀 스캔(`type: ALL`)에서 행 수만큼 증가 |
 
 ## 참고 문서
 
 1. [MySQL 8.4 Reference Manual: Clustered and Secondary Indexes](https://dev.mysql.com/doc/refman/8.4/en/innodb-index-types.html)
-2. [MySQL 8.4 Reference Manual: The Optimizer Cost Model](https://dev.mysql.com/doc/refman/8.4/en/cost-model.html)
-3. [MySQL 8.4 Reference Manual: Server Status Variables](https://dev.mysql.com/doc/refman/8.4/en/server-status-variables.html)
-4. [MySQL 8.4 Reference Manual: EXPLAIN Output Format](https://dev.mysql.com/doc/refman/8.4/en/explain-output.html)
+2. [MySQL 8.4 Reference Manual: Server Status Variables](https://dev.mysql.com/doc/refman/8.4/en/server-status-variables.html)
+3. [MySQL 8.4 Reference Manual: EXPLAIN Output Format](https://dev.mysql.com/doc/refman/8.4/en/explain-output.html)

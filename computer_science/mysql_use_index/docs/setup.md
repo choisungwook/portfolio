@@ -1,5 +1,15 @@
 # 실습 환경 준비
 
+## 목차
+
+- [준비물](#준비물)
+- [컨테이너 구성](#컨테이너-구성)
+- [기동](#기동)
+- [실습 데이터 구조](#실습-데이터-구조)
+- [동작 확인](#동작-확인)
+- [measure.sh 사용법](#measuresh-사용법)
+- [정리](#정리)
+
 이 핸즈온은 MySQL 8.4.7 컨테이너 하나를 Docker Compose로 띄워 진행합니다. 이후 문서에 나오는 명령은 모두 이 workspace 루트(`computer_science/mysql_use_index`)에서 실행합니다.
 
 ## 준비물
@@ -8,7 +18,7 @@
 | --- | --- |
 | Docker와 docker compose v2 | MySQL 컨테이너 실행 |
 | 디스크 여유 2GB | `orders` 테이블(약 740MB)과 트랜잭션 복구용 로그(redo log) 저장 |
-| 브라우저 | `viz/index.html` 3D 자료 열람. three.js를 CDN에서 불러오므로 인터넷 연결이 필요함 |
+| 브라우저 | `viz/index.html` 시각화 자료 열람. 외부 라이브러리가 없어 인터넷 연결 없이 열림 |
 
 ## 컨테이너 구성
 
@@ -31,7 +41,7 @@ cd computer_science/mysql_use_index
 docker compose up -d --wait
 ```
 
-MySQL이 처음 기동될 때 `db/init.sql`이 실행되어 `orders` 테이블에 200만 행을 삽입하고 보조 인덱스(secondary index) 4개를 생성한 뒤, optimizer가 실행 계획을 세울 때 참고하는 통계 정보를 갱신하는 `ANALYZE TABLE`까지 마칩니다. 4코어 장비 기준으로 약 1분 걸립니다. 컨테이너의 healthcheck는 시드 스크립트의 마지막 단계에서 생성하는 `seed_done` 테이블의 존재를 확인하므로, `--wait` 명령이 끝나면 데이터 준비도 완료된 상태입니다.
+MySQL이 처음 기동되면 `db/init.sql`이 실행되어 `orders` 테이블에 200만 행을 삽입하고 Secondary Index 4개를 생성합니다. 이어서 optimizer가 실행 계획을 세울 때 참고하는 통계 정보를 갱신하도록 `ANALYZE TABLE`까지 자동으로 마치며, 4코어 장비 기준으로 약 1분 걸립니다. 컨테이너의 healthcheck는 시드 스크립트의 마지막 단계에서 생성하는 `seed_done` 테이블의 존재를 확인하므로, `--wait` 명령이 끝나면 데이터 준비도 완료된 상태입니다.
 
 ## 실습 데이터 구조
 
@@ -57,7 +67,7 @@ FROM mysql.innodb_index_stats
 WHERE database_name = 'shop' AND table_name = 'orders' AND stat_name = 'size';" 2>/dev/null
 ```
 
-정상적으로 시드가 끝났다면 200만 행과 인덱스 5개(PRIMARY 1개, 보조 인덱스 4개)의 page 수 및 용량이 출력됩니다.
+정상적으로 시드가 끝났다면 200만 행과 인덱스 5개(PRIMARY 1개, Secondary Index 4개)의 page 수 및 용량이 출력됩니다.
 
 ```text
 +----------+
@@ -80,7 +90,19 @@ InnoDB는 데이터를 16KB 크기의 블록 단위인 **page**로 관리합니�
 
 ## measure.sh 사용법
 
-이후 시나리오의 성능 측정은 모두 [`measure.sh`](../measure.sh) 스크립트로 진행합니다. 쿼리를 실행한 뒤 결과 아래에 실행 시간·page 읽기 횟수·행 요청 횟수를 정리한 표 두 개를 출력합니다.
+[`measure.sh`](../measure.sh)는 SQL 실행 전후의 시각과 MySQL 서버 전체의 누적 읽기 통계를 비교합니다. 두 시각의 차이로 실행 시간(`elapsed_ms`)을 구하고, 누적값의 차이로 버퍼 풀에 페이지를 요청한 횟수(`page_requests`)와 디스크에서 읽어 온 페이지 수(`disk_reads`)를 구합니다. 예를 들어 페이지 읽기 누적값이 1,000에서 1,165로 늘었다면 그동안 165장을 읽어 온 셈입니다.
+
+![SQL 실행 전후의 시각과 누적 읽기 통계를 비교하는 예시](../imgs/measure-sh.png)
+
+아래는 `measure.sh`에서 측정에 쓰는 SQL을 발췌한 코드입니다. 셸은 `${SQL}` 자리에 측정할 쿼리를 넣습니다. 그림의 시각과 누적값은 계산을 보여 주기 위한 예시입니다.
+
+**실행 시간**은 쿼리 직전에 `NOW(6)`으로 읽은 시각을 세션 변수 `@t0`에 저장해 계산합니다. 쿼리가 끝난 뒤 다음 `SELECT`가 시작될 때까지의 차이를 `TIMESTAMPDIFF`로 구하면 예시에서는 12,200마이크로초입니다. 1,000으로 나누고 소수 첫째 자리까지 반올림한 `elapsed_ms`는 12.2ms입니다.
+
+**읽어 온 페이지 수**는 `performance_schema.global_status`에서 `VARIABLE_NAME`이 `Innodb_pages_read`인 행을 두 번 읽어 구합니다. 실행 전의 `VARIABLE_VALUE`를 세션 변수 `@disk0`에 저장합니다. 실행 후 누적값 1,165에서 저장한 1,000을 빼면 `disk_reads`는 165입니다.
+
+![measure.sh에서 시작 시각과 경과 시간을 계산하는 코드 및 페이지 누적값 비교](../imgs/measure-code.png)
+
+아래 명령으로 전체 주문 수를 세는 쿼리를 측정합니다.
 
 ```bash
 ./measure.sh --cold "SELECT COUNT(*) FROM orders"
@@ -95,7 +117,7 @@ InnoDB는 데이터를 16KB 크기의 블록 단위인 **page**로 관리합니�
 | `disk_reads` | `Innodb_pages_read` 증가분 | 메모리에 없어 디스크에서 실제로 읽어 들인 16KB page 수 |
 | `Handler_read_*` | 세션 상태 변수 | MySQL 실행 엔진(executor)이 스토리지 엔진(InnoDB)에 행을 요청한 횟수 |
 
-`--cold` 옵션을 붙이면 측정 직전에 MySQL 컨테이너를 재시작해 buffer pool을 완전히 비웁니다. 재시작 직후 첫 쿼리에는 테이블 정의 등 메타데이터(data dictionary)를 읽어 오는 초기 비용이 함께 포함되므로 `Handler_read_key`가 약 40회, `disk_reads`가 수십 page 정도 더 높게 측정됩니다. 또한 `page_requests`와 `disk_reads`는 서버 전체 누적 카운터이므로, 측정 중 다른 세션에서 쿼리를 동시에 실행하면 값이 섞일 수 있습니다.
+`--cold` 옵션을 붙이면 측정 직전에 MySQL 컨테이너를 재시작해 이전 실행의 버퍼 풀 캐시 영향을 줄입니다. 재시작 직후 첫 쿼리에는 테이블 정의 등 메타데이터(data dictionary)를 읽어 오는 초기 비용이 함께 포함되므로 `Handler_read_key`가 약 40회, `disk_reads`가 수십 page 정도 더 높게 측정됩니다. 또한 `page_requests`와 `disk_reads`는 서버 전체 누적 카운터이므로, 측정 중 다른 세션에서 쿼리를 동시에 실행하면 값이 섞일 수 있습니다.
 
 ## 정리
 
