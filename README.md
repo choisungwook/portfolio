@@ -154,6 +154,7 @@
 140. MLOps 공부 커리큘럼: LLM 서빙 최적화와 GPU 클러스터 운영 26주(추론 원리, vLLM·SGLang·Triton·TensorRT-LLM 비교, GPU 공유·DCGM·KEDA·Kueue·Karpenter, 금융 LLM·ML 서빙 플랫폼과 Hybrid 통합 프로젝트), 주차마다 붙인 펀더멘털(paging, 큐잉 이론, roofline, DRF, bin packing 등)과 남에게 설명하기, 확장 트랙, 공고 매핑, three.js 입체도면 학습지 형식 (26.12.15) - [링크](./mlops/mlops-study-curriculum/)
 141. (실습안함) Kubernetes v1.38 Pod-level resources와 in-place Pod-level resize 핸즈온: 합계가 같은 예산을 container마다 적으면 app이 0.50 core에서 throttling되고 `spec.resources`에 적으면 1.00 core를 쓰는 차이를 cgroup 값으로 비교, 재시작 없는 resize와 `Deferred`·메모리 limit 축소가 미뤄지는 조건, cgroup 계층 변화를 단계별로 재생하는 three.js 3D interactive 자료 (26.12.17) - [링크](./kubernetes/pod-level-resources/)
 142. (실습안함) GPU 커널 이론: CPU가 커널을 launch하는 고정 비용과 비동기 실행, 작은 배치의 LLM decode에서 그 비용이 드러나는 이유, 배치·fusion(`torch.compile`)·CUDA graph 비교, vLLM의 piecewise CUDA graph와 `--enforce-eager`, PyTorch 측정 스크립트 4개와 실습 설계 (26.12.17) - [링크](./computer_science/ai/gpu-kernel/)
+143. (실습안함) AWS SSM Change Calendar: 캘린더 정의와 등록, Calendar State Change 이벤트로 Lambda·CodeBuild·SSM Automation 실행, EKS 사전 scaling과 Argo CD sync 정책별 동작 (26.12.19) - [링크](./aws/ssm/change-calendar/)
 
 ## 직접 만든 제품
 
