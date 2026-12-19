@@ -11,3 +11,4 @@
 ## Settings
 
 - Settings shows the installed version and a Check for updates button. It downloads the new release, replaces the app and restarts, the same as the app menu item.
+- The header now reads akbun piano teacher.
