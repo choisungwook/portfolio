@@ -15,7 +15,7 @@ import { loadSynth, setVoice, TimelinePlayer, type Voice } from './player.ts'
 import { ScoreView } from './score-view.ts'
 
 type SongSummary = { id: string; title: string; source: string; measures: number }
-type Settings = { vision: 'codex' | 'claude-api'; codexPath: string; codexModel: string; claudeModel: string; hasApiKey: boolean; root: string }
+type Settings = { vision: 'codex' | 'claude-api'; codexPath: string; codexModel: string; claudeModel: string; hasApiKey: boolean; root: string; version: string }
 
 declare global {
   interface Window {
@@ -32,6 +32,7 @@ declare global {
       setApiKey(key: string | null): Promise<void>
       visionStatus(): Promise<Availability>
       openLibraryFolder(): Promise<void>
+      checkUpdate(): Promise<void>
     }
   }
 }
@@ -523,6 +524,7 @@ async function renderSettings(): Promise<void> {
   $<HTMLInputElement>('#set-claude-model').value = settings.claudeModel
   $<HTMLInputElement>('#set-api-key').placeholder = settings.hasApiKey ? 'Saved in the OS keychain' : 'sk-ant-…'
   $('#set-root').textContent = settings.root
+  $('#set-version').textContent = settings.version
   const status = await api.visionStatus()
   $('#set-status').textContent = status.ok ? 'Ready' : status.hint
 }
@@ -615,6 +617,15 @@ function wire(): void {
     } catch {}
   })
   $('#settings-save').addEventListener('click', () => void guard(saveSettings))
+  $('#check-update').addEventListener('click', () => void guard(async () => {
+    const button = $<HTMLButtonElement>('#check-update')
+    button.disabled = true
+    try {
+      await api.checkUpdate()
+    } finally {
+      button.disabled = false
+    }
+  }))
   $('#settings-clear-key').addEventListener('click', () => void guard(async () => {
     await api.setApiKey(null)
     await renderSettings()

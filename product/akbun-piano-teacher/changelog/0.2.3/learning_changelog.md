@@ -18,3 +18,7 @@ flowchart LR
   C --> F[Full body]
   V[canvas] --> R[drag, wheel, double-click]
 ```
+
+## Update from Settings
+
+The update flow already lived in main as `runUpdateCheck`, called from the app menu. Settings reaches it through one new IPC channel, `update:check`, so the dialogs, the macOS dmg swap and the Windows electron-updater path are shared and not written twice. `settings:get` now also returns `app.getVersion()` for the version line.

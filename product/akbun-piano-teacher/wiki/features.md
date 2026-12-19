@@ -34,6 +34,7 @@ What a user can see and act on, by the name this wiki uses for it. Selectors are
 | Camera | `#piano3d canvas`, `[data-camera]` | Two buttons. Keys is first and the view 3D opens on: only the hands over the keys, no arms or body. Full body shows the seated mannequin. Hold the left mouse button over the hands or piano and drag horizontally to orbit 360° or vertically to change elevation. The arrow keys also rotate the focused view. The wheel zooms. Home on the canvas or a double-click returns to the keyboard and resets zoom without moving playback. |
 | 3D piano | `#piano3d` | A seated player follows the music with the torso, arms and wrists. The hands lift for leaps and brake before landing. The keys pivot, light by hand and show finger numbers. Virtual hands with jointed fingers cup over nearby keys, open for octaves and lift ahead of repeated strikes; your keys light orange. An idle or muted hand draws back in Full body and Arms and disappears in the keyboard close-up. |
 | Settings | `#settings-form` | Vision provider, dynamics, Codex path and model, Claude model and API key, library location |
+| Update | `#set-version`, `#check-update` | In Settings: the installed version and Check for updates, which opens the same dialogs as the app menu item. Disabled while a check runs |
 
 Icon toggles keep their state in `aria-pressed` and remember it per machine in localStorage (`toggle#<id>`), except Repeat.
 

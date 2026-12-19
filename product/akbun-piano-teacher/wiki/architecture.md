@@ -51,9 +51,10 @@ Review: for photo-recognized songs the sidebar shows Review. Measures with `inva
 | `saveScore(score, origins?)` | `library:save-score` | Writes score.json, score.musicxml and origins |
 | `cancelTask()` | `task:cancel` | Aborts the running OMR task |
 | `onTaskProgress(fn)`, `onTaskLog(fn)` | `task:progress`, `task:log` | Events from main |
-| `getSettings()`, `saveSettings(s)`, `setApiKey(k)` | `settings:*` | Settings without the key; the key is encrypted with safeStorage |
+| `getSettings()`, `saveSettings(s)`, `setApiKey(k)` | `settings:*` | Settings without the key, plus the app version; the key is encrypted with safeStorage |
 | `visionStatus()` | `vision:status` | `Availability` of the selected vision provider |
 | `openLibraryFolder()` | `shell:open-library` | Opens `~/PianoCoach` |
+| `checkUpdate()` | `update:check` | Runs the same update check and dialogs as the app menu's Check for Updates… |
 
 Ids that reach the file system are checked against `^[\w가-힣.-]+$` in main.
 
@@ -73,4 +74,4 @@ Layout of the user's data folder:
 
 ## Self update
 
-`src/main/update.ts` lists the repository releases and picks the first tag with prefix `akbun-piano-teacher-v`. macOS downloads the dmg for `process.arch` and swaps the bundle with a detached script. Windows sets electron-updater's feed to that tag's download folder and installs the NSIS build. Only packaged builds install; development builds open the release page.
+`src/main/update.ts` lists the repository releases and picks the first tag with prefix `akbun-piano-teacher-v`. macOS downloads the dmg for `process.arch` and swaps the bundle with a detached script. Windows sets electron-updater's feed to that tag's download folder and installs the NSIS build. Only packaged builds install; development builds open the release page. The app menu and the Settings button both call `runUpdateCheck` in main.
