@@ -6,6 +6,8 @@ The practice screen had about thirty controls, and most were set once and never 
 
 The dynamics mode is still read by the player from the `#dynamics` select, so moving the element into the Settings form needed no change to the player or its listener. The `≈p` label, which redrew on every frame, and the duplicate 3D Sustain button were deleted together with their drawing code.
 
+Two toggles shared a look with other controls. The piano panel toggle drew the same `keys` icon as the 2D keyboard mode, and the finger numbers icon was another key. A new `panel` icon and a circled 1, the badge drawn on the keys, separate them. The tempo slowdown from 0.2.1 stays, but `paintKeyboard` now compares the player's current rate with the slider and marks the label while it is lower, since a reason kept in a tooltip reads as a wrong tempo.
+
 Where each control now lives:
 
 ```mermaid

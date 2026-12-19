@@ -322,9 +322,14 @@ function paintKeyboard(): void {
   if ($('#view-practice').hidden) return
   const player = state.player
   if (player) {
+    // With 3D hands the player may slow for a leap. Say so on the label itself, not only in a tooltip, so a slower
+    // passage reads as the app waiting for the hands and not as a wrong tempo setting.
     const label = $('#tempo-label')
-    const tempo = `${player.tempo.toFixed(2)}×`
+    const slowed = player.tempo < Number($<HTMLInputElement>('#tempo').value) - 0.005
+    const tempo = `${player.tempo.toFixed(2)}×${slowed ? ' · leap' : ''}`
     if (label.textContent !== tempo) label.textContent = tempo
+    label.classList.toggle('slowed', slowed)
+    label.title = slowed ? 'Slowed so the 3D hands reach the next keys in time. Hide the hands to keep a fixed tempo.' : ''
   }
   const activeNotes = player?.activeNotes() ?? []
   if (!pressed('#keys-toggle')) return

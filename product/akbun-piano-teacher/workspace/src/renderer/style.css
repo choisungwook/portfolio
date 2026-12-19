@@ -136,6 +136,7 @@ button.play.playing { background: var(--played); color: var(--stage); }
 #position, .midi { color: var(--muted); font-size: 12px; }
 #tempo { padding: 0; width: clamp(70px, 9vw, 160px); }
 #tempo-label { min-width: 5ch; }
+#tempo-label.slowed { color: var(--active); font-weight: 600; }
 input[type="number"] { width: 56px; padding: 5px; }
 .sheet { flex: 1; min-height: 140px; overflow: auto; scrollbar-gutter: stable; background: var(--paper); isolation: isolate; }
 #score svg { cursor: pointer; display: block; }
