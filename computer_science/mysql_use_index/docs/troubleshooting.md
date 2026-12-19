@@ -1,6 +1,6 @@
 # 트러블슈팅
 
-**목차**
+## 목차
 
 - [`docker compose up`에서 이미지 pull이 429 Too Many Requests로 실패하는 경우](#docker-compose-up에서-이미지-pull이-429-too-many-requests로-실패하는-경우)
 - [`--wait`가 끝나지 않고 컨테이너가 unhealthy 상태인 경우](#--wait가-끝나지-않고-컨테이너가-unhealthy-상태인-경우)

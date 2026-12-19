@@ -2,7 +2,7 @@
 
 주문 10건을 반환하려고 MySQL이 몇 행을 읽었는지 확인합니다. `EXPLAIN`은 실행 계획과 예상치를 보여 줍니다. [EXPLAIN ANALYZE](https://dev.mysql.com/doc/refman/8.4/en/explain.html#explain-analyze)는 쿼리를 실제로 실행해 각 단계에서 처리한 행 수와 걸린 시간도 보여 줍니다.
 
-**목차**
+## 목차
 
 - [두 쿼리 실행하기](#두-쿼리-실행하기)
 - [출력에서 세 곳 비교하기](#출력에서-세-곳-비교하기)
