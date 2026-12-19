@@ -10,8 +10,6 @@ sources:
     title: AWS Systems Manager Change Calendar
 ---
 
-# Lambda는 이벤트 본문이 아니라 GetCalendarState 결과를 따른다
-
 ## 결정
 
 `terraform/lambda/prescale.py`는 이벤트의 `detail.state`를 로그에만 남기고, `GetCalendarState`로 조회한 상태에 맞는 값을 patch한다. 같은 Lambda를 `change-calendar-reconcile` rule이 5분마다 실행한다. `forceState`는 시험용 override다.

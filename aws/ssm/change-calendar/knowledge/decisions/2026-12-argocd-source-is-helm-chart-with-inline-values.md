@@ -6,8 +6,6 @@ tags: [argocd, gitops, handson]
 generated: { by: claude-code/claude-fable-5-2, at: 2026-12-19T03:20:00Z }
 ---
 
-# Argo CD Application의 source는 공개 Helm chart와 inline values다
-
 ## 결정
 
 `manifests/argocd-apps`의 Application은 `https://stefanprodan.github.io/podinfo`의 chart 7.0.0을 source로 쓰고, replica 수와 HPA 설정은 `helm.valuesObject`에 둔다. 문서에서 "Git의 목표 상태"는 이 values를 가리킨다.

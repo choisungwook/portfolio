@@ -6,8 +6,6 @@ tags: [ssm, change-calendar, terraform]
 generated: { by: claude-code/claude-fable-5-2, at: 2026-12-19T03:20:00Z }
 ---
 
-# 캘린더 문서는 시나리오 2의 CLI로 만든다
-
 ## 결정
 
 `peak-event-calendar`는 `aws ssm create-document`와 `update-document`로 만든다. Terraform은 `var.calendar_name`으로 ARN 문자열을 조립해 EventBridge rule과 IAM 정책에 쓴다. 캘린더가 없어도 `terraform apply`는 성공한다.
