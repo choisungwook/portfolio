@@ -1,0 +1,33 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: manual-fixed
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: manual-fixed
+spec:
+  project: default
+  source:
+    repoURL: https://stefanprodan.github.io/podinfo
+    chart: podinfo
+    targetRevision: 7.0.0
+    helm:
+      releaseName: fixed
+      valuesObject:
+        replicaCount: 2
+        hpa:
+          enabled: false
+          maxReplicas: 6
+          cpu: 80
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: manual
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

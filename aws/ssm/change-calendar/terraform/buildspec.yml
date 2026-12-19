@@ -1,0 +1,19 @@
+version: 0.2
+
+phases:
+  build:
+    commands:
+      # buildspec의 명령은 각각 별도 셸에서 실행되므로 분기는 한 블록 안에 둔다
+      - |
+        if [ -n "$TRIGGER_STATE" ]; then
+          echo "캘린더 이벤트로 시작: state=$TRIGGER_STATE"
+          echo "CLOSED면 이벤트 준비 작업, OPEN이면 원복 작업을 여기에서 실행한다"
+        else
+          STATE=$(aws ssm get-calendar-state --calendar-names "$CALENDAR_NAME" --query State --output text)
+          echo "수동 시작, 캘린더 gate 확인 state=$STATE"
+          if [ "$STATE" != "OPEN" ]; then
+            echo "캘린더가 CLOSED라 배포를 중단한다"
+            exit 1
+          fi
+          echo "캘린더가 OPEN이라 배포 단계를 진행한다"
+        fi
