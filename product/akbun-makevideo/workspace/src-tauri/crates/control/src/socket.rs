@@ -37,6 +37,13 @@ pub fn bind(path: &Path) -> Result<UnixListener, String> {
     {
         return Err("Use a private socket directory with mode 0700".into());
     }
+    let guard = fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .open(path.with_extension("lock"))
+        .map_err(|e| e.to_string())?;
+    guard.try_lock().map_err(|e| e.to_string())?;
     if path.exists() {
         if !fs::symlink_metadata(path)
             .map_err(|e| e.to_string())?
@@ -84,6 +91,24 @@ pub fn serve(
             let _ = writeln!(stream, "{}", response);
         }
     });
+}
+
+pub fn session_path(name: &str) -> Result<PathBuf, String> {
+    if name == "default" {
+        return default_path();
+    }
+    if name.is_empty()
+        || name.len() > 32
+        || !name
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+    {
+        return Err("Invalid session name".into());
+    }
+    let home = std::env::var_os("HOME").ok_or("HOME is unavailable")?;
+    Ok(PathBuf::from(home)
+        .join(".akbun-makevideo")
+        .join(format!("control-{name}.sock")))
 }
 
 pub fn default_path() -> Result<PathBuf, String> {

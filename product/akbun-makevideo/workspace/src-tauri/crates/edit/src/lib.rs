@@ -111,6 +111,10 @@ pub struct Project {
     pub version: u32,
     pub settings: ProjectSettings,
     pub assets: Vec<Asset>,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub bins: std::collections::BTreeMap<String, Vec<String>>,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub timelines: std::collections::BTreeMap<String, TimelineSnapshot>,
     pub tracks: Vec<Track>,
     #[serde(default)]
     pub transitions: Vec<Transition>,
@@ -465,3 +469,10 @@ mod project;
 
 #[cfg(test)]
 mod tests;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TimelineSnapshot {
+    pub tracks: Vec<Track>,
+    pub transitions: Vec<Transition>,
+    pub markers: Vec<Marker>,
+}

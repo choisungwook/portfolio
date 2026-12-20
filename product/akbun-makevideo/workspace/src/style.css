@@ -597,7 +597,7 @@ body.hide-source #preview-panel {
 
 #assets-panel {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   min-height: 0;
   background: var(--panel-soft);
   border-right: 1px solid var(--border);
@@ -702,3 +702,21 @@ body.hide-source #preview-panel {
     transition: none !important;
   }
 }
+
+.library-row select, #library-dialog :is(input, select) { min-width: 0; flex: 1; }
+#library-dialog {
+  width: min(420px, 85vw);
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: var(--shadow-2);
+}
+#library-dialog::backdrop { background: var(--backdrop); }
+#library-dialog form { float: right; }
+#library-dialog section { border-top: 1px solid var(--border); margin-top: 14px; }
+#library-dialog :is(h2, h3) { margin: 10px 0; }
+#library-dialog section div { display: flex; gap: 6px; margin-top: 7px; }
+#library-dialog output { display: block; font-size: 12px; margin-top: 8px; overflow-wrap: anywhere; user-select: text; }
+#library-dialog input { padding: 5px; }

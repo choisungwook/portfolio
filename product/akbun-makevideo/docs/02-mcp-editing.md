@@ -4,6 +4,30 @@
 - AI가 편집을 바로 적용하며 앱에서 별도 Apply 클릭 불필요
 - 미디어 원본은 복사·수정하지 않고 경로 참조
 
+## 세션별 편집
+
+각 세션에 영문자, 숫자, 하이픈, 밑줄로 만든 1~32자 이름을 정한다. 설치한 앱이 0.53.0 이상일 때 workspace에서 다음처럼 실행한다.
+
+```sh
+node cli/akbun-makevideo.mjs launch --session winter
+node cli/akbun-makevideo.mjs instances
+node cli/akbun-makevideo.mjs status --session winter
+node cli/akbun-makevideo.mjs project --summary --session winter
+node cli/akbun-makevideo.mjs export /tmp/winter-review.mp4 --preset 480p --wait --session winter
+```
+
+MCP에서는 list_instances로 session, pid, projectPath를 확인하고 launch_app, get_status, get_project, apply_edits, export_video, render_status에 같은 session을 전달한다. 양쪽 모두 AKBUN_MAKEVIDEO_SESSION으로 기본값을 지정할 수 있다. 생략하면 default에 연결한다. 두 번째 수동 실행은 pid-숫자로 표시된다. 이전에 받은 stateToken은 다른 프로세스에서 사용할 수 없다. 프로젝트 파일과 출력 경로는 공유되므로 세션마다 다른 경로로 저장한다.
+
+Assets의 Bins & cuts에서 같은 파일을 여러 빈에 넣을 수 있다. 타임라인 버전은 트랙, 전환, 마커를 저장하며 원본 미디어와 프로젝트 설정은 공유한다. 복원은 현재 편집을 바꾸므로 필요한 편집은 먼저 버전으로 저장한다. 선택한 클립의 Slip은 타임라인 위치와 길이를 고정하고 소스 범위만 한 프레임 옮긴다. Use file above는 선택한 클립 하나의 소스를 같은 종류의 파일로 바꾼다. 저장한 버전에서 쓰는 파일은 제거할 수 없다.
+
+Render에서 480p를 선택하면 긴 변 854, 세로 9:16 기준 480×854로 출력한다. 기존 HD, FHD, 4K도 같은 화면에서 고른다.
+
+Assets에서 검색하거나 빈을 선택한 뒤 Bins & cuts의 Add filtered files를 누르면 화면에 보이는 파일을 대상 빈에 한 번에 추가한다. Show bin은 검색어를 지우고 해당 빈만 표시한다. 저장한 타임라인을 선택하면 복원 전에 트랙과 클립, 마커 수를 확인할 수 있다.
+
+Render timeline에서 세션 이름, 프로젝트 경로와 리비전, 타임라인과 출력 해상도를 확인한다. 출력이 더 크면 경고가 나타난다. 파일을 고르는 사이에 편집이 바뀌면 패널을 다시 열어야 한다. 최근 결과는 앱을 닫기 전까지 다섯 건을 보여준다. 기록에 있는 파일은 다시 렌더하지 않는다.
+
+한 세션에서 한 번에 한 건만 렌더한다. 다른 세션도 같은 출력 경로를 동시에 사용할 수 없다. CLI의 --wait는 요청한 경로와 결과 경로가 달라지면 오류를 반환한다.
+
 ## 도구
 
 | 작업 | 도구 |
@@ -36,6 +60,9 @@
 | 자막 스타일 | setSubtitleStyle | 자막 트랙 글꼴·크기·색, background(글자 길이에 맞춘 줄별 배경 상자: color #rrggbbaa·paddingX·paddingY·radius) |
 | 트랙 음소거·숨김·이름 | setTrackFlags | muted / hidden / name(1~40자) |
 | 전환 | addTransition | 인접 클립 디졸브 추가 |
+| 빈 멤버 지정 | setBin | name과 assetIds 배열, 빈 삭제는 null |
+| 타임라인 버전 | saveTimeline, loadTimeline, deleteTimeline | name |
+| 소스 구간 이동·교체 | slipClip, replaceSource | clipId와 frames 또는 assetId |
 | 마커 | addMarker | 이름·색·위치 지정 |
 
 ## MCP에 노출되지 않은 기능
@@ -102,7 +129,7 @@
 
 ## 복구 파일
 
-- macOS: ~/Library/Application Support/io.akbun.makevideo/mcp-checkpoints/
+- macOS: ~/Library/Application Support/io.akbun.makevideo/mcp-checkpoints/ (이름을 붙인 세션은 mcp-checkpoints-세션명/)
 - JSON 파일에 프로젝트 상태와 이름·시각 저장
 - list_checkpoints는 최근 100개 표시, 기존 ID를 알고 있으면 더 오래된 것도 복구 가능
 - 자동 삭제 없음. 디스크 정리가 필요하면 사용자가 불필요한 복구 파일만 정리

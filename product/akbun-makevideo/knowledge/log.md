@@ -1,5 +1,11 @@
 # Knowledge Update Log
 
+## 2026-12-20
+
+* [로컬 MCP](decisions/2026-09-local-mcp-checkpoints.md)에 렌더 작업과 출력 경로의 동시 사용 방지 및 결과 대조 기준을 기록했다.
+
+* [로컬 MCP](decisions/2026-09-local-mcp-checkpoints.md)에 세션별 연결과 복구 격리, 빈, 타임라인 버전과 소스 조정, 480p 검토 출력을 추가했다.
+
 ## 2026-12-05
 
 * [오디오 게이트는 목표 채움에서 열고 링이 비었을 때만 닫는다](decisions/2026-12-audio-gate-opens-at-target-closes-on-drain.md) 기록. 실제 앱 trace(`AKBUN_MAKEVIDEO_PLAYBACK_TRACE`) 전후 수치를 남김.

@@ -75,7 +75,7 @@ function toggleSnap() {
 
     // --- render ----------------------------------------------------------------
 
-    const RENDER_LONG_EDGE = { hd: 1280, fhd: 1920, '4k': 3840 };
+    const RENDER_LONG_EDGE = { '480p': 854, hd: 1280, fhd: 1920, '4k': 3840 };
 
     /** The output size the Rust preset will produce: the long edge from the
      *  preset, the other edge from the project shape, both even. */
@@ -88,7 +88,30 @@ function toggleSnap() {
         : { width: even((long * width) / height), height: even(long) };
     }
 
+    let reviewedDocument;
+    let reviewedPath;
+    const history = [];
+
     function fillRenderSheet() {
+      reviewedDocument = state.doc;
+      reviewedPath = state.path;
+      el('rs-session').textContent = state.boot?.session || 'default';
+      el('rs-project').textContent = projectName() + ' · r' + state.doc.revision;
+      el('rs-path').textContent = state.path || 'Unsaved project';
+      const { width, height } = state.project.settings;
+      el('rs-source').textContent = width + ' × ' + height + ' · ' + T.rateLabel(rate()) + ' fps';
+      const counts = ['video', 'audio', 'subtitle'].map(kind => {
+        const tracks = state.project.tracks.filter(track => track.kind === kind && !track.hidden &&
+          !(kind === 'audio' && track.muted));
+        return tracks.reduce((n, track) => n + track.clips.length + (track.visualItems || []).length, 0) + ' ' + kind;
+      });
+      el('rs-content').textContent = counts.join(' · ');
+      el('rs-history').replaceChildren(...history.map(text => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        return item;
+      }));
+      el('rs-start').disabled = state.rendering || L.projectDurationFrames(state.project) <= 0;
       el('rs-preset').value = RENDER_LONG_EDGE[state.settings.renderPreset] ? state.settings.renderPreset : 'fhd';
       el('rs-quality').value = ['high', 'medium', 'low'].includes(state.settings.renderQuality)
         ? state.settings.renderQuality
@@ -101,6 +124,7 @@ function toggleSnap() {
       const hardware =
         state.settings.renderAcceleration !== 'cpu' && state.boot && state.boot.acceleration && state.boot.acceleration.available;
       const frames = L.projectDurationFrames(state.project);
+      el('rs-upscale').hidden = width <= state.project.settings.width && height <= state.project.settings.height;
       el('rs-summary').textContent =
         `${width} × ${height} · ${T.rateLabel(rate())} fps · ` +
         `H.264 + AAC 192k · ${hardware ? hardware.label : 'CPU (libx264)'} · ` +
@@ -123,11 +147,16 @@ function toggleSnap() {
       }
       // Renders land next to the project by default, so a project folder ends up
       // holding the edit and what came out of it.
+      const reviewed = reviewedDocument;
+      const source = reviewedPath;
       const dir = projectDir();
       const file = `${projectName().toLowerCase().replace(/\s+/g, '-')}-${preset}-${quality}.mp4`;
       const output = await window.api.pickRenderOutput(dir ? `${dir}/${file}` : file);
       if (!output) return;
-
+      if (state.doc !== reviewed || state.path !== source) {
+        await window.api.message('The project changed. Review the current timeline before rendering.');
+        return;
+      }
       state.rendering = true;
       preview.pause();
       const hardware =
@@ -148,7 +177,7 @@ function toggleSnap() {
         // No project goes with the request. Rust takes its own copy of the
         // document and remembers which revision it took, so an edit made while
         // this runs cannot half reach the file being written.
-        await window.api.startRender(output, preset, quality);
+        await window.api.startRender(output, preset, quality, reviewed.revision);
       } catch (error) {
         reportError(error, 'render:start');
         state.rendering = false;
@@ -178,6 +207,9 @@ function toggleSnap() {
     }
 
     function onRenderDone(payload) {
+      const status = payload.ok ? 'Finished' : payload.cancelled ? 'Cancelled' : 'Failed';
+      history.unshift(status + (payload.edited ? ' · earlier edit' : '') + ' · ' + payload.path);
+      history.length = Math.min(history.length, 5);
       state.rendering = false;
       dom.renderCancel.hidden = true;
       dom.renderClose.hidden = false;
@@ -402,7 +434,7 @@ function toggleSnap() {
      *  the stage being clear. `hidden` sits on the overlay, never on the sheet
      *  inside it. */
     function anySheetOpen() {
-      return Boolean(document.querySelector('.overlay:not([hidden])'));
+      return Boolean(document.querySelector('.overlay:not([hidden]), dialog[open]'));
     }
 
     function fillProjectSheet() {

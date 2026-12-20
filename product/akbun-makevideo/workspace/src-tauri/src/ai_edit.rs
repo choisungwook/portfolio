@@ -160,7 +160,7 @@ pub fn ai_edit_start_captions(
     let settings = state.settings.lock().unwrap().clone();
     let ffmpeg = find_tool(&app, "ffmpeg", &settings.ffmpeg_dir)
         .ok_or("ffmpeg is required to extract speech audio")?;
-    if state.render.lock().unwrap().is_some() {
+    if state.render_slot.path().is_some() {
         return Err("wait for the active render to finish before generating captions".into());
     }
     let credential = runtime
@@ -206,7 +206,7 @@ pub fn ai_edit_start_silence_removal(
     let settings = state.settings.lock().unwrap().clone();
     let ffmpeg = find_tool(&app, "ffmpeg", &settings.ffmpeg_dir)
         .ok_or("ffmpeg is required to analyze silence")?;
-    if state.render.lock().unwrap().is_some() {
+    if state.render_slot.path().is_some() {
         return Err("wait for the active render to finish before removing silence".into());
     }
     let (status, cancel) = begin_job(&runtime, "silence")?;
@@ -248,7 +248,7 @@ pub fn ai_edit_start_filler_analysis(
     let settings = state.settings.lock().unwrap().clone();
     let ffmpeg = find_tool(&app, "ffmpeg", &settings.ffmpeg_dir)
         .ok_or("ffmpeg is required to extract speech audio")?;
-    if state.render.lock().unwrap().is_some() {
+    if state.render_slot.path().is_some() {
         return Err("wait for the active render to finish before finding fillers".into());
     }
     let credential = runtime

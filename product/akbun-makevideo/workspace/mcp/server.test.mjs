@@ -7,7 +7,14 @@ import path from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { request } from './bridge.mjs';
-import { status, launch } from './app.mjs';
+import { status, launch, launchArgs } from './app.mjs';
+
+test('an absent default session starts its own process alongside named editors', () => {
+  for (const name of ['default', 'review']) {
+    assert.deepEqual(launchArgs(name), ['-n', '-a', 'akbun-makevideo', '--args', '--session', name]);
+  }
+  assert.throws(() => launchArgs('../bad'), /Invalid session/);
+});
 
 test('official MCP client discovers tools, validates input, forwards edits and receives images/errors', async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'mv-mcp-'));
@@ -32,7 +39,7 @@ test('official MCP client discovers tools, validates input, forwards edits and r
     const tools = (await client.listTools()).tools;
     assert.ok(tools.some(t=>t.name==='restore_checkpoint'));
     assert.ok(tools.some(t=>t.name==='export_video'));
-    assert.equal(tools.length,21);
+    assert.equal(tools.length,22);
     const manifest = JSON.parse(await readFile(new URL('./manifest.json', import.meta.url), 'utf8'));
     assert.deepEqual(manifest.tools.map(t=>t.name).sort(), tools.map(t=>t.name).sort());
     const pkg = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'));
@@ -74,4 +81,37 @@ test('status reports a closed app and launch waits until it answers', async () =
   }
   const already = await launch({ call: async () => ({ running: true }), open: async () => assert.fail('must not open') });
   assert.equal(already.launched, false);
+});
+
+test('session targets stay separate over stdio and CLI', async () => {
+  const home = await mkdtemp('/tmp/mvs-');
+  const { mkdir } = await import('node:fs/promises');
+  const { execFileSync } = await import('node:child_process');
+  const dir = path.join(home, '.akbun-makevideo');
+  const client = new Client({name:'session-test', version:'1.0.0'});
+  const servers = [];
+  const env = {...process.env, HOME:home, AKBUN_MAKEVIDEO_SESSION:'red', AKBUN_MAKEVIDEO_SOCKET:path.join(dir,'none')};
+  try {
+    await mkdir(dir, {mode:0o700});
+    for (const session of ['red','blue']) {
+      const server = net.createServer(socket => socket.once('data', data => {
+        const {args} = JSON.parse(data);
+        assert.equal(args.session, undefined);
+        socket.end(JSON.stringify({result:{session,projectPath:'/'+session}})+'\n');
+      }));
+      servers.push(server);
+      await new Promise(resolve => server.listen(path.join(dir, 'control-'+session+'.sock'), resolve));
+    }
+    await client.connect(new StdioClientTransport({command:process.execPath,args:[new URL('./server.mjs',import.meta.url).pathname],env}));
+    const invoke = async (name, args) => JSON.parse((await client.callTool({name,arguments:args})).content[0].text);
+    assert.equal((await invoke('get_status', {})).session,'red');
+    assert.equal((await invoke('get_project', {session:'blue'})).projectPath,'/blue');
+    assert.deepEqual((await invoke('list_instances', {})).map(row=>row.session).sort(), ['blue','red']);
+    assert.equal((await invoke('get_status', {session:'absent'})).running,false);
+    assert.throws(() => execFileSync(process.execPath,[new URL('../cli/akbun-makevideo.mjs',import.meta.url).pathname,'status','--session','../red'],{env,stdio:'pipe'}),/Invalid session/);
+  } finally {
+    await client.close();
+    for (const server of servers) server.close();
+    await rm(home,{recursive:true,force:true});
+  }
 });

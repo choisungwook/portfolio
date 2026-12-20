@@ -296,7 +296,107 @@
       });
     }
 
+    function wireLibrary() {
+      const dialog = el('library-dialog');
+      const bin = el('bin-target');
+      const file = el('media-target');
+      const cut = el('cut-target');
+      function choices(select, entries, selected) {
+        select.replaceChildren(...entries.map(([id, label]) => new Option(label, id)));
+        if (entries.some(([id]) => id === selected)) select.value = selected;
+      }
+      function update() {
+        const asset = state.project.assets.find(item => item.id === file.value);
+        const included = state.project.bins?.[bin.value]?.includes(file.value);
+        el('bin-toggle').textContent = included ? 'Remove from bin' : 'Add to bin';
+        el('bin-toggle').disabled = !asset || !bin.value;
+        el('bin-delete').disabled = !bin.value;
+        el('bin-show').disabled = !bin.value;
+        const count = dom.assetList.children.length;
+        el('bin-add-visible').disabled = !bin.value || !count;
+        el('bin-add-visible').textContent = 'Add filtered files (' + count + ')';
+        const version = state.project.timelines?.[cut.value];
+        el('cut-summary').textContent = version
+          ? version.tracks.length + ' tracks · ' + version.tracks.reduce((n, t) => n + t.clips.length, 0) + ' clips · ' + (version.markers || []).length + ' markers'
+          : 'Save the current edit to return to it later.';
+        el('cut-load').disabled = el('cut-delete').disabled = !cut.value;
+        el('media-location').textContent = asset?.path || 'Import a file first.';
+        const clip = state.selectedClipId && L.findClip(state.project, state.selectedClipId)?.clip;
+        el('clip-detail').textContent = clip ? [clip.id, 'In ' + clip.in, 'Out ' + clip.out].join(' · ') : 'Select a clip on the timeline first.';
+        el('clip-back').disabled = !clip || clip.in === 0;
+        el('clip-forward').disabled = !clip;
+        el('clip-swap').disabled = !clip || !asset || clip.assetId === file.value;
+      }
+      function refreshLibrary(targetBin = bin.value, version = cut.value) {
+        choices(bin, Object.keys(state.project.bins || {}).map(name => [name, name]), targetBin);
+        choices(cut, Object.keys(state.project.timelines || {}).map(name => [name, name]), version);
+        choices(file, state.project.assets.map(a => [a.id, a.name || a.path]), file.value || state.selectedAssetId);
+        update();
+      }
+      el('bin-filter').onchange = renderAssets;
+      el('organize').onclick = () => {
+        file.value = '';
+        refreshLibrary(el('bin-filter').value);
+        preview?.setVisible(false);
+        dialog.showModal();
+      };
+      dialog.onclose = () => { if (!anySheetOpen()) preview?.setVisible(true); };
+      file.onchange = bin.onchange = cut.onchange = update;
+      el('bin-show').onclick = () => {
+        el('bin-filter').value = bin.value;
+        dom.assetSearch.value = '';
+        renderAssets();
+        dialog.close();
+      };
+      el('bin-add-visible').onclick = async () => {
+        const ids = new Set(state.project.bins?.[bin.value] || []);
+        for (const item of dom.assetList.children) ids.add(item.dataset.id);
+        await edit({ op: 'setBin', name: bin.value, assetIds: [...ids] });
+        refreshLibrary();
+      };
+      el('bin-create').onclick = async () => {
+        const name = el('bin-name').value.trim();
+        if (!name || Object.hasOwn(state.project.bins || {}, name)) return;
+        if (await edit({ op: 'setBin', name, assetIds: [] })) el('bin-name').value = '';
+        refreshLibrary(name);
+      };
+      el('bin-toggle').onclick = async () => {
+        const ids = new Set(state.project.bins[bin.value]);
+        if (!ids.delete(file.value)) ids.add(file.value);
+        await edit({ op: 'setBin', name: bin.value, assetIds: [...ids] });
+        refreshLibrary();
+      };
+      el('bin-delete').onclick = async () => {
+        await edit({ op: 'setBin', name: bin.value, assetIds: null });
+        refreshLibrary();
+      };
+      el('cut-save').onclick = async () => {
+        const name = el('cut-name').value.trim();
+        if (!name) return;
+        if (await edit({ op: 'saveTimeline', name })) el('cut-name').value = '';
+        refreshLibrary(bin.value, name);
+      };
+      el('cut-load').onclick = async () => {
+        if (await edit({ op: 'loadTimeline', name: cut.value })) dialog.close();
+      };
+      el('cut-delete').onclick = async () => {
+        await edit({ op: 'deleteTimeline', name: cut.value });
+        refreshLibrary();
+      };
+      for (const [id, frames] of [['clip-back', -1], ['clip-forward', 1]]) {
+        el(id).onclick = async () => {
+          await edit({ op: 'slipClip', clipId: state.selectedClipId, frames });
+          update();
+        };
+      }
+      el('clip-swap').onclick = async () => {
+        await edit({ op: 'replaceSource', clipId: state.selectedClipId, assetId: file.value });
+        update();
+      };
+    }
+
     function wireAssets() {
+      wireLibrary();
       dom.btnImport.addEventListener('click', importViaDialog);
       dom.sourcePlay.addEventListener('click', () => sourcePreview.toggle());
       dom.sourceSeek.addEventListener('input', () => sourcePreview.seek(Number(dom.sourceSeek.value)));

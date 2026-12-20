@@ -126,6 +126,8 @@ fn audio_track(id: &str, clips: Vec<Clip>) -> Track {
 /// gain that the file applies differently from playback go unnoticed.
 fn project(rate: Rate, a: &str, b: &str) -> Project {
     Project {
+        bins: Default::default(),
+        timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
             width: 1920,

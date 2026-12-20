@@ -328,10 +328,17 @@
       dom.assetList.textContent = '';
       const fragment = document.createDocumentFragment();
       const uses = L.assetUseCounts(state.project);
+      const filter = el('bin-filter');
+      const bins = state.project.bins || {};
+      const current = filter.value;
+      filter.replaceChildren(new Option('All media', ''), ...Object.keys(bins).map(name => new Option(name, name)));
+      filter.value = Object.hasOwn(bins, current) ? current : '';
+      const members = filter.value ? new Set(bins[filter.value]) : null;
       const query = dom.assetSearch.value.trim().toLowerCase();
       dom.btnRemoveUnused.hidden = ![...uses.values()].includes(0);
       for (const asset of state.project.assets) {
-        if (query && !(asset.name || baseName(asset.path)).toLowerCase().includes(query)) continue;
+        if (members && !members.has(asset.id)) continue;
+        if (query && ![asset.name, asset.path].some(text => text?.toLowerCase().includes(query))) continue;
         const item = document.createElement('li');
         item.className = uses.get(asset.id) ? 'asset' : 'asset unused';
         item.dataset.id = asset.id;

@@ -174,6 +174,8 @@ fn clip(id: &str, asset_id: &str, start: i64, in_point: i64, out_point: i64) -> 
 
 fn project(tracks: Vec<Track>, assets: Vec<Asset>) -> Project {
     Project {
+        bins: Default::default(),
+        timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
             width: 16,

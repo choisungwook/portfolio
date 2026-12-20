@@ -35,6 +35,27 @@ pub(super) fn remove_asset(project: &mut Project, asset_id: String) -> Result<Ap
     let index = project
         .asset_index(&asset_id)
         .ok_or("that asset is not in this project")?;
+    if project.timelines.values().any(|t| {
+        t.tracks.iter().any(|track| {
+            track.clips.iter().any(|c| c.asset_id == asset_id)
+                || track
+                    .visual_items
+                    .iter()
+                    .any(|item| item.content.references_asset(&asset_id))
+        })
+    }) {
+        return Err("A saved timeline uses this file".into());
+    }
+    let mut bins = Vec::new();
+    for (name, members) in &mut project.bins {
+        if members.contains(&asset_id) {
+            bins.push(Command::SetBin {
+                name: name.clone(),
+                asset_ids: Some(members.clone()),
+            });
+            members.retain(|id| id != &asset_id);
+        }
+    }
     let asset = project.assets.remove(index);
     let mut orphans = Vec::new();
     let mut orphan_items = Vec::new();
@@ -85,6 +106,7 @@ pub(super) fn remove_asset(project: &mut Project, asset_id: String) -> Result<Ap
                 Command::RestoreAssets {
                     entries: vec![AssetAt { index, asset }],
                 },
+                Command::Transaction { commands: bins },
                 Command::RestoreClips { entries: orphans },
                 Command::RestoreVisualItems {
                     entries: orphan_items,

@@ -28,6 +28,23 @@ test('editing commands read the latest stateToken unless one is given', async ()
   assert.equal(editor.calls.at(-1).args.stateToken, 'given');
 });
 
+test('export --wait never accepts the result of a different output', async () => {
+  const output = path.resolve('review.mp4');
+  const editor = fakeEditor({
+    get_status: { stateToken: 't' },
+    export_video: { started: true, path: output },
+    render_status: { running: false, result: { ok: true, path: path.resolve('other.mp4') } },
+  });
+  await assert.rejects(run(['export', output, '--wait'], editor.call), /different output/);
+  const result = { ok: true, path: output };
+  const second = fakeEditor({
+    get_status: { stateToken: 't' },
+    export_video: { started: true, path: output },
+    render_status: { running: false, result },
+  });
+  assert.deepEqual((await run(['export', output, '--wait'], second.call)).result, result);
+});
+
 test('paths are resolved against the shell and export forwards preset and quality', async () => {
   const editor = fakeEditor({ get_status: { stateToken: 't' }, import_media: {}, export_video: { started: true } });
   await run(['import', 'clip.mov'], editor.call);

@@ -400,7 +400,7 @@ window.api = {
 
   openProject: (path) => invoke('open_project', { path }),
   saveProject: (path) => invoke('save_project', { path }),
-  startRender: (path, preset, quality) => invoke('start_render', { path, preset, quality }),
+  startRender: (path, preset, quality, revision) => invoke('start_render', { path, preset, quality, revision }),
   cancelRender: () => invoke('cancel_render'),
 
   // file:// will not load in the webview; this is what the asset protocol

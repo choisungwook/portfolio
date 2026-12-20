@@ -31,6 +31,10 @@ pub struct WireProject {
     #[serde(default)]
     assets: Vec<Asset>,
     #[serde(default)]
+    bins: std::collections::BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    timelines: std::collections::BTreeMap<String, crate::TimelineSnapshot>,
+    #[serde(default)]
     tracks: Vec<WireTrack>,
     #[serde(default)]
     transitions: Vec<Transition>,
@@ -144,6 +148,8 @@ impl From<WireProject> for Project {
                 rate,
             },
             assets: wire.assets,
+            bins: wire.bins,
+            timelines: wire.timelines,
             transitions: wire.transitions,
             markers: wire.markers,
             tracks: wire

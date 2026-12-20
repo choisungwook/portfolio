@@ -102,6 +102,34 @@ pub struct TrackAt {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Command {
+    #[serde(rename_all = "camelCase")]
+    SetBin {
+        name: String,
+        asset_ids: Option<Vec<String>>,
+    },
+    SaveTimeline {
+        name: String,
+    },
+    LoadTimeline {
+        name: String,
+    },
+    DeleteTimeline {
+        name: String,
+    },
+    PutTimeline {
+        name: String,
+        snapshot: crate::TimelineSnapshot,
+    },
+    #[serde(rename_all = "camelCase")]
+    SlipClip {
+        clip_id: String,
+        frames: i64,
+    },
+    #[serde(rename_all = "camelCase")]
+    ReplaceSource {
+        clip_id: String,
+        asset_id: String,
+    },
     // --- what a user does --------------------------------------------------
     /// Import. An asset already in the library is updated rather than added
     /// twice, because an asset's identity is its path.
@@ -279,7 +307,10 @@ pub enum Command {
     },
     /// Noise reduction strength for one clip's sound, 0 to turn it off.
     #[serde(rename_all = "camelCase")]
-    SetClipDenoise { clip_id: String, strength: f32 },
+    SetClipDenoise {
+        clip_id: String,
+        strength: f32,
+    },
     #[serde(rename_all = "camelCase")]
     SetClipLut {
         clip_id: String,
@@ -519,6 +550,13 @@ impl Ids {
     }
 }
 
+fn check_name(name: &str) -> Result<(), String> {
+    if name.trim().is_empty() || name.len() > 160 || name.chars().any(char::is_control) {
+        return Err("Use a short, nonempty name".into());
+    }
+    Ok(())
+}
+
 fn nothing() -> Command {
     Command::Transaction {
         commands: Vec::new(),
@@ -539,6 +577,12 @@ impl Command {
     /// What the Edit menu calls this, for "Undo Move clip".
     pub fn label(&self) -> &'static str {
         match self {
+            Command::SetBin { .. } => "Organize media",
+            Command::SaveTimeline { .. } | Command::PutTimeline { .. } => "Save timeline",
+            Command::LoadTimeline { .. } => "Load timeline",
+            Command::DeleteTimeline { .. } => "Delete timeline",
+            Command::SlipClip { .. } => "Slip clip",
+            Command::ReplaceSource { .. } => "Replace source",
             Command::AddAssets { .. } => "Import",
             Command::RemoveAsset { .. } => "Remove asset",
             Command::AddTrack { .. } => "Add track",
@@ -610,6 +654,119 @@ impl Command {
     /// state where they overlap.
     pub(crate) fn perform(self, project: &mut Project, ids: &mut Ids) -> Result<Applied, String> {
         match self {
+            Command::SetBin { name, asset_ids } => {
+                check_name(&name)?;
+                if let Some(list) = &asset_ids {
+                    let mut unique = HashSet::new();
+                    if list
+                        .iter()
+                        .any(|id| project.asset(id).is_none() || !unique.insert(id))
+                    {
+                        return Err("Unknown or duplicate asset".into());
+                    }
+                }
+                let old = project.bins.remove(&name);
+                if let Some(ids) = &asset_ids {
+                    project.bins.insert(name.clone(), ids.clone());
+                }
+                Ok(Applied {
+                    resolved: Command::SetBin {
+                        name: name.clone(),
+                        asset_ids,
+                    },
+                    inverse: Command::SetBin {
+                        name,
+                        asset_ids: old,
+                    },
+                })
+            }
+            Command::SaveTimeline { name } => {
+                check_name(&name)?;
+                if project.timelines.contains_key(&name) {
+                    return Err("Timeline already exists".into());
+                }
+                let snapshot = crate::TimelineSnapshot {
+                    tracks: project.tracks.clone(),
+                    transitions: project.transitions.clone(),
+                    markers: project.markers.clone(),
+                };
+                Command::PutTimeline { name, snapshot }.perform(project, ids)
+            }
+            Command::PutTimeline { name, snapshot } => {
+                check_name(&name)?;
+                if project.timelines.contains_key(&name) {
+                    return Err("Timeline already exists".into());
+                }
+                project.timelines.insert(name.clone(), snapshot.clone());
+                Ok(Applied {
+                    resolved: Command::PutTimeline {
+                        name: name.clone(),
+                        snapshot,
+                    },
+                    inverse: Command::DeleteTimeline { name },
+                })
+            }
+            Command::DeleteTimeline { name } => {
+                let snapshot = project.timelines.remove(&name).ok_or("Unknown timeline")?;
+                Ok(Applied {
+                    resolved: Command::DeleteTimeline { name: name.clone() },
+                    inverse: Command::PutTimeline { name, snapshot },
+                })
+            }
+            Command::LoadTimeline { name } => {
+                let t = project
+                    .timelines
+                    .get(&name)
+                    .ok_or("Unknown timeline")?
+                    .clone();
+                Ok(restore_timeline(
+                    project,
+                    t.tracks,
+                    t.transitions,
+                    t.markers,
+                ))
+            }
+            Command::SlipClip { clip_id, frames } => {
+                let (t, c) = project.locate(&clip_id).ok_or("Unknown clip")?;
+                let clip = &mut project.tracks[t].clips[c];
+                let back = frames.checked_neg().ok_or("Invalid frame offset")?;
+                let start = clip.in_point.checked_add(frames).ok_or("Invalid start")?;
+                let end = clip.out_point.checked_add(frames).ok_or("Invalid end")?;
+                if start < 0 {
+                    return Err("Insufficient source handles".into());
+                }
+                clip.in_point = start;
+                clip.out_point = end;
+                Ok(Applied {
+                    resolved: Command::SlipClip {
+                        clip_id: clip_id.clone(),
+                        frames,
+                    },
+                    inverse: Command::SlipClip {
+                        clip_id,
+                        frames: back,
+                    },
+                })
+            }
+            Command::ReplaceSource { clip_id, asset_id } => {
+                let (t, c) = project.locate(&clip_id).ok_or("Unknown clip")?;
+                let old = project.tracks[t].clips[c].asset_id.clone();
+                let source = project.asset(&asset_id).ok_or("Unknown replacement")?;
+                if source.kind != project.asset(&old).ok_or("Unknown asset")?.kind {
+                    return Err("Use the same media type".into());
+                }
+                project.tracks[t].clips[c].asset_id = asset_id.clone();
+                Ok(Applied {
+                    resolved: Command::ReplaceSource {
+                        clip_id: clip_id.clone(),
+                        asset_id,
+                    },
+                    inverse: Command::ReplaceSource {
+                        clip_id,
+                        asset_id: old,
+                    },
+                })
+            }
             Command::AddAssets { assets } => Ok(add_assets(project, assets)),
             Command::RemoveAsset { asset_id } => remove_asset(project, asset_id),
             Command::AddTrack { track_kind, id } => add_track(project, ids, track_kind, id),

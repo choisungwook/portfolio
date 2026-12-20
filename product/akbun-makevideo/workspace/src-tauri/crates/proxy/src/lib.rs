@@ -361,6 +361,8 @@ mod tests {
     fn playback_path_changes_without_changing_the_export_project() {
         let original = asset(AssetKind::Video, 3840, 2160);
         let project = Project {
+            bins: Default::default(),
+            timelines: Default::default(),
             version: makevideo_edit::FORMAT_VERSION,
             settings: ProjectSettings {
                 width: 1920,

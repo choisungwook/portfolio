@@ -49,6 +49,7 @@ pub struct Preset {
 }
 
 impl Preset {
+    pub const REVIEW: Preset = Preset { long_edge: 854, quality: Quality::Medium };
     pub const HD: Preset = Preset { long_edge: 1280, quality: Quality::Medium };
     pub const FHD: Preset = Preset { long_edge: 1920, quality: Quality::Medium };
     pub const UHD_4K: Preset = Preset { long_edge: 3840, quality: Quality::Medium };
@@ -63,6 +64,7 @@ impl Preset {
 
     pub fn label(self) -> &'static str {
         match self.long_edge {
+            854 => "480p",
             1280 => "HD",
             1920 => "FHD",
             _ => "4K",
@@ -71,6 +73,7 @@ impl Preset {
 
     pub fn parse(name: &str) -> Result<Preset, String> {
         match name {
+            "480p" | "480" => Ok(Preset::REVIEW),
             "hd" | "720" => Ok(Preset::HD),
             "fhd" | "1080" => Ok(Preset::FHD),
             "4k" | "uhd" => Ok(Preset::UHD_4K),
