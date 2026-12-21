@@ -100,7 +100,10 @@ function render() {
   $('#stats').textContent = S.p ? `${S.p.scenes.length} scenes · ${fmt(S.p.total_dur)} · ${fmtBytes(S.p.media_bytes)}` : 'No project';
   document.querySelectorAll('#view-tabs button').forEach((b) => { b.classList.toggle('on', b.dataset.view === S.view); });
   if (editing($('#view'))) pending.add('view'); else renderView();
-  if (editing($('#inspector'))) pending.add('inspector'); else renderInspector();
+  if (editing($('#inspector'))) {
+    pending.add('inspector');
+    if (S.sel?.type === 'scene') syncTiming(sceneById(S.sel.id));
+  } else renderInspector();
 }
 
 function renderProjects() {
@@ -145,6 +148,7 @@ function viewBoard() {
 
 function card(s) {
   const n = S.p.comments.filter((c) => c.scene_id === s.id && !c.resolved).length;
+  const frames = s.keyframes?.length || 0;
   const c = el('article', {
     class: 'card' + (S.sel?.type === 'scene' && S.sel.id === s.id ? ' on' : ''), draggable: true,
     onclick: () => select({ type: 'scene', id: s.id }),
@@ -158,7 +162,8 @@ function card(s) {
   el('div', { class: 'card-body' },
     s.description && el('div', { class: 'desc' }, s.description),
     s.narration && el('div', { class: 'nar' }, s.narration),
-    el('div', { class: 'chips' }, [s.shot, s.move, s.source].filter(Boolean).map((x) => el('span', { class: 'chip' }, x)))),
+    el('div', { class: 'chips' }, [s.shot, s.move, s.source].filter(Boolean).map((x) => el('span', { class: 'chip' }, x)),
+      frames > 0 && el('span', { class: 'chip keyframe-count' }, `${frames} keyframe${frames === 1 ? '' : 's'}`))),
   n ? el('span', { class: 'cbadge', title: `${n} open comments` }, n) : null);
   c.dataset.id = s.id; c.dataset.type = 'scene';
   return c;
@@ -191,7 +196,7 @@ function viewScript() {
         el('td', {}, s.part),
         el('td', {}, el('textarea', { rows: 2, value: s.description, oninput: (e) => saveLater('scene_update', s, 'description', e.target.value) })),
         el('td', {}, el('textarea', { rows: 2, value: s.narration, oninput: (e) => saveLater('scene_update', s, 'narration', e.target.value) })),
-        el('td', { class: 'num' }, el('input', { type: 'number', step: '0.5', min: '0', value: s.dur, style: 'width:60px', onchange: (e) => run(() => api('scene_update', { id: s.id, dur: Number(e.target.value) })) })));
+        el('td', { class: 'num' }, sceneSeconds(s)));
       tr.dataset.id = s.id; tr.dataset.type = 'scene';
       return tr;
     })));
@@ -331,7 +336,7 @@ function imageBox(row, op) {
     f.value = ''; f.click();
   } }, row.media_id ? 'Replace image' : 'Choose image');
   const info = row.media_id && S.p?.media.find((m) => m.id === row.media_id);
-  const box = el('div', { class: 'ins-thumb', ondragover: (e) => e.preventDefault(), ondrop: (e) => {
+  const box = el('div', { class: 'ins-thumb', tabIndex: 0, ondragover: (e) => e.preventDefault(), ondrop: (e) => {
     e.preventDefault();
     const file = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/'));
     if (file) run(async () => api(op, { id: row.id, media_id: await upload(file) }));
@@ -366,6 +371,108 @@ function beatsEditor(s) {
     el('button', { class: 'icon-btn', title: 'Remove beat', 'aria-label': 'Remove beat', onclick: () => { beats.splice(i, 1); saveLater('scene_update', s, 'beats', beats); renderInspector(); } }, '×')));
   return [el('div', { class: 'beats' }, rows),
     el('button', { class: 'btn', onclick: () => { s.beats = [...beats, ['', '', '']]; renderInspector(); } }, '+ Beat')];
+}
+
+// A focused inspector keeps its DOM across refreshes. Update constraints without replacing the active field.
+function syncTiming(scene) {
+  const seconds = $('#inspector .scene-seconds');
+  if (!seconds || seconds.dataset.scene !== String(scene.id)) return;
+  seconds.min = scene.keyframes?.at(-1)?.at ?? 0;
+  const time = $('#inspector .keyframe input[name="at"]');
+  if (time) time.max = scene.dur;
+  const add = $('#inspector .keyframe-add input');
+  add.max = scene.dur;
+  add.setCustomValidity(duplicateTime(scene, add.valueAsNumber));
+  $('#inspector .keyframe-add span').textContent = timeLabel(scene);
+}
+
+const timeLabel = (scene) => `New time (0–${scene.dur}s)`;
+const duplicateTime = (scene, at) => scene.keyframes?.some((f) => f.at === at) ? 'There is already a keyframe here.' : '';
+
+function numberInput(row, op, key, min, max) {
+  return el('input', { type: 'number', name: key, min, max, step: 'any', required: true, value: row[key], onchange: (e) => {
+    const input = e.target;
+    if (!input.validity.valid) {
+      status(input.validationMessage);
+      input.value = row[key];
+      return;
+    }
+    run(async () => {
+      try {
+        const saved = await api(op, { id: row.id, [key]: input.valueAsNumber });
+        row[key] = saved[key];
+      } catch (error) {
+        input.value = row[key];
+        throw error;
+      }
+    });
+  } });
+}
+
+function sceneSeconds(scene) {
+  const input = numberInput(scene, 'scene_update', 'dur', scene.keyframes?.at(-1)?.at ?? 0);
+  input.className = 'scene-seconds';
+  input.dataset.scene = scene.id;
+  return input;
+}
+
+function keyframeEditor(scene, frame) {
+  const op = 'keyframe_update';
+  const number = (label, key, min, max) => el('label', { class: 'f' }, label, numberInput(frame, op, key, min, max));
+  return [
+    el('div', { class: 'pair' }, number('Time (seconds)', 'at', 0, scene.dur),
+      field('Easing', frame, op, 'easing', 'select', { options: ['linear', 'ease-in-out', 'hold'] })),
+    el('div', { class: 'pair three' }, number('Zoom (×)', 'zoom', 1, 20), number('X (0–1)', 'x', 0, 1), number('Y (0–1)', 'y', 0, 1)),
+    field('Visual', frame, op, 'visual', 'textarea', { rows: 2 }),
+    field('Image prompt', frame, op, 'prompt', 'textarea', { rows: 2 }),
+    field('Caption', frame, op, 'caption'),
+    field('Sound effect', frame, op, 'sfx'),
+    imageBox(frame, op),
+  ];
+}
+
+function addKeyframeForm(scene, frames) {
+  const sel = S.sel;
+  const next = frames.at(-1)?.at < scene.dur ? scene.dur : '';
+  const at = el('input', { type: 'number', step: 'any', min: 0, max: scene.dur, required: true,
+    value: frames.length ? next : 0,
+    oninput: () => at.setCustomValidity(duplicateTime(sceneById(scene.id) || scene, at.valueAsNumber)) });
+  return el('form', { class: 'row keyframe-add', onsubmit: (e) => {
+    e.preventDefault();
+    at.blur();
+    run(async () => {
+      const frame = await api('keyframe_add', { scene_id: scene.id, at: at.valueAsNumber });
+      sel.keyframeId = frame.id;
+    });
+  } }, el('label', { class: 'f' }, el('span', {}, timeLabel(scene)), at), el('button', { class: 'btn primary' }, '+ Keyframe'));
+}
+
+function keyframePicker(scene, frames) {
+  const sel = S.sel;
+  const current = frames.find((f) => f.id === sel.keyframeId) || frames[0];
+  const fields = el('div', {});
+  const picker = el('select', { class: 'field', 'aria-label': 'Selected keyframe', onchange: showFrame },
+    frames.map((f) => el('option', { value: f.id, selected: f === current }, `${f.at}s · ${f.visual || f.caption || f.zoom + '×'}`)));
+  const remove = el('button', { class: 'icon-btn', title: 'Delete keyframe', 'aria-label': 'Delete keyframe', onclick: () => {
+    const frame = frames[picker.selectedIndex];
+    if (confirm(`Delete the keyframe at ${frame.at}s?`)) run(() => api('keyframe_delete', { id: frame.id }));
+  } }, icon(TRASH));
+  const editor = el('div', { class: 'keyframe' }, el('div', { class: 'row keyframe-picker' }, picker, remove), fields);
+  function showFrame() {
+    const frame = frames[picker.selectedIndex];
+    sel.keyframeId = frame.id;
+    editor.dataset.id = frame.id;
+    fill(fields, keyframeEditor(scene, frame));
+  }
+  showFrame();
+  return editor;
+}
+
+function keyframeSection(scene) {
+  const frames = scene.keyframes || [];
+  const preview = frames.map((f) => `${f.at}s`).join(' · ') || 'none';
+  return group('keyframes', 'Keyframes', preview, false, addKeyframeForm(scene, frames),
+    frames.length > 0 && keyframePicker(scene, frames));
 }
 
 function partsEditor() {
@@ -412,9 +519,10 @@ function renderInspector() {
       card0(imageBox(row, op),
         field('Narration', row, op, 'narration', 'textarea', { rows: 3 }),
         field('What is on screen', row, op, 'description', 'textarea', { rows: 2 }),
-        el('div', { class: 'pair three' }, field('Part', row, op, 'part', 'select', { options: parts }), field('Seconds', row, op, 'dur', 'number', { step: '0.5' }),
+        el('div', { class: 'pair three' }, field('Part', row, op, 'part', 'select', { options: parts }), el('label', { class: 'f' }, 'Seconds', sceneSeconds(row)),
           field('Status', row, op, 'status', 'select', { options: STATUSES }))),
       group('comments', 'Comments', open ? `${open} open` : 'none open', open > 0, commentThread(row.id)),
+      keyframeSection(row),
       group('camera', 'Shot & camera', [row.shot, row.move, row.source].filter(Boolean).join(' · '), false,
         el('div', { class: 'pair' }, field('Shot', row, op, 'shot', 'text', { list: 'dl-shot' }), field('Move', row, op, 'move', 'text', { list: 'dl-move' })),
         el('div', { class: 'pair' }, field('Source', row, op, 'source', 'text', { list: 'dl-source' }), field('Move note', row, op, 'move_note')),
@@ -637,12 +745,14 @@ $('#btn-sidebar-close').addEventListener('click', () => setSidebar(false));
 $('#btn-sidebar-open').addEventListener('click', () => setSidebar(true));
 try { if (localStorage.getItem('sb.sidebar') === '0') setSidebar(false); } catch { /* ignore */ }
 
-// Paste an image: on a selected scene or idea it becomes its picture; in Ideas it becomes a new idea.
+// A paste in the keyframe editor belongs to that frame, not the scene sketch.
 document.addEventListener('paste', (e) => {
   const file = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/'));
   if (!file || !S.p) return;
   e.preventDefault();
-  if (S.sel && (S.sel.type === 'scene' || S.sel.type === 'idea')) run(async () => api(S.sel.type + '_update', { id: S.sel.id, media_id: await upload(file) }));
+  const frame = e.target.closest?.('.keyframe');
+  if (frame) run(async () => api('keyframe_update', { id: Number(frame.dataset.id), media_id: await upload(file) }));
+  else if (S.sel && (S.sel.type === 'scene' || S.sel.type === 'idea')) run(async () => api(S.sel.type + '_update', { id: S.sel.id, media_id: await upload(file) }));
   else if (S.view === 'ideas') run(async () => api('idea_add', { project_id: S.ideaScope === 'inbox' ? null : S.pid, media_id: await upload(file) }));
 });
 

@@ -91,8 +91,20 @@ mod tests {
         let call = |name: &str, args: serde_json::Value| super::handle(&s, &json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": name, "arguments": args}})).unwrap()["result"].clone();
         assert_eq!(call("scene_update", json!({"id": 99}))["isError"], true, "tool errors are results, not protocol errors");
         call("project_add", json!({"title": "M"}));
+        let schema = tools["result"]["tools"].as_array().unwrap().iter().find(|t| t["name"] == "keyframe_add").unwrap();
+        assert_eq!(schema["inputSchema"]["required"], json!(["scene_id", "at"]));
+        call("scene_add", json!({"project_id":1, "dur":4}));
+        assert_eq!(call("scene_update", json!({"id":1, "keyframes":[]}))["isError"], true);
+        call("keyframe_add", json!({"scene_id":1, "at":2, "prompt":"a cup"}));
+        call("keyframe_update", json!({"id":1, "at":1.75, "caption":"warm"}));
+        let frames = call("keyframe_list", json!({"scene_id":1}));
+        let rows: serde_json::Value = serde_json::from_str(frames["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(rows[0]["at"], 1.75);
         let md = call("project_render", json!({"id": 1}));
         assert!(md["content"][0]["text"].as_str().unwrap().starts_with("# M"), "render text is returned raw");
+        assert!(md["content"][0]["text"].as_str().unwrap().contains("a cup | warm"));
+        call("keyframe_delete", json!({"id":1}));
+        assert_eq!(call("keyframe_list", json!({"scene_id":1}))["content"][0]["text"], "[]");
         assert!(call("agent_guide", json!({}))["content"][0]["text"].as_str().unwrap().contains("## Recipes"));
     }
 }

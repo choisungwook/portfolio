@@ -24,6 +24,7 @@ examples:
   akbun-storyboard project_import path=/abs/storyboard-output/demo/storyboard.json
   akbun-storyboard project_get id=1
   akbun-storyboard scene_update id=3 narration=\"New line\" dur=4.5
+  akbun-storyboard keyframe_add scene_id=3 at=1.5 zoom=1.2 x=0.4 visual=\"Follow the cup\"
   akbun-storyboard comment_add '{\"project_id\":1,\"scene_id\":3,\"author\":\"codex\",\"body\":\"done\"}'
 
 data: --data <dir>, or AKBUN_STORYBOARD_DATA, default ~/.akbun-storyboard";

@@ -5,6 +5,7 @@ A video storyboard tool that a person and AI agents edit together. One Rust bina
 ## What it does
 
 - Board of scene cards grouped by part, with sketches, narration, shot chips and open-comment badges. Drag cards to reorder, drop or paste an image onto a card to attach or replace it
+- Timed keyframes inside each scene. A person or agent can adjust an image, camera framing, action, prompt, caption and sound cue at one instant. Use project ZIPs to preserve keyframes
 - Inspector that follows the selection: essentials always visible, details in collapsible sections that remember their state. The inspector and the project sidebar both slide away
 - Script view that lists every scene's time range, screen and narration in one editable table
 - Music view with background music (BGM) and sound effect (SFX) items, a timeline lane for each, and search keywords or generation prompts per track

@@ -19,12 +19,16 @@ What a user can see and act on, by the name this wiki uses for it. Use these nam
 | Add scene | `#btn-add-scene` | Adds a scene after the selected one, or at the end |
 | Inspector toggle | `#inspector .ins-head [title="Hide inspector"]`, `#btn-inspector` | Hides the inspector from its header; the toolbar button reopens it. Remembered |
 | Board | `#view .part`, `#view .card` | Scene cards by part. Drag to reorder, drop or paste an image to attach or replace |
+| Keyframe count | `#view .card .keyframe-count` | Number of timed keyframes in a scene. Hidden on scenes without keyframes |
 | Script | `#view table.grid` (Script tab) | Time, part, screen and narration of every scene, editable |
 | Music | `#view` (Music tab) | BGM and SFX filter, timeline lanes, track table, + BGM and + SFX |
 | Ideas | `#view .compose`, `#view .idea` | Project or inbox ideas; "→ Scene" turns one into a scene |
 | Comments | `#view .comment` (Comments tab) | Open or all comments; click to jump to the scene |
 | Inspector | `#inspector` | Follows the selection: project, scene, music item or idea |
 | Inspector essentials | `#inspector .essentials` | Always-visible fields (scene: image, narration, screen, part, seconds, status) |
+| Add keyframe | `#inspector .keyframe-add` | Enter a unique time in seconds from the scene start, including zero or the scene end. The last keyframe sets the minimum scene length |
+| Keyframe picker | `#inspector .keyframe-picker` | Select a keyframe in time order or delete the selected keyframe |
+| Keyframe editor | `#inspector .keyframe` | Edit time, easing, zoom, X/Y, visual, image prompt, caption and sound effect. Choose or drop an image, or paste with focus inside the editor |
 | Comment pins | `#inspector .pinbox`, `.pin` | Click the scene image to place a pin, then comment; pins are numbered and match the badge on each comment |
 | Inspector sections | `#inspector details.group` | Collapsible sections with a one-line preview; open state remembered per section |
 
