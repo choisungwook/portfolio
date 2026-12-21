@@ -31,11 +31,21 @@ fn props(e: &Entity, with_id: bool) -> Value {
         m.insert("id".into(), json!({"type": "integer", "description": format!("{} id", e.name)}));
     }
     for (name, kind, desc) in e.cols {
-        let t = match kind {
-            Kind::Text => json!({"type": "string", "description": desc}),
-            Kind::Int => json!({"type": ["integer", "null"], "description": desc}),
-            Kind::Real => json!({"type": ["number", "null"], "description": desc}),
-            Kind::Json => json!({"description": desc}),
+        if with_id && *name == e.parent {
+            continue;
+        }
+        let t = match (e.name, *name) {
+            ("keyframe", "scene_id") => json!({"type": "integer", "description": desc}),
+            ("keyframe", "at") => json!({"type": "number", "minimum": 0, "description": desc}),
+            ("keyframe", "x" | "y") => json!({"type": "number", "minimum": 0, "maximum": 1, "description": desc}),
+            ("keyframe", "zoom") => json!({"type": "number", "minimum": 1, "maximum": 20, "description": desc}),
+            ("keyframe", "easing") => json!({"type": "string", "enum": ["linear", "ease-in-out", "hold"], "description": desc}),
+            _ => match kind {
+                Kind::Text => json!({"type": "string", "description": desc}),
+                Kind::Int => json!({"type": ["integer", "null"], "description": desc}),
+                Kind::Real => json!({"type": ["number", "null"], "description": desc}),
+                Kind::Json => json!({"description": desc}),
+            },
         };
         m.insert(name.to_string(), t);
     }
@@ -57,7 +67,7 @@ pub fn list() -> Vec<Op> {
         op("project_list", "List projects with scene count, total length and open comment count.", json!({}), &[]),
         op(
             "project_get",
-            "Read a whole project: fields, parts, scenes (numbered, with start seconds), music, comments, ideas. Read this before editing.",
+            "Read a whole project: fields, parts, scenes (numbered, with start seconds and timed keyframes), music, comments, ideas. Read this before editing.",
             id.clone(),
             &["id"],
         ),
@@ -69,7 +79,7 @@ pub fn list() -> Vec<Op> {
         ),
         op(
             "project_export",
-            "Export a project in the storyboard.json shape the storyboard skills read. Without path it returns the JSON; with path it writes the file and sketches/.",
+            "Export a project in the storyboard.json shape the storyboard skills read. Keyframes require project_save instead. Without path it returns the JSON; with path it writes the file and sketches/.",
             json!({"id": {"type": "integer"}, "path": {"type": "string", "description": "Absolute output path for storyboard.json"}}),
             &["id"],
         ),
@@ -81,7 +91,7 @@ pub fn list() -> Vec<Op> {
         ),
         op(
             "project_save",
-            "Save a whole project with its images: project.json plus media/, including comments, ideas, statuses and sound effects. A path ending in .zip writes one zip file (best for moving or backing up); any other path is a folder.",
+            "Save a whole project with its images: project.json plus media/, including keyframes, comments, ideas, statuses and sound effects. A path ending in .zip writes one zip file (best for moving or backing up); any other path is a folder.",
             json!({"id": {"type": "integer"}, "path": {"type": "string", "description": "Absolute .zip file or folder path"}}),
             &["id", "path"],
         ),
@@ -99,7 +109,13 @@ pub fn list() -> Vec<Op> {
             &["media_root"],
         ),
         op("storage_info", "Disk use: database size, image folder size, unused images, and image size per project.", json!({}), &[]),
-        op("media_gc", "Delete images that no scene or idea uses any more.", json!({}), &[]),
+        op("media_gc", "Delete images that no scene, keyframe or idea uses any more.", json!({}), &[]),
+        op(
+            "keyframe_list",
+            "List one scene's keyframes by local time. Use the returned ids for editing.",
+            json!({"scene_id": {"type": "integer"}}),
+            &["scene_id"],
+        ),
         op(
             "scene_move",
             "Move a scene right after another scene, or to the start when after_id is null.",
@@ -120,7 +136,7 @@ pub fn list() -> Vec<Op> {
         ),
         op(
             "media_add",
-            "Add an image (sketch, iPad drawing, photo). Give path, or base64 with name. Returns a media id to set as scene.media_id or idea.media_id.",
+            "Add an image (sketch, iPad drawing, photo). Give path, or base64 with name. Returns a media id to set as scene.media_id, idea.media_id or keyframe.media_id (supply project_id for keyframes).",
             json!({"path": {"type": "string"}, "base64": {"type": "string"}, "name": {"type": "string"}, "project_id": {"type": "integer"}}),
             &[],
         ),
@@ -132,8 +148,12 @@ pub fn list() -> Vec<Op> {
         ),
     ];
     for e in ENTITIES {
-        let req: Vec<&str> = if e.parent.is_empty() { vec![] } else { vec![e.parent] };
-        ops.push(op(&format!("{}_add", e.name), &format!("Create a {}. Returns the new row.", e.name), props(e, false), &req));
+        let req: &[&str] = match e.name {
+            "keyframe" => &["scene_id", "at"],
+            _ if e.parent.is_empty() => &[],
+            _ => &[e.parent],
+        };
+        ops.push(op(&format!("{}_add", e.name), &format!("Create a {}. Returns the new row.", e.name), props(e, false), req));
         ops.push(op(
             &format!("{}_update", e.name),
             &format!("Change fields of a {}. Only the fields you pass change. Returns the row.", e.name),
@@ -148,6 +168,9 @@ pub fn list() -> Vec<Op> {
 pub fn call(s: &Store, name: &str, args: &Value) -> Result<Value> {
     let args = if args.is_null() { &json!({}) } else { args };
     let path = |k: &str| args.get(k).and_then(Value::as_str).map(Path::new);
+    if matches!(name, "scene_add" | "scene_update") && args.get("keyframes").is_some() {
+        bail!("edit keyframes separately using keyframe_add, keyframe_update or keyframe_delete");
+    }
     match name {
         "agent_guide" => Ok(json!({"text": SKILL})),
         "project_list" => s.project_list(),
@@ -171,6 +194,7 @@ pub fn call(s: &Store, name: &str, args: &Value) -> Result<Value> {
         "settings_update" => s.set_media_root(args.get("media_root").and_then(Value::as_str).ok_or_else(|| anyhow!("media_root is required"))?),
         "storage_info" => s.storage(),
         "media_gc" => s.media_gc(),
+        "keyframe_list" => s.keyframes(args["scene_id"].as_i64().ok_or_else(|| anyhow!("integer scene_id is required"))?),
         "scene_move" => {
             let id = id_of(args)?;
             s.move_after(&store::SCENE, id, args.get("after_id").and_then(Value::as_i64))?;

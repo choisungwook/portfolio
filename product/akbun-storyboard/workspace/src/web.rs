@@ -244,6 +244,11 @@ mod tests {
         let (st, body) = req(&a, "POST", "/api/media?name=%EC%8A%A4.png&project_id=1", &ok, &[0x89, b'P', b'N', b'G', 0]);
         assert!(st == 200 && body.contains("스.png"), "{body}");
         assert_eq!(req(&a, "GET", "/media/1", &[host], b"").0, 200);
+        assert_eq!(req(&a, "POST", "/api/op/scene_add", &ok, br#"{"project_id":1}"#).0, 200);
+        let frame = br#"{"scene_id":1,"at":0.25,"media_id":1}"#;
+        assert_eq!(req(&a, "POST", "/api/op/keyframe_add", &[host], frame).0, 403);
+        assert_eq!(req(&a, "POST", "/api/op/keyframe_add", &ok, frame).0, 200);
+        assert_eq!(req(&a, "POST", "/api/op/keyframe_add", &ok, frame).0, 400);
         let (st, zip) = req(&a, "GET", "/api/project.zip?id=1", &[host], b"");
         assert!(st == 200 && zip.contains("application/zip"), "{zip}");
     }

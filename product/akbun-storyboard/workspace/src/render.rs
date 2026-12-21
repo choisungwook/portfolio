@@ -89,6 +89,19 @@ fn markdown(store: &Store, p: &Value) -> String {
         if !sfx.is_empty() {
             let _ = writeln!(o, "- **Sound effects**: {}", sfx.join(", "));
         }
+        let frames = sc["keyframes"].as_array().unwrap_or(&empty);
+        if !frames.is_empty() {
+            o.push_str("- **Keyframes** (seconds from scene start)\n\n  | ID | Time | Focus x,y | Zoom | Easing | Action | Prompt | Caption | SFX | Image |\n  |---|---|---|---|---|---|---|---|---|---|\n");
+            for k in frames {
+                let image = k["media_id"].as_i64().and_then(|id| store.media_path(id).ok())
+                    .map(|p| p.display().to_string()).unwrap_or_default();
+                let _ = writeln!(o, "  | {} | {} | {},{} | {} | {} | {} | {} | {} | {} | {} |",
+                    k["id"], k["at"], k["x"], k["y"], k["zoom"], s(&k["easing"]),
+                    cell(&s(&k["visual"])), cell(&s(&k["prompt"])), cell(&s(&k["caption"])),
+                    cell(&s(&k["sfx"])), cell(&image));
+            }
+            o.push('\n');
+        }
         let beats = sc["beats"].as_array().unwrap_or(&empty);
         if !beats.is_empty() {
             o.push_str("- **Beats**:\n\n  | Time | Screen | Caption · sound |\n  |---|---|---|\n");
