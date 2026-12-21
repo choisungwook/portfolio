@@ -487,7 +487,7 @@ impl Store {
         Ok(json!({"id": id, "url": format!("/media/{id}"), "name": name, "bytes": bytes.len()}))
     }
 
-    fn drop_media_if_unused(&self, id: i64) -> Result<bool> {
+    fn drop_media_if_unused(&self, id: i64) -> Result<()> {
         let tx = self.conn.unchecked_transaction()?;
         let mut st = tx.prepare(
             "DELETE FROM media WHERE id=?1
@@ -498,33 +498,35 @@ impl Store {
         )?;
         let ext = st.query_map([id], |r| r.get::<_, String>(0))?.next().transpose()?;
         drop(st);
-        if let Some(ref ext) = ext {
+        if let Some(ext) = ext {
             // Keep the write lock until the old file is gone. SQLite can reuse media ids.
             let _ = std::fs::remove_file(self.media_dir().join(format!("{id}.{ext}")));
         }
         tx.commit()?;
-        Ok(ext.is_some())
+        Ok(())
     }
 
-    /// Delete images no scene, keyframe or idea uses, older than a minute (fresh uploads
-    /// are briefly unattached between media_add and the update that uses them).
+    /// Check age and references in the delete itself. Fresh uploads may still be unattached.
     pub fn media_gc(&self) -> Result<Value> {
-        let mut st = self.conn.prepare(
-            "SELECT id, bytes FROM media WHERE id NOT IN (SELECT media_id FROM scenes WHERE media_id IS NOT NULL)
+        let tx = self.conn.unchecked_transaction()?;
+        let mut st = tx.prepare(
+            "DELETE FROM media WHERE id NOT IN (SELECT media_id FROM scenes WHERE media_id IS NOT NULL)
                AND id NOT IN (SELECT media_id FROM keyframes WHERE media_id IS NOT NULL)
                AND id NOT IN (SELECT media_id FROM ideas WHERE media_id IS NOT NULL)
-               AND created_at < datetime('now', '-1 minute')",
+               AND created_at < datetime('now', '-1 minute')
+             RETURNING id, ext, bytes",
         )?;
-        let rows: Vec<(i64, i64)> = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+        let rows = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        drop(st);
+        let root = self.media_dir();
         let mut freed = 0;
-        let mut deleted = 0;
-        for (id, b) in &rows {
-            if self.drop_media_if_unused(*id)? {
-                freed += b;
-                deleted += 1;
-            }
+        for (id, ext, bytes) in &rows {
+            let _ = std::fs::remove_file(root.join(format!("{id}.{ext}")));
+            freed += bytes;
         }
-        Ok(json!({"deleted": deleted, "freed_bytes": freed}))
+        tx.commit()?;
+        Ok(json!({"deleted": rows.len(), "freed_bytes": freed}))
     }
 
     pub fn settings(&self) -> Result<Value> {
@@ -584,6 +586,13 @@ impl Store {
 
     /// A project with everything it owns, scenes numbered and timed.
     pub fn project_tree(&self, id: i64) -> Result<Value> {
+        let tx = self.conn.unchecked_transaction()?;
+        let tree = self.read_project_tree(id)?;
+        tx.commit()?;
+        Ok(tree)
+    }
+
+    fn read_project_tree(&self, id: i64) -> Result<Value> {
         let mut p = self.get(&PROJECT, id)?;
         let pid = [Sql::Integer(id)];
         let mut start = 0.0;
@@ -754,7 +763,7 @@ impl Store {
     pub fn project_bundle(&self, id: i64) -> Result<Vec<(String, Vec<u8>)>> {
         // Hold other writers until both the references and their files have been read.
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, rusqlite::TransactionBehavior::Immediate)?;
-        let mut t = self.project_tree(id)?;
+        let mut t = self.read_project_tree(id)?;
         let mut files = Map::new();
         let mut out = vec![];
         for m in t["media"].as_array().cloned().unwrap_or_default() {
@@ -914,10 +923,11 @@ impl Store {
                 Ok(pid)
             }
             Err(e) => {
-                self.conn.execute_batch("ROLLBACK")?;
+                // Rollback makes these ids available to other uploaders.
                 for f in written {
                     let _ = std::fs::remove_file(f);
                 }
+                self.conn.execute_batch("ROLLBACK")?;
                 Err(e)
             }
         }
@@ -1048,6 +1058,19 @@ mod tests {
         s.delete(&SCENE, sc).unwrap();
         assert!(!path.exists());
         assert_eq!(s.keyframes(sc).unwrap(), json!([]));
+    }
+
+    #[test]
+    fn cleanup_skips_a_new_upload_that_reuses_an_old_id() {
+        let (s, dir) = tmp();
+        let writer = Store::open(&dir).unwrap();
+        let old = s.media_add(b"\x89PNG", "old.png", None).unwrap();
+        s.conn.execute("UPDATE media SET created_at='2000-01-01'", []).unwrap();
+        assert_eq!(s.media_gc().unwrap(), json!({"deleted":1, "freed_bytes":4}));
+        let new = writer.media_add(b"\x89PNGfresh", "new.png", None).unwrap();
+        assert_eq!(old["id"], new["id"]);
+        assert_eq!(s.media_gc().unwrap()["deleted"], 0);
+        assert_eq!(std::fs::read(s.media_path(id_of(&new).unwrap()).unwrap()).unwrap(), b"\x89PNGfresh");
     }
 
     #[test]
