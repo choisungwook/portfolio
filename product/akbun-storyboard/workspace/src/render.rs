@@ -62,6 +62,25 @@ fn markdown(store: &Store, p: &Value) -> String {
     for r in p["production"].as_array().unwrap_or(&empty) {
         let _ = writeln!(o, "- **Production rule**: {}", s(r));
     }
+    let sheets = arr("sheets");
+    if !sheets.is_empty() {
+        o.push_str("\n## Sheets\n\nWhat must look the same in every scene. Use the pictures as references and put the fixed look in every prompt. An empty cell is not drawn yet: do not make up what it would show.\n");
+        for sh in sheets {
+            let _ = writeln!(o, "\n### {} (sheet id {}, {}, {})\n", s(&sh["name"]), sh["id"], s(&sh["type"]), s(&sh["status"]));
+            for (label, k) in [("Fixed look", "look"), ("Never", "avoid"), ("Note", "note")] {
+                line(&mut o, label, &sh[k]);
+            }
+            let used: Vec<String> = arr("scenes").iter().filter(|x| x["sheet_ids"].as_array().is_some_and(|a| a.contains(&sh["id"]))).map(|x| s(&x["number"])).collect();
+            if !used.is_empty() {
+                let _ = writeln!(o, "- **In scenes**: {}", used.join(", "));
+            }
+            o.push_str("\n| Cell | Section | Name | Picture |\n|---|---|---|---|\n");
+            for c in sh["cells"].as_array().unwrap_or(&empty) {
+                let picture = if c["path"].is_null() { "not drawn yet".into() } else { s(&c["path"]) };
+                let _ = writeln!(o, "| {} | {} | {} | {} |", c["id"], cell(&s(&c["section"])), cell(&s(&c["name"])), cell(&picture));
+            }
+        }
+    }
     o.push_str("\n## Scenes\n");
     let comments = arr("comments");
     let parts = arr("parts");
@@ -81,6 +100,10 @@ fn markdown(store: &Store, p: &Value) -> String {
         let shot: Vec<String> = ["shot", "move", "source"].iter().map(|k| s(&sc[*k])).filter(|x| !x.is_empty()).collect();
         if !shot.is_empty() {
             let _ = writeln!(o, "- **Shot**: {}", shot.join(" · "));
+        }
+        let used: Vec<String> = sheets.iter().filter(|x| sc["sheet_ids"].as_array().is_some_and(|a| a.contains(&x["id"]))).map(|x| format!("{} (sheet id {})", s(&x["name"]), x["id"])).collect();
+        if !used.is_empty() {
+            let _ = writeln!(o, "- **Sheets**: {}", used.join(", "));
         }
         for (label, k) in [("Move note", "move_note"), ("Overlay", "overlay"), ("Intent", "intent"), ("Voice", "voice"), ("Why ADR", "adr_reason")] {
             line(&mut o, label, &sc[k]);
@@ -210,7 +233,10 @@ mod tests {
         let sc = s.add(&SCENE, &json!({"project_id": pid, "dur": 2, "narration": "열네 글자가 넘는 아주 긴 내레이션 문장입니다", "description": "a, \"b\""})).unwrap();
         s.add(&COMMENT, &json!({"project_id": pid, "scene_id": sc["id"], "author": "me", "body": "shorter"})).unwrap();
         s.add(&COMMENT, &json!({"project_id": pid, "scene_id": sc["id"], "body": "this box", "x": 0.25, "y": 0.5})).unwrap();
+        let sheet = s.sheet_add(&json!({"project_id": pid, "type": "prop", "name": "Pole", "look": "blue shaft"})).unwrap()["id"].as_i64().unwrap();
+        s.sheet_link(sheet, &[sc["id"].as_i64().unwrap()], true).unwrap();
         let md = super::render(&s, pid, "markdown").unwrap();
+        assert!(md.contains("**Fixed look**: blue shaft") && md.contains("| Whole | not drawn yet |") && md.contains("**Sheets**: Pole"), "{md}");
         assert!(md.contains("at image 25% from left, 50% from top: this box"), "{md}");
         assert!(md.contains(&format!("(id {}, todo)", sc["id"])) && md.contains("**Open comment**"), "{md}");
         assert!(super::render(&s, pid, "narration").unwrap().contains("fast"));

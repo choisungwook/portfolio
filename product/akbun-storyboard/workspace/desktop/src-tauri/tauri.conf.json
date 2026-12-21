@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "akbun-storyboard",
+  "mainBinaryName": "akbun-storyboard",
+  "identifier": "io.akbun.storyboard",
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg"],
+    "createUpdaterArtifacts": true,
+    "macOS": {
+      "signingIdentity": null
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/choisungwook/portfolio/releases/download/akbun-storyboard-updater/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEEzQTYyQTIxQUM5NTkzMEQKUldRTms1V3NJU3FtbzFzWlNSdlJFV2NHK05DMzAvVnRka05Td244QldPb0FRM2psZDJHRDVMY2MK"
+    }
+  }
+}

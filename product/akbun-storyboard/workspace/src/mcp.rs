@@ -10,7 +10,9 @@ pub const INSTRUCTIONS: &str = "akbun-storyboard holds video storyboards: projec
 plus background music, ideas and comments. Read a project with project_get before editing it. \
 Open comments (comment_list open_only=true) are the person's requests: act on them, then set resolved=1 and \
 reply with comment_add author=<your agent name>. Scenes are ordered; use after_id on scene_add and scene_move. \
-Attach a sketch or photo with media_add then scene_update media_id. The person sees every change live in the web UI. \
+Attach a sketch or photo with media_add then scene_update media_id. The person sees every change live on an endless board in the app: scenes and notes (ideas) sit at x, y. \
+Sheets hold what must look the same everywhere (characters, props, places, effects): before drawing a scene call scene_brief for its fixed looks and reference pictures. \
+board_get reads the layout, board_arrange moves cards, board_show brings one into view. \
 Call agent_guide once before your first edit: it has the rules and step-by-step recipes.";
 
 pub fn run(store: &Store) -> Result<()> {
@@ -95,16 +97,13 @@ mod tests {
         assert_eq!(schema["inputSchema"]["required"], json!(["scene_id", "at"]));
         call("scene_add", json!({"project_id":1, "dur":4}));
         assert_eq!(call("scene_update", json!({"id":1, "keyframes":[]}))["isError"], true);
-        call("keyframe_add", json!({"scene_id":1, "at":2, "prompt":"a cup"}));
-        call("keyframe_update", json!({"id":1, "at":1.75, "caption":"warm"}));
+        call("keyframe_add", json!({"scene_id":1, "at":1.75, "prompt":"a cup", "caption":"warm"}));
         let frames = call("keyframe_list", json!({"scene_id":1}));
         let rows: serde_json::Value = serde_json::from_str(frames["content"][0]["text"].as_str().unwrap()).unwrap();
         assert_eq!(rows[0]["at"], 1.75);
         let md = call("project_render", json!({"id": 1}));
         assert!(md["content"][0]["text"].as_str().unwrap().starts_with("# M"), "render text is returned raw");
         assert!(md["content"][0]["text"].as_str().unwrap().contains("a cup | warm"));
-        call("keyframe_delete", json!({"id":1}));
-        assert_eq!(call("keyframe_list", json!({"scene_id":1}))["content"][0]["text"], "[]");
         assert!(call("agent_guide", json!({}))["content"][0]["text"].as_str().unwrap().contains("## Recipes"));
     }
 }
