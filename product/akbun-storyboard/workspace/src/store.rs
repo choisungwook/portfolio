@@ -752,6 +752,8 @@ impl Store {
     /// A project as files: project.json with everything (comments, ideas,
     /// statuses, sound effects) and every image it uses under media/.
     pub fn project_bundle(&self, id: i64) -> Result<Vec<(String, Vec<u8>)>> {
+        // Hold other writers until both the references and their files have been read.
+        let tx = rusqlite::Transaction::new_unchecked(&self.conn, rusqlite::TransactionBehavior::Immediate)?;
         let mut t = self.project_tree(id)?;
         let mut files = Map::new();
         let mut out = vec![];
@@ -762,6 +764,7 @@ impl Store {
             out.push((format!("media/{name}"), std::fs::read(&src).with_context(|| format!("read {}", src.display()))?));
             files.insert(mid.to_string(), json!(name));
         }
+        tx.commit()?;
         t["media_files"] = Value::Object(files);
         let timed = t["scenes"].as_array().unwrap().iter()
             .any(|s| s["keyframes"].as_array().is_some_and(|k| !k.is_empty()));
@@ -1045,6 +1048,20 @@ mod tests {
         s.delete(&SCENE, sc).unwrap();
         assert!(!path.exists());
         assert_eq!(s.keyframes(sc).unwrap(), json!([]));
+    }
+
+    #[test]
+    fn a_failed_backup_releases_the_writer_lock() {
+        let (s, dir) = tmp();
+        let other = Store::open(&dir).unwrap();
+        let pid = id_of(&s.add(&PROJECT, &json!({})).unwrap()).unwrap();
+        let scene = s.add(&SCENE, &json!({"project_id":pid})).unwrap();
+        let m = id_of(&s.media_add(b"\x89PNG", "a.png", Some(pid)).unwrap()).unwrap();
+        let k = s.add(&KEYFRAME, &json!({"scene_id":scene["id"], "at":0, "media_id":m})).unwrap();
+        std::fs::remove_file(s.media_path(m).unwrap()).unwrap();
+        assert!(s.project_bundle(pid).is_err());
+        other.update(&KEYFRAME, &json!({"id":k["id"], "media_id":null})).unwrap();
+        assert!(s.project_bundle(pid).is_ok());
     }
 
     #[test]

@@ -100,7 +100,10 @@ function render() {
   $('#stats').textContent = S.p ? `${S.p.scenes.length} scenes · ${fmt(S.p.total_dur)} · ${fmtBytes(S.p.media_bytes)}` : 'No project';
   document.querySelectorAll('#view-tabs button').forEach((b) => { b.classList.toggle('on', b.dataset.view === S.view); });
   if (editing($('#view'))) pending.add('view'); else renderView();
-  if (editing($('#inspector'))) pending.add('inspector'); else renderInspector();
+  if (editing($('#inspector'))) {
+    pending.add('inspector');
+    if (S.sel?.type === 'scene') syncTiming(sceneById(S.sel.id));
+  } else renderInspector();
 }
 
 function renderProjects() {
@@ -370,20 +373,47 @@ function beatsEditor(s) {
     el('button', { class: 'btn', onclick: () => { s.beats = [...beats, ['', '', '']]; renderInspector(); } }, '+ Beat')];
 }
 
+// A focused inspector keeps its DOM across refreshes. Update constraints without replacing the active field.
+function syncTiming(scene) {
+  const seconds = $('#inspector .scene-seconds');
+  if (!seconds || seconds.dataset.scene !== String(scene.id)) return;
+  seconds.min = scene.keyframes?.at(-1)?.at ?? 0;
+  const time = $('#inspector .keyframe input[name="at"]');
+  if (time) time.max = scene.dur;
+  const add = $('#inspector .keyframe-add input');
+  add.max = scene.dur;
+  add.setCustomValidity(duplicateTime(scene, add.valueAsNumber));
+  $('#inspector .keyframe-add span').textContent = timeLabel(scene);
+}
+
+const timeLabel = (scene) => `New time (0–${scene.dur}s)`;
+const duplicateTime = (scene, at) => scene.keyframes?.some((f) => f.at === at) ? 'There is already a keyframe here.' : '';
+
 function numberInput(row, op, key, min, max) {
-  return el('input', { type: 'number', min, max, step: 'any', required: true, value: row[key], onchange: (e) => {
+  return el('input', { type: 'number', name: key, min, max, step: 'any', required: true, value: row[key], onchange: (e) => {
     const input = e.target;
     if (!input.validity.valid) {
       status(input.validationMessage);
       input.value = row[key];
       return;
     }
-    run(() => api(op, { id: row.id, [key]: input.valueAsNumber }));
+    run(async () => {
+      try {
+        const saved = await api(op, { id: row.id, [key]: input.valueAsNumber });
+        row[key] = saved[key];
+      } catch (error) {
+        input.value = row[key];
+        throw error;
+      }
+    });
   } });
 }
 
 function sceneSeconds(scene) {
-  return numberInput(scene, 'scene_update', 'dur', scene.keyframes?.at(-1)?.at ?? 0);
+  const input = numberInput(scene, 'scene_update', 'dur', scene.keyframes?.at(-1)?.at ?? 0);
+  input.className = 'scene-seconds';
+  input.dataset.scene = scene.id;
+  return input;
 }
 
 function keyframeEditor(scene, frame) {
@@ -406,7 +436,7 @@ function addKeyframeForm(scene, frames) {
   const next = frames.at(-1)?.at < scene.dur ? scene.dur : '';
   const at = el('input', { type: 'number', step: 'any', min: 0, max: scene.dur, required: true,
     value: frames.length ? next : 0,
-    oninput: () => at.setCustomValidity(frames.some((f) => f.at === at.valueAsNumber) ? 'There is already a keyframe here.' : '') });
+    oninput: () => at.setCustomValidity(duplicateTime(sceneById(scene.id) || scene, at.valueAsNumber)) });
   return el('form', { class: 'row keyframe-add', onsubmit: (e) => {
     e.preventDefault();
     at.blur();
@@ -414,7 +444,7 @@ function addKeyframeForm(scene, frames) {
       const frame = await api('keyframe_add', { scene_id: scene.id, at: at.valueAsNumber });
       sel.keyframeId = frame.id;
     });
-  } }, el('label', { class: 'f' }, `New time (0–${scene.dur}s)`, at), el('button', { class: 'btn primary' }, '+ Keyframe'));
+  } }, el('label', { class: 'f' }, el('span', {}, timeLabel(scene)), at), el('button', { class: 'btn primary' }, '+ Keyframe'));
 }
 
 function keyframePicker(scene, frames) {

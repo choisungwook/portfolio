@@ -3,12 +3,12 @@ type: Decision
 title: Scene-relative keyframes
 description: Keep timed camera, image, caption and sound cues with their scene when editors rearrange the board.
 tags: [timing, storage, interop]
-generated: { by: codex/gpt-6, at: "$(date -u +%FT%TZ)" }
+generated: { by: codex/gpt-6, at: "2026-12-21T03:57:00Z" }
 ---
 
 ## Decision
 
-Each keyframe has an editable id and a unique second within its parent scene, including the end point. A camera move can therefore land exactly on a cut. The focus uses normalized coordinates, so framing is independent of preview resolution. Keep free-form beats alongside keyframes.
+Each keyframe has a stable id and a unique second within its parent scene, including the end point. A camera move can therefore land exactly on a cut. The focus uses normalized coordinates, so framing is independent of preview resolution. Keep free-form beats alongside keyframes.
 
 ## Consequences
 
