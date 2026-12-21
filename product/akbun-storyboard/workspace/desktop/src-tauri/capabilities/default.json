@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Nothing. The board is an ordinary page on 127.0.0.1 that talks to its own HTTP API; menus, updates and downloads are handled in Rust.",
+  "windows": ["main"],
+  "permissions": []
+}

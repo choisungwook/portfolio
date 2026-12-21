@@ -1,7 +1,20 @@
+# The one version of the product. The release tag, the CLI and the desktop app all read it.
+[workspace.package]
+version = "0.5.0"
+
+# The desktop app is a member so it shares the version and the lock file, but
+# plain cargo commands here build only this crate and need no system webview.
+[workspace]
+members = [".", "desktop/src-tauri"]
+default-members = ["."]
+
 [package]
 name = "akbun-storyboard"
-version = "0.3.0"
+version.workspace = true
 edition = "2024"
+
+[lib]
+name = "akbun_storyboard"
 
 [dependencies]
 anyhow = "1"
