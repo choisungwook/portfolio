@@ -13,8 +13,6 @@ sources:
     title: vLLM LoRA Adapters 문서 (main, commit f093833 기준으로 확인)
 ---
 
-# LoRA 서빙은 실측 대신 브라우저 시뮬레이션과 명시한 비용 모델로 설명
-
 ## 결정
 
 - 3D는 외부 라이브러리 없이 Canvas 2D에 직접 투영한다. `viz/index.html` 하나로 끝나고 외부 요청은 0건이어야 한다. `scripts/verify.mjs`가 이를 검사한다.
