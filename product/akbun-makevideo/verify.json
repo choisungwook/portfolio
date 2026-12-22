@@ -1,0 +1,54 @@
+{
+  "cwd": "workspace",
+  "node": "24",
+  "setup": [
+    "npm ci --prefix mcp"
+  ],
+  "steps": [
+    {
+      "name": "page tests",
+      "layer": "test",
+      "run": "npm test"
+    },
+    {
+      "name": "cli tests",
+      "layer": "test",
+      "run": "npm run test:cli"
+    },
+    {
+      "name": "local mcp protocol tests",
+      "layer": "test",
+      "run": "npm test --prefix mcp"
+    },
+    {
+      "name": "time model tests",
+      "layer": "test",
+      "run": "cargo test --locked --manifest-path src-tauri/Cargo.toml -p makevideo-time"
+    },
+    {
+      "name": "edit model tests",
+      "layer": "test",
+      "run": "cargo test --locked --manifest-path src-tauri/Cargo.toml -p makevideo-edit"
+    },
+    {
+      "name": "render model tests",
+      "layer": "test",
+      "run": "cargo test --locked --manifest-path src-tauri/Cargo.toml -p makevideo-render"
+    },
+    {
+      "name": "proxy policy tests",
+      "layer": "test",
+      "run": "cargo test --locked --manifest-path src-tauri/Cargo.toml -p makevideo-proxy"
+    },
+    {
+      "name": "control socket tests",
+      "layer": "test",
+      "run": "cargo test --locked --manifest-path src-tauri/Cargo.toml -p makevideo-control"
+    },
+    {
+      "name": "youtube sign in and upload tests",
+      "layer": "test",
+      "run": "cargo test --locked --manifest-path src-tauri/Cargo.toml -p makevideo-youtube"
+    }
+  ]
+}

@@ -11,7 +11,7 @@ A desktop storyboard for videos that a person and AI agents edit together. Scene
 - Comments on a scene, a spot in its picture, or the whole board. Agents treat open comments as requests, resolve them and reply. Approved scenes are left alone
 - Sheets for characters, props, places and effects: fixed words and reference pictures that keep every scene looking the same, with the pictures still missing in plain sight
 - Timed keyframes inside a scene (image, framing, caption, sound cue), music over a range of scenes, and sound effects
-- Save a board as one `.zip` with every picture, export Markdown for AI, a narration script or a shot list CSV, and round-trip the `storyboard.json` of the akbun-youtube-storyboard skills
+- Save a board as one `.zip` with every picture, export Markdown for AI, a narration script, a shot list CSV, a per-scene list for a video generation model or the title and description for a YouTube upload, and round-trip the `storyboard.json` of the akbun-youtube-storyboard skills
 - Disk use is visible, and replacing or deleting a picture removes its file
 
 ## Directory

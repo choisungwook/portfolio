@@ -1,0 +1,24 @@
+[package]
+name = "makevideo-youtube"
+version = "0.1.0"
+edition = "2021"
+
+# Signing in to YouTube and uploading a file. No tauri here, so the pull
+# request job runs the whole flow against a local fake of Google's endpoints
+# without GTK or WebKit on the runner.
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+base64 = "0.22"
+getrandom = "0.3"
+# Requests are built by hand (form and JSON bodies are strings), so no reqwest
+# feature beyond TLS is needed. The provider is ring, the one the updater uses.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+tokio = { version = "1", features = ["rt", "time"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt", "time"] }

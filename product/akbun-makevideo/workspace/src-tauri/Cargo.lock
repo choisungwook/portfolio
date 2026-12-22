@@ -41,6 +41,7 @@ dependencies = [
  "makevideo-proxy",
  "makevideo-render",
  "makevideo-waveform",
+ "makevideo-youtube",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
@@ -2243,6 +2244,21 @@ dependencies = [
  "makevideo-edit",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "makevideo-youtube"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "getrandom 0.3.4",
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tokio",
 ]
 
 [[package]]

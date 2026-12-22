@@ -248,6 +248,8 @@ Play를 누르면 고른 씬부터 각 씬의 길이대로 그림이 넘어간�
 | Export and import > Whole board (Markdown) | 위와 같은 내용을 파일로 |
 | Export and import > Narration script | 시각과 내레이션만. 너무 빠른 씬에는 `fast`가 붙는다. 녹음할 때 쓴다 |
 | Export and import > Shot list (CSV) | 씬마다 한 줄. 스프레드시트로 촬영 순서를 짤 때 쓴다 |
+| Export and import > Video generation list | 씬마다 길이, 프롬프트, 첫 프레임 그림, 시트의 고정 외형. 영상 생성 모델에 넘길 때 쓴다. 프롬프트나 첫 프레임이 없는 씬은 맨 위에 나온다 |
+| Export and import > YouTube upload text | 업로드할 때 붙여 넣을 제목과 설명. 파트가 셋 이상이고 모두 10초 이상이면 설명 끝에 챕터가 붙는다 |
 | Export and import > storyboard.json with sketches | akbun-youtube-storyboard 스킬 형식으로 내보낸다 |
 | Export and import > Import storyboard.json | 스킬이 만든 파일과 옆의 `sketches/cut_NN.png`를 새 보드로 가져온다 |
 
@@ -320,7 +322,7 @@ akbun-storyboard ops
 | 앱 화면에 씬 보여 주기 | `akbun-storyboard board_show project_id=1 scene_id=12` (메모는 `idea_id`, 시트는 `sheet_id`) |
 | 카드를 자동 배치로 되돌리기 | `akbun-storyboard board_arrange project_id=1` |
 | 용량 확인 | `akbun-storyboard storage_info` |
-| 보드 전체 추출 | `akbun-storyboard project_render id=1 format=markdown` (narration, csv도 가능) |
+| 보드 전체 추출 | `akbun-storyboard project_render id=1 format=markdown` (narration, csv, video, youtube도 가능) |
 
 `id`는 씬의 고유 번호이고, 화면에 보이는 Scene 번호(순서)와 다르다. `project_get` 결과에서 각 씬의 `id`와 `number`를 함께 볼 수 있다.
 

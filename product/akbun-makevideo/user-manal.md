@@ -1,7 +1,7 @@
 # akbun-makevideo 사용자 매뉴얼
 
 - 로컬 영상·음성·이미지를 타임라인에서 편집하고 MP4로 출력하는 데스크톱 앱
-- 기준: 저장소의 0.50.0 구현. 설치본 버전과 기능 차이가 있으면 Settings → About에서 확인
+- 기준: 저장소의 0.53.0 구현. 설치본 버전과 기능 차이가 있으면 Settings → About에서 확인
 - 사용 방식: 직접 화면 편집, 앱 내부 Astra Studio, 외부 Codex·Claude의 MCP 제어
 - AI에게 제품 설명을 전달할 때: [ai-manual.md](./ai-manual.md)
 
@@ -27,6 +27,7 @@
 | 디자인 재사용 | 선택한 텍스트·도형의 디자인·애니메이션과 자막 스타일 저장·적용 | Studio → Finish |
 | AI 대화 | Codex 기반 대화와 이미지 요청 | AI → Chat |
 | 마커 | 편집 위치 표시와 탐색 | Marker |
+| YouTube 업로드 | 브라우저 로그인으로 채널 연결, 여러 채널 중 선택과 기본 채널, 제목·설명·챕터·공개 범위, 진행률 ([설정 방법](./docs/04-youtube-upload.md)) | Render → Upload to YouTube… |
 | 재생 보조 | 프록시·파형, 그래픽 장치와 미리보기 품질 설정 | Settings → Proxy Media / Preview & Tools |
 | 영상 출력 | HD·FHD·4K와 High·Medium·Low 품질의 MP4, 진행 표시·취소, 지원 장치의 하드웨어 인코딩 | Render |
 | 복구 | 일반 Undo/Redo, MCP 작업의 영속 복구 지점 | Edit 또는 MCP |

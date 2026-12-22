@@ -139,7 +139,7 @@ To go back to automatic rows, call `board_arrange project_id=<p>` without `items
 
 ### Export, back up, move
 
-- Whole board as a document: `project_render id=<p>` (Markdown), `format=narration` (script to record), `format=csv` (shot list). Add `path=/abs/file` to write a file.
+- Whole board as a document: `project_render id=<p>` (Markdown), `format=narration` (script to record), `format=csv` (shot list), `format=video` (per scene: seconds, `ai_prompt`, first frame path and the fixed looks, with scenes missing a prompt or a first frame listed first; read it before generating clips and fill the gaps with `scene_update`), `format=youtube` (title and description with chapters from the parts). Add `path=/abs/file` to write a file.
 - Backup with images: `project_save id=<p> path=/abs/backup.zip`; reopen with `project_load path=/abs/backup.zip` (it becomes a new project).
 - Storyboard skills: `project_import path=/abs/<dir>/storyboard.json` reads a skill output and its `sketches/cut_NN.png`; `project_export id=<p> path=/abs/<dir>/storyboard.json` writes it back so the skills can rebuild their pptx.
 

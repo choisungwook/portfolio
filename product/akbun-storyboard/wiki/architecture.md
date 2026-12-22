@@ -19,7 +19,7 @@ The app binary accepts every command of the standalone binary, because its `main
 |---|---|
 | `src/lib.rs` | `cli(args)`: argument parsing, `key=value` and JSON input, data folder. `src/main.rs` only calls it |
 | `src/store.rs` | Schema, generic add/update/delete over entity specs, project tree, card positions, skill import/export, project save/load, media files, settings, disk usage |
-| `src/render.rs` | Text exports: full Markdown, narration script, shot list CSV |
+| `src/render.rs` | Text exports: full Markdown, narration script, shot list CSV, video generation list, YouTube upload text |
 | `src/ops.rs` | The operation registry: names, descriptions, JSON schemas, dispatch |
 | `src/mcp.rs` | MCP `initialize`, `tools/list`, `tools/call`, server instructions |
 | `src/web.rs` | Routes, static files (`include_str!`), token and host checks |
@@ -33,7 +33,7 @@ The app binary accepts every command of the standalone binary, because its `main
 
 ## Operation registry
 
-`ops::list()` is the single surface. The web UI calls `POST /api/op/<name>`, MCP lists the same entries as tools, and the CLI accepts the same names. Entity ops (`<entity>_add`, `_update`, `_delete`) are generated from the column specs in `store.rs`, so adding a column to an `Entity` adds it to the UI API, MCP schema and CLI at once. Custom ops cover reads (`project_get`, `project_list`, `keyframe_list`, `comment_list`, `idea_list`, `sheet_list`, `scene_brief`), sheets in scenes (`sheet_link`, `sheet_unlink`), files (`project_import/export/save/load`, `media_add`, `media_view`), storage (`settings_get/update`, `storage_info`, `media_gc`), the board (`board_get`, `board_arrange`, `board_show`), and `project_render` (Markdown, narration, CSV). MCP and the CLI return `project_render` text raw instead of JSON-wrapped, so an agent reads it as a document.
+`ops::list()` is the single surface. The web UI calls `POST /api/op/<name>`, MCP lists the same entries as tools, and the CLI accepts the same names. Entity ops (`<entity>_add`, `_update`, `_delete`) are generated from the column specs in `store.rs`, so adding a column to an `Entity` adds it to the UI API, MCP schema and CLI at once. Custom ops cover reads (`project_get`, `project_list`, `keyframe_list`, `comment_list`, `idea_list`, `sheet_list`, `scene_brief`), sheets in scenes (`sheet_link`, `sheet_unlink`), files (`project_import/export/save/load`, `media_add`, `media_view`), storage (`settings_get/update`, `storage_info`, `media_gc`), the board (`board_get`, `board_arrange`, `board_show`), and `project_render` (Markdown, narration, CSV, video generation list, YouTube upload text). MCP and the CLI return `project_render` text raw instead of JSON-wrapped, so an agent reads it as a document.
 
 ## Data model
 

@@ -81,6 +81,7 @@
       createProjectFromSheet,
       openProjectPath,
       adoptProxyStatuses,
+      openYoutube,
     } = deps;
     let preview = null;
     let sourcePreview = null;
@@ -182,6 +183,7 @@
         openSheet('render-settings');
       },
       'cancel-render': () => window.api.cancelRender(),
+      'youtube-upload': () => void openYoutube(),
       'proxy-media': () => {
         fillProxySheet();
         openSheet('proxy-settings');
@@ -804,6 +806,10 @@
       });
       dom.renderCancel.addEventListener('click', () => window.api.cancelRender());
       dom.renderClose.addEventListener('click', () => closeSheet('render-overlay'));
+      el('render-upload').addEventListener('click', () => {
+        closeSheet('render-overlay');
+        void openYoutube();
+      });
       dom.toolWarning.addEventListener('click', () => {
         fillAppSheet();
         openSheet('app-settings');

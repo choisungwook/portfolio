@@ -281,6 +281,7 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 - Quality는 CPU 인코딩의 CRF(17·20·24)와 하드웨어 인코딩의 bitrate를 함께 조정
 - 실패하면 Settings → Preview & Tools에서 ffmpeg 경로 확인
 - 취소는 Rendering 창의 Cancel 또는 Render → Cancel Render
+- 렌더가 끝난 창의 Upload to YouTube… 또는 Render → Upload to YouTube…로 업로드. 채널 연결과 항목 설명: [docs/04-youtube-upload.md](./docs/04-youtube-upload.md). 업로드는 화면에서만 가능하고 MCP·CLI 도구는 없음
 - 출력 버튼을 눌렀다는 사실만으로 성공 보고 금지
 
 ## 롤백

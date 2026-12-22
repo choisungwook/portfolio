@@ -158,6 +158,7 @@
         <button class="menu-title" data-menu="render">Render</button>
         <ul class="menu-list" data-list="render">
           <li><button data-action="render-open">Render…</button></li>
+          <li><button data-action="youtube-upload">Upload to YouTube…</button></li>
           <li class="sep"></li>
           <li><button data-action="cancel-render">Cancel Render</button></li>
         </ul>
@@ -689,6 +690,7 @@
       <p id="render-status" class="dim">Starting ffmpeg…</p>
       <div class="sheet-actions">
         <button id="render-cancel">Cancel</button>
+        <button id="render-upload" hidden>Upload to YouTube…</button>
         <button id="render-close" hidden class="primary">Close</button>
       </div>
     </div>
@@ -716,6 +718,95 @@
         <button data-close="render-settings">Cancel</button>
         <button id="rs-start" class="primary">Choose File and Render</button>
       </div>
+    </div>
+  </div>
+
+  <div id="youtube-sheet" class="overlay" hidden>
+    <div class="sheet">
+      <h3 id="yt-heading">Upload to YouTube</h3>
+
+      <section id="yt-setup" hidden>
+        <div id="yt-client-fields">
+          <p class="dim small-text">One time only. In Google Cloud, enable YouTube Data API v3 and create an OAuth client of type Desktop app, then paste it here.
+            <button id="yt-credentials" type="button" class="link">Open Google Cloud</button></p>
+          <label class="row">Client ID
+            <input id="yt-client-id" type="text" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="row">Client secret
+            <input id="yt-client-secret" type="password" autocomplete="off" placeholder="Optional">
+          </label>
+        </div>
+        <p class="dim small-text">Your browser opens Google's sign in. Pick the channel or brand account to upload to; the app never sees your password.</p>
+        <p id="yt-setup-problem" class="sheet-problem small-text" role="alert" hidden></p>
+        <div class="sheet-actions">
+          <button id="yt-client-edit" type="button" class="link" hidden>Change OAuth client</button>
+          <span class="menubar-gap"></span>
+          <button id="yt-setup-back" type="button" hidden>Back</button>
+          <button id="yt-setup-close" type="button">Cancel</button>
+          <button id="yt-connect" type="button" class="primary">Connect channel</button>
+        </div>
+      </section>
+
+      <section id="yt-waiting" hidden>
+        <p>Finish signing in on the page that opened in your browser.</p>
+        <div class="sheet-actions">
+          <button id="yt-waiting-cancel" type="button">Cancel</button>
+        </div>
+      </section>
+
+      <section id="yt-form" hidden>
+        <label class="row">Channel
+          <select id="yt-channel"></select>
+        </label>
+        <div class="row">File
+          <span class="row-input">
+            <span id="yt-file" class="yt-file">No file chosen</span>
+            <button id="yt-file-pick" type="button">Choose…</button>
+          </span>
+        </div>
+        <label class="row">Title
+          <input id="yt-title" type="text" maxlength="100">
+        </label>
+        <label class="row yt-top">Description
+          <textarea id="yt-description" rows="5"></textarea>
+        </label>
+        <div class="row yt-right" id="yt-chapters-row">
+          <button id="yt-chapters" type="button" class="link" hidden>Add chapters from markers</button>
+        </div>
+        <label class="row">Visibility
+          <select id="yt-privacy">
+            <option value="private">Private</option>
+            <option value="unlisted">Unlisted</option>
+            <option value="public">Public</option>
+          </select>
+        </label>
+        <details id="yt-more">
+          <summary>More</summary>
+          <label class="row">Tags
+            <input id="yt-tags" type="text" placeholder="Separated by commas">
+          </label>
+          <label class="row check"><input id="yt-synthetic" type="checkbox"> Made with AI (altered or synthetic content)</label>
+          <label class="row check"><input id="yt-kids" type="checkbox"> Made for kids</label>
+          <label class="row check" id="yt-default-row"><input id="yt-default" type="checkbox"> Use this channel by default</label>
+          <button id="yt-disconnect" type="button" class="link">Disconnect this channel</button>
+        </details>
+        <p id="yt-problem" class="sheet-problem small-text" role="alert" hidden></p>
+        <div class="sheet-actions">
+          <button id="yt-form-close" type="button">Cancel</button>
+          <button id="yt-start" type="button" class="primary">Upload</button>
+        </div>
+      </section>
+
+      <section id="yt-progress" hidden>
+        <div class="progress"><div id="yt-bar"></div></div>
+        <p id="yt-status" class="dim"></p>
+        <div class="sheet-actions">
+          <button id="yt-cancel-upload" type="button">Cancel upload</button>
+          <button id="yt-retry" type="button" hidden>Back to the form</button>
+          <button id="yt-open-studio" type="button" hidden>Open in YouTube Studio</button>
+          <button id="yt-close" type="button">Hide</button>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -1022,6 +1113,8 @@
   <script src="renderer-assets-ui.js"></script>
   <script src="renderer-timeline-ui.js"></script>
   <script src="renderer-project-ui.js"></script>
+  <script src="youtube.js"></script>
+  <script src="youtube-ui.js"></script>
   <script src="renderer-wiring.js"></script>
   <script src="renderer.js"></script>
 </body>
