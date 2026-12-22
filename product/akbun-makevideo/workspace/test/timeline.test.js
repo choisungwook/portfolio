@@ -477,3 +477,48 @@ test('gaps come last first, markers step either way, and asset use is counted', 
   assert.strictEqual(L.markerFrom(project, 90, 1), null);
   assert.deepStrictEqual([...L.assetUseCounts(project)], [['v', 4], ['p', 1], ['unused', 0], ['unused-fill', 1]]);
 });
+
+// --- the ruler builds only the ticks near the view ---------------------------
+
+test('the ruler builds ticks for the view, not for the whole edit', () => {
+  const rate = T.fps(30);
+  // One hour at full zoom: 0.1 second ticks, 36,000 of them end to end.
+  const range = L.visibleTickRange({
+    scrollLeft: 100000,
+    viewportWidth: 1200,
+    totalFrames: 3600 * 30,
+    stepFrames: 3,
+    rate,
+    pxPerSecond: 700,
+    margin: 800,
+  });
+  const count = (range.last - range.first) / 3 + 1;
+  assert.ok(count < 500, `built ${count} ticks`);
+  assert.equal(range.first % 3, 0);
+  assert.ok(L.framesToPx(range.first, rate, 700) <= 100000 - 800);
+  assert.ok(L.framesToPx(range.last, rate, 700) >= 100000 + 1200 + 800);
+});
+
+test('the tick range stops at the ends of the edit', () => {
+  const rate = T.fps(30);
+  const start = L.visibleTickRange({ scrollLeft: 0, viewportWidth: 1200, totalFrames: 300, stepFrames: 30, rate, pxPerSecond: 100, margin: 800 });
+  assert.deepEqual(start, { first: 0, last: 300 });
+  const short = L.visibleTickRange({ scrollLeft: 0, viewportWidth: 1200, totalFrames: 310, stepFrames: 30, rate, pxPerSecond: 100, margin: 800 });
+  assert.equal(short.last, 300);
+  const empty = L.visibleTickRange({ scrollLeft: 0, viewportWidth: 0, totalFrames: 0, stepFrames: 30, rate, pxPerSecond: 100 });
+  assert.deepEqual(empty, { first: 0, last: 0 });
+});
+
+// --- a waveform is redrawn only when its picture would change ----------------
+
+test('a waveform key changes with the trim, the width and the colour, and with nothing else', () => {
+  const waveform = { peaks: new Array(400), bucketsPerSecond: 40 };
+  const clip = { id: 'c1', start: 0, in: 0, out: 300 };
+  const key = L.waveformKey(clip, 'a1', waveform, 600, '#205f42');
+  assert.equal(L.waveformKey({ ...clip, start: 90, id: 'c9' }, 'a1', waveform, 600, '#205f42'), key);
+  assert.notEqual(L.waveformKey({ ...clip, in: 30 }, 'a1', waveform, 600, '#205f42'), key);
+  assert.notEqual(L.waveformKey({ ...clip, out: 200 }, 'a1', waveform, 600, '#205f42'), key);
+  assert.notEqual(L.waveformKey(clip, 'a1', waveform, 601, '#205f42'), key);
+  assert.notEqual(L.waveformKey(clip, 'a1', waveform, 600, '#ffffff'), key);
+  assert.notEqual(L.waveformKey(clip, 'a2', waveform, 600, '#205f42'), key);
+});

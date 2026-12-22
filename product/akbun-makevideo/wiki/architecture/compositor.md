@@ -66,6 +66,18 @@ decoder command reads the same rects to decide what size to scale a clip to,
 which is why ffmpeg's scaler doing the resizing does not reintroduce a second
 opinion: ffmpeg carries out a decision, it does not make one.
 
+## Mirroring and colour correction
+
+Neither is a compositor feature, on purpose.
+
+**Mirroring** is done by ffmpeg where the frame is decoded: `decoder_args` puts `hflip` and `vflip` after the crop and before the scale (`Flip` in `crates/render/src/layout.rs`). A mirrored frame is just a frame, so both backends draw it without knowing. The filter-graph route adds the same two filters to its own clip chain.
+
+**Colour correction** — brightness, contrast, saturation — is baked into the table both backends already sample for a clip's LUT. `Lut::graded` builds a 33-point table whose every grid point is the clip's LUT answer for that colour, put through `ClipPicture::grade`, which is the only definition of the three sliders. That keeps the CPU and the GPU from ever rounding a correction differently: there is no second shader stage to disagree with. The correction is linear between its clamps, so trilinear sampling reproduces it exactly except in the cells that straddle a clamp.
+
+The filter graph has no stage for the correction, so a project with one is rendered through the compositor even on the CPU setting (`uses_clip_colour` in `commands/render.rs`). That is slower and it is the edit; a faster file without the correction would not be.
+
+On the media element fallback, mirroring is a CSS transform on the element and the correction is not attempted while playing. It appears when the playhead stops and the composited frame is swapped in.
+
 ## The two render routes
 
 Settings → Compositor picks between them, and it is the only switch: GPU takes

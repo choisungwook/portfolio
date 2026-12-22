@@ -166,6 +166,7 @@
         dom.clipAudioPanel.hidden = !audio || !clipTargets.audio;
         if (clipTargets.video) dom.clipOpacity.value = String(clipTargets.video.clip.opacity ?? 1);
         if (clipTargets.video) dom.clipBlendMode.value = clipTargets.video.clip.blendMode || 'normal';
+        if (clipTargets.video) renderPicture(clipTargets.video.clip);
         if (clipTargets.audio) {
           const audioClip = clipTargets.audio.clip;
           dom.clipVolume.value = String(audioClip.volume ?? 1);
@@ -174,6 +175,12 @@
           dom.clipDenoise.checked = (audioClip.denoise || 0) > 0;
           if (dom.clipDenoise.checked) dom.clipDenoiseStrength.value = String(audioClip.denoise);
           dom.clipDenoiseStrength.disabled = !dom.clipDenoise.checked;
+          if (!levelling) dom.clipLevel.checked = I.isLevelled(audioClip);
+          dom.clipLevel.disabled = levelling;
+          if (levelNote && levelNote.clipId !== audioClip.id) levelNote = null;
+          dom.clipLevelValue.textContent = levelling
+            ? 'measuring…'
+            : I.levelLabel(audioClip) || (levelNote ? levelNote.text : '');
           dom.clipFadeIn.value = String(audioClip.fadeIn || 0);
           dom.clipFadeOut.value = String(audioClip.fadeOut || 0);
         }
@@ -567,6 +574,95 @@
       }).catch((error) => reportError(error, 'clip:playback'));
     }
 
+    // --- picture: mirroring and colour ---------------------------------------
+
+    let shownPictureClip = null;
+
+    function renderPicture(clip) {
+      const picture = I.pictureOf(clip);
+      for (const [button, on] of [[dom.clipFlipH, picture.flipH], [dom.clipFlipV, picture.flipV]]) {
+        button.classList.toggle('on', on);
+        button.setAttribute('aria-pressed', String(on));
+      }
+      dom.clipBrightness.value = String(picture.brightness);
+      dom.clipContrast.value = String(picture.contrast);
+      dom.clipSaturation.value = String(picture.saturation);
+      dom.clipColorReset.disabled = !I.hasColor(picture);
+      // Opened for a clip that has a correction, left as the user set it while
+      // the same clip stays selected, so resetting does not fold the section
+      // shut under the pointer.
+      if (shownPictureClip !== clip.id) {
+        shownPictureClip = clip.id;
+        dom.clipColor.open = I.hasColor(picture);
+      }
+    }
+
+    function setPicture(change) {
+      const targets = selectedClipTargets();
+      if (!targets || !targets.video) return;
+      const clip = targets.video.clip;
+      edit({
+        op: 'setClipPicture',
+        clipId: clip.id,
+        picture: { ...I.pictureOf(clip), ...change },
+      }).catch((error) => reportError(error, 'clip:picture'));
+    }
+
+    function toggleFlip(field) {
+      const targets = selectedClipTargets();
+      if (!targets || !targets.video) return;
+      setPicture({ [field]: !I.pictureOf(targets.video.clip)[field] });
+    }
+
+    function updateColor() {
+      setPicture({
+        brightness: I.colorValue(dom.clipBrightness.value),
+        contrast: I.colorValue(dom.clipContrast.value),
+        saturation: I.colorValue(dom.clipSaturation.value),
+      });
+    }
+
+    // --- loudness ------------------------------------------------------------
+
+    // True while ffmpeg is measuring. The checkbox is disabled for that long,
+    // so a second click cannot start a second measurement of the same clip.
+    let levelling = false;
+    // What the last measurement had to say when it changed nothing, shown
+    // beside the box until another clip is selected.
+    let levelNote = null;
+
+    async function updateLevel() {
+      const targets = selectedClipTargets();
+      if (!targets || !targets.audio) return;
+      const clipId = targets.audio.clip.id;
+      if (!dom.clipLevel.checked) {
+        edit({ op: 'setClipLoudness', clipId, gain: 1 }).catch((error) => reportError(error, 'clip:loudness'));
+        return;
+      }
+      levelling = true;
+      levelNote = null;
+      dom.clipLevel.disabled = true;
+      dom.clipLevelValue.textContent = 'measuring…';
+      try {
+        const gain = await window.api.measureClipLoudness(clipId);
+        levelling = false;
+        if (Number.isFinite(gain) && gain > 0 && I.isLevelled({ gain })) {
+          await edit({ op: 'setClipLoudness', clipId, gain });
+        } else {
+          // Already where levelling would put it. Storing a gain of 1 would be
+          // an undo step that does nothing, and the box would untick itself
+          // with no word of why.
+          levelNote = { clipId, text: 'already level' };
+          renderInspector();
+        }
+      } catch (error) {
+        levelling = false;
+        renderInspector();
+        reportError(error, 'clip:loudness');
+        await window.api.message(String(error), { title: 'Loudness was not levelled', kind: 'error' });
+      }
+    }
+
     function updateDenoise() {
       const targets = selectedClipTargets();
       if (!targets || !targets.audio) return;
@@ -684,6 +780,13 @@
       }
       dom.clipDenoise.addEventListener('change', updateDenoise);
       dom.clipDenoiseStrength.addEventListener('change', updateDenoise);
+      dom.clipLevel.addEventListener('change', updateLevel);
+      dom.clipFlipH.addEventListener('click', () => toggleFlip('flipH'));
+      dom.clipFlipV.addEventListener('click', () => toggleFlip('flipV'));
+      for (const input of [dom.clipBrightness, dom.clipContrast, dom.clipSaturation]) {
+        input.addEventListener('change', updateColor);
+      }
+      dom.clipColorReset.addEventListener('click', () => setPicture({ brightness: 0, contrast: 0, saturation: 0 }));
       dom.addTransformKeyframes.addEventListener('click', addTransformKeyframes);
       dom.addVolumeKeyframe.addEventListener('click', addVolumeKeyframe);
       dom.keyframeUpdate.addEventListener('click', updateKeyframe);

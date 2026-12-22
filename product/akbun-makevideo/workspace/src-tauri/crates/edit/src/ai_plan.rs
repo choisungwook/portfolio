@@ -16,6 +16,8 @@ pub fn validate(commands: &[Command]) -> Result<(), String> {
             | Command::RemoveRanges { .. }
             | Command::SetClipGain { .. }
             | Command::SetClipDenoise { .. }
+            | Command::SetClipLoudness { .. }
+            | Command::SetClipPicture { .. }
             | Command::SetClipPlayback { .. }
             | Command::SetClipVolumeKeyframe { .. }
             | Command::SetVisualKeyframe { .. }
@@ -89,6 +91,7 @@ mod tests {
             track_id: format!("a{existing}"),
             muted: Some(true),
             hidden: None,
+            locked: None,
             name: Some("GAME".into()),
         });
         let state = preview(doc.project(), commands.clone()).unwrap();

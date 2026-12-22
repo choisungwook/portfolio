@@ -69,6 +69,7 @@ pub fn run() {
             commands::font_available,
             commands::list_fonts,
             commands::validate_lut,
+            commands::measure_clip_loudness,
             commands::save_settings,
             commands::report_error,
             commands::list_projects,

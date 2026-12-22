@@ -170,6 +170,8 @@ fn clip(id: &str, asset_id: &str, start: i64, in_point: i64, out_point: i64) -> 
         speed: 1.0,
         preserve_pitch: true,
         denoise: 0.0,
+        gain: 1.0,
+        picture: Default::default(),
         fade_in: 0,
         fade_out: 0,
         volume_keyframes: Default::default(),
@@ -186,6 +188,7 @@ fn track(id: &str, clips: Vec<Clip>) -> Track {
         visual_items: Vec::new(),
         muted: false,
         hidden: false,
+        locked: false,
         subtitle_style: None,
     }
 }
@@ -733,6 +736,7 @@ fn a_project_with_no_sound_at_all_still_runs_to_its_end() {
         visual_items: Vec::new(),
         muted: false,
         hidden: false,
+        locked: false,
         subtitle_style: None,
     });
     project.assets.push(Asset {

@@ -98,6 +98,8 @@ fn clip(id: &str, asset_id: &str, start: i64, in_point: i64, out_point: i64, vol
         speed: 1.0,
         preserve_pitch: true,
         denoise: 0.0,
+        gain: 1.0,
+        picture: Default::default(),
         fade_in: 0,
         fade_out: 0,
         volume_keyframes: Default::default(),
@@ -114,6 +116,7 @@ fn audio_track(id: &str, clips: Vec<Clip>) -> Track {
         visual_items: Vec::new(),
         muted: false,
         hidden: false,
+        locked: false,
         subtitle_style: None,
     }
 }
@@ -333,6 +336,36 @@ fn make_noisy_tone(name: &str, seconds: f32) -> String {
         .expect("ffmpeg should be installed to run this test");
     assert!(status.success(), "could not make {text}");
     text
+}
+
+#[test]
+fn a_levelled_clip_is_as_loud_in_playback_as_in_the_render() {
+    let tone = make_noisy_tone("level-48000.wav", 4.0);
+    let mut levelled = project(Rate::fps(30), &tone, &tone);
+    levelled.tracks.truncate(1);
+    levelled.tracks[0].clips[0] = clip("c1", "a1", 0, 0, 90, 0.5);
+    levelled.tracks[0].clips[0].gain = 3.0;
+    let mut plain = levelled.clone();
+    plain.tracks[0].clips[0].gain = 1.0;
+
+    let reference = reference(&levelled, "reference-level.f32");
+    let played_levelled = played(&levelled);
+    let played_plain = played(&plain);
+    let shared = reference.len().min(played_levelled.len()).min(played_plain.len());
+    assert!(shared > 2 * ENGINE_HZ as usize, "the test mixed almost nothing");
+
+    // Three times the samples, past the fader's ceiling of 1.
+    let tone_span = (2 * ENGINE_HZ as usize * CHANNELS)..(3 * ENGINE_HZ as usize * CHANNELS);
+    let ratio = rms(&played_levelled[tone_span.clone()]) / rms(&played_plain[tone_span]);
+    assert!((ratio - 3.0).abs() < 1e-3, "gain came out as {ratio}");
+
+    let (worst, at) = worst(&reference[..shared], &played_levelled[..shared]);
+    assert!(
+        worst < 1e-3,
+        "levelled mixes differ by {worst} at sample {} of {}",
+        at / CHANNELS,
+        shared / CHANNELS
+    );
 }
 
 #[test]

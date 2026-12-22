@@ -27,6 +27,8 @@ fn clip(id: &str, start: i64, in_point: i64, out_point: i64) -> Clip {
         speed: 1.0,
         preserve_pitch: true,
         denoise: 0.0,
+        gain: 1.0,
+        picture: Default::default(),
         fade_in: 0,
         fade_out: 0,
         volume_keyframes: Default::default(),
@@ -219,6 +221,7 @@ fn visual_items_overlap_and_draw_by_track_then_z_index() {
         subtitle_style: None,
         muted: false,
         hidden: false,
+        locked: false,
     });
 
     assert!(project.validate().is_ok());

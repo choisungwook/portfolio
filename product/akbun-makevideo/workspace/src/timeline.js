@@ -507,6 +507,40 @@ function tickStepFrames(pxPerSecond, rate) {
   return Math.max(1, Math.round(chosen * T.rateToNumber(rate)));
 }
 
+/** The ticks worth building: the ones under the visible stretch of the ruler
+ *  plus a margin on each side, as frame numbers on the step grid.
+ *
+ *  A tick is at least 70px wide, so the count follows the width on screen and
+ *  not the length of the edit. Building every tick of an hour at full zoom is
+ *  tens of thousands of elements, rebuilt on every edit, for a ruler that shows
+ *  twenty of them. `last` is below `first` when there is nothing to draw. */
+function visibleTickRange({ scrollLeft, viewportWidth, totalFrames, stepFrames, rate, pxPerSecond, margin = 0 }) {
+  const step = Math.max(1, stepFrames);
+  const lastTick = Math.floor(Math.max(0, totalFrames) / step) * step;
+  const fromFrame = pxToFrames(Math.max(0, scrollLeft - margin), rate, pxPerSecond);
+  const toFrame = pxToFrames(Math.max(0, scrollLeft + viewportWidth + margin), rate, pxPerSecond);
+  // One step early: a label starts at its tick and runs right, so the tick just
+  // off the left edge still has text inside the view.
+  const first = Math.max(0, (Math.floor(fromFrame / step) - 1) * step);
+  const last = Math.min(lastTick, Math.ceil(toFrame / step) * step);
+  return { first, last };
+}
+
+/** Everything a clip's waveform picture depends on. Two clips with the same
+ *  key draw the same pixels, so a canvas drawn once can be put back as it is
+ *  on the next redraw instead of being painted again column by column. */
+function waveformKey(clip, assetId, waveform, pixelWidth, color) {
+  return [
+    assetId,
+    waveform.peaks.length,
+    waveform.bucketsPerSecond,
+    clip.in,
+    clip.out,
+    pixelWidth,
+    color,
+  ].join('|');
+}
+
 /** An empty project, for the moment between the page loading and Rust handing
  *  over the real one. Nothing is edited through it. */
 function blankProject() {
@@ -570,6 +604,8 @@ const exported = {
   formatTimecode,
   formatRulerLabel,
   tickStepFrames,
+  visibleTickRange,
+  waveformKey,
 };
 
 // A script tag makes top level names globals, so everything stays behind one

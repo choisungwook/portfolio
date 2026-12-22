@@ -9,9 +9,10 @@ project
     rate   { num, den }                    frames per second, 30000/1001 for 29.97
   assets[] { id, path, name, kind,         kind is video | audio | image
              durationMs, width, height, hasAudio }
-  tracks[] { id, kind, name, muted, hidden,
+  tracks[] { id, kind, name, muted, hidden, locked,
              clips[] { id, assetId, start, in, out, volume, opacity,
-                       speed, preservePitch, fadeIn, fadeOut,
+                       speed, preservePitch, fadeIn, fadeOut, gain,
+                       picture { flipH, flipV, brightness, contrast, saturation },
                        volumeKeyframes, blendMode },
              visualItems[] { id, start, duration, zIndex,
                transform { x, y, width, height, rotation, opacity },
@@ -33,6 +34,8 @@ project
 - Clicking Text or Shape creates or reuses a clip-free top video track. At the four-video-track limit it uses the existing top video track instead. Track creation and item creation are one undo step.
 - Selection borders, transform handles and guides are editor state and never appear in `visualItems`.
 - `hidden` on a video track removes it from the preview, the render **and** the timeline length. `muted` silences a track but keeps its picture.
+- `gain` is a fixed multiplier on a clip's sound, set by loudness levelling and capped at 24 dB. It is separate from `volume`, which stays the 0..1 fader. `picture` mirrors the clip and corrects its colour, each value -1..1 with 0 meaning as shot. Both are left out of the file while they are at their defaults, so a project nobody levelled or corrected reads the same as before.
+- `locked` changes nothing about what plays or renders. It makes the document refuse any command that would alter the track's clips, visual items, subtitle style or transitions; see [the timeline model](./timeline.md).
 
 ## Versions
 

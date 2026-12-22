@@ -6,8 +6,8 @@ tags: [makevideo, viewport, preview, macos, appkit]
 generated: { by: claude-code/unknown, at: 2026-08-11T00:00:00Z }
 sources:
   - id: src-1
-    resource: "./2026-08-native-view-asks-its-superview-for-the-origin.md"
-    title: "native view 좌표는 superview에게 원점을 물어본다"
+    resource: /decisions/2026-08-native-monitor-is-a-window-overlay.md
+    title: "native monitor는 window overlay에서 AppKit 좌표 변환을 사용한다"
 ---
 
 # preview 배치는 한 곳에서 계산하고 point 단위로 넘긴다

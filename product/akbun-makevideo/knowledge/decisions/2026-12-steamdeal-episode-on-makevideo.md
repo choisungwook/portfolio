@@ -3,8 +3,7 @@ type: Decision
 title: steamdeal 영상 타임라인을 makevideo로 만들 때 필요한 기능을 채운다
 description: 기존 편집 도구로 만들던 Steam 할인 영상 타임라인을 MCP/CLI로 옮기며 오디오 트랙 8개, 글자 길이 자막 배경, 이미지 항목 렌더, PostScript 글꼴 이름, AI 트랙 음소거를 추가하고 나머지 차이를 기록한다.
 tags: [makevideo, mcp, cli, subtitle, audio, steamdeal]
-status: draft
-generated: { by: claude-code/claude-opus-5-5, at: "2026-12-05T00:00:00Z" }
+generated: { by: claude-code/unknown, at: 2026-12-22T00:00:00Z }
 sources:
   - id: adr-audio-tracks-caption-box
     resource: "../../adr/2026-12-audio-tracks-and-fitted-caption-box.md"
@@ -37,9 +36,6 @@ sources:
 
 * 오버레이(영상·이미지)는 렌더에서 키프레임 움직임이 없음. 패널이 올라오며 나타나는 움직임은 빠짐
 * 글리프 대체 글꼴이 없어, 없는 글꼴 이름을 주면 한글이 □로 나옴
-
 * 영상 트랜지션은 디졸브만 있음. Push, Blur Dissolve, Zoom In은 디졸브로 대체
-* 트랙 이름 지정 명령 없음. V1/A1 이름 그대로
 * 마커에 메모 필드와 클립 마커가 없음. 비트 메모는 타임라인 마커 이름에 넣음
 * SRT 가져오기는 앱 메뉴에만 있음. 변환기가 자막 항목을 직접 만듦
-* 자막 배경 설정 UI(Inspector)는 아직 없음. MCP/CLI의 `setSubtitleStyle`로만 설정

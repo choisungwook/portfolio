@@ -15,6 +15,8 @@ Desktop video editor: a multi track timeline, a live preview, and a render to HD
 - B-roll 구간의 시각 표본 분석과 검색, text/shape 애니메이션·자막 스타일 재사용 라이브러리
 - AI captions: extract timeline audio as mono 16 kHz 48 kbps MP3, transcribe it through OpenAI, LiteLLM, Google Cloud Speech-to-Text, Azure Speech or a compatible endpoint, then edit timestamped subtitles in the right panel
 - Silence removal: detect configurable quiet ranges with ffmpeg and ripple-delete them across every track as one undoable edit
+- Loudness levelling: one checkbox per clip measures its sound and holds a single gain that puts it at -16 LUFS without letting the peak past -1 dBTP. A fixed gain rather than a riding filter, so the clip sounds the same wherever playback starts and in the render
+- Mirror a clip left to right or top to bottom, and correct its brightness, contrast and saturation, from the Inspector. The correction sits on top of the clip's LUT and is drawn by the same compositor in preview and render
 - Noise reduction: a per-clip toggle and strength in the Inspector, applied as the same ffmpeg `afftdn` filter in preview and render; no model download
 - Filler removal: word timestamps from the speech endpoint (a local whisper server keeps it offline) and a local chat model through an OpenAI-compatible endpoint such as Ollama or LM Studio pick filler words and false starts; the cuts are reviewed in a checklist, then ripple-deleted as one undoable edit
 - Inspector: edit a selected layer's position, size, rotation and opacity, plus text, shape, subtitle or clip-specific properties
@@ -25,7 +27,7 @@ Desktop video editor: a multi track timeline, a live preview, and a render to HD
 - Undo and redo across everything: moves, trims, splits, imports, track changes and the timebase. A drop that imports three files and lays down three clips comes back on one press
 - Ripple delete: take a clip out and close the gap behind it
 - Magnet: snap clips and the playhead to nearby edges, toggled from the toolbar
-- Hide and mute per track
+- Hide, mute and lock per track. A locked track still plays and renders, and refuses every edit until it is unlocked — including a ripple or a linked move that starts on another track
 - Render sheet (Cmd+E): mp4 at HD, FHD or 4K long edge and High, Medium or Low quality, with the output size, encoder and length shown before the file is chosen, then a progress bar and a cancel button. The last choice is remembered
 - Renders composite on the GPU by default so the preview frame and the file agree, with a software compositor when there is no GPU and the ffmpeg filter graph as a faster route
 - GPU rendering when the machine has it: the encode moves to Apple VideoToolbox (or NVENC), detected by actually trying it, with an automatic fall back to the CPU if it fails

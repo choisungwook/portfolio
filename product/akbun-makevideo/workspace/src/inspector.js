@@ -83,7 +83,47 @@ function subtitleBackground(on, color, opacity, fontSize, previous) {
   };
 }
 
-const exported = { clipTargets, activeTab, availableTabs, inspectorTitle, subtitleShade, subtitleBackground };
+const NEUTRAL_PICTURE = Object.freeze({ flipH: false, flipV: false, brightness: 0, contrast: 0, saturation: 0 });
+
+/** A clip's picture settings with every field present. A clip that was never
+ *  mirrored or corrected has no `picture` at all in the project file. */
+function pictureOf(clip) {
+  return { ...NEUTRAL_PICTURE, ...((clip && clip.picture) || {}) };
+}
+
+function hasColor(picture) {
+  return picture.brightness !== 0 || picture.contrast !== 0 || picture.saturation !== 0;
+}
+
+/** A slider value as the model stores it: a number in -1..1, and 0 for
+ *  anything that is not a number. */
+function colorValue(raw) {
+  const value = Number(raw);
+  return Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
+}
+
+/** Whether loudness levelling has changed the clip. A project file leaves the
+ *  gain out when it is 1. */
+function isLevelled(clip) {
+  const gain = clip && Number.isFinite(clip.gain) ? clip.gain : 1;
+  // Half a hundredth of a decibel: below it the meter's own rounding is larger.
+  return Math.abs(gain - 1) > 5e-4;
+}
+
+/** The levelling gain as the decibels it adds or takes away, "+5.2 dB". Empty
+ *  when the clip is not levelled, so the label takes no room until it says
+ *  something. */
+function levelLabel(clip) {
+  if (!isLevelled(clip)) return '';
+  const decibels = 20 * Math.log10(clip.gain);
+  const rounded = Math.round(decibels * 10) / 10;
+  return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)} dB`;
+}
+
+const exported = {
+  clipTargets, activeTab, availableTabs, inspectorTitle, subtitleShade, subtitleBackground,
+  pictureOf, hasColor, colorValue, isLevelled, levelLabel,
+};
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = exported;

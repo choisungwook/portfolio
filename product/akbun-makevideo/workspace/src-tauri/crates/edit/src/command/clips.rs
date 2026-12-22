@@ -301,6 +301,8 @@ pub(super) fn split_at(
                 speed: clip.speed,
                 preserve_pitch: clip.preserve_pitch,
                 denoise: clip.denoise,
+                gain: clip.gain,
+                picture: clip.picture,
                 fade_in: 0,
                 fade_out: clip.fade_out,
                 volume_keyframes: right_keyframes,

@@ -62,6 +62,7 @@ pub struct Open {
     pub rate: Rate,
     pub speed: f32,
     pub crop: makevideo_render::Crop,
+    pub flip: makevideo_render::Flip,
     pub head_pad_frames: i64,
 }
 
@@ -111,6 +112,7 @@ impl Readers for FfmpegReaders {
                 None
             },
             crop: request.crop,
+            flip: request.flip,
             head_pad_frames: request.head_pad_frames,
         };
         let fallback = decode.hwaccel.map(|_| {
@@ -131,6 +133,7 @@ impl Readers for FfmpegReaders {
                 speed: request.speed,
                 hwaccel: None,
                 crop: request.crop,
+                flip: request.flip,
                 head_pad_frames: request.head_pad_frames,
             });
             (self.ffmpeg.clone(), software)

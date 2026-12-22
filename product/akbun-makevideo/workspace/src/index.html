@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="style-monitors.css" />
   <link rel="stylesheet" href="style-timeline.css" />
+  <link rel="stylesheet" href="style-panel.css" />
   <link rel="stylesheet" href="style-overlays.css" />
   <link rel="stylesheet" href="style-ai-studio.css" />
 </head>
@@ -32,6 +33,43 @@
       <g id="icon-ripple">
         <path d="M3 6h9M6.5 6V4h3v2M5 6l.7 10h4.6l.7-10" />
         <path d="M17 11H12M14.5 8.5 17 11l-2.5 2.5" />
+      </g>
+      <!-- Track head toggles. Each has a second drawing for the state that is
+           not the default, so the icon itself says which state the track is in. -->
+      <g id="icon-eye">
+        <path d="M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5Z" />
+        <circle cx="10" cy="10" r="2.2" />
+      </g>
+      <g id="icon-eye-off">
+        <path d="M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5Z" />
+        <path d="M4 4l12 12" />
+      </g>
+      <g id="icon-speaker">
+        <path d="M3.5 8v4h3l4 3.5v-11l-4 3.5h-3Z" />
+        <path d="M13.5 7.5a3.5 3.5 0 0 1 0 5" />
+      </g>
+      <g id="icon-speaker-off">
+        <path d="M3.5 8v4h3l4 3.5v-11l-4 3.5h-3Z" />
+        <path d="M13.5 8l3.5 4M17 8l-3.5 4" />
+      </g>
+      <g id="icon-lock">
+        <rect x="5" y="9" width="10" height="7.5" rx="1.5" />
+        <path d="M7 9V6.5a3 3 0 0 1 6 0V9" />
+      </g>
+      <g id="icon-unlock">
+        <rect x="5" y="9" width="10" height="7.5" rx="1.5" />
+        <path d="M7 9V6.5a3 3 0 0 1 5.7-1.3" />
+      </g>
+      <!-- Two halves either side of the axis they are mirrored about. -->
+      <g id="icon-flip-h">
+        <path d="M10 3v14" stroke-dasharray="2 2" />
+        <path d="M7.5 6 3 10l4.5 4Z" />
+        <path d="M12.5 6 17 10l-4.5 4Z" />
+      </g>
+      <g id="icon-flip-v">
+        <path d="M3 10h14" stroke-dasharray="2 2" />
+        <path d="M6 7.5 10 3l4 4.5Z" />
+        <path d="M6 12.5 10 17l4-4.5Z" />
       </g>
       <g id="icon-play">
         <path d="M6.5 4.5v11l9-5.5-9-5.5Z" />
@@ -365,6 +403,25 @@
             <div id="clip-video-panel">
               <label class="row">Opacity <input id="clip-opacity" type="range" min="0" max="1" step="0.01" /></label>
               <label class="row">Blend <select id="clip-blend-mode"><option value="normal">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option></select></label>
+              <div class="row">Flip
+                <span class="flip-buttons">
+                  <button id="clip-flip-h" type="button" class="icon" data-tip="Mirror left to right" aria-label="Mirror left to right" aria-pressed="false">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-flip-h" /></svg>
+                  </button>
+                  <button id="clip-flip-v" type="button" class="icon" data-tip="Mirror top to bottom" aria-label="Mirror top to bottom" aria-pressed="false">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-flip-v" /></svg>
+                  </button>
+                </span>
+              </div>
+              <!-- Closed until a clip has a correction: three sliders nobody
+                   asked for are three things to read past. -->
+              <details id="clip-color">
+                <summary>Color</summary>
+                <label class="row">Brightness <input id="clip-brightness" type="range" min="-1" max="1" step="0.02" value="0" /></label>
+                <label class="row">Contrast <input id="clip-contrast" type="range" min="-1" max="1" step="0.02" value="0" /></label>
+                <label class="row">Saturation <input id="clip-saturation" type="range" min="-1" max="1" step="0.02" value="0" /></label>
+                <button id="clip-color-reset" type="button" class="small">Reset color</button>
+              </details>
             </div>
             <div id="clip-audio-panel">
               <!-- 0..1 because that is what the edit model stores; a wider
@@ -375,6 +432,8 @@
               <!-- Off stores 0; the slider is the strength used when on. -->
               <label class="row"><input id="clip-denoise" type="checkbox" /> Reduce noise</label>
               <label class="row">Strength <input id="clip-denoise-strength" type="range" min="0.1" max="1" step="0.05" value="0.5" /></label>
+              <!-- Measures the clip once and holds one gain; off stores 1. -->
+              <label class="row"><input id="clip-level" type="checkbox" /> Level loudness <span id="clip-level-value" class="dim small-text"></span></label>
               <div class="field-pair"><label>Fade in <input id="clip-fade-in" type="number" min="0" step="1" /></label><label>Fade out <input id="clip-fade-out" type="number" min="0" step="1" /></label></div>
               <button id="add-volume-keyframe" type="button">Add volume keyframe at playhead</button>
             </div>
