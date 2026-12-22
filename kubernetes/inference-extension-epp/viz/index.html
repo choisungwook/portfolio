@@ -529,7 +529,7 @@ document.getElementById('prev').onclick = () => showStep(stepIdx - 1);
 document.getElementById('next').onclick = () => showStep(stepIdx + 1);
 function showRate() { document.getElementById('rateV').textContent = `초당 ${(+rateEl.value).toFixed(1)}건`; }
 rateEl.oninput = () => { showRate(); if (auto) sim.setRate(+rateEl.value); if (STEPS[stepIdx].cmp) renderCmp(); };
-addEventListener('keydown', e => { if (e.key === 'ArrowRight') showStep(stepIdx + 1); if (e.key === 'ArrowLeft') showStep(stepIdx - 1); });
+addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input')) return; if (e.key === 'ArrowRight') showStep(stepIdx + 1); if (e.key === 'ArrowLeft') showStep(stepIdx - 1); });
 
 const ptrs = new Map(); let pinch = 0;
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); cv.style.cursor = 'grabbing'; });

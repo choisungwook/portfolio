@@ -1,4 +1,4 @@
-# EPP(Endpoint Picker)가 LLM 서빙에 필요한 이유: 3D 시뮬레이션으로 보는 동기와 원리
+# (실습안함) EPP(Endpoint Picker)가 LLM 서빙에 필요한 이유: 3D 시뮬레이션으로 보는 동기와 원리
 
 Kubernetes에서 vLLM 같은 모델 서버를 여러 Pod로 띄우면, 요청을 어느 Pod로 보낼지가 지연 시간을 좌우합니다. 이 핸즈온은 Envoy의 Round Robin과 Least Request가 LLM 요청에서 무엇을 놓치는지, EPP(Endpoint Picker)가 그 빈자리를 어떤 정보로 채우는지를 브라우저 시뮬레이션으로 확인합니다. 이어서 Gateway API의 `InferencePool`과 `HTTPRoute`로 EPP를 연결하는 방법을 정리합니다.
 
