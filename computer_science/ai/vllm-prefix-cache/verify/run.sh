@@ -13,4 +13,4 @@ for scenario in shared-system multi-turn dynamic-head many-tenants cache-salt; d
   node verify/export_trace.js "$scenario" 48 400 7 64 >"$out/$scenario-48-64.json"
 done
 
-"${PYTHON:-.venv/bin/python}" verify/compare_vllm.py "$out"/*.json 2>/dev/null
+"${PYTHON:-.venv/bin/python}" -W ignore verify/compare_vllm.py "$out"/*.json

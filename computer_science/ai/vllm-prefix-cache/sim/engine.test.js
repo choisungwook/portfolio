@@ -1,4 +1,4 @@
-// engine이 지켜야 하는 불변식 검사. 사용: node --test sim/
+// engine이 지켜야 하는 불변식 검사. 사용: node --test sim/engine.test.js
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const sim = require("./engine.js");

@@ -120,7 +120,7 @@
 
   const DEFAULTS = {
     numBlocks: 192, // 쓸 수 있는 block 수. vLLM의 null block(0번)은 빼고 센다.
-    blockSize: 16, // block 하나에 들어가는 token 수 (vLLM 기본값)
+    blockSize: 16, // block 하나의 token 수. 화면에서 경계가 보이도록 16 (vLLM 0.35.0 기본값은 64)
     enableCaching: true, // --enable-prefix-caching (vLLM 기본값 true)
     maxNumSeqs: 16, // --max-num-seqs
     tokenBudget: 256, // --max-num-batched-tokens: 한 step에 계산하는 token 상한
