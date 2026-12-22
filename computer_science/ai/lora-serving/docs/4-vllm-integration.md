@@ -97,16 +97,7 @@ sequenceDiagram
 
 GPU 환경에서 실행하지 않은 단계입니다. 명령과 플래그는 공식 문서[1]에서 확인했고, 출력은 싣지 않았습니다.
 
-base 모델을 띄우면서 adapter 두 개를 이름과 경로로 등록합니다. `--max-lora-rank`는 서빙할 adapter 중 가장 큰 rank에 맞춥니다. slot 버퍼를 layer마다 `max_loras × max_lora_rank` 크기로 미리 잡기 때문에, 크게 줄수록 쓰지 않는 GPU 메모리가 늘어납니다. adapter의 rank가 이 값을 넘으면 불러올 때 `ValueError`가 납니다.
-
-```bash
-vllm serve <base 모델 ID> \
-  --enable-lora \
-  --lora-modules customer-a=<adapter A 경로> customer-b=<adapter B 경로> \
-  --max-loras 2 \
-  --max-cpu-loras 8 \
-  --max-lora-rank 8
-```
+서버 기동과 adapter 등록은 [환경 준비의 vLLM 서버 준비](./setup.md#vllm-서버-준비-미실습)에 있습니다. 여기서는 `customer-a`, `customer-b` 두 adapter를 등록한 서버가 `localhost:8000`에 떠 있다고 둡니다.
 
 등록 결과는 모델 목록으로 확인합니다. base 모델과 adapter 두 개가 각각 한 항목으로 나오고, adapter 항목의 `root`가 adapter 경로입니다.
 
@@ -122,13 +113,7 @@ curl -s http://localhost:8000/v1/chat/completions \
   -d '{"model": "customer-a", "messages": [{"role": "user", "content": "안녕하세요"}]}'
 ```
 
-서버를 재시작하지 않고 adapter를 추가하려면 환경 변수 `VLLM_ALLOW_RUNTIME_LORA_UPDATING=true`로 띄운 뒤 `/v1/load_lora_adapter`를 호출합니다. 공식 문서는 이 기능을 격리된 신뢰 환경 밖의 production에서 쓰지 말라고 경고합니다[1]. 경로를 받는 endpoint라서 외부에 열려 있으면 임의 가중치를 올릴 수 있기 때문입니다.
-
-```bash
-curl -s -X POST http://localhost:8000/v1/load_lora_adapter \
-  -H 'Content-Type: application/json' \
-  -d '{"lora_name": "customer-c", "lora_path": "<adapter C 경로>"}'
-```
+서버를 재시작하지 않고 adapter를 추가하는 동적 로딩도 같은 준비 문서에 있습니다.
 
 ## 부록. 실무에서 얻는 것
 
