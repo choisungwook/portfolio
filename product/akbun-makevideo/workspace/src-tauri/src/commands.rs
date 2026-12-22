@@ -37,6 +37,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 pub struct AppState {
+    pub current_path: Mutex<Option<String>>,
     /// The edit. One copy, and this is it: the page draws what this says and
     /// the render reads it directly. Behind an Arc because the render thread
     /// outlives the command that started it and still has to ask, at the end,
@@ -51,6 +52,7 @@ pub struct AppState {
     pub playback_settings: PlaybackSettingsGate,
     /// The running ffmpeg, so Cancel has something to kill. Shared with the
     /// thread that reads its progress.
+    pub render_slot: makevideo_render::job::RenderSlot,
     pub render: Arc<Mutex<Option<Child>>>,
     pub cancelled: Arc<AtomicBool>,
     /// Detecting the hardware encoder costs a few hundred milliseconds of
@@ -181,6 +183,7 @@ pub struct ProjectEntry {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Bootstrap {
+    pub session: String,
     pub settings: Settings,
     pub version: String,
     pub data_dir: String,
@@ -362,7 +365,7 @@ pub fn delete_project(
     project_path: String,
 ) -> Result<(), String> {
     crate::ai_edit::ensure_editable(&ai_runtime)?;
-    if state.render.lock().unwrap().is_some() {
+    if state.render_slot.path().is_some() {
         return Err("wait for the active render to finish before deleting the project".into());
     }
     let settings = state.settings.lock().unwrap().clone();
@@ -390,6 +393,7 @@ pub fn bootstrap(app: AppHandle, state: State<AppState>) -> Bootstrap {
     let settings = state.settings.lock().unwrap().clone();
     let ffmpeg = find_tool(&app, "ffmpeg", &settings.ffmpeg_dir);
     Bootstrap {
+        session: app.state::<crate::mcp::Runtime>().session.lock().unwrap().clone(),
         version: app.package_info().version.to_string(),
         data_dir: crate::store::data_dir(&app),
         log_dir: crate::store::log_dir(&app, &settings)
@@ -595,6 +599,7 @@ pub fn new_document(
     crate::ai_edit::ensure_editable(&ai_runtime)?;
     let settings = state.settings.lock().unwrap().clone();
     let mut document = state.document.lock().unwrap();
+    *state.current_path.lock().unwrap() = None;
     *document = Document::new(ProjectSettings {
         width: settings.default_width,
         height: settings.default_height,
@@ -624,6 +629,7 @@ pub async fn open_project(
         // Opening starts a fresh history: undo goes back through this session, not
         // through the sessions that wrote the file.
         *document = Document::opened(project);
+        *state.current_path.lock().unwrap() = Some(path.clone());
         document.state()
     };
     // A reopened project checks its waveform files again; saves reuse what
@@ -685,10 +691,8 @@ pub fn save_project(
     path: String,
 ) -> Result<(), String> {
     crate::ai_edit::ensure_editable(&ai_runtime)?;
-    let text = {
-        let document = state.document.lock().unwrap();
-        serde_json::to_string_pretty(document.project()).map_err(|error| error.to_string())?
-    };
+    let document = state.document.lock().unwrap();
+    let text = serde_json::to_string_pretty(document.project()).map_err(|error| error.to_string())?;
     // A project folder deleted from Finder between two saves should not lose
     // the edit that is in memory right now.
     if let Some(parent) = Path::new(&path).parent() {
@@ -696,6 +700,8 @@ pub fn save_project(
             .map_err(|error| format!("cannot create {parent:?}: {error}"))?;
     }
     std::fs::write(&path, text).map_err(|error| format!("cannot write {path}: {error}"))?;
+    *state.current_path.lock().unwrap() = Some(path.clone());
+    drop(document);
     let _ = start_waveforms_inner(app, &state, path);
     Ok(())
 }

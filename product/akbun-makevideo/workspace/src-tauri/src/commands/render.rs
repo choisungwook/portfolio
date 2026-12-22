@@ -237,13 +237,18 @@ pub fn start_render(
     path: String,
     preset: String,
     quality: Option<String>,
+    revision: u64,
 ) -> Result<(), String> {
     let preset = parse_preset(&preset, quality.as_deref())?;
     let snapshot = {
         let document = state.document.lock().unwrap();
+        if revision != document.revision() {
+            return Err("Timeline changed. Review the current edit before rendering.".into());
+        }
         (document.project().clone(), document.revision())
     };
-    render_snapshot(app, state, ai_runtime, path, preset, snapshot)
+    let output = reserve_output(&app, path)?;
+    render_snapshot(app, state, ai_runtime, output, preset, snapshot)
 }
 
 /// The render request as the page and the MCP bridge send it: a resolution
@@ -253,18 +258,25 @@ pub(crate) fn parse_preset(preset: &str, quality: Option<&str>) -> Result<ffmpeg
     Ok(ffmpeg::Preset::parse(preset)?.with_quality(quality))
 }
 
+pub(crate) fn reserve_output(
+    app: &AppHandle,
+    path: String,
+) -> Result<makevideo_render::job::OutputReservation, String> {
+    let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+    makevideo_render::job::OutputReservation::acquire(&dir.join("render-locks"), path)
+}
+
 pub(crate) fn render_snapshot(
     app: AppHandle,
     state: State<AppState>,
     ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
-    path: String,
+    output: makevideo_render::job::OutputReservation,
     preset: ffmpeg::Preset,
     snapshot: (Project, u64),
 ) -> Result<(), String> {
     crate::ai_edit::ensure_editable(&ai_runtime)?;
-    if state.render.lock().unwrap().is_some() {
-        return Err("a render is already running".into());
-    }
+    let path = output.path().to_owned();
+    let job = state.render_slot.begin(&path)?;
     let (project, started_at) = snapshot;
     // Only the progress bar wants this; every decision below is in frames.
     let total_ms = project.duration().to_millis().max(0) as u64;
@@ -345,6 +357,7 @@ pub(crate) fn render_snapshot(
     }
 
     state.cancelled.store(false, Ordering::SeqCst);
+    *app.state::<crate::mcp::Runtime>().render.lock().unwrap() = serde_json::Value::Null;
     let shared = Arc::clone(&state.render);
     let cancelled = Arc::clone(&state.cancelled);
     let document = Arc::clone(&state.document);
@@ -352,6 +365,8 @@ pub(crate) fn render_snapshot(
     std::thread::spawn(move || {
         // Holds the overlay stills on disk until the last route has run; the
         // fallback route reads them minutes after the render started.
+        let _job = job;
+        let _output = output;
         let _visual_dir = visual_dir;
         let mut fell_back = false;
         let mut used = String::new();

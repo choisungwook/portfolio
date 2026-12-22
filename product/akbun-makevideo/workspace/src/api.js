@@ -417,7 +417,7 @@ window.api = {
 
   openProject: (path) => invoke('open_project', { path }),
   saveProject: (path) => invoke('save_project', { path }),
-  startRender: (path, preset, quality) => invoke('start_render', { path, preset, quality }),
+  startRender: (path, preset, quality, revision) => invoke('start_render', { path, preset, quality, revision }),
   cancelRender: () => invoke('cancel_render'),
 
   // YouTube. Tokens stay in Rust: what comes back is channel names and ids.

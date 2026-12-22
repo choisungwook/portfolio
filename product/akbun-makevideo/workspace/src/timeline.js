@@ -385,7 +385,8 @@ function canRemoveTrack(project, trackId) {
 
 function assetUseCounts(project) {
   const counts = new Map(project.assets.map((asset) => [asset.id, 0]));
-  for (const track of project.tracks) {
+  const saved = Object.values(project.timelines || {}).flatMap(t => t.tracks);
+  for (const track of [...project.tracks, ...saved]) {
     const ids = [
       ...track.clips.map((clip) => clip.assetId),
       ...(track.visualItems || []).flatMap(({ content = {} }) => [

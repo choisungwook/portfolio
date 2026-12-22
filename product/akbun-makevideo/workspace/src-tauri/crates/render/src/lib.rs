@@ -12,6 +12,7 @@
 
 pub mod accel;
 pub mod ffmpeg;
+pub mod job;
 pub mod layout;
 pub mod loudness;
 pub use layout::Flip;

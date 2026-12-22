@@ -195,6 +195,8 @@ fn track(id: &str, clips: Vec<Clip>) -> Track {
 
 fn project(tracks: Vec<Track>, assets: Vec<Asset>) -> Project {
     Project {
+        bins: Default::default(),
+        timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
             width: 1920,

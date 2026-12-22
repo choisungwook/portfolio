@@ -6,7 +6,13 @@ pub fn validate(commands: &[Command]) -> Result<(), String> {
     }
     for command in commands {
         let allowed = match command {
-            Command::AddTrack { .. }
+            Command::SetBin { .. }
+            | Command::SaveTimeline { .. }
+            | Command::LoadTimeline { .. }
+            | Command::DeleteTimeline { .. }
+            | Command::SlipClip { .. }
+            | Command::ReplaceSource { .. }
+            | Command::AddTrack { .. }
             | Command::AddClip { .. }
             | Command::InsertSource { .. }
             | Command::MoveClip { .. }
@@ -97,9 +103,9 @@ mod tests {
         let state = preview(doc.project(), commands.clone()).unwrap();
         let audio: Vec<_> = state.project.tracks_of(crate::TrackKind::Audio).collect();
         assert_eq!(audio.len(), crate::MAX_AUDIO_TRACKS);
-        assert!(audio
-            .iter()
-            .any(|track| track.id == format!("a{existing}") && track.muted && track.name == "GAME"));
+        assert!(audio.iter().any(|track| track.id == format!("a{existing}")
+            && track.muted
+            && track.name == "GAME"));
         commands.push(Command::AddTrack {
             track_kind: crate::TrackKind::Audio,
             id: None,

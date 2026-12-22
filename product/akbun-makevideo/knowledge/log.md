@@ -13,6 +13,12 @@
 * [steamdeal 영상 타임라인을 makevideo로 만들 때 필요한 기능을 채운다](decisions/2026-12-steamdeal-episode-on-makevideo.md) 갱신. 남은 차이에서 이미 해소된 두 항목(트랙 이름 지정 명령, Inspector 자막 배경 설정)을 지우고 `status: draft`를 뺌.
 * decisions index 정리. 제목을 frontmatter와 맞추고 목록 안 빈 줄과 순서를 고침.
 
+## 2026-12-20
+
+* [로컬 MCP](decisions/2026-09-local-mcp-checkpoints.md)에 렌더 작업과 출력 경로의 동시 사용 방지 및 결과 대조 기준을 기록했다.
+
+* [로컬 MCP](decisions/2026-09-local-mcp-checkpoints.md)에 세션별 연결과 복구 격리, 빈, 타임라인 버전과 소스 조정, 480p 검토 출력을 추가했다.
+
 ## 2026-12-05
 
 * [오디오 게이트는 목표 채움에서 열고 링이 비었을 때만 닫는다](decisions/2026-12-audio-gate-opens-at-target-closes-on-drain.md) 기록. 실제 앱 trace(`AKBUN_MAKEVIDEO_PLAYBACK_TRACE`) 전후 수치를 남김.

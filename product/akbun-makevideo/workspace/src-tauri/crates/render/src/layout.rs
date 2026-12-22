@@ -617,6 +617,8 @@ mod tests {
 
     fn project(tracks: Vec<Track>, assets: Vec<Asset>) -> Project {
         Project {
+            bins: Default::default(),
+            timelines: Default::default(),
             version: crate::FORMAT_VERSION,
             settings: ProjectSettings {
                 width: 1920,

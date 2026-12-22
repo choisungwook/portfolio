@@ -65,13 +65,25 @@ impl Document {
     pub fn opened(mut project: Project) -> Document {
         project.repair();
         let mut ids = Ids::default();
-        for marker in &project.markers {
+        for marker in project
+            .markers
+            .iter()
+            .chain(project.timelines.values().flat_map(|t| &t.markers))
+        {
             ids.observe(&marker.id);
         }
-        for transition in &project.transitions {
+        for transition in project
+            .transitions
+            .iter()
+            .chain(project.timelines.values().flat_map(|t| &t.transitions))
+        {
             ids.observe(&transition.id);
         }
-        for track in &project.tracks {
+        for track in project
+            .tracks
+            .iter()
+            .chain(project.timelines.values().flat_map(|t| &t.tracks))
+        {
             ids.observe(&track.id);
             for clip in &track.clips {
                 ids.observe(&clip.id);

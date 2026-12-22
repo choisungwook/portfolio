@@ -435,6 +435,8 @@ mod tests {
     /// wall clock, because the meter runs in real time.
     fn project() -> Project {
         Project {
+            bins: Default::default(),
+            timelines: Default::default(),
             version: FORMAT_VERSION,
             settings: ProjectSettings {
                 width: 16,

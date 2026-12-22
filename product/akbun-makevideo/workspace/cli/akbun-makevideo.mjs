@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { request } from '../mcp/bridge.mjs';
+import { request, forSession, instances } from '../mcp/bridge.mjs';
 import { launch, status } from '../mcp/app.mjs';
 
 const require = createRequire(import.meta.url);
@@ -16,6 +16,8 @@ const require = createRequire(import.meta.url);
 const USAGE = `akbun-makevideo <command> [options]
 
 Editor
+  instances                      List sessions, PIDs and open project paths
+  --session NAME                 Target one editor for any command
   status                         Running, version, revision, render and proxy state
   launch                         Open the app (macOS) and wait until it answers
   guide                          Edit command formats and timing rules
@@ -39,7 +41,7 @@ Edit
 Media and render
   sample <assetId> --start <ms> --end <ms> [--out dir]   Save JPEG frames
   library                        Saved templates and B-roll notes
-  export <out.mp4> [--preset hd|fhd|4k] [--quality high|medium|low] [--wait]
+  export <out.mp4> [--preset 480p|hd|fhd|4k] [--quality high|medium|low] [--wait]
   render-status | cancel-render
 
 Options
@@ -48,6 +50,7 @@ Options
   -h, --help`;
 
 const OPTIONS = {
+  session: { type: 'string' },
   token: { type: 'string' },
   label: { type: 'string' },
   summary: { type: 'boolean' },
@@ -115,10 +118,14 @@ function rate(text) {
 
 /** Poll until the render reports a result. A render that stopped running
  *  and still has no result after a few polls ended without saying so. */
-async function waitForRender(call, intervalMs = 1000) {
+async function waitForRender(call, output, intervalMs = 1000) {
   let idle = 0;
   for (;;) {
     const now = await call('render_status');
+    if ((now.running && now.path && now.path !== output) ||
+        (!now.running && now.result && now.result.path !== output)) {
+      throw new Error('The editor reports a different output. Check render-status before retrying.');
+    }
     if (!now.running && now.result) return now;
     idle = now.running ? 0 : idle + 1;
     if (idle > 5) throw new Error('The render stopped without a result. Check the editor.');
@@ -151,17 +158,19 @@ export async function run(argv, call = request) {
   const { values: o, positionals } = parsed;
   const [command, ...rest] = positionals;
   if (o.help || !command) return { usage: USAGE };
+  call = forSession(call, o.session);
   const edit = async (method, args) => call(method, { stateToken: await token(call, o.token), ...args });
 
   switch (command) {
+    case 'instances': return instances();
     case 'status': return status(call);
-    case 'launch': return launch({ call });
+    case 'launch': return launch({ call, session: o.session });
     case 'guide': return { usage: require('../src/ai-workflow.js').guide };
     case 'project': {
       const state = await call('get_project');
       if (!o.summary) return state;
       const project = state.document.project;
-      return { stateToken: state.stateToken, revision: state.document.revision, settings: project.settings, assets: project.assets.map(({ id, name, kind, durationMs }) => ({ id, name, kind, durationMs })), tracks: project.tracks.map(({ id, kind, name, clips }) => ({ id, kind, name, clips: clips.length })) };
+      return { stateToken: state.stateToken, revision: state.document.revision, settings: project.settings, bins: project.bins || {}, timelines: Object.keys(project.timelines || {}), assets: project.assets.map(({ id, name, kind, durationMs }) => ({ id, name, kind, durationMs })), tracks: project.tracks.map(({ id, kind, name, clips }) => ({ id, kind, name, clips: clips.length })) };
     }
     case 'projects': return call('list_projects');
     case 'open': return edit('open_project', { path: absolute(need(rest[0], 'a project file')) });
@@ -183,8 +192,9 @@ export async function run(argv, call = request) {
     }
     case 'library': return call('get_library');
     case 'export': {
-      const started = await edit('export_video', { path: absolute(need(rest[0], 'an output file')), preset: o.preset, quality: o.quality });
-      return o.wait ? waitForRender(call) : started;
+      const output = absolute(need(rest[0], 'an output file'));
+      const started = await edit('export_video', { path: output, preset: o.preset, quality: o.quality });
+      return o.wait ? waitForRender(call, output) : started;
     }
     case 'render-status': return call('render_status');
     case 'cancel-render': return call('cancel_render');

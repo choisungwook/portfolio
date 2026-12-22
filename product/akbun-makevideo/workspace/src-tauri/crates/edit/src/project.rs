@@ -9,6 +9,8 @@ impl Project {
             version: FORMAT_VERSION,
             settings,
             assets: Vec::new(),
+            bins: Default::default(),
+            timelines: Default::default(),
             tracks: vec![
                 Track {
                     id: "t1".into(),

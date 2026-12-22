@@ -231,6 +231,8 @@ fn two_tracks_composite_the_way_the_timeline_says() {
     let wide = make_video("wide-red.mp4", "red", 320, 180, 4.0, true);
     let narrow = make_video("narrow-green.mp4", "green", 160, 120, 4.0, false);
     let project = Project {
+        bins: Default::default(),
+        timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
             width: CANVAS_W,
@@ -286,6 +288,8 @@ fn two_tracks_composite_the_way_the_timeline_says() {
 fn the_output_is_the_length_the_timeline_says_with_the_sound_on_it() {
     let wide = make_video("wide-red.mp4", "red", 320, 180, 4.0, true);
     let project = Project {
+        bins: Default::default(),
+        timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
             width: CANVAS_W,
@@ -341,6 +345,8 @@ fn the_output_is_the_length_the_timeline_says_with_the_sound_on_it() {
 fn a_missing_source_leaves_a_hole_rather_than_an_error() {
     let wide = make_video("wide-red.mp4", "red", 320, 180, 4.0, true);
     let project = Project {
+        bins: Default::default(),
+        timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
             width: CANVAS_W,
@@ -376,6 +382,8 @@ fn the_preview_frame_matches_the_rendered_frame() {
     let wide = make_video("wide-red.mp4", "red", 320, 180, 4.0, true);
     let narrow = make_video("narrow-green.mp4", "green", 160, 120, 4.0, false);
     let project = Project {
+        bins: Default::default(),
+        timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
             width: CANVAS_W,
@@ -437,6 +445,8 @@ fn one_clip_project(path: &str, edit: impl FnOnce(&mut Clip)) -> Project {
     let mut only = clip("c1", "split", 0, 30);
     edit(&mut only);
     Project {
+        bins: Default::default(),
+        timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
             width: CANVAS_W,

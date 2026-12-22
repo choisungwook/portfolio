@@ -40,11 +40,13 @@ pub fn run() {
             });
 
             app.manage(AppState {
+                current_path: Mutex::new(None),
                 document: Arc::new(Mutex::new(document)),
                 settings: Mutex::new(settings),
                 settings_transaction: Mutex::new(()),
                 settings_generation: AtomicU64::new(0),
                 playback_settings: commands::PlaybackSettingsGate::default(),
+                render_slot: Default::default(),
                 render: Arc::new(Mutex::new(None)),
                 cancelled: Arc::new(AtomicBool::new(false)),
                 accel: Mutex::new(None),

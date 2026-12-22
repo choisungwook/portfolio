@@ -173,6 +173,8 @@ impl Sink for DeferExactOnce {
 /// 300 frames of 30 fps: ten seconds, one clip, one video track.
 fn project() -> Project {
     Project {
+        bins: Default::default(),
+        timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
             width: 16,

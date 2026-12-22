@@ -17,6 +17,8 @@ fn shape_style(fill: &str, stroke: &str, width: f32) -> VisualStyle {
 
 fn project_with_shape() -> Project {
     Project {
+        bins: Default::default(),
+        timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
             width: 100,

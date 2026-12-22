@@ -441,7 +441,7 @@ function isDirty() {
 function updateTitle() {
   const name = projectName();
   const mark = isDirty() ? ' •' : '';
-  window.api.setTitle(`akbun-makevideo — ${name}${mark}`);
+  window.api.setTitle(`akbun-makevideo${state.boot?.session ? ' [' + state.boot.session + ']' : ''} — ${name}${mark}`);
 }
 
 // --- sending edits ---------------------------------------------------------

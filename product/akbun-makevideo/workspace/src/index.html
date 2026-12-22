@@ -277,6 +277,10 @@
           <input id="asset-search" type="search" placeholder="Search media" aria-label="Search media" />
           <button id="btn-remove-unused" class="small" data-tip="Remove media no clip or layer uses" aria-label="Remove media no clip or layer uses" hidden>Remove unused</button>
         </div>
+        <div class="asset-tools library-row">
+          <select id="bin-filter" aria-label="Filter media by bin"><option value="">All media</option></select>
+          <button class="small" id="organize">Bins & cuts…</button>
+        </div>
         <ul id="asset-list"></ul>
         <p id="asset-empty">Drop video, audio or image files here, or use Import.</p>
       </aside>
@@ -756,10 +760,21 @@
   </div>
 
   <div id="render-settings" class="overlay" hidden>
-    <div class="sheet">
-      <h3>Render</h3>
+    <div class="sheet delivery" role="dialog" aria-labelledby="rs-title">
+      <header><h3 id="rs-title">Render timeline</h3><span id="rs-session"></span></header>
+      <div class="delivery-grid">
+        <section>
+          <h4>Current edit</h4>
+          <strong id="rs-project"></strong>
+          <p class="dim" id="rs-path"></p>
+          <p id="rs-source"></p>
+          <p class="dim" id="rs-content"></p>
+        </section>
+        <section>
+          <h4>MP4 output</h4>
       <label class="row">Resolution
         <select id="rs-preset">
+          <option value="480p">Review — 854 long edge (480p)</option>
           <option value="hd">HD — 1280 long edge</option>
           <option value="fhd">FHD — 1920 long edge</option>
           <option value="4k">4K — 3840 long edge</option>
@@ -772,7 +787,12 @@
           <option value="low">Low — smaller, faster upload</option>
         </select>
       </label>
-      <p class="dim small-text" id="rs-summary"></p>
+          <p id="rs-summary" aria-live="polite"></p>
+          <p id="rs-upscale" hidden>Output exceeds the timeline size. Check source detail before delivery.</p>
+        </section>
+      </div>
+      <h4>Recent renders in this session</h4>
+      <ol id="rs-history"></ol>
       <div class="sheet-actions">
         <button data-close="render-settings">Cancel</button>
         <button id="rs-start" class="primary">Choose File and Render</button>
@@ -1143,6 +1163,29 @@
     </div>
   </div>
 
+  <dialog id="library-dialog" aria-labelledby="library-heading">
+    <form method="dialog"><button class="small">Done</button></form>
+    <h2 id="library-heading">Bins & cuts</h2>
+    <section>
+      <h3>Media bins</h3>
+      <div><input id="bin-name" aria-label="New bin name" placeholder="New bin name" maxlength="48"><button id="bin-create">Create</button></div>
+      <div><select id="bin-target" aria-label="Target bin"></select><button id="bin-delete">Delete bin</button></div>
+      <div><select id="media-target" aria-label="Media file"></select><button id="bin-toggle">Add file</button></div>
+      <output id="media-location"></output>
+      <div><button id="bin-add-visible">Add filtered files</button><button id="bin-show">Show bin</button></div>
+    </section>
+    <section>
+      <h3>Timeline versions</h3>
+      <output id="cut-summary"></output>
+      <div><input id="cut-name" aria-label="New timeline version" placeholder="Version name" maxlength="48"><button id="cut-save">Save version</button></div>
+      <div><select id="cut-target" aria-label="Saved versions"></select><button id="cut-load">Restore</button><button id="cut-delete">Delete</button></div>
+    </section>
+    <section>
+      <h3>Selected clip</h3>
+      <output id="clip-detail"></output>
+      <div><button id="clip-back">Slip −1f</button><button id="clip-forward">Slip +1f</button><button id="clip-swap">Use file above</button></div>
+    </section>
+  </dialog>
   <script src="api.js"></script>
   <script src="ai.js"></script>
   <script src="ai-edit-panel.js"></script>

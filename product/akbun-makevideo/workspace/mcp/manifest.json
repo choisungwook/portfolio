@@ -28,6 +28,7 @@
     }
   },
   "tools": [
+    { "name": "list_instances", "description": "List local sessions, PIDs and project paths" },
     {
       "name": "get_status",
       "description": "Check whether the editor is running, its version, revision, render state and proxy progress."

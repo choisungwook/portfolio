@@ -16,6 +16,7 @@ pub fn token(document: &Document) -> String {
     serde_json::to_vec(document.project())
         .unwrap()
         .hash(&mut hash);
+    std::process::id().hash(&mut hash);
     document.revision().hash(&mut hash);
     format!("{:016x}", hash.finish())
 }
