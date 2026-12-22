@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EPP가 필요한 이유: LLM 요청 라우팅 시뮬레이션</title>
+<style>
+  :root {
+    --bg:#0d1220; --panel:rgba(20,27,45,.92); --line:#2a3655; --text:#e6ebf5; --dim:#93a0bd;
+    --accent:#6fd0ff; --good:#8ee06f; --bad:#ff7a7a; --warn:#f2c35e;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font:14px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  #wrap { position:relative; width:100%; height:100%; overflow:hidden; }
+  #stageBox { position:absolute; inset:0; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  #story { position:absolute; left:12px; top:12px; width:330px; }
+  #story h1 { font-size:13px; margin:0 0 8px; color:var(--dim); font-weight:600; letter-spacing:.02em; }
+  #stepNo { color:var(--accent); font-size:12px; font-weight:700; }
+  #stepTitle { font-size:17px; font-weight:700; margin:2px 0 6px; text-wrap:balance; }
+  #stepDesc { color:var(--text); }
+  #stepTry { margin-top:8px; padding:8px 10px; border-left:3px solid var(--accent); background:rgba(111,208,255,.08); border-radius:0 6px 6px 0; }
+  #stepTry b { color:var(--accent); }
+  .nav { display:flex; gap:6px; margin-top:10px; }
+  button { font:inherit; color:var(--text); background:#1c2742; border:1px solid var(--line); border-radius:7px; padding:7px 10px; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:#1f4d6b; border-color:#3a86b0; }
+  button.on { background:#2a6a8f; border-color:var(--accent); }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .nav button { flex:1; }
+  #hud { position:absolute; right:12px; top:12px; width:300px; }
+  .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .kpi small { display:block; color:var(--dim); font-size:11px; }
+  .kpi b { font-size:19px; font-variant-numeric:tabular-nums; }
+  #why { margin-top:10px; border-top:1px solid var(--line); padding-top:9px; }
+  #why h2 { font-size:12px; color:var(--dim); margin:0 0 6px; font-weight:600; }
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:12.5px; }
+  th,td { padding:3px 5px; text-align:right; border-bottom:1px solid rgba(255,255,255,.06); }
+  th:first-child,td:first-child { text-align:left; }
+  th { color:var(--dim); font-weight:500; }
+  tr.pick td { color:var(--good); font-weight:700; }
+  #seen { margin-top:6px; color:var(--dim); font-size:12px; }
+  #ctrl { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; max-width:calc(100% - 24px); }
+  .seg { display:flex; }
+  .seg button { border-radius:0; margin-left:-1px; }
+  .seg button:first-child { border-radius:7px 0 0 7px; margin-left:0; }
+  .seg button:last-child { border-radius:0 7px 7px 0; }
+  label.sl { display:flex; align-items:center; gap:6px; color:var(--dim); font-size:12.5px; }
+  input[type=range] { width:110px; accent-color:var(--accent); }
+  #legend { position:absolute; left:12px; bottom:12px; font-size:12px; color:var(--dim); width:230px; }
+  #legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+  #cmp { margin-top:10px; }
+  #cmp td.best { color:var(--good); font-weight:700; }
+  .hide { display:none !important; }
+  @media (max-width:900px) {
+    html,body { height:auto; }
+    #wrap { height:auto; overflow:visible; display:flex; flex-direction:column; gap:8px; padding:8px; }
+    #stageBox { position:relative; inset:auto; height:46vh; min-height:280px; border:1px solid var(--line); border-radius:10px; overflow:hidden; order:1; }
+    #ctrl { position:static; transform:none; max-width:none; order:2; }
+    #story { position:static; width:auto; order:3; }
+    #hud { position:static; width:auto; order:4; }
+    #legend { position:static; width:auto; order:5; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stageBox"><canvas id="stage" aria-label="Gateway, EPP, 모델 서버 Pod 4개를 그린 3D 장면"></canvas></div>
+
+  <div id="story" class="card">
+    <h1>EPP가 필요한 이유 · LLM 요청 라우팅</h1>
+    <div id="stepNo"></div>
+    <div id="stepTitle"></div>
+    <div id="stepDesc"></div>
+    <div id="stepTry"></div>
+    <div id="cmp" class="hide"></div>
+    <div class="nav">
+      <button id="prev">◀ 이전</button>
+      <button id="next" class="primary">다음 ▶</button>
+    </div>
+  </div>
+
+  <div id="hud" class="card">
+    <div class="kpis">
+      <div class="kpi"><small>TTFT p50</small><b id="kP50">-</b></div>
+      <div class="kpi"><small>TTFT p95</small><b id="kP95">-</b></div>
+      <div class="kpi"><small>prefix cache hit</small><b id="kHit">-</b></div>
+    </div>
+    <div id="why">
+      <h2 id="whyTitle">방금 선택의 근거</h2>
+      <div id="whyBody"><span style="color:var(--dim)">요청을 보내면 여기에 표시됩니다.</span></div>
+      <div id="seen"></div>
+    </div>
+  </div>
+
+  <div id="legend" class="card">
+    <div><i style="background:#5ec8f2"></i><i style="background:#f2a65e"></i><i style="background:#8ee06f"></i>공 색 = 같은 prefix를 쓰는 요청 묶음</div>
+    <div>공 크기 = 출력 토큰 수(짧은 요청, 긴 요청)</div>
+    <div>Pod 안의 띠 = 실행 중 요청이 차지한 KV cache</div>
+    <div>Pod 위의 타일 = 그 Pod에 남아 있는 prefix cache</div>
+    <div>Pod 위 숫자 = 대기 중 요청 수 · KV cache 사용률</div>
+    <div style="margin-top:4px">드래그: 회전 · 휠/핀치: 확대</div>
+  </div>
+
+  <div id="ctrl">
+    <div class="seg" role="group" aria-label="라우팅 정책">
+      <button data-pol="rr">Round Robin</button>
+      <button data-pol="lr">Least Request</button>
+      <button data-pol="epp">EPP</button>
+    </div>
+    <button id="addS">＋ 짧은 요청</button>
+    <button id="addL">＋ 긴 요청</button>
+    <button id="auto">▶ 연속 유입</button>
+    <label class="sl">부하 <input id="rate" type="range" min="0.4" max="1.6" step="0.1" value="0.9"><span id="rateV"></span></label>
+    <button id="reset">↺ 초기화</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ============================================================
+ * 1. 시뮬레이션 모델 (화면과 무관한 순수 계산)
+ *    - Pod 하나는 KV cache 용량(kvCap 토큰)이 허락하는 만큼 요청을 동시에 실행한다.
+ *    - 들어갈 자리가 없으면 Pod 내부 대기열에서 기다린다 (FIFO).
+ *    - 요청 = 공유 prefix(prefixTok) + 고유 입력(uniqTok) + 출력(outTok).
+ *    - Pod에 같은 prefix의 cache가 남아 있으면 prefill은 고유 입력만 계산한다.
+ * ============================================================ */
+/* SIM-BEGIN */
+const CFG = {
+  pods: 4,
+  kvCap: 8000,        // Pod당 KV cache 용량(토큰)
+  prefixTok: 1500,    // 묶음이 공유하는 prefix (system prompt, 문서, 대화 이력)
+  uniqTok: 200,       // 요청마다 다른 입력
+  shortOut: 100, longOut: 1200, longRatio: 0.2,
+  groups: 6,          // prefix 묶음 수
+  cacheSlots: 2,      // Pod가 기억하는 prefix 수 (LRU)
+  prefillRate: 1500,  // 토큰/초
+  decodeRate: 60,     // 토큰/초 (요청 1개만 실행할 때)
+  slow: 0.25,         // 동시 실행이 1개 늘 때마다 요청당 속도가 줄어드는 정도
+  weights: { queue: 2, kv: 2, prefix: 3 },
+  satQueue: 5, satKv: 0.8, // 이 값을 넘은 Pod는 포화로 보고 후보에서 뺀다
+};
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const footprint = r => r.inTok + r.outTok;
+
+class Sim {
+  constructor(o) {
+    this.policy = o.policy; this.rate = o.rate || 0; this.warm = o.warm || 0;
+    this.weights = o.weights || CFG.weights;
+    this.arr = mulberry32(o.seed * 7919 + 13);   // 도착 시각과 요청 종류 (정책과 무관하게 동일)
+    this.rand = mulberry32(o.seed * 104729 + 7); // 동점 처리
+    this.t = 0; this.seq = 0; this.rr = 0; this.last = null;
+    this.pods = Array.from({ length: CFG.pods }, (_, i) => ({ id: i, running: [], waiting: [], kv: 0, cache: [] }));
+    this.live = []; this.ttft = []; this.hitLog = []; this.completed = 0; this.maxWaiting = 0;
+    this.next = this.rate > 0 ? this.gap() : Infinity;
+  }
+  gap() { return this.t - Math.log(1 - this.arr()) / this.rate; }
+  setRate(rate) { this.rate = rate; this.next = rate > 0 ? this.gap() : Infinity; }
+  make(long) {
+    const g = Math.floor(this.arr() * CFG.groups), coin = this.arr() < CFG.longRatio;
+    const isLong = long === undefined ? coin : long;
+    return { id: ++this.seq, group: g, long: isLong, inTok: CFG.prefixTok + CFG.uniqTok,
+      outTok: isLong ? CFG.longOut : CFG.shortOut, outRem: isLong ? CFG.longOut : CFG.shortOut, tArrive: this.t, state: 'wait' };
+  }
+  argBest(vals, bigger) { // 동점이면 무작위
+    let best = bigger ? -Infinity : Infinity, ids = [];
+    vals.forEach((v, i) => { if (bigger ? v > best + 1e-9 : v < best - 1e-9) { best = v; ids = [i]; } else if (Math.abs(v - best) <= 1e-9) ids.push(i); });
+    return ids[Math.floor(this.rand() * ids.length)];
+  }
+  pick(req) {
+    const P = this.pods, W = this.weights; let chosen, rows;
+    if (this.policy === 'rr') {
+      chosen = this.rr++ % P.length;
+      rows = P.map(p => ({ turn: p.id === chosen }));
+    } else if (this.policy === 'lr') {
+      const act = P.map(p => p.running.length + p.waiting.length);
+      chosen = this.argBest(act, false);
+      rows = act.map(a => ({ active: a }));
+    } else {
+      // 1) filter: 포화한 Pod는 후보에서 뺀다. 전부 포화면 전부 후보로 둔다.
+      let ok = P.map(p => p.waiting.length < CFG.satQueue && p.kv / CFG.kvCap < CFG.satKv);
+      if (!ok.some(Boolean)) ok = ok.map(() => true);
+      // 2) scorer: 후보마다 세 점수를 0~1로 내고 가중합한다.
+      const q = P.map(p => p.waiting.length), qc = q.filter((_, i) => ok[i]), mx = Math.max(...qc), mn = Math.min(...qc);
+      rows = P.map((p, i) => {
+        const qs = mx === mn ? 1 : (mx - q[i]) / (mx - mn);
+        const kv = 1 - p.kv / CFG.kvCap;
+        // 이 prefix의 cache가 있거나, 같은 prefix의 요청이 먼저 가서 기다리는 Pod
+        const px = p.cache.includes(req.group) || p.waiting.some(r => r.group === req.group) ? 1 : 0;
+        return { out: !ok[i], qs, kv, px, total: ok[i] ? W.queue * qs + W.kv * kv + W.prefix * px : -1 };
+      });
+      // 3) picker: 합계가 가장 높은 Pod
+      chosen = this.argBest(rows.map(r => r.total), true);
+    }
+    this.last = { req, policy: this.policy, rows, chosen };
+    return chosen;
+  }
+  submit(req) {
+    req.pod = this.pick(req);
+    this.pods[req.pod].waiting.push(req); this.live.push(req);
+    return req;
+  }
+  step(dt) {
+    this.t += dt;
+    while (this.next <= this.t) {
+      const r = this.make(); r.tArrive = this.next; this.submit(r);
+      this.next = this.next - Math.log(1 - this.arr()) / this.rate;
+    }
+    let waitingNow = 0;
+    for (const p of this.pods) {
+      while (p.waiting.length && p.kv + footprint(p.waiting[0]) <= CFG.kvCap) {
+        const r = p.waiting.shift();
+        r.hit = p.cache.includes(r.group);
+        r.pre = r.hit ? CFG.uniqTok : r.inTok;
+        const at = p.cache.indexOf(r.group); if (at >= 0) p.cache.splice(at, 1);
+        p.cache.unshift(r.group); p.cache.length = Math.min(p.cache.length, CFG.cacheSlots);
+        p.running.push(r); p.kv += footprint(r); r.state = 'prefill'; r.tAdmit = this.t;
+        if (r.tArrive >= this.warm) this.hitLog.push(r.hit ? 1 : 0);
+      }
+      const f = 1 / (1 + CFG.slow * (p.running.length - 1));
+      for (const r of p.running) {
+        if (r.state === 'prefill') {
+          r.pre -= CFG.prefillRate * f * dt;
+          if (r.pre <= 0) { r.state = 'decode'; r.ttftVal = this.t - r.tArrive; if (r.tArrive >= this.warm) this.ttft.push(r.ttftVal); }
+        } else {
+          r.outRem -= CFG.decodeRate * f * dt;
+          if (r.outRem <= 0) { r.state = 'done'; p.kv -= footprint(r); this.completed++; }
+        }
+      }
+      p.running = p.running.filter(r => r.state !== 'done');
+      waitingNow += p.waiting.length;
+    }
+    this.waitingNow = waitingNow; this.maxWaiting = Math.max(this.maxWaiting, waitingNow);
+    if (this.live.length > 400 || this.completed % 16 === 0) this.live = this.live.filter(r => r.state !== 'done');
+  }
+}
+function pct(a, p) { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; }
+function runBatch(o) {
+  const duration = o.duration || 900, warm = o.warm === undefined ? 120 : o.warm;
+  const s = new Sim({ policy: o.policy, seed: o.seed || 7, rate: o.rate, warm, weights: o.weights });
+  while (s.t < duration) s.step(0.05);
+  const hit = s.hitLog.reduce((a, b) => a + b, 0) / (s.hitLog.length || 1);
+  return { policy: o.policy, rate: o.rate, requests: s.ttft.length, ttftP50: pct(s.ttft, .5), ttftP95: pct(s.ttft, .95),
+    hitRatio: hit, maxWaiting: s.maxWaiting, waitingAtEnd: s.waitingNow, completed: s.completed };
+}
+/* SIM-END */
+window.EPPSIM = { CFG, Sim, runBatch };
+
+/* ============================================================
+ * 2. 3D 렌더러 (Canvas 2D에 직접 투영, 외부 라이브러리 없음)
+ * ============================================================ */
+const cv = document.getElementById('stage'), ctx = cv.getContext('2d'), box = document.getElementById('stageBox');
+let Wd = 0, Hd = 0, DPR = 1;
+const cam = { yaw: -1.02, pitch: 0.5, dist: 27, f: 900, tx: 0.5, ty: 1.6, tz: 1.6 };
+let small = false;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  Wd = box.clientWidth; Hd = box.clientHeight;
+  cv.width = Wd * DPR; cv.height = Hd * DPR;
+  small = Wd < 560;
+  cam.f = small ? Math.min(Wd * 1.45, Hd * 1.9) : Math.min(Wd * 0.88, Hd * 1.6);
+}
+new ResizeObserver(resize).observe(box); resize();
+
+function proj(x, y, z) {
+  x -= cam.tx; y -= cam.ty; z -= cam.tz;
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+  const d = cam.dist - z2, s = cam.f / Math.max(d, 0.1);
+  return { x: Wd / 2 + x1 * s, y: Hd / 2 - y1 * s, d, s };
+}
+let prims = [];
+function quad(pts, fill, stroke, lw) {
+  const q = pts.map(p => proj(p[0], p[1], p[2]));
+  prims.push({ d: q.reduce((a, p) => a + p.d, 0) / q.length, draw() {
+    ctx.beginPath(); ctx.moveTo(q[0].x, q[0].y); for (let i = 1; i < q.length; i++) ctx.lineTo(q[i].x, q[i].y); ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  } });
+}
+function cube(cx, cy, cz, sx, sy, sz, fill, stroke, lw) {
+  const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z0 = cz - sz / 2, z1 = cz + sz / 2;
+  quad([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], fill, stroke, lw);
+  quad([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], fill, stroke, lw);
+  quad([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], fill, stroke, lw);
+  quad([[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], fill, stroke, lw);
+  quad([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], fill, stroke, lw);
+  quad([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], fill, stroke, lw);
+}
+function line(a, b, color, lw, dash) {
+  const p = proj(a[0], a[1], a[2]), q = proj(b[0], b[1], b[2]);
+  prims.push({ d: (p.d + q.d) / 2 + 0.01, draw() {
+    ctx.beginPath(); ctx.setLineDash(dash || []); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
+    ctx.strokeStyle = color; ctx.lineWidth = lw || 1; ctx.stroke(); ctx.setLineDash([]);
+  } });
+}
+function ball(x, y, z, r, color) {
+  const p = proj(x, y, z), R = Math.max(2, r * p.s);
+  prims.push({ d: p.d, draw() {
+    const g = ctx.createRadialGradient(p.x - R * .35, p.y - R * .35, R * .1, p.x, p.y, R);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(.25, color); g.addColorStop(1, shade(color, .45));
+    ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 6.2832); ctx.fillStyle = g; ctx.fill();
+  } });
+}
+let labels = [];
+function label(x, y, z, text, color, size, bold) { const p = proj(x, y, z); labels.push({ p, text, color, size: (size || 12) - (small ? 1.5 : 0), bold }); }
+function shade(hex, k) { const n = parseInt(hex.slice(1), 16); return `rgb(${(n >> 16) * k | 0},${(n >> 8 & 255) * k | 0},${(n & 255) * k | 0})`; }
+function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
+
+const COLORS = ['#5ec8f2', '#f2a65e', '#8ee06f', '#e879b9', '#b79cf5', '#f2e15e'];
+const GW = [-5, 0, 0], EPPPOS = [-5, 4.6, 0], PODX = 5, PH = 3.4, PW = 1.9;
+const podZ = i => (i - (CFG.pods - 1) / 2) * 3.7;
+const POLNAME = { rr: 'Round Robin', lr: 'Least Request', epp: 'EPP' };
+
+/* ============================================================
+ * 3. 상태와 화면 갱신
+ * ============================================================ */
+let sim, auto = false, beam = null, floats = [];
+const SPEED = 2; // 화면 1초 = 시뮬레이션 2초
+const rateEl = document.getElementById('rate');
+
+function newSim(policy, warmSec) {
+  sim = new Sim({ policy, seed: 7, rate: 0 });
+  if (warmSec) { sim.setRate(+rateEl.value); while (sim.t < warmSec) sim.step(0.05); sim.setRate(auto ? +rateEl.value : 0); }
+  sim.ttft = []; sim.hitLog = [];
+  for (const r of sim.live) { r.v = null; r.seen = true; }
+  beam = null; floats = []; sim.last = null; renderWhy();
+  document.querySelectorAll('[data-pol]').forEach(b => b.classList.toggle('on', b.dataset.pol === policy));
+}
+function setPolicy(p) { // 진행 중인 상태는 유지하고 고르는 방식만 바꾼다
+  sim.policy = p; sim.ttft = []; sim.hitLog = []; sim.last = null; renderWhy();
+  document.querySelectorAll('[data-pol]').forEach(b => b.classList.toggle('on', b.dataset.pol === p));
+}
+function setAuto(on) {
+  auto = on; if (sim) sim.setRate(on ? +rateEl.value : 0);
+  const b = document.getElementById('auto'); b.textContent = on ? '⏸ 유입 멈춤' : '▶ 연속 유입'; b.classList.toggle('on', on);
+}
+function target(r) {
+  const p = sim.pods[r.pod], z = podZ(r.pod);
+  if (r.state === 'wait') { const i = p.waiting.indexOf(r); return [PODX - PW / 2 - 0.7 - i * 0.85, 0.45, z]; }
+  let y = 0; for (const o of p.running) { const h = footprint(o) / CFG.kvCap * PH; if (o === r) return [PODX, y + h / 2, z]; y += h; }
+  return [PODX, 1, z];
+}
+function moveVisuals(dt) {
+  for (const r of sim.live) {
+    if (r.state === 'done') continue;
+    if (!r.v) {
+      if (r.seen) { const t = target(r); r.v = { x: t[0], y: t[1], z: t[2], phase: 1, arrived: true }; continue; }
+      r.v = { x: -11.5, y: 1.9, z: 0, phase: 0, arrived: false }; r.seen = true;
+    }
+    const v = r.v, t = v.phase === 0 ? [GW[0], 1.9, 0] : target(r);
+    const dx = t[0] - v.x, dy = t[1] - v.y, dz = t[2] - v.z, dist = Math.hypot(dx, dy, dz), stepLen = 15 * dt;
+    if (dist <= stepLen) {
+      v.x = t[0]; v.y = t[1]; v.z = t[2];
+      if (v.phase === 0) { v.phase = 1; beam = { pod: r.pod, color: COLORS[r.group], until: performance.now() + 700 }; }
+      else if (r.state !== 'wait' && !v.arrived) {
+        v.arrived = true;
+        floats.push({ pod: r.pod, text: r.hit ? 'cache hit · prefill 생략' : 'cache miss · prefill 전체 계산', color: r.hit ? '#8ee06f' : '#ff9a7a', until: performance.now() + 1600 });
+      }
+    } else { v.x += dx / dist * stepLen; v.y += dy / dist * stepLen; v.z += dz / dist * stepLen; }
+  }
+}
+function draw(now) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, Wd, Hd);
+  prims = []; labels = [];
+  const epp = sim.policy === 'epp';
+  // 바닥과 경로
+  quad([[-13, -0.02, -8], [8, -0.02, -8], [8, -0.02, 8], [-13, -0.02, 8]], 'rgba(255,255,255,.025)', 'rgba(255,255,255,.07)');
+  line([-11.5, 0, 0], [GW[0] - 1, 0, 0], 'rgba(255,255,255,.16)', 1);
+  for (let i = 0; i < CFG.pods; i++) line([GW[0] + 1, 0, 0], [PODX - PW / 2, 0, podZ(i)], 'rgba(255,255,255,.12)', 1);
+  if (!small) label(-8.6, 2.7, 0, '요청 →', '#93a0bd', 12);
+  // Gateway
+  cube(GW[0], 0.7, 0, 1.8, 1.4, 1.8, 'rgba(111,208,255,.13)', 'rgba(111,208,255,.75)', 1.2);
+  label(GW[0], -0.55, 0, 'Gateway (Envoy)', '#6fd0ff', 13, true);
+  // EPP
+  const ec = epp ? '#8ee06f' : '#55607c';
+  cube(EPPPOS[0], EPPPOS[1], 0, 1.7, 1.1, 1.7, rgba(ec, epp ? .16 : .06), rgba(ec, epp ? .85 : .5), 1.2);
+  label(EPPPOS[0], EPPPOS[1] + 1.05, 0, epp ? (small ? 'EPP' : 'EPP · Pod 상태를 보고 선택') : 'EPP (사용 안 함)', ec, 13, true);
+  line([GW[0], 1.4, 0], [EPPPOS[0], EPPPOS[1] - 0.55, 0], rgba(ec, epp ? .9 : .25), epp ? 2 : 1, epp ? [] : [4, 5]);
+  if (epp) for (let i = 0; i < CFG.pods; i++) line([EPPPOS[0] + 0.85, EPPPOS[1], 0], [PODX, PH + 0.3, podZ(i)], 'rgba(142,224,111,.28)', 1, [3, 6]);
+  if (epp && !small) label(-2.2, 5.6, -1.2, 'metric 수집 (대기열, KV cache)', 'rgba(142,224,111,.8)', 11);
+  // Pod
+  for (const p of sim.pods) {
+    const z = podZ(p.id);
+    cube(PODX, PH / 2, z, PW, PH, PW, 'rgba(255,255,255,.035)', 'rgba(200,215,245,.5)', 1);
+    let y = 0;
+    for (const r of p.running) {
+      const h = footprint(r) / CFG.kvCap * PH;
+      if (r.v && r.v.arrived) {
+        const a = r.state === 'prefill' ? .35 + .3 * Math.abs(Math.sin(now / 130)) : .6;
+        cube(PODX, y + h / 2, z, PW - .16, h - .05, PW - .16, rgba(COLORS[r.group], a), rgba(COLORS[r.group], .9), 1);
+      }
+      y += h;
+    }
+    p.cache.forEach((g, i) => cube(PODX - .45 + i * .9, PH + .1, z, .7, .12, .7, rgba(COLORS[g], .9), rgba(COLORS[g], 1), 1));
+    const hot = p.waiting.length >= 3;
+    label(PODX, PH + 1.25, z, `Pod ${p.id + 1}`, '#e6ebf5', 13, true);
+    label(PODX, PH + .7, z, (small ? `${p.waiting.length} · ${Math.round(p.kv / CFG.kvCap * 100)}%` : `대기 ${p.waiting.length} · KV ${Math.round(p.kv / CFG.kvCap * 100)}%`), hot ? '#ff7a7a' : '#93a0bd', 12);
+  }
+  // 요청
+  for (const r of sim.live) {
+    if (r.state === 'done' || !r.v || (r.v.arrived && r.state !== 'wait')) continue;
+    ball(r.v.x, r.v.y, r.v.z, r.long ? .46 : .25, COLORS[r.group]);
+  }
+  if (beam && beam.until > now) line([GW[0], 1.9, 0], [PODX - PW / 2, 1.2, podZ(beam.pod)], rgba(beam.color, .85), 2.5);
+  floats = floats.filter(f => f.until > now);
+  floats.forEach(f => label(PODX, PH + 1.9 + (1 - (f.until - now) / 1600) * .5, podZ(f.pod), small ? f.text.split(' · ')[0] : f.text, f.color, 12, true));
+
+  prims.sort((a, b) => b.d - a.d); for (const p of prims) p.draw();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const l of labels) {
+    ctx.font = `${l.bold ? 700 : 500} ${l.size}px system-ui,-apple-system,"Noto Sans KR",sans-serif`;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(13,18,32,.85)'; ctx.strokeText(l.text, l.p.x, l.p.y);
+    ctx.fillStyle = l.color; ctx.fillText(l.text, l.p.x, l.p.y);
+  }
+}
+const fmt = v => isNaN(v) ? '-' : v.toFixed(v < 10 ? 2 : 1) + 's';
+function renderKpi() {
+  const a = sim.ttft.slice(-300), h = sim.hitLog.slice(-300);
+  document.getElementById('kP50').textContent = fmt(pct(a, .5));
+  document.getElementById('kP95').textContent = fmt(pct(a, .95));
+  document.getElementById('kHit').textContent = h.length ? Math.round(h.reduce((x, y) => x + y, 0) / h.length * 100) + '%' : '-';
+}
+let shownId = 0;
+function renderWhy() {
+  const L = sim.last, body = document.getElementById('whyBody'), seen = document.getElementById('seen');
+  document.getElementById('whyTitle').textContent = '방금 선택의 근거 · ' + POLNAME[sim.policy];
+  if (!L) { shownId = 0; body.innerHTML = '<span style="color:var(--dim)">요청을 보내면 여기에 표시됩니다.</span>'; seen.textContent = ''; return; }
+  if (L.req.id === shownId) return; shownId = L.req.id;
+  const dot = `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${COLORS[L.req.group]};margin-right:4px"></i>`;
+  let h = '<table><tr><th>Pod</th>';
+  if (L.policy === 'rr') h += '<th>이번 순번</th>';
+  else if (L.policy === 'lr') h += '<th>처리 중인 요청 수</th>';
+  else h += '<th>대기열 ×2</th><th>KV 여유 ×2</th><th>prefix ×3</th><th>합계</th>';
+  h += '</tr>';
+  L.rows.forEach((r, i) => {
+    h += `<tr class="${i === L.chosen ? 'pick' : ''}"><td>Pod ${i + 1}${i === L.chosen ? ' ◀' : ''}</td>`;
+    if (L.policy === 'rr') h += `<td>${r.turn ? '예' : '-'}</td>`;
+    else if (L.policy === 'lr') h += `<td>${r.active}</td>`;
+    else if (r.out) h += '<td colspan="4" style="text-align:center;color:var(--bad)">포화 · 후보에서 제외</td>';
+    else h += `<td>${r.qs.toFixed(2)}</td><td>${r.kv.toFixed(2)}</td><td>${r.px}</td><td>${r.total.toFixed(2)}</td>`;
+    h += '</tr>';
+  });
+  body.innerHTML = h + '</table>';
+  const what = { rr: '프록시가 본 것은 순서뿐입니다. 요청 크기, Pod 대기열, cache는 판단에 없습니다.',
+    lr: '프록시가 본 것은 요청 개수뿐입니다. 긴 요청 1개와 짧은 요청 1개가 같은 1로 계산됩니다.',
+    epp: 'Pod가 보고한 대기열과 KV cache 사용률, 그리고 이 prefix를 최근에 받은 Pod를 함께 봤습니다.' };
+  seen.innerHTML = `${dot}${L.req.long ? '긴' : '짧은'} 요청 → Pod ${L.chosen + 1}. ${what[L.policy]}`;
+}
+let prev = performance.now(), kpiAt = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+  let rem = dt * SPEED; while (rem > 1e-6) { const s = Math.min(.05, rem); sim.step(s); rem -= s; }
+  moveVisuals(dt); draw(now); renderWhy();
+  if (now - kpiAt > 400) { renderKpi(); kpiAt = now; }
+  requestAnimationFrame(frame);
+}
+
+/* ============================================================
+ * 4. 단계별 설명
+ * ============================================================ */
+const STEPS = [
+  { title: '요청마다 일의 크기가 다르다',
+    desc: '웹 요청은 대부분 수 ms에 끝나고 크기가 비슷합니다. LLM 요청은 출력 토큰 수에 따라 GPU를 붙잡는 시간이 수 초에서 수십 초까지 벌어지고, 그동안 KV cache도 계속 차지합니다.',
+    try: '<b>＋ 짧은 요청</b>과 <b>＋ 긴 요청</b>을 번갈아 눌러, Pod 안에 쌓이는 띠의 두께와 사라지는 시간을 비교합니다.',
+    run() { setAuto(false); newSim('rr', 0); } },
+  { title: 'Round Robin: 개수는 고르게, 일은 고르지 않게',
+    desc: 'Envoy의 기본 방식입니다. 순서대로 나눠 주므로 요청 개수는 같아지지만, 긴 요청이 몰린 Pod에는 대기열이 생깁니다. 같은 색 요청이 여러 Pod에 흩어져 prefix cache도 자주 빗나갑니다.',
+    try: '대기 숫자가 빨갛게 변하는 Pod와 비어 있는 Pod가 동시에 존재하는 순간을 찾습니다.',
+    run() { newSim('rr', 40); setAuto(true); } },
+  { title: 'Least Request: 개수는 보지만 크기와 cache는 모른다',
+    desc: '처리 중인 요청이 가장 적은 Pod를 고릅니다. Round Robin보다 낫지만 프록시는 요청을 1개, 2개로만 셉니다. 긴 요청 2개를 쥔 Pod와 짧은 요청 2개를 쥔 Pod가 같아 보이고, 어느 Pod에 cache가 있는지도 모릅니다.',
+    try: '근거 표의 "처리 중인 요청 수"가 같은 두 Pod의 KV 사용률이 얼마나 다른지 비교합니다.',
+    run() { newSim('lr', 40); setAuto(true); } },
+  { title: 'EPP: Pod 안을 보고 고른다',
+    desc: 'Gateway는 요청을 받을 때마다 EPP에 "어느 Pod로 보낼까"를 묻습니다. EPP는 Pod가 보고한 대기열과 KV cache 사용률, 그리고 같은 prefix를 최근에 받은 Pod를 점수로 합쳐 가장 높은 Pod를 돌려줍니다.',
+    try: '유입을 멈춘 상태입니다. 요청을 1건씩 보내고 점수표에서 어떤 항목이 선택을 갈랐는지 확인합니다.',
+    run() { setAuto(false); newSim('epp', 40); } },
+  { title: '요청이 계속 들어올 때',
+    desc: '한 번의 좋은 선택보다 중요한 것은 선택이 쌓인 결과입니다. 같은 색이 같은 Pod에 모이면 cache hit가 올라가 TTFT가 줄고, KV가 찬 Pod를 피하면 대기열이 한 곳에 쌓이지 않습니다.',
+    try: '정책 버튼을 바꿔 가며 TTFT p95와 cache hit가 어떻게 달라지는지 봅니다. <b>부하</b>를 올리면 차이가 커집니다.',
+    run() { newSim('epp', 40); setAuto(true); } },
+  { title: '같은 입력으로 세 방식 비교',
+    desc: '도착 시각과 요청 종류가 완전히 같은 15분 분량의 요청을 세 방식에 각각 흘린 결과입니다. 앞 2분은 준비 구간으로 제외했습니다.',
+    try: '<b>부하</b> 슬라이더를 움직이면 표가 다시 계산됩니다. 부하가 처리 용량을 넘으면 어느 방식이든 대기열이 끝없이 늘어납니다.',
+    run() { newSim('epp', 40); setAuto(true); renderCmp(); }, cmp: true },
+];
+let stepIdx = 0;
+function showStep(i) {
+  stepIdx = Math.max(0, Math.min(STEPS.length - 1, i)); const s = STEPS[stepIdx];
+  document.getElementById('stepNo').textContent = `${stepIdx + 1} / ${STEPS.length}`;
+  document.getElementById('stepTitle').textContent = s.title;
+  document.getElementById('stepDesc').textContent = s.desc;
+  document.getElementById('stepTry').innerHTML = '<b>해 볼 것</b> · ' + s.try;
+  document.getElementById('cmp').classList.toggle('hide', !s.cmp);
+  document.getElementById('prev').disabled = stepIdx === 0;
+  document.getElementById('next').disabled = stepIdx === STEPS.length - 1;
+  s.run();
+}
+function renderCmp() {
+  const rate = +rateEl.value, rs = ['rr', 'lr', 'epp'].map(p => runBatch({ policy: p, rate, seed: 7 }));
+  const best = k => Math.min(...rs.map(r => r[k])), bestHit = Math.max(...rs.map(r => r.hitRatio));
+  let h = `<table><tr><th>초당 ${rate.toFixed(1)}건</th><th>TTFT p50</th><th>TTFT p95</th><th>cache hit</th><th>최대 대기</th></tr>`;
+  for (const r of rs) h += `<tr><td>${POLNAME[r.policy]}</td><td class="${r.ttftP50 === best('ttftP50') ? 'best' : ''}">${fmt(r.ttftP50)}</td><td class="${r.ttftP95 === best('ttftP95') ? 'best' : ''}">${fmt(r.ttftP95)}</td><td class="${r.hitRatio === bestHit ? 'best' : ''}">${Math.round(r.hitRatio * 100)}%</td><td class="${r.maxWaiting === best('maxWaiting') ? 'best' : ''}">${r.maxWaiting}</td></tr>`;
+  document.getElementById('cmp').innerHTML = h + '</table>';
+}
+
+/* ============================================================
+ * 5. 입력
+ * ============================================================ */
+document.querySelectorAll('[data-pol]').forEach(b => b.onclick = () => setPolicy(b.dataset.pol));
+document.getElementById('addS').onclick = () => sim.submit(sim.make(false));
+document.getElementById('addL').onclick = () => sim.submit(sim.make(true));
+document.getElementById('auto').onclick = () => setAuto(!auto);
+document.getElementById('reset').onclick = () => { setAuto(false); newSim(sim.policy, 0); };
+document.getElementById('prev').onclick = () => showStep(stepIdx - 1);
+document.getElementById('next').onclick = () => showStep(stepIdx + 1);
+function showRate() { document.getElementById('rateV').textContent = `초당 ${(+rateEl.value).toFixed(1)}건`; }
+rateEl.oninput = () => { showRate(); if (auto) sim.setRate(+rateEl.value); if (STEPS[stepIdx].cmp) renderCmp(); };
+addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input')) return; if (e.key === 'ArrowRight') showStep(stepIdx + 1); if (e.key === 'ArrowLeft') showStep(stepIdx - 1); });
+
+const ptrs = new Map(); let pinch = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); cv.style.cursor = 'grabbing'; });
+cv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const o = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 1) {
+    cam.yaw += (e.clientX - o[0]) * .006;
+    cam.pitch = Math.max(.08, Math.min(1.35, cam.pitch + (e.clientY - o[1]) * .005));
+  } else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch) cam.dist = Math.max(14, Math.min(48, cam.dist * pinch / d)); pinch = d;
+  }
+});
+const up = e => { ptrs.delete(e.pointerId); pinch = 0; cv.style.cursor = 'grab'; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(14, Math.min(48, cam.dist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
+
+showRate(); showStep(0); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
