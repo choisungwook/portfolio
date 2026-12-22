@@ -130,4 +130,5 @@ test('the loudness label shows the decibels a levelled clip gained or lost', () 
   assert.equal(I.levelLabel({ gain: 2 }), '+6.0 dB');
   assert.equal(I.levelLabel({ gain: 0.5 }), '-6.0 dB');
   assert.equal(I.isLevelled({ gain: 1.82 }), true);
+  assert.equal(I.isLevelled({ gain: 1.0001 }), false);
 });

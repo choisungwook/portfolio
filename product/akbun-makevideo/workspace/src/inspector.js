@@ -106,7 +106,8 @@ function colorValue(raw) {
  *  gain out when it is 1. */
 function isLevelled(clip) {
   const gain = clip && Number.isFinite(clip.gain) ? clip.gain : 1;
-  return Math.abs(gain - 1) > 1e-6;
+  // Half a hundredth of a decibel: below it the meter's own rounding is larger.
+  return Math.abs(gain - 1) > 5e-4;
 }
 
 /** The levelling gain as the decibels it adds or takes away, "+5.2 dB". Empty

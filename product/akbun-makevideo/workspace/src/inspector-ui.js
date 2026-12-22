@@ -177,7 +177,10 @@
           dom.clipDenoiseStrength.disabled = !dom.clipDenoise.checked;
           if (!levelling) dom.clipLevel.checked = I.isLevelled(audioClip);
           dom.clipLevel.disabled = levelling;
-          dom.clipLevelValue.textContent = levelling ? 'measuring…' : I.levelLabel(audioClip);
+          if (levelNote && levelNote.clipId !== audioClip.id) levelNote = null;
+          dom.clipLevelValue.textContent = levelling
+            ? 'measuring…'
+            : I.levelLabel(audioClip) || (levelNote ? levelNote.text : '');
           dom.clipFadeIn.value = String(audioClip.fadeIn || 0);
           dom.clipFadeOut.value = String(audioClip.fadeOut || 0);
         }
@@ -624,6 +627,9 @@
     // True while ffmpeg is measuring. The checkbox is disabled for that long,
     // so a second click cannot start a second measurement of the same clip.
     let levelling = false;
+    // What the last measurement had to say when it changed nothing, shown
+    // beside the box until another clip is selected.
+    let levelNote = null;
 
     async function updateLevel() {
       const targets = selectedClipTargets();
@@ -634,13 +640,21 @@
         return;
       }
       levelling = true;
+      levelNote = null;
       dom.clipLevel.disabled = true;
       dom.clipLevelValue.textContent = 'measuring…';
       try {
         const gain = await window.api.measureClipLoudness(clipId);
         levelling = false;
-        if (Number.isFinite(gain) && gain > 0) await edit({ op: 'setClipLoudness', clipId, gain });
-        else renderInspector();
+        if (Number.isFinite(gain) && gain > 0 && I.isLevelled({ gain })) {
+          await edit({ op: 'setClipLoudness', clipId, gain });
+        } else {
+          // Already where levelling would put it. Storing a gain of 1 would be
+          // an undo step that does nothing, and the box would untick itself
+          // with no word of why.
+          levelNote = { clipId, text: 'already level' };
+          renderInspector();
+        }
       } catch (error) {
         levelling = false;
         renderInspector();

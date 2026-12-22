@@ -289,16 +289,18 @@ pub fn preview_frame(
         decode_layer(ffmpeg_path, layer, rate)
     });
 
+    // One table per clip, the same one playback and the render draw it
+    // through: its LUT with its colour correction on top. Keyed by clip, not
+    // by LUT path, because a clip with a correction and no LUT file still has
+    // a table, and two clips sharing a file can be corrected differently.
     let mut luts = HashMap::new();
     for layer in &layers {
-        let Some(path) = project
-            .clip(&layer.clip_id)
-            .and_then(|clip| clip.lut_path.as_deref())
-        else {
+        let Some(clip) = project.clip(&layer.clip_id) else {
             continue;
         };
-        luts.entry(path)
-            .or_insert_with(|| crate::lut::Lut::from_cube_file(path).ok());
+        luts.entry(layer.clip_id.as_str()).or_insert_with(|| {
+            crate::lut::Lut::for_clip(clip.lut_path.as_deref(), &clip.picture)
+        });
     }
     let mut sources: Vec<(Source<'_>, Draw)> = layers
         .iter()
@@ -310,11 +312,7 @@ pub fn preview_frame(
                         rgba: pixels,
                         width: layer.dst.w,
                         height: layer.dst.h,
-                        lut: project
-                            .clip(&layer.clip_id)
-                            .and_then(|clip| clip.lut_path.as_deref())
-                            .and_then(|path| luts.get(path))
-                            .and_then(Option::as_ref),
+                        lut: luts.get(layer.clip_id.as_str()).and_then(Option::as_ref),
                     },
                     Draw {
                         dst: layer.dst,

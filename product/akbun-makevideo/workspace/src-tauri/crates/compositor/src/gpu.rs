@@ -80,6 +80,10 @@ const ROW_ALIGN: u32 = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
 /// thing, which is what `Surface` picks its format for.
 pub const FRAME_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 const LUT_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba32Float;
+/// How many LUT textures are kept. More than a frame draws at once — four
+/// video tracks, a transition on each and an adjustment layer — and few enough
+/// that a full cache of 33-point tables is under 10 MB.
+const LUT_CACHE_LIMIT: usize = 16;
 
 #[derive(Eq, Hash, PartialEq)]
 struct LutKey {
@@ -714,6 +718,13 @@ impl GpuCompositor {
     fn lut_view(&self, lut: &Lut) -> wgpu::TextureView {
         let key = LutKey::from(lut);
         let mut textures = self.lut_textures.lock().unwrap();
+        // A colour correction makes a new table for every slider position, so
+        // the cache would otherwise grow by a texture per adjustment for as
+        // long as the app is open. Emptying it when it is full costs a
+        // re-upload of the tables still in use, which is one frame's work.
+        if textures.len() >= LUT_CACHE_LIMIT && !textures.contains_key(&key) {
+            textures.clear();
+        }
         let texture = textures.entry(key).or_insert_with(|| {
             self.device.create_texture_with_data(
                 &self.queue,

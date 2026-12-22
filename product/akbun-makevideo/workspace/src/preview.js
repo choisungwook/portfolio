@@ -249,8 +249,8 @@ function createPreview(options) {
           : 1;
         entry.element.style.opacity = String(clamp01(clip.opacity * transitionOpacity));
         // Mirroring is cheap to approximate here. The colour correction is
-        // not attempted: it appears when the playhead stops and the
-        // composited frame is swapped in.
+        // not attempted on a playing element: it is in the composited frame
+        // that replaces the element when the playhead stops.
         const picture = clip.picture || {};
         entry.element.style.transform = picture.flipH || picture.flipV
           ? `scale(${picture.flipH ? -1 : 1}, ${picture.flipV ? -1 : 1})`

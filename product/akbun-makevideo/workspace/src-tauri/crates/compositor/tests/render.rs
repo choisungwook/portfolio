@@ -495,3 +495,16 @@ fn a_colour_correction_reaches_the_rendered_file() {
     assert!(diff(r2, g2) < 24 && diff(g2, b2) < 24, "blue should be grey now: {r2} {g2} {b2}");
     assert!(g > g2, "red's luma is above blue's: {g} against {g2}");
 }
+
+#[test]
+fn the_stopped_preview_frame_carries_the_colour_correction_too() {
+    let source = make_split_video("split-red-blue.mp4");
+    let project = one_clip_project(&source, |clip| clip.picture.saturation = -1.0);
+    let (width, height) = output_size();
+    let compositor = Compositor::new();
+    let frame = pipeline::preview_frame(&compositor, &ffmpeg_path(), &project, 10, width, height)
+        .expect("the preview frame should draw");
+    let index = ((height / 2 * width + width / 4) * 4) as usize;
+    let (r, g, b) = (frame[index] as i32, frame[index + 1] as i32, frame[index + 2] as i32);
+    assert!((r - g).abs() < 24 && (g - b).abs() < 24, "red should be grey: {r} {g} {b}");
+}
