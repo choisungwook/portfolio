@@ -55,6 +55,12 @@
   #log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hint { color: var(--dim); font-size: 11px; margin-top: 8px; }
   .qhead { display: flex; justify-content: space-between; color: var(--dim); font-size: 11px; }
+  body:not(.detail) .adv { display: none; }
+  body:not(.detail) footer { height: 112px; }
+  body:not(.detail) #controls, body:not(.detail) #metrics { max-height: calc(100% - 144px); }
+  body:not(.detail) #metrics { width: 250px; }
+  .big td { font-size: 15px; padding: 6px 0 6px 6px; }
+  #narr .title { font-size: 13px; }
   @media (max-width: 900px) { #metrics { display: none; } footer { grid-template-columns: 1fr; height: 210px; } }
 </style>
 </head>
@@ -68,7 +74,6 @@
   <h2>입력 흐름</h2>
   <select id="scenario"></select>
   <p class="desc" id="scnDesc"></p>
-  <label>도착률 (요청/step) <b id="rateV"></b><input id="rate" type="range" min="0.02" max="0.6" step="0.02"></label>
 
   <h2>실행</h2>
   <div class="row">
@@ -78,8 +83,12 @@
   </div>
   <label>속도 (step/초) <b id="spsV"></b><input id="sps" type="range" min="1" max="40" step="1" value="6"></label>
 
-  <h2>vLLM 설정</h2>
   <div class="check"><input id="caching" type="checkbox" checked><span>prefix caching 켜기</span></div>
+  <div class="check"><input id="detail" type="checkbox"><span>자세히 보기 (설정·지표 전체)</span></div>
+
+  <div class="adv">
+  <h2>입력과 vLLM 설정</h2>
+  <label>도착률 (요청/step) <b id="rateV"></b><input id="rate" type="range" min="0.02" max="0.6" step="0.02"></label>
   <label>KV block 수 (GPU 메모리) <b id="blocksV"></b><input id="blocks" type="range" min="48" max="384" step="16" value="192"></label>
   <label>block size (token) <b id="bsV"></b>
     <select id="bs"><option>16</option><option>32</option><option>64</option></select></label>
@@ -91,15 +100,22 @@
   <div class="check"><input id="rotate" type="checkbox" checked><span>자동 회전</span></div>
   <div class="check"><input id="links" type="checkbox"><span>모든 요청의 block 연결선</span></div>
   <div class="hint">드래그: 회전 · 휠: 확대 · 클릭: 요청/block 선택 · Space: 일시정지 · →: 1 step</div>
+  </div>
 </aside>
 
 <aside id="metrics">
   <h2 style="margin-top:0">같은 입력, cache만 다르게</h2>
-  <table>
+  <table class="big">
     <thead><tr><th></th><th id="colMain">cache on</th><th id="colShadow">cache off</th></tr></thead>
     <tbody>
-      <tr><td>hit rate (누적)</td><td class="main" id="mHit"></td><td id="sHit"></td></tr>
-      <tr><td>계산한 prompt token</td><td class="main" id="mPre"></td><td id="sPre"></td></tr>
+      <tr><td>hit rate</td><td class="main" id="mHit"></td><td id="sHit"></td></tr>
+      <tr><td>계산한 token</td><td class="main" id="mPre"></td><td id="sPre"></td></tr>
+      <tr><td>대기 중인 요청</td><td class="main" id="mWait"></td><td id="sWait"></td></tr>
+    </tbody>
+  </table>
+  <div class="adv">
+  <table>
+    <tbody>
       <tr><td>TTFT 평균 (최근 50건, step)</td><td class="main" id="mTtft"></td><td id="sTtft"></td></tr>
       <tr><td>running / waiting</td><td class="main" id="mRun"></td><td id="sRun"></td></tr>
       <tr><td>완료 요청</td><td class="main" id="mDone"></td><td id="sDone"></td></tr>
@@ -123,6 +139,7 @@
   <h2>waiting 요청 수 — <span style="color:var(--accent)">main</span> / <span style="color:var(--bad)">비교</span></h2>
   <canvas class="spark" id="sparkWait"></canvas>
 
+  </div>
   <h2>block 색</h2>
   <div class="legend">
     <span><i style="background:hsl(212,75%,58%)"></i>system prompt</span>
@@ -138,7 +155,7 @@
   <div>
     <div class="qhead"><span>◀ free queue head: 다음 할당에 쓰임 (hash가 있으면 이때 evict)</span><span>tail: 가장 늦게 evict ▶</span></div>
     <canvas id="queue"></canvas>
-    <ul id="log"></ul>
+    <ul id="log" class="adv"></ul>
   </div>
   <div id="narr"></div>
 </footer>
@@ -555,6 +572,7 @@
     $("mHit").textContent = hitRate(m); $("sHit").textContent = hitRate(s);
     $("mPre").textContent = fmt(m.stats.prefillTokens); $("sPre").textContent = fmt(s.stats.prefillTokens);
     $("mTtft").textContent = recentTtft(m); $("sTtft").textContent = recentTtft(s);
+    $("mWait").textContent = m.waiting.length; $("sWait").textContent = s.waiting.length;
     $("mRun").textContent = `${m.running.length} / ${m.waiting.length}`; $("sRun").textContent = `${s.running.length} / ${s.waiting.length}`;
     $("mDone").textContent = fmt(m.stats.completed); $("sDone").textContent = fmt(s.stats.completed);
     $("mEv").textContent = fmt(m.stats.evictions); $("sEv").textContent = fmt(s.stats.evictions);
@@ -647,7 +665,7 @@
         if (r.state === "waiting") html += `아직 스케줄 전입니다. 초록 테두리가 지금 스케줄되면 hit할 block입니다.</div>`;
         else if (!e.cfg.enableCaching) html += `prefix caching이 꺼져 있어 ${r.promptLen} token을 모두 계산합니다.</div>`;
         else html += `앞 <b style="color:#7dffad">${r.hitBlocks} block(${r.cachedTokens} token, ${pct}%)</b>은 pool에 있던 block을 그대로 참조하고, 나머지 <b style="color:#f0a04b">${computed} token</b>만 prefill했습니다.</div>`;
-        html += `<div id="strip">`;
+        html += `<div class="adv"><div id="strip">`;
         const nb = Math.ceil(r.tokens.length / bs);
         for (let i = 0; i < nb; i++) {
           const seg = e._segAt(r, i * bs);
@@ -664,6 +682,7 @@
         }
       }
     }
+    if (html.includes('<div class="adv">')) html += "</div>";
     $("narr").innerHTML = html;
   }
 
@@ -707,6 +726,7 @@
   $("queue").addEventListener("click", () => { if (S.hoverBlock) { S.selBlock = S.hoverBlock; $("follow").checked = false; } });
 
   function setPlaying(v) { S.playing = v; $("play").textContent = v ? "일시정지" : "재생"; $("play").classList.toggle("on", v); }
+  $("detail").addEventListener("change", () => document.body.classList.toggle("detail", $("detail").checked));
   $("play").onclick = () => setPlaying(!S.playing);
   $("step").onclick = () => { setPlaying(false); stepSim(); };
   $("reset").onclick = reset;
