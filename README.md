@@ -151,6 +151,7 @@
 141. (미실습) [Kubernetes v1.38 Pod-level resources와 in-place resize (cgroup·three.js)](./kubernetes/pod-level-resources/) (26.12.17)
 142. (미실습) [GPU 커널 이론 (kernel launch·torch.compile·CUDA graph)](./computer_science/ai/gpu-kernel/) (26.12.17)
 143. (미실습) [AWS SSM Change Calendar (이벤트 자동화·EKS scaling·Argo CD)](./aws/ssm/change-calendar/) (26.12.19)
+144. [EPP가 LLM 서빙에 필요한 이유 (Gateway API Inference Extension·3D 시뮬레이션)](./kubernetes/inference-extension-epp/) (26.12.22)
 
 ## 직접 만든 제품
 
