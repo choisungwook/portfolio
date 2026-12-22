@@ -63,7 +63,7 @@ spec:
     failureMode: FailOpen
 ```
 
-`HTTPRoute`는 `backendRefs`의 `group`과 `kind`로 `InferencePool`을 지정합니다. 공식 구현 가이드의 예시에 `apiVersion`을 붙였습니다[^impl-guide].
+`HTTPRoute`는 `backendRefs`의 `group`과 `kind`로 `InferencePool`을 지정합니다. 공식 구현 가이드의 예시에 `apiVersion`을 붙이고, backend 이름을 위 `InferencePool`의 이름으로 맞췄습니다[^impl-guide].
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -79,7 +79,7 @@ spec:
     - backendRefs:
         - group: inference.networking.k8s.io
           kind: InferencePool
-          name: base-model
+          name: vllm-qwen3-32b
       matches:
         - path:
             type: PathPrefix
