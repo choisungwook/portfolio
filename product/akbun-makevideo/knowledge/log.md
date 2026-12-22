@@ -1,5 +1,9 @@
 # Knowledge Update Log
 
+## 2026-12-22
+
+* [YouTube 업로드는 채널마다 OAuth 승인을 따로 받고 토큰을 앱 설정 폴더에 둔다](decisions/2026-12-youtube-upload-is-one-authorization-per-channel.md) 기록.
+
 ## 2026-12-05
 
 * [오디오 게이트는 목표 채움에서 열고 링이 비었을 때만 닫는다](decisions/2026-12-audio-gate-opens-at-target-closes-on-drain.md) 기록. 실제 앱 trace(`AKBUN_MAKEVIDEO_PLAYBACK_TRACE`) 전후 수치를 남김.

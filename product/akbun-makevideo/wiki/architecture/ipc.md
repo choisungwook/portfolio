@@ -22,6 +22,7 @@
 | `playback_redraw` | The timeline changed under a stopped playhead |
 | `playback_status` | Where the playhead is, and what the monitor has drawn |
 | `start_render` | Spawns ffmpeg, returns immediately, emits `render:progress` then one `render:done` |
+| `youtube_connect`, `youtube_upload` | Start a browser sign in or a resumable upload on a thread and return at once; the outcome arrives as `youtube:connected` or `youtube:progress` then `youtube:done`. The other `youtube_*` commands return the channel list without tokens. See [youtube.md](./youtube.md) |
 | `cancel_render` | Kills the running ffmpeg |
 | `ai_start_server`, `ai_send_rpc`, `ai_stop_server` | Controls the Codex App Server and forwards JSON-RPC lines |
 | `ai_runtime_directory` | Returns the app-owned writable root used by restricted Codex turns |

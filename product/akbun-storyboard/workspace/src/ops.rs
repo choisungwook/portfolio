@@ -87,8 +87,8 @@ pub fn list() -> Vec<Op> {
         ),
         op(
             "project_render",
-            "Export a whole project as text. markdown: every scene with all fields, ids, image paths and open comments, the best way to read a full board at once. narration: the words to record, in order with timing. csv: a shot list for spreadsheets. With path the file is written; otherwise the text is returned.",
-            json!({"id": {"type": "integer"}, "format": {"type": "string", "enum": ["markdown", "narration", "csv"]}, "path": {"type": "string", "description": "Absolute output file path"}}),
+            "Export a whole project as text. markdown: every scene with all fields, ids, image paths and open comments, the best way to read a full board at once. narration: the words to record, in order with timing. csv: a shot list for spreadsheets. video: what a video generation model needs per scene (seconds, prompt, first frame, fixed looks), with the scenes still missing a prompt or a first frame named at the top. youtube: the title and description for the upload, with chapters from the parts. With path the file is written; otherwise the text is returned.",
+            json!({"id": {"type": "integer"}, "format": {"type": "string", "enum": ["markdown", "narration", "csv", "video", "youtube"]}, "path": {"type": "string", "description": "Absolute output file path"}}),
             &["id"],
         ),
         op(

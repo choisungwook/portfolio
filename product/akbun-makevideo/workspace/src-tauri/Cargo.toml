@@ -10,6 +10,7 @@ members = [
   "crates/proxy",
   "crates/waveform",
   "crates/analysis",
+  "crates/youtube",
 ]
 
 [package]
@@ -58,6 +59,9 @@ makevideo-audio = { path = "crates/audio" }
 makevideo-proxy = { path = "crates/proxy" }
 makevideo-waveform = { path = "crates/waveform" }
 makevideo-analysis = { path = "crates/analysis" }
+# The YouTube sign in and resumable upload, tested against a local fake of
+# Google without tauri. This crate only adds the commands and the events.
+makevideo-youtube = { path = "crates/youtube" }
 akbun-ai = { path = "../../../../crates/akbun-ai" }
 # protocol-asset is what makes asset_protocol_scope() exist. Without the
 # feature the preview shows broken media with no error anywhere.

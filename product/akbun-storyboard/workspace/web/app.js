@@ -1025,7 +1025,7 @@ function openMenu() {
   m.replaceChildren(...[
     el('div', { class: 'list' }, others), item('New storyboard', newProject), item('Open a .zip', openZip), el('hr'),
     item('About this video', () => setPanel('project')), item('Copy board for AI', copyBoard), item('Save as .zip', () => save('zip')),
-    el('details', {}, el('summary', {}, 'Export and import'), item('Whole board (Markdown)', () => save('markdown')), item('Narration script', () => save('narration')), item('Shot list (CSV)', () => save('csv')),
+    el('details', {}, el('summary', {}, 'Export and import'), item('Whole board (Markdown)', () => save('markdown')), item('Narration script', () => save('narration')), item('Shot list (CSV)', () => save('csv')), item('Video generation list', () => save('video')), item('YouTube upload text', () => save('youtube')),
       item('storyboard.json with sketches', exportJson), item('Import storyboard.json', importJson)),
     S.inbox?.length > 0 && item(`Bring ${count(S.inbox.length, 'unsorted note')} here`, () => run(async () => { for (const i of S.inbox) await api('idea_update', { id: i.id, project_id: p.id }); })),
     el('hr'), item('Connect AI', openAgent), item('Storage', openStorage), el('hr'), item('Delete this storyboard', deleteProject)].filter(Boolean));

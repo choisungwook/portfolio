@@ -30,6 +30,7 @@ Desktop video editor: a multi track timeline, a live preview, and a render to HD
 - Renders composite on the GPU by default so the preview frame and the file agree, with a software compositor when there is no GPU and the ffmpeg filter graph as a faster route
 - GPU rendering when the machine has it: the encode moves to Apple VideoToolbox (or NVENC), detected by actually trying it, with an automatic fall back to the CPU if it fails
 - Preview quality, defaulted to Half so a few tracks at once still play
+- Upload to YouTube: sign in through the browser (OAuth, no password in the app), connect several channels or brand accounts, pick one per upload with a default preselected, and send the render with a title, description, chapters from markers, visibility and progress. [Setup](./docs/04-youtube-upload.md)
 - Light and dark, following the system unless told otherwise
 - Self update from Settings → Check for Updates
 - Local MCP server for AI clients, installable as a one-file .mcpb bundle, and a terminal CLI over the same socket: [MCP setup](./docs/01-mcp-setup.md), [CLI](./docs/03-cli.md)

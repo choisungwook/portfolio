@@ -1,5 +1,7 @@
 //! Text exports of a whole project: a full storyboard in Markdown (for people
-//! and AI agents), a narration script, and a shot list CSV for spreadsheets.
+//! and AI agents), a narration script, a shot list CSV for spreadsheets, the
+//! list a video generation model works through, and the text for a YouTube
+//! upload.
 
 use crate::store::Store;
 use anyhow::{Result, bail};
@@ -38,7 +40,9 @@ pub fn render(store: &Store, id: i64, format: &str) -> Result<String> {
         "markdown" => Ok(markdown(store, &p)),
         "narration" => Ok(narration(&p)),
         "csv" => Ok(csv(store, &p)),
-        _ => bail!("format must be markdown, narration or csv"),
+        "video" => Ok(video(store, &p)),
+        "youtube" => Ok(youtube(&p)),
+        _ => bail!("format must be markdown, narration, csv, video or youtube"),
     }
 }
 
@@ -198,6 +202,109 @@ fn narration(p: &Value) -> String {
     o
 }
 
+/// What a video generation model needs for each scene, and nothing else: how
+/// long, the first frame, the prompt, and the fixed look of what appears.
+/// Scenes that cannot be generated yet are named at the top, so the gaps are
+/// found before a batch is started rather than in the middle of it.
+fn video(store: &Store, p: &Value) -> String {
+    let empty = vec![];
+    let scenes = p["scenes"].as_array().unwrap_or(&empty);
+    let sheets = p["sheets"].as_array().unwrap_or(&empty);
+    let numbers = |missing: &dyn Fn(&Value) -> bool| -> Vec<String> {
+        scenes.iter().filter(|sc| missing(sc)).map(|sc| s(&sc["number"])).collect()
+    };
+    let mut o = String::new();
+    let _ = writeln!(o, "# {} — video generation list\n", s(&p["title"]));
+    let _ = writeln!(o, "{} scenes, {}. One clip per scene, as long as the scene. Name each clip by its scene number so the edit can be laid out in order.\n", scenes.len(), mmss(p["total_dur"].as_f64().unwrap_or(0.0)));
+    line(&mut o, "Style for every clip", &p["motion_style"]);
+    let no_prompt = numbers(&|sc| s(&sc["ai_prompt"]).is_empty());
+    if !no_prompt.is_empty() {
+        let _ = writeln!(o, "- **No prompt yet**: scene {}", no_prompt.join(", "));
+    }
+    let no_frame = numbers(&|sc| sc["media_id"].as_i64().is_none());
+    if !no_frame.is_empty() {
+        let _ = writeln!(o, "- **No first frame yet**: scene {}", no_frame.join(", "));
+    }
+    for sc in scenes {
+        let _ = writeln!(o, "\n## Scene {} · {}s (id {})\n", sc["number"], s(&sc["dur"]), sc["id"]);
+        let prompt = s(&sc["ai_prompt"]);
+        let _ = writeln!(o, "- **Prompt**: {}", if prompt.is_empty() { "_(not written yet)_".into() } else { prompt.replace('\n', "\n  ") });
+        let frame = sc["media_id"].as_i64().and_then(|m| store.media_path(m).ok()).map(|path| path.display().to_string());
+        let _ = writeln!(o, "- **First frame**: {}", frame.unwrap_or_else(|| "_(not drawn yet)_".into()));
+        let camera: Vec<String> = ["shot", "move"].iter().map(|k| s(&sc[*k])).filter(|x| !x.is_empty()).collect();
+        if !camera.is_empty() {
+            let _ = writeln!(o, "- **Camera**: {}", camera.join(" · "));
+        }
+        line(&mut o, "Screen", &sc["description"]);
+        for sh in sheets.iter().filter(|x| sc["sheet_ids"].as_array().is_some_and(|a| a.contains(&x["id"]))) {
+            let look = s(&sh["look"]);
+            if !look.is_empty() {
+                let _ = writeln!(o, "- **Keep {}**: {}", s(&sh["name"]), look.replace('\n', " "));
+            }
+        }
+    }
+    o
+}
+
+fn chapter_time(sec: f64, hours: bool) -> String {
+    let t = sec.floor() as i64;
+    if hours { format!("{}:{:02}:{:02}", t / 3600, t % 3600 / 60, t % 60) } else { format!("{}:{:02}", t / 60, t % 60) }
+}
+
+/// Chapters from the parts, or why YouTube would ignore them. YouTube wants
+/// at least three, the first at 0:00, each ten seconds or longer.
+fn chapters(p: &Value) -> std::result::Result<String, String> {
+    let empty = vec![];
+    let parts = p["parts"].as_array().unwrap_or(&empty);
+    let mut starts: Vec<(f64, String)> = Vec::new();
+    let mut current: Option<String> = None;
+    for sc in p["scenes"].as_array().unwrap_or(&empty) {
+        let part = s(&sc["part"]);
+        if current.as_deref() != Some(part.as_str()) {
+            let title = parts.iter().find(|x| s(&x["key"]) == part).map(|x| s(&x["title"])).filter(|t| !t.is_empty()).unwrap_or_else(|| part.clone());
+            if title.is_empty() {
+                return Err(format!("scene {} is in no part", s(&sc["number"])));
+            }
+            starts.push((sc["start"].as_f64().unwrap_or(0.0).floor(), title));
+            current = Some(part);
+        }
+    }
+    if starts.len() < 3 {
+        return Err("fewer than three parts".into());
+    }
+    let total = p["total_dur"].as_f64().unwrap_or(0.0);
+    for (i, (start, title)) in starts.iter().enumerate() {
+        let end = starts.get(i + 1).map(|x| x.0).unwrap_or(total);
+        if end - start < 10.0 {
+            return Err(format!("\"{title}\" is shorter than 10 seconds"));
+        }
+    }
+    let hours = starts.last().is_some_and(|x| x.0 >= 3600.0);
+    Ok(starts.iter().map(|(start, title)| format!("{} {title}", chapter_time(*start, hours))).collect::<Vec<_>>().join("\n"))
+}
+
+/// The text a YouTube upload asks for: a title and a description that ends
+/// in chapters. The description block is ready to paste as it is.
+fn youtube(p: &Value) -> String {
+    let mut o = String::new();
+    let _ = writeln!(o, "# {} — YouTube upload text\n", s(&p["title"]));
+    let title: String = s(&p["title"]).replace(['<', '>'], "");
+    let _ = writeln!(o, "## Title\n\n```text\n{}\n```\n", title.chars().take(100).collect::<String>());
+    let mut description = s(&p["message"]).replace(['<', '>'], "");
+    let listed = chapters(p);
+    if let Ok(text) = &listed {
+        if !description.is_empty() {
+            description.push_str("\n\n");
+        }
+        description.push_str(text);
+    }
+    let _ = writeln!(o, "## Description\n\n```text\n{description}\n```");
+    if let Err(why) = listed {
+        let _ = writeln!(o, "\nChapters are left out: {why}. YouTube shows chapters only with three or more, each at least 10 seconds.");
+    }
+    o
+}
+
 /// Shot list for a spreadsheet. A BOM makes Excel read Korean text as UTF-8.
 fn csv(store: &Store, p: &Value) -> String {
     // A leading = + - @ makes spreadsheets run the cell as a formula; a quote keeps it text.
@@ -221,8 +328,34 @@ fn csv(store: &Store, p: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use crate::store::{COMMENT, PROJECT, SCENE, Store};
+    use crate::store::{COMMENT, PART, PROJECT, SCENE, Store};
     use serde_json::json;
+
+    #[test]
+    fn youtube_text_has_chapters_only_when_youtube_would_show_them() {
+        let dir = std::env::temp_dir().join(format!("akbun-sb-youtube-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let s = Store::open(&dir).unwrap();
+        let pid = s.add(&PROJECT, &json!({"title": "A <b> video", "message": "What this is about."})).unwrap()["id"].as_i64().unwrap();
+        for (key, title) in [("hook", "Hook"), ("body", "How it works"), ("end", "Wrap up")] {
+            s.add(&PART, &json!({"project_id": pid, "key": key, "title": title})).unwrap();
+        }
+        let mut ids = Vec::new();
+        for (part, dur) in [("hook", 12), ("body", 20), ("body", 15), ("end", 10)] {
+            ids.push(s.add(&SCENE, &json!({"project_id": pid, "part": part, "dur": dur})).unwrap()["id"].as_i64().unwrap());
+        }
+        let text = super::render(&s, pid, "youtube").unwrap();
+        assert!(text.contains("```text\nA b video\n```"), "{text}");
+        assert!(text.contains("What this is about.\n\n0:00 Hook\n0:12 How it works\n0:47 Wrap up\n```"), "{text}");
+        assert!(!text.contains("left out"), "{text}");
+        // A last part under ten seconds: no chapter list at all, and the reason.
+        s.update(&SCENE, &json!({"id": ids[3], "dur": 9})).unwrap();
+        let text = super::render(&s, pid, "youtube").unwrap();
+        assert!(!text.contains("0:00 Hook") && text.contains("Chapters are left out: \"Wrap up\" is shorter than 10 seconds"), "{text}");
+        s.update(&SCENE, &json!({"id": ids[3], "dur": 10, "part": "body"})).unwrap();
+        assert!(super::render(&s, pid, "youtube").unwrap().contains("fewer than three parts"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn exports_carry_ids_and_escape() {
@@ -243,6 +376,12 @@ mod tests {
         let csv = super::render(&s, pid, "csv").unwrap();
         assert!(csv.lines().nth(1).unwrap().contains("\"a, \"\"b\"\"\""), "{csv}");
         assert!(super::render(&s, pid, "pdf").is_err());
+        let list = super::render(&s, pid, "video").unwrap();
+        assert!(list.contains("**No prompt yet**: scene 1") && list.contains("**No first frame yet**: scene 1"), "{list}");
+        assert!(list.contains("## Scene 1 · 2s") && list.contains("**Keep Pole**: blue shaft") && list.contains("_(not written yet)_"), "{list}");
+        s.update(&SCENE, &json!({"id": sc["id"], "ai_prompt": "slow push in"})).unwrap();
+        let list = super::render(&s, pid, "video").unwrap();
+        assert!(list.contains("**Prompt**: slow push in") && !list.contains("No prompt yet"), "{list}");
         s.update(&SCENE, &json!({"id": sc["id"], "narration": "=HYPERLINK(1)"})).unwrap();
         assert!(super::render(&s, pid, "csv").unwrap().contains(",'=HYPERLINK(1),"), "formula neutralized");
     }

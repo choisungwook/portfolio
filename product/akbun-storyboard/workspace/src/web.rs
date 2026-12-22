@@ -173,6 +173,8 @@ fn export(store: &Store, url: &str) -> Result<Reply> {
         "json" => ("application/json", ".json", serde_json::to_vec_pretty(&store.export_skill_json(id, None)?)?),
         "csv" => ("text/csv; charset=utf-8", "-shotlist.csv", crate::render::render(store, id, format)?.into_bytes()),
         "narration" => ("text/markdown; charset=utf-8", "-narration.md", crate::render::render(store, id, format)?.into_bytes()),
+        "video" => ("text/markdown; charset=utf-8", "-video-generation.md", crate::render::render(store, id, format)?.into_bytes()),
+        "youtube" => ("text/markdown; charset=utf-8", "-youtube.md", crate::render::render(store, id, format)?.into_bytes()),
         _ => ("text/markdown; charset=utf-8", ".md", crate::render::render(store, id, format)?.into_bytes()),
     };
     let mut r = reply(200, ctype, body);

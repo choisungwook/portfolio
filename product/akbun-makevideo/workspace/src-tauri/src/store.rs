@@ -13,7 +13,7 @@ use tauri::{AppHandle, Manager};
 
 const ERROR_LOG: &str = "errors.log";
 
-fn file_path(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
+pub(crate) fn file_path(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
     let dir = app
         .path()
         .app_config_dir()
