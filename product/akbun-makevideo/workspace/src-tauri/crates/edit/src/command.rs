@@ -282,6 +282,15 @@ pub enum Command {
     /// Noise reduction strength for one clip's sound, 0 to turn it off.
     #[serde(rename_all = "camelCase")]
     SetClipDenoise { clip_id: String, strength: f32 },
+    /// The fixed multiplier loudness levelling arrived at, 1 to take it off.
+    #[serde(rename_all = "camelCase")]
+    SetClipLoudness { clip_id: String, gain: f32 },
+    /// Mirroring and colour correction, replaced as a whole.
+    #[serde(rename_all = "camelCase")]
+    SetClipPicture {
+        clip_id: String,
+        picture: crate::ClipPicture,
+    },
     #[serde(rename_all = "camelCase")]
     SetClipLut {
         clip_id: String,
@@ -567,6 +576,8 @@ impl Command {
             Command::RemoveRanges { .. } => "Remove silence",
             Command::SetClipGain { .. } => "Clip levels",
             Command::SetClipDenoise { .. } => "Noise reduction",
+            Command::SetClipLoudness { .. } => "Loudness",
+            Command::SetClipPicture { .. } => "Clip picture",
             Command::SetClipLut { .. } => "Clip LUT",
             Command::SetClipPlayback { .. } => "Clip playback",
             Command::SetClipVolumeKeyframe { .. } | Command::RemoveClipVolumeKeyframe { .. } => {
@@ -733,6 +744,10 @@ impl Command {
             } => set_clip_gain(project, clip_id, volume, opacity),
             Command::SetClipDenoise { clip_id, strength } => {
                 set_clip_denoise(project, clip_id, strength)
+            }
+            Command::SetClipLoudness { clip_id, gain } => set_clip_loudness(project, clip_id, gain),
+            Command::SetClipPicture { clip_id, picture } => {
+                set_clip_picture(project, clip_id, picture)
             }
             Command::SetClipLut { clip_id, lut_path } => set_clip_lut(project, clip_id, lut_path),
             Command::SetClipPlayback {

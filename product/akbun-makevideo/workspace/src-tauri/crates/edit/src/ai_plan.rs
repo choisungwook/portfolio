@@ -16,6 +16,8 @@ pub fn validate(commands: &[Command]) -> Result<(), String> {
             | Command::RemoveRanges { .. }
             | Command::SetClipGain { .. }
             | Command::SetClipDenoise { .. }
+            | Command::SetClipLoudness { .. }
+            | Command::SetClipPicture { .. }
             | Command::SetClipPlayback { .. }
             | Command::SetClipVolumeKeyframe { .. }
             | Command::SetVisualKeyframe { .. }

@@ -182,6 +182,7 @@ if (!window.__TAURI__) {
     fontAvailable: async () => true,
     listFonts: async () => [],
     validateLut: unavailable,
+    measureClipLoudness: unavailable,
     editUndo: async () => emptyDocument(),
     editRedo: async () => emptyDocument(),
     describeAsset: async () => emptyDocument(),
@@ -405,6 +406,7 @@ window.api = {
   fontAvailable: (family) => invoke('font_available', { family }),
   listFonts: () => invoke('list_fonts'),
   validateLut: (path) => invoke('validate_lut', { path }),
+  measureClipLoudness: (clipId) => invoke('measure_clip_loudness', { clipId }),
   editUndo: () => invoke('edit_undo'),
   editRedo: () => invoke('edit_redo'),
   describeAsset: (assetId, durationMs, width, height) =>

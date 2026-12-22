@@ -42,6 +42,9 @@ pub struct Region {
     pub speed: f32,
     pub preserve_pitch: bool,
     pub denoise: f32,
+    /// The clip's loudness multiplier. Not clamped to 1: levelling a quiet
+    /// recording is the reason it exists.
+    pub gain: f32,
     pub rate: makevideo_render::Rate,
 }
 
@@ -70,7 +73,9 @@ impl Region {
         if self.fade_out_samples > 0 {
             gain *= (remaining as f32 / self.fade_out_samples as f32).clamp(0.0, 1.0);
         }
-        gain
+        // Last, and outside the clamp above: the render's volume expression is
+        // the fader and the fades times this, in the same order.
+        gain * self.gain
     }
 }
 
@@ -97,6 +102,7 @@ fn region(placement: &AudioPlacement, rate: makevideo_render::Rate) -> Region {
         speed: placement.speed,
         preserve_pitch: placement.preserve_pitch,
         denoise: placement.denoise,
+        gain: placement.gain,
         rate,
         clip_id: placement.clip_id.clone(),
         path: placement.path.clone(),
@@ -186,6 +192,8 @@ mod tests {
             speed: 1.0,
             preserve_pitch: true,
             denoise: 0.0,
+            gain: 1.0,
+            picture: Default::default(),
             fade_in: 0,
             fade_out: 0,
             volume_keyframes: Default::default(),

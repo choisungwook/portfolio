@@ -101,6 +101,8 @@ Inspector:
 - tab은 선택한 대상이 가진 묶음만 만든다. 연결된 audio가 있거나 audio가 내장된 video clip은 Video와 Audio, dissolve가 걸린 clip은 Transition이 더해진다. 처음 표시하는 tab은 선택한 track의 종류다.
 - 묶음이 하나뿐이면 tab bar를 숨긴다. text, shape, subtitle, PIP layer와 audio만 있는 clip이 그렇다.
 - 패널 제목은 선택한 대상의 종류다: Video clip, Audio clip, Text, Shape, Subtitle, Picture in Picture. 선택이 없으면 Inspector다.
+- Video tab의 Flip은 아이콘 토글 두 개(좌우, 상하)다. Color(Brightness, Contrast, Saturation)는 접힌 구획으로 두고, 보정이 있는 clip을 선택했을 때만 펼친다. 쓰지 않는 slider 세 개가 항상 보이면 Opacity와 Blend를 찾는 데 방해가 된다.
+- Audio tab의 Level loudness는 Reduce noise와 같은 checkbox 하나다. 켜면 측정하는 동안 `measuring…`, 끝나면 더하거나 뺀 양을 `+5.2 dB`처럼 옆에 표시한다. 목표 loudness나 gain을 직접 넣는 입력은 두지 않는다.
 - Effects, Image, File tab은 두지 않는다. 편집할 속성 없이 이름만 표시하던 자리였다.
 
 ## Interaction

@@ -36,6 +36,8 @@ fn clip(id: &str, asset_id: &str, start: i64, in_point: i64, out_point: i64) -> 
         speed: 1.0,
         preserve_pitch: true,
         denoise: 0.0,
+        gain: 1.0,
+        picture: Default::default(),
         fade_in: 0,
         fade_out: 0,
         volume_keyframes: Default::default(),
@@ -516,6 +518,7 @@ fn a_decoder_hands_over_raw_frames_at_the_project_rate() {
         speed: 1.0,
         hwaccel: None,
         crop: Crop::default(),
+        flip: Flip::default(),
         head_pad_frames: 0,
     })
     .join(" ");
@@ -581,6 +584,7 @@ fn a_decoder_on_a_broadcast_rate_asks_for_the_ratio() {
         speed: 1.0,
         hwaccel: None,
         crop: Crop::default(),
+        flip: Flip::default(),
         head_pad_frames: 0,
     })
     .join(" ");
@@ -602,6 +606,7 @@ fn a_transition_decoder_holds_the_first_frame_for_missing_handles() {
         speed: 1.0,
         hwaccel: None,
         crop: Crop::default(),
+        flip: Flip::default(),
         head_pad_frames: 15,
     })
     .join(" ");
@@ -625,6 +630,7 @@ fn a_still_decoder_loops_instead_of_seeking() {
         speed: 1.0,
         hwaccel: None,
         crop: Crop::default(),
+        flip: Flip::default(),
         head_pad_frames: 0,
     })
     .join(" ");
@@ -647,6 +653,7 @@ fn a_decoder_uses_the_hardware_when_there_is_some() {
         speed: 1.0,
         hwaccel: Some("videotoolbox"),
         crop: Crop::default(),
+        flip: Flip::default(),
         head_pad_frames: 0,
     })
     .join(" ");
@@ -924,4 +931,54 @@ fn hd_preset_keeps_the_project_shape() {
     assert_eq!(output_size(&settings(1080, 1920), Preset::HD), (720, 1280));
     assert_eq!(Preset::parse("720").unwrap(), Preset::HD);
     assert!(Quality::parse("ultra").is_err());
+}
+
+#[test]
+fn a_mirrored_clip_is_flipped_where_it_is_decoded_and_in_the_graph() {
+    let mut project = one_video_project();
+    project.tracks[0].clips[0].picture.flip_h = true;
+    project.tracks[0].clips[0].picture.flip_v = true;
+    let filter = filter_of(&build_args(&project, "/out.mp4", Preset::FHD, None, &[]).unwrap());
+    assert!(filter.contains("format=yuva420p,hflip,vflip,scale="), "{filter}");
+
+    let rate = Rate::fps(30);
+    let placement = &layout::placements(&project, 1920, 1080)[0];
+    assert_eq!(placement.flip, Flip { horizontal: true, vertical: true });
+    let decoder = decoder_args(&Decode {
+        path: "/media/a1.mp4",
+        kind: AssetKind::Video,
+        in_time: RationalTime::new(0, rate),
+        duration: RationalTime::new(90, rate),
+        width: 1920,
+        height: 1080,
+        rate,
+        speed: 1.0,
+        hwaccel: None,
+        crop: Crop { left: 0.1, ..Crop::default() },
+        flip: placement.flip,
+        head_pad_frames: 0,
+    })
+    .join(" ");
+    // After the crop, before the scale.
+    assert!(decoder.contains(",hflip,vflip,scale=1920:1080"), "{decoder}");
+}
+
+#[test]
+fn an_unmirrored_clip_adds_no_filter() {
+    let project = one_video_project();
+    let filter = filter_of(&build_args(&project, "/out.mp4", Preset::FHD, None, &[]).unwrap());
+    assert!(!filter.contains("flip"), "{filter}");
+}
+
+#[test]
+fn the_loudness_gain_multiplies_the_fader_in_the_render() {
+    let mut project = one_video_project();
+    project.tracks[0].clips[0].volume = 0.5;
+    project.tracks[0].clips[0].gain = 2.5;
+    let filter = filter_of(&build_args(&project, "/out.mp4", Preset::FHD, None, &[]).unwrap());
+    assert!(filter.contains("volume='(0.500000)*2.500000'"), "{filter}");
+
+    project.tracks[0].clips[0].gain = 1.0;
+    let filter = filter_of(&build_args(&project, "/out.mp4", Preset::FHD, None, &[]).unwrap());
+    assert!(filter.contains("volume='0.500000'"), "{filter}");
 }

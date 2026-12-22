@@ -99,6 +99,7 @@ fn decode_layer(
         speed: 1.0,
         hwaccel: None,
         crop: layer.crop,
+        flip: layer.flip,
         head_pad_frames: 0,
     });
     let output = Command::new(ffmpeg_path)

@@ -206,6 +206,8 @@ fn project() -> Project {
                 speed: 1.0,
                 preserve_pitch: true,
                 denoise: 0.0,
+                gain: 1.0,
+                picture: Default::default(),
                 fade_in: 0,
                 fade_out: 0,
                 volume_keyframes: Default::default(),

@@ -476,6 +476,8 @@ fn an_edit_that_breaks_an_invariant_is_refused_whole() {
                     speed: 1.0,
                     preserve_pitch: true,
                     denoise: 0.0,
+                    gain: 1.0,
+                    picture: Default::default(),
                     fade_in: 0,
                     fade_out: 0,
                     volume_keyframes: Default::default(),
@@ -1552,4 +1554,88 @@ fn a_track_rename_is_trimmed_checked_and_undone() {
     assert!(document.apply(rename("   ")).is_err());
     document.undo().unwrap();
     assert_eq!(document.project().tracks[0].name, before);
+}
+
+#[test]
+fn a_clip_picture_is_clamped_stored_and_undone() {
+    let mut document = document();
+    let clip = add(&mut document, 0);
+    document
+        .apply(Command::SetClipPicture {
+            clip_id: clip.clone(),
+            picture: crate::ClipPicture {
+                flip_h: true,
+                flip_v: false,
+                brightness: 3.0,
+                contrast: -0.25,
+                saturation: f32::NAN,
+            },
+        })
+        .unwrap();
+    let picture = clips(&document)[0].picture;
+    assert!(picture.flip_h && !picture.flip_v);
+    assert_eq!((picture.brightness, picture.contrast, picture.saturation), (1.0, -0.25, 0.0));
+    assert!(document.project().uses_clip_colour());
+
+    document.undo().unwrap();
+    assert!(clips(&document)[0].picture.is_neutral());
+    assert!(!document.project().uses_clip_colour());
+}
+
+#[test]
+fn a_split_keeps_the_picture_and_the_loudness_on_both_halves() {
+    let mut document = document();
+    let clip = add(&mut document, 0);
+    document
+        .apply(Command::SetClipPicture {
+            clip_id: clip.clone(),
+            picture: crate::ClipPicture { flip_h: true, contrast: 0.5, ..Default::default() },
+        })
+        .unwrap();
+    document
+        .apply(Command::SetClipLoudness { clip_id: clip, gain: 2.0 })
+        .unwrap();
+    document
+        .apply(Command::SplitAt { frame: 60, clip_id: None, ids: Vec::new(), link_groups: Vec::new() })
+        .unwrap();
+    let halves = clips(&document);
+    assert_eq!(halves.len(), 2);
+    for half in halves {
+        assert!(half.picture.flip_h);
+        assert_eq!(half.picture.contrast, 0.5);
+        assert_eq!(half.gain, 2.0);
+    }
+}
+
+#[test]
+fn a_loudness_gain_is_capped_refused_when_meaningless_and_undone() {
+    let mut document = document();
+    let clip = add(&mut document, 0);
+    let set = |gain: f32| Command::SetClipLoudness { clip_id: clip.clone(), gain };
+    document.apply(set(1000.0)).unwrap();
+    assert_eq!(clips(&document)[0].gain, crate::MAX_CLIP_GAIN);
+    assert!(document.apply(set(0.0)).is_err());
+    assert!(document.apply(set(f32::NAN)).is_err());
+    document.undo().unwrap();
+    assert_eq!(clips(&document)[0].gain, 1.0);
+}
+
+#[test]
+fn an_untouched_clip_writes_neither_field_and_an_old_file_reads_the_defaults() {
+    let mut document = document();
+    add(&mut document, 0);
+    let json = serde_json::to_string(&clips(&document)[0]).unwrap();
+    assert!(!json.contains("picture") && !json.contains("gain"), "{json}");
+    let clip: Clip = serde_json::from_str(&json).unwrap();
+    assert_eq!(clip.gain, 1.0);
+    assert!(clip.picture.is_neutral());
+}
+
+#[test]
+fn the_correction_is_the_identity_at_zero_and_keeps_grey_grey() {
+    let neutral = crate::ClipPicture::default();
+    assert_eq!(neutral.grade([0.2, 0.5, 0.9]), [0.2, 0.5, 0.9]);
+    let strong = crate::ClipPicture { contrast: 1.0, saturation: 1.0, ..Default::default() };
+    let [r, g, b] = strong.grade([0.5, 0.5, 0.5]);
+    assert!((r - 0.5).abs() < 1e-6 && (g - 0.5).abs() < 1e-6 && (b - 0.5).abs() < 1e-6);
 }

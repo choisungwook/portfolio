@@ -710,6 +710,8 @@ mod waveform;
 pub use waveform::*;
 mod srt;
 pub use srt::*;
+mod loudness;
+pub use loudness::*;
 mod render;
 pub use render::*;
 mod metrics;

@@ -66,6 +66,14 @@ One difference is deliberate. A clip's end is anchored to its **end frame on the
 
 `tests/amix.rs` mixes the same project both ways and compares the samples, with sources at 44.1 kHz and 48 kHz because a project already at 48 kHz would pass with the offsets computed almost any way at all. It needs ffmpeg; the verify job installs one.
 
+## Loudness levelling is one number
+
+Levelling a clip does not put a filter in its chain. `crates/render/src/loudness.rs` runs ffmpeg's `ebur128` once over the span of the source the clip uses, after the clip's noise reduction, and turns the integrated loudness and true peak into a single multiplier: enough to reach -16 LUFS, less if that would push the peak past -1 dBTP, never more than 24 dB. The page stores it with `setClipLoudness` as `clip.gain`.
+
+A filter that rides the level was the obvious choice and the wrong one here. It carries state, and playback starts a clip's decoder wherever the playhead is, so the same second would come out at a different level depending on where playback began, and different again in the render, which always starts at the clip's first frame. A multiplier has no state. The mixer applies it in `Region::gain_at` after the fader and the fades, and the render's volume expression is the same product in the same order (`with_gain` in `ffmpeg.rs`); `tests/amix.rs` holds the two to each other with a gain of 3.
+
+Two consequences. The gain belongs to the clip as trimmed when it was measured, so trimming far into a louder or quieter stretch leaves it slightly off until the box is ticked again; a split keeps the gain on both halves, which is right, because both halves were part of what was measured. And changing noise reduction afterwards changes what was measured without re-measuring it.
+
 ## Which clips are audible
 
 `layout::carries_sound` decides, and both the render and the mixer ask it. A hidden track is out whatever kind it is — hiding a video track to see what is under it silences it too. A muted track is out whichever kind it is, which for a video track means the picture stays and the sound goes. An asset with no sound track contributes nothing, and a still never does.

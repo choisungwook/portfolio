@@ -2,9 +2,16 @@
 
 ## 2026-12-22
 
+* [라우드니스 평준화는 한 번 측정한 고정 gain으로 적용한다](decisions/2026-12-loudness-levelling-is-a-measured-fixed-gain.md) 기록.
+* [clip 반전은 decoder에서, 색 보정은 LUT 표에 구워서 적용한다](decisions/2026-12-clip-picture-reuses-the-decoder-and-the-lut.md) 기록.
 * [track 잠금은 명령마다가 아니라 명령이 끝난 뒤 한 곳에서 검사한다](decisions/2026-12-track-lock-is-checked-after-the-command.md) 기록.
 * [화면 token은 akbun-makepresentation과 이름을 맞추고 값은 영상 편집기에 맞춰 따로 둔다](decisions/2026-11-ui-follows-makepresentation-visual-system.md) 갱신. 0.54.0에서 값을 따로 두기로 하면서 제목과 결정, 이유를 고침.
 * [YouTube 업로드는 채널마다 OAuth 승인을 따로 받고 토큰을 앱 설정 폴더에 둔다](decisions/2026-12-youtube-upload-is-one-authorization-per-channel.md) 기록.
+* [native monitor는 window overlay에서 AppKit 좌표 변환을 사용한다](decisions/2026-08-native-monitor-is-a-window-overlay.md) 갱신. 같은 좌표 변환을 따로 적던 "CSS viewport 원점은 native bounds origin에서 시작한다"와 "native view 좌표는 superview에게 원점을 물어본다"를 합치고 두 파일을 삭제. 원점을 `bounds.origin`이 아닌 `safeAreaRect`로, container 위치를 WKWebView 안이 아닌 window overlay로 현재 코드에 맞춤. 이 log의 예전 항목 링크도 합친 파일로 옮김.
+* [preview 배치는 한 곳에서 계산하고 point 단위로 넘긴다](decisions/2026-08-one-geometry-in-points-for-the-monitor.md)의 source 경로를 합친 파일로 수정.
+* [계측 하네스는 자기 지연과 재시작 지연을 대상의 실패로 세지 않는다](decisions/2026-08-harness-does-not-count-its-own-delay.md)의 깨진 quality 링크 수정.
+* [steamdeal 영상 타임라인을 makevideo로 만들 때 필요한 기능을 채운다](decisions/2026-12-steamdeal-episode-on-makevideo.md) 갱신. 남은 차이에서 이미 해소된 두 항목(트랙 이름 지정 명령, Inspector 자막 배경 설정)을 지우고 `status: draft`를 뺌.
+* decisions index 정리. 제목을 frontmatter와 맞추고 목록 안 빈 줄과 순서를 고침.
 
 ## 2026-12-05
 
@@ -71,7 +78,7 @@
 ## 2026-08-12
 
 * [native monitor는 window overlay에서 AppKit 좌표 변환을 사용한다](decisions/2026-08-native-monitor-is-a-window-overlay.md) 결정 기록. GPU preview 오프셋을 WebKit 내부 layer 문제가 아닌 window overlay 좌표 변환 문제로 분리함.
-* [CSS viewport 원점은 native bounds origin에서 시작한다](decisions/2026-08-css-viewport-starts-at-native-bounds-origin.md) 결정 기록. 같은 크기의 media element와 native surface가 세로로 어긋난 원인을 WKWebView bounds origin 누락으로 좁힘.
+* [CSS viewport 원점은 native bounds origin에서 시작한다](decisions/2026-08-native-monitor-is-a-window-overlay.md) 결정 기록. 같은 크기의 media element와 native surface가 세로로 어긋난 원인을 WKWebView bounds origin 누락으로 좁힘.
 
 ## 2026-08-11
 
@@ -80,7 +87,7 @@
 ## 2026-08-10
 
 * [첫 영상은 빈 기본 프로젝트의 canvas 비율을 정한다](decisions/2026-08-first-video-defines-default-canvas-shape.md) 결정 기록. 9:16 영상이 기본 16:9 preview에서 과도하게 축소된 사례를 바탕으로 비율 자동 채택 범위를 정함.
-* [native view 좌표는 superview에게 원점을 물어본다](decisions/2026-08-native-view-asks-its-superview-for-the-origin.md) 결정 기록. WKWebView의 isFlipped가 YES인 것을 실측으로 확인하고 viewport 변환을 superview 질의로 바꿈.
+* [native view 좌표는 superview에게 원점을 물어본다](decisions/2026-08-native-monitor-is-a-window-overlay.md) 결정 기록. WKWebView의 isFlipped가 YES인 것을 실측으로 확인하고 viewport 변환을 superview 질의로 바꿈.
 * [filter graph 렌더는 rasterize한 still을 overlay로 굽는다](decisions/2026-08-graph-render-overlays-rasterized-stills.md) 결정 기록. CPU 렌더와 폴백이 text/shape를 조용히 떨어뜨리던 문제의 해법 선택을 남김.
 
 ## 2026-08-09

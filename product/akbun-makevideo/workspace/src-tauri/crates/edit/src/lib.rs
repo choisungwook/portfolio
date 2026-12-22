@@ -333,6 +333,80 @@ impl Track {
     }
 }
 
+/// The loudest a levelled clip may be made: 24 dB. Past that the clip is noise
+/// with a little signal in it, and raising it further only raises the noise.
+pub const MAX_CLIP_GAIN: f32 = 15.848_932;
+
+fn is_one(value: &f32) -> bool {
+    (*value - 1.0).abs() <= f32::EPSILON
+}
+
+/// How a clip's picture is turned and toned before it is composited.
+///
+/// The three colour values run -1..1 with 0 meaning "as shot". They are small
+/// corrections on purpose: a look is what a LUT is for, and these sit on top of
+/// the clip's LUT when it has one.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClipPicture {
+    #[serde(default)]
+    pub flip_h: bool,
+    #[serde(default)]
+    pub flip_v: bool,
+    #[serde(default)]
+    pub brightness: f32,
+    #[serde(default)]
+    pub contrast: f32,
+    #[serde(default)]
+    pub saturation: f32,
+}
+
+impl ClipPicture {
+    pub fn is_neutral(&self) -> bool {
+        *self == ClipPicture::default()
+    }
+
+    /// Whether any of the colour values does something.
+    pub fn has_colour(&self) -> bool {
+        self.brightness != 0.0 || self.contrast != 0.0 || self.saturation != 0.0
+    }
+
+    /// The same settings with every value inside its range, and NaN as 0.
+    pub fn clamped(self) -> ClipPicture {
+        let tidy = |value: f32| if value.is_finite() { value.clamp(-1.0, 1.0) } else { 0.0 };
+        ClipPicture {
+            brightness: tidy(self.brightness),
+            contrast: tidy(self.contrast),
+            saturation: tidy(self.saturation),
+            ..self
+        }
+    }
+
+    /// One colour through the correction, on the gamma encoded values a frame
+    /// holds. Brightness is an offset, contrast a slope about mid grey, and
+    /// saturation a distance from the pixel's own luma, in that order.
+    ///
+    /// This is the only definition of the three sliders. The compositor bakes
+    /// it into the table it already samples for a LUT, so both backends, the
+    /// preview and the render get it from here.
+    pub fn grade(&self, colour: [f32; 3]) -> [f32; 3] {
+        if !self.has_colour() {
+            // Exactly the colour that came in, not the colour less a rounding
+            // step in each of three operations that do nothing.
+            return colour;
+        }
+        let offset = self.brightness * 0.5;
+        let slope = 1.0 + self.contrast;
+        let mut out = colour.map(|value| ((value + offset) - 0.5) * slope + 0.5);
+        let luma = 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2];
+        let amount = 1.0 + self.saturation;
+        for value in &mut out {
+            *value = (luma + (*value - luma) * amount).clamp(0.0, 1.0);
+        }
+        out
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Clip {
@@ -361,6 +435,15 @@ pub struct Clip {
     /// the same ffmpeg filter in playback and in the render.
     #[serde(default)]
     pub denoise: f32,
+    /// A fixed multiplier on the clip's sound, set by loudness levelling. It
+    /// is one number rather than a filter so that playback and the render
+    /// multiply by the same thing wherever the playhead starts; `volume` stays
+    /// the 0..1 fader on top of it.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub gain: f32,
+    /// Mirroring and colour correction of the clip's picture.
+    #[serde(default, skip_serializing_if = "ClipPicture::is_neutral")]
+    pub picture: ClipPicture,
     #[serde(default)]
     pub fade_in: i64,
     #[serde(default)]

@@ -550,3 +550,31 @@ body.ai-editing .caption-editor-row textarea {
   padding: 2px 6px;
   font-size: 11px;
 }
+
+/* --- clip picture: mirroring and colour ---------------------------------- */
+
+#inspector-body .flip-buttons {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+#clip-color {
+  margin-bottom: 8px;
+}
+
+#clip-color summary {
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#clip-color[open] summary {
+  margin-bottom: 4px;
+}
+
+#clip-level-value {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
