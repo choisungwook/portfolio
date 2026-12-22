@@ -219,6 +219,7 @@ fn visual_items_overlap_and_draw_by_track_then_z_index() {
         subtitle_style: None,
         muted: false,
         hidden: false,
+        locked: false,
     });
 
     assert!(project.validate().is_ok());

@@ -135,6 +135,8 @@ pub enum Command {
         #[serde(default)]
         hidden: Option<bool>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        locked: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         name: Option<String>,
     },
     #[serde(rename_all = "camelCase")]
@@ -618,8 +620,9 @@ impl Command {
                 track_id,
                 muted,
                 hidden,
+                locked,
                 name,
-            } => set_track_flags(project, track_id, muted, hidden, name),
+            } => set_track_flags(project, track_id, muted, hidden, locked, name),
             Command::SetSubtitleStyle { track_id, style } => {
                 set_subtitle_style(project, track_id, style)
             }

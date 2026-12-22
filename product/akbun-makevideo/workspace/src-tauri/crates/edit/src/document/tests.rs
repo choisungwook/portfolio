@@ -1544,6 +1544,7 @@ fn a_track_rename_is_trimmed_checked_and_undone() {
         track_id: track.clone(),
         muted: None,
         hidden: None,
+        locked: None,
         name: Some(name.into()),
     };
     document.apply(rename("  GAMEPLAY ")).unwrap();

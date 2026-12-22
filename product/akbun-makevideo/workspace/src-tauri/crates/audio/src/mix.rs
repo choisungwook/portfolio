@@ -217,6 +217,7 @@ mod tests {
             visual_items: Vec::new(),
             muted: false,
             hidden: false,
+            locked: false,
             subtitle_style: None,
         }
     }

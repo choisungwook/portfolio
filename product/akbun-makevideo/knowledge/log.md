@@ -2,6 +2,8 @@
 
 ## 2026-12-22
 
+* [track 잠금은 명령마다가 아니라 명령이 끝난 뒤 한 곳에서 검사한다](decisions/2026-12-track-lock-is-checked-after-the-command.md) 기록.
+* [화면 token은 akbun-makepresentation과 이름을 맞추고 값은 영상 편집기에 맞춰 따로 둔다](decisions/2026-11-ui-follows-makepresentation-visual-system.md) 갱신. 0.54.0에서 값을 따로 두기로 하면서 제목과 결정, 이유를 고침.
 * [YouTube 업로드는 채널마다 OAuth 승인을 따로 받고 토큰을 앱 설정 폴더에 둔다](decisions/2026-12-youtube-upload-is-one-authorization-per-channel.md) 기록.
 
 ## 2026-12-05

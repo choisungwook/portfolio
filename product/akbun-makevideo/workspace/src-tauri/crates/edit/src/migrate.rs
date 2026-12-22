@@ -67,6 +67,8 @@ struct WireTrack {
     muted: bool,
     #[serde(default)]
     hidden: bool,
+    #[serde(default)]
+    locked: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -162,6 +164,7 @@ impl From<WireProject> for Project {
                         },
                         muted: track.muted,
                         hidden: track.hidden,
+                        locked: track.locked,
                         visual_items: track.visual_items,
                         subtitle_style: track.subtitle_style,
                         clips: track

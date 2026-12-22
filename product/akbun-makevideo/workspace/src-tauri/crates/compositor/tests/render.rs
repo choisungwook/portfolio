@@ -146,6 +146,7 @@ fn track(id: &str, kind: TrackKind, clips: Vec<Clip>) -> Track {
         subtitle_style: None,
         muted: false,
         hidden: false,
+        locked: false,
     }
 }
 

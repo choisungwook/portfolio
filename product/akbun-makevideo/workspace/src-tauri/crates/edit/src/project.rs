@@ -19,6 +19,7 @@ impl Project {
                     subtitle_style: None,
                     muted: false,
                     hidden: false,
+                    locked: false,
                 },
                 Track {
                     id: "t2".into(),
@@ -29,6 +30,7 @@ impl Project {
                     subtitle_style: None,
                     muted: false,
                     hidden: false,
+                    locked: false,
                 },
             ],
             transitions: Vec::new(),

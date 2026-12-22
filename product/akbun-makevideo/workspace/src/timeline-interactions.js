@@ -396,7 +396,10 @@
     function laneAtPoint(x, y) {
       const under = document.elementFromPoint(x, y);
       if (!under || !under.closest) return null;
-      return under.closest('.lane');
+      // A locked lane takes no drop: the model would refuse it anyway, and a
+      // lane that lights up as a target and then does nothing reads as a bug.
+      const lane = under.closest('.lane');
+      return lane && lane.classList.contains('locked') ? null : lane;
     }
 
     function sourcePanelAtPoint(x, y) {

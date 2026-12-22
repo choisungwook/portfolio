@@ -42,6 +42,30 @@
 
     // --- timeline --------------------------------------------------------------
 
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    /** An icon toggle for one track flag. The drawing changes with the state,
+     *  and the tooltip names what a click will do rather than what the flag is
+     *  called, so nobody has to work out whether a lit eye means shown. */
+    function flagButton(track, flag, icons, tips) {
+      const on = Boolean(track[flag]);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.toggle = flag;
+      button.className = on ? 'flag on' : 'flag';
+      button.dataset.tip = on ? tips.on : tips.off;
+      button.setAttribute('aria-label', `${track.name}: ${on ? tips.on : tips.off}`);
+      button.setAttribute('aria-pressed', String(on));
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 20 20');
+      svg.setAttribute('aria-hidden', 'true');
+      const use = document.createElementNS(SVG_NS, 'use');
+      use.setAttribute('href', `#icon-${on ? icons.on : icons.off}`);
+      svg.appendChild(use);
+      button.appendChild(svg);
+      return button;
+    }
+
     function renderHeads() {
       dom.heads.textContent = '';
       const spacer = document.createElement('div');
@@ -50,7 +74,7 @@
 
       for (const track of displayTracks()) {
         const head = document.createElement('div');
-        head.className = `head ${track.kind}`;
+        head.className = track.locked ? `head ${track.kind} locked` : `head ${track.kind}`;
         head.dataset.trackId = track.id;
 
         const name = document.createElement('span');
@@ -68,23 +92,19 @@
         target.setAttribute('aria-pressed', String(track.id === state.targetTrackId));
         buttons.appendChild(target);
         if (track.kind === 'video' || track.kind === 'subtitle') {
-          const hide = document.createElement('button');
-          hide.dataset.toggle = 'hidden';
-          hide.textContent = 'hide';
-          hide.title = 'Hide this track from the preview and the render';
-          hide.className = track.hidden ? 'on' : '';
-          hide.setAttribute('aria-label', `${track.name} hide`);
-          hide.setAttribute('aria-pressed', String(Boolean(track.hidden)));
-          buttons.appendChild(hide);
+          buttons.appendChild(flagButton(track, 'hidden', { off: 'eye', on: 'eye-off' }, {
+            off: 'Hide this track from the preview and the render',
+            on: 'Show this track again',
+          }));
         }
-        const mute = document.createElement('button');
-        mute.dataset.toggle = 'muted';
-        mute.textContent = 'mute';
-        mute.title = 'Silence this track';
-        mute.className = track.muted ? 'on' : '';
-        mute.setAttribute('aria-label', `${track.name} mute`);
-        mute.setAttribute('aria-pressed', String(Boolean(track.muted)));
-        buttons.appendChild(mute);
+        buttons.appendChild(flagButton(track, 'muted', { off: 'speaker', on: 'speaker-off' }, {
+          off: 'Silence this track',
+          on: 'Unmute this track',
+        }));
+        buttons.appendChild(flagButton(track, 'locked', { off: 'unlock', on: 'lock' }, {
+          off: 'Lock this track so nothing on it can change',
+          on: 'Unlock this track',
+        }));
 
         head.append(name, buttons);
         dom.heads.appendChild(head);
@@ -125,10 +145,7 @@
       if (track.kind === 'audio' && asset) {
         const waveform = state.waveforms[asset.id];
         if (waveform && waveform.state === 'ready' && waveform.peaks.length) {
-          const canvas = document.createElement('canvas');
-          canvas.className = 'clip-waveform';
-          drawWaveform(canvas, clip, waveform, width);
-          node.appendChild(canvas);
+          node.appendChild(waveformCanvas(clip, asset.id, waveform, width));
         }
       }
       node.append(left, label, right);
@@ -218,9 +235,44 @@
       return getComputedStyle(document.documentElement).getPropertyValue('--waveform').trim() || '#205f42';
     }
 
+    // The lanes are rebuilt from the project on every redraw, but a waveform is
+    // the one thing in them that costs real work to produce: a min and max over
+    // the peaks for each of up to 4096 columns. So the canvas outlives the clip
+    // element it was made for and is handed to the next one while nothing it
+    // was drawn from has changed. Selecting a clip or editing another track
+    // then moves canvases around and paints none.
+    const waveformCanvases = new Map();
+    let waveformCanvasesUsed = new Set();
+
+    function waveformPixelWidth(cssWidth) {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      return Math.max(1, Math.min(4096, Math.ceil(cssWidth * ratio)));
+    }
+
+    function waveformCanvas(clip, assetId, waveform, cssWidth) {
+      const color = waveformColor || themeWaveformColor();
+      const key = L.waveformKey(clip, assetId, waveform, waveformPixelWidth(cssWidth), color);
+      waveformCanvasesUsed.add(clip.id);
+      const kept = waveformCanvases.get(clip.id);
+      if (kept && kept.key === key) return kept.canvas;
+      const canvas = document.createElement('canvas');
+      canvas.className = 'clip-waveform';
+      drawWaveform(canvas, clip, waveform, cssWidth);
+      waveformCanvases.set(clip.id, { key, canvas });
+      return canvas;
+    }
+
+    /** Drop the canvases of clips the last lane pass did not draw. */
+    function pruneWaveformCanvases() {
+      for (const clipId of waveformCanvases.keys()) {
+        if (!waveformCanvasesUsed.has(clipId)) waveformCanvases.delete(clipId);
+      }
+      waveformCanvasesUsed = new Set();
+    }
+
     function drawWaveform(canvas, clip, waveform, cssWidth) {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.max(1, Math.min(4096, Math.ceil(cssWidth * ratio)));
+      const width = waveformPixelWidth(cssWidth);
       const height = Math.ceil(32 * ratio);
       canvas.width = width;
       canvas.height = height;
@@ -262,6 +314,7 @@
         lane.className = `lane ${track.kind}`;
         lane.dataset.trackId = track.id;
         if (track.hidden) lane.classList.add('off');
+        if (track.locked) lane.classList.add('locked');
         if (track.muted) lane.classList.add('muted');
         if (track.kind === 'subtitle') {
           for (const item of track.visualItems || []) lane.appendChild(visualElement(track, item));
@@ -278,14 +331,34 @@
         }
         dom.lanes.appendChild(lane);
       }
+      pruneWaveformCanvases();
     }
+
+    // The stretch of the ruler that currently has ticks, in pixels. Scrolling
+    // inside it changes nothing; leaving it rebuilds the ruler around the new
+    // position.
+    const RULER_MARGIN = 800;
+    let rulerWindow = { from: 0, to: 0 };
+    let rulerFrame = 0;
 
     function renderRuler() {
       dom.ruler.textContent = '';
       const total = contentFrames();
       const step = L.tickStepFrames(state.pxPerSecond, rate());
+      const scrollLeft = dom.scroll.scrollLeft;
+      const viewportWidth = dom.scroll.clientWidth;
+      const { first, last } = L.visibleTickRange({
+        scrollLeft,
+        viewportWidth,
+        totalFrames: total,
+        stepFrames: step,
+        rate: rate(),
+        pxPerSecond: state.pxPerSecond,
+        margin: RULER_MARGIN,
+      });
+      rulerWindow = { from: scrollLeft - RULER_MARGIN / 2, to: scrollLeft + viewportWidth + RULER_MARGIN / 2 };
       const fragment = document.createDocumentFragment();
-      for (let frame = 0; frame <= total; frame += step) {
+      for (let frame = first; frame <= last; frame += step) {
         const tick = document.createElement('div');
         tick.className = 'tick';
         tick.style.left = `${L.framesToPx(frame, rate(), state.pxPerSecond)}px`;
@@ -303,6 +376,25 @@
         node.title = marker.name || L.formatTimecode(marker.frame, rate());
         dom.ruler.appendChild(node);
       }
+    }
+
+    /** Called on scroll. Rebuilds the ruler once per animation frame, and only
+     *  when the view has come within half a margin of where the ticks stop. */
+    function rulerScrolled() {
+      const left = dom.scroll.scrollLeft;
+      const right = left + dom.scroll.clientWidth;
+      if (left >= rulerWindow.from && right <= rulerWindow.to) return;
+      if (rulerFrame) return;
+      rulerFrame = requestAnimationFrame(() => {
+        rulerFrame = 0;
+        renderRuler();
+      });
+    }
+
+    // Wired here rather than with the other timeline listeners because the
+    // window it guards is private to this controller.
+    if (dom.scroll && dom.scroll.addEventListener) {
+      dom.scroll.addEventListener('scroll', rulerScrolled, { passive: true });
     }
 
     function renderMarkerList() {

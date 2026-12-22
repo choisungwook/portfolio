@@ -477,6 +477,7 @@ mod tests {
                 subtitle_style: None,
                 muted: false,
                 hidden: false,
+                locked: false,
             }],
             transitions: Vec::new(),
             markers: Vec::new(),

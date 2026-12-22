@@ -214,6 +214,7 @@ fn project() -> Project {
             visual_items: Vec::new(),
             muted: false,
             hidden: false,
+            locked: false,
             subtitle_style: None,
         }],
         transitions: Vec::new(),

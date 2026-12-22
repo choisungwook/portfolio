@@ -1,0 +1,552 @@
+/* --- selected panel ------------------------------------------------------ */
+
+#selected-panel[hidden] {
+  display: none;
+}
+
+#selected-panel {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  background: var(--panel);
+}
+
+#panel-tab-bar {
+  display: flex;
+  gap: 2px;
+  margin: 6px 8px;
+  padding: 2px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--control);
+}
+
+#panel-tab-bar[hidden] {
+  display: none;
+}
+
+#panel-tab-bar button {
+  flex: 1 1 0;
+  padding: 3px 6px;
+  background-color: transparent;
+  font-size: 12px;
+}
+
+#panel-tab-bar button[aria-pressed='true'],
+.ai-section-tabs button[aria-pressed='true'],
+.ai-workflow-steps button[aria-pressed='true'] {
+  background-color: var(--chip);
+  box-shadow: var(--shadow-1);
+}
+
+.selected-panel-view {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+
+.selected-panel-view[hidden] {
+  display: none;
+}
+
+.selected-panel-view h3 {
+  margin: 2px 0 10px;
+  font-size: 13px;
+}
+
+#ai-view {
+  padding: 0;
+  overflow: hidden;
+}
+
+#ai-view:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-section-tabs {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+  margin: 6px 8px;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: var(--control);
+}
+
+.ai-section-tabs button {
+  background-color: transparent;
+  font-size: 10px;
+}
+
+#ai-conversations-view,
+#ai-captions-view {
+  flex: 1;
+  min-height: 0;
+}
+
+#ai-conversations-view[hidden] {
+  display: none;
+}
+
+#ai-captions-view {
+  padding-bottom: 10px;
+  overflow-y: auto;
+}
+
+.ai-panel-page {
+  height: 100%;
+  min-height: 0;
+}
+
+.ai-panel-page[hidden] {
+  display: none;
+}
+
+.ai-panel-header,
+.ai-chat-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+}
+
+.ai-panel-header {
+  justify-content: space-between;
+}
+
+.ai-panel-header h3,
+.ai-chat-header h3 {
+  margin: 0;
+}
+
+.ai-panel-header p,
+.ai-chat-header p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.ai-chat-header > div {
+  min-width: 0;
+}
+
+.ai-chat-header h3,
+.ai-chat-header p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-connection-banner,
+.settings-ai-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.ai-status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+[data-state='available'] .ai-status-dot {
+  background: var(--mark-in);
+}
+
+[data-state='unavailable'] .ai-status-dot {
+  background: var(--danger);
+}
+
+.ai-panel-status {
+  min-height: 1.2em;
+  margin: 0 10px 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.ai-session-list {
+  height: calc(100% - 106px);
+  padding: 0 10px 10px;
+  overflow-y: auto;
+}
+
+.ai-session-empty {
+  display: flex;
+  height: 100%;
+  min-height: 160px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.ai-session-empty strong {
+  color: var(--fg);
+}
+
+.ai-session-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.ai-session-open {
+  min-width: 0;
+  background-color: transparent;
+  text-align: left;
+}
+
+.ai-session-open strong,
+.ai-session-open span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-session-open span {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.ai-session-delete {
+  align-self: center;
+  color: var(--danger);
+}
+
+.ai-chat-view {
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-edit-actions,
+.caption-list-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 10px;
+}
+
+.caption-list-head {
+  justify-content: space-between;
+  margin-top: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.caption-list-head h4 {
+  margin: 0 0 5px;
+}
+
+#ai-captions-view > .row,
+#ai-captions-view > .dim {
+  margin-right: 10px;
+  margin-left: 10px;
+}
+
+.ai-edit-progress {
+  margin: 10px;
+}
+
+#ai-edit-progress-bar {
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+}
+
+.caption-editor-list {
+  display: grid;
+  gap: 7px;
+  padding: 0 10px;
+}
+
+.caption-editor-row {
+  padding: 7px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.caption-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.caption-editor-time {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+.caption-editor-time input,
+.caption-editor-row textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.caption-editor-row textarea {
+  resize: vertical;
+}
+
+body.ai-editing #timeline-toolbar button,
+body.ai-editing .caption-editor-row input,
+body.ai-editing .caption-editor-row textarea {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.ai-messages {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.ai-message {
+  margin-bottom: 12px;
+}
+
+.ai-message-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.ai-message-body {
+  margin: 0;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  user-select: text;
+  white-space: pre-wrap;
+}
+
+.ai-message[data-role='user'] .ai-message-body {
+  background: var(--accent-soft);
+}
+
+.ai-message-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.ai-message-actions button,
+.ai-image-card button {
+  padding: 2px 6px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.ai-image-card {
+  margin-top: 6px;
+  padding: 5px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.ai-image-card img {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  margin-bottom: 5px;
+  border-radius: 4px;
+  object-fit: contain;
+  background: var(--monitor);
+}
+
+.ai-readonly-notice {
+  margin: 0 10px 10px;
+  padding: 8px;
+  border-radius: var(--radius);
+  color: var(--muted);
+  background: var(--panel);
+  font-size: 11px;
+}
+
+.ai-composer {
+  flex: none;
+  padding: 8px 10px 10px;
+}
+
+.ai-mode-picker {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.ai-mode-picker button.active {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+#ai-prompt {
+  width: 100%;
+  min-height: 70px;
+  padding: 6px;
+  resize: vertical;
+  font: inherit;
+  user-select: text;
+}
+
+.ai-composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+#ai-turn-status {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selected-panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.selected-panel-actions h3 {
+  margin: 0;
+}
+
+#inspector-view {
+  padding: 0;
+}
+
+#inspector-body {
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+
+#inspector-body h3 {
+  margin: 2px 0 10px;
+  font-size: 13px;
+}
+
+#inspector-body .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+/* The flex rule above beats the `hidden` attribute's UA display, the same trap
+   the debug panel fell into, so hidden has to win again explicitly. */
+#inspector-body .row[hidden] {
+  display: none;
+}
+
+#inspector-body .row.check {
+  justify-content: flex-start;
+}
+
+#inspector-body .row input[type='text'],
+#inspector-body .row input[type='number'],
+#inspector-body .row textarea,
+#inspector-body .row select,
+#inspector-body .row input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 168px;
+}
+
+#inspector-body .field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#inspector-body .field-pair label {
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+#inspector-body .field-pair input,
+#inspector-body .compact-number {
+  min-width: 0;
+  width: 100%;
+}
+
+#inspector-body .compact-number {
+  flex: 0 0 62px;
+}
+
+#marker-list {
+  display: grid;
+  gap: 5px;
+  padding-top: 10px;
+}
+
+.marker-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px auto;
+  grid-template-areas:
+    'time color remove'
+    'name name name';
+  gap: 6px;
+  align-items: center;
+}
+
+.marker-row [data-marker-seek] {
+  grid-area: time;
+}
+
+.marker-row [data-marker-color] {
+  grid-area: color;
+}
+
+.marker-row [data-marker-name] {
+  grid-area: name;
+  min-width: 0;
+  width: 100%;
+}
+
+.marker-row [data-marker-remove] {
+  grid-area: remove;
+}
+
+.marker-row button {
+  padding: 2px 6px;
+  font-size: 11px;
+}

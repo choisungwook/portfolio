@@ -45,8 +45,8 @@ if (!window.__TAURI__) {
       assets: [],
       markers: [],
       tracks: [
-        { id: 't1', kind: 'video', name: 'V1', clips: [], muted: false, hidden: false },
-        { id: 't2', kind: 'audio', name: 'A1', clips: [], muted: false, hidden: false },
+        { id: 't1', kind: 'video', name: 'V1', clips: [], muted: false, hidden: false, locked: false },
+        { id: 't2', kind: 'audio', name: 'A1', clips: [], muted: false, hidden: false, locked: false },
       ],
     },
     revision: 0,

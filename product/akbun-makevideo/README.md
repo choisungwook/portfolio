@@ -25,7 +25,7 @@ Desktop video editor: a multi track timeline, a live preview, and a render to HD
 - Undo and redo across everything: moves, trims, splits, imports, track changes and the timebase. A drop that imports three files and lays down three clips comes back on one press
 - Ripple delete: take a clip out and close the gap behind it
 - Magnet: snap clips and the playhead to nearby edges, toggled from the toolbar
-- Hide and mute per track
+- Hide, mute and lock per track. A locked track still plays and renders, and refuses every edit until it is unlocked — including a ripple or a linked move that starts on another track
 - Render sheet (Cmd+E): mp4 at HD, FHD or 4K long edge and High, Medium or Low quality, with the output size, encoder and length shown before the file is chosen, then a progress bar and a cancel button. The last choice is remembered
 - Renders composite on the GPU by default so the preview frame and the file agree, with a software compositor when there is no GPU and the ffmpeg filter graph as a faster route
 - GPU rendering when the machine has it: the encode moves to Apple VideoToolbox (or NVENC), detected by actually trying it, with an automatic fall back to the CPU if it fails

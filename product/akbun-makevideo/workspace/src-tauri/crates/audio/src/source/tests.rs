@@ -186,6 +186,7 @@ fn track(id: &str, clips: Vec<Clip>) -> Track {
         visual_items: Vec::new(),
         muted: false,
         hidden: false,
+        locked: false,
         subtitle_style: None,
     }
 }
@@ -733,6 +734,7 @@ fn a_project_with_no_sound_at_all_still_runs_to_its_end() {
         visual_items: Vec::new(),
         muted: false,
         hidden: false,
+        locked: false,
         subtitle_style: None,
     });
     project.assets.push(Asset {

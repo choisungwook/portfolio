@@ -2,10 +2,11 @@
 
 ## 목록
 
+* [track 잠금은 명령마다가 아니라 명령이 끝난 뒤 한 곳에서 검사한다](2026-12-track-lock-is-checked-after-the-command.md) - 잠긴 track의 내용을 전후로 비교해 되돌리고 재생·render·undo는 잠금과 무관하게 둔 결정.
 * [YouTube 업로드는 채널마다 OAuth 승인을 따로 받고 토큰을 앱 설정 폴더에 둔다](2026-12-youtube-upload-is-one-authorization-per-channel.md) - 브랜드 계정 선택을 Google 동의 화면에 맡기고, 연결한 채널 목록과 기본 채널을 0600 파일에 저장한 결정.
 * [오디오 게이트는 목표 채움에서 열고 링이 비었을 때만 닫는다](2026-12-audio-gate-opens-at-target-closes-on-drain.md) - 게이트가 초당 수십 번 닫혀 재생이 끊기고 0.977배로 느려지던 문제.
 * [재생 스케줄러는 콜백 사이를 보간한 클럭을 읽는다](2026-12-scheduler-reads-an-interpolated-clock.md) - 클럭의 10.67 ms 격자가 프레임 표시 시각을 묶던 문제와 보간의 한계.
-* [화면 token은 akbun-makepresentation과 같은 이름과 값을 쓴다](2026-11-ui-follows-makepresentation-visual-system.md) - token 이름을 맞추고 clip 선택색과 monitor 배경만 따로 둔 결정.
+* [화면 token은 akbun-makepresentation과 이름을 맞추고 값은 영상 편집기에 맞춰 따로 둔다](2026-11-ui-follows-makepresentation-visual-system.md) - 색조 없는 회색 사다리, 떠 있는 pane, 진한 clip 종류색과 track head 아이콘으로 바꾼 결정.
 * [잡음 제거 강도는 감쇠량과 잡음 바닥을 함께 올린다](2026-11-denoise-strength-sets-the-noise-floor.md) - afftdn 잡음 추적을 끄고 강도로 nr과 nf를 정한 측정 결과.
 * [updater 공개키는 서명 secret과 같은 키쌍에서 가져온다](2026-11-updater-key-matches-signing-secret.md) - 공개키 불일치로 업데이트가 조용히 실패한 뒤 release에 key id 검사를 둔 결정.
 * [로컬 MCP와 복구 지점](2026-09-local-mcp-checkpoints.md) - 외부 AI 편집과 앱 재시작 후 복구 경계.

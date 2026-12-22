@@ -89,6 +89,7 @@ mod tests {
             track_id: format!("a{existing}"),
             muted: Some(true),
             hidden: None,
+            locked: None,
             name: Some("GAME".into()),
         });
         let state = preview(doc.project(), commands.clone()).unwrap();

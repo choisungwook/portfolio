@@ -24,6 +24,7 @@ pub mod animation;
 pub mod ai_plan;
 pub mod command;
 pub mod document;
+mod lock;
 pub mod migrate;
 
 pub use animation::{Easing, Keyframe, KeyframeTrack, VisualAnimation, VisualProperty};
@@ -262,6 +263,11 @@ pub struct Track {
     /// is the whole point of hiding a track while checking what is underneath.
     #[serde(default)]
     pub hidden: bool,
+    /// A track nothing may change until it is unlocked. It still plays and
+    /// still renders: locking protects a finished layer from a stray drag or a
+    /// ripple on another track, it does not take the layer out of the edit.
+    #[serde(default)]
+    pub locked: bool,
 }
 
 impl Track {

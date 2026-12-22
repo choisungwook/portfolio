@@ -594,6 +594,7 @@ mod tests {
             subtitle_style: None,
             muted: false,
             hidden: false,
+            locked: false,
         }
     }
 
@@ -855,6 +856,7 @@ mod tests {
             subtitle_style: None,
             muted: false,
             hidden: false,
+            locked: false,
         }
     }
 
