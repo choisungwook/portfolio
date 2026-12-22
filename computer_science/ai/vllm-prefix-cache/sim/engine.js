@@ -193,7 +193,13 @@
       this.requests.set(req.id, req);
       this.waiting.push(req);
       this.stats.arrived++;
-      this._op({ op: "add", id: req.id, tokens: req.tokens, salt: req.salt });
+      // 생성 token이 나중에 섞이지 않도록 도착 시점의 prompt를 복사해 기록한다.
+      this._op({
+        op: "add",
+        id: req.id,
+        tokens: req.tokens.slice(),
+        salt: req.salt,
+      });
       this._ev({ type: "arrive", req: req.id });
       return req;
     }
@@ -672,6 +678,8 @@
         s.history = s.history.map((p) =>
           p.kind === "user" ? Object.assign({}, p, { kind: "history" }) : p,
         );
+        // 다음 턴의 도착은 engine의 실제 완료가 아니라 응답 길이로 정한다. cache on/off에 같은 입력을
+        // 주기 위해서이며, 대기가 길어지는 작은 pool에서는 이전 턴이 끝나기 전에 도착할 수 있다.
         s.readyAt = ctx.step + outLen + randInt(rnd, 20, 50);
         const family = "s" + s.id;
         if (s.turn >= this.maxTurns) {

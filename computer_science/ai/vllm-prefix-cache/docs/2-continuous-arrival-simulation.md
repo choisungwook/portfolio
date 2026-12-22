@@ -41,7 +41,7 @@
 
 ## scheduler 한 step의 흐름
 
-[`tick`](../sim/engine.js#L374)이 한 step에 하는 일이며, 순서는 vLLM `Scheduler.schedule`을 따릅니다.
+[`tick`](../sim/engine.js#L380)이 한 step에 하는 일이며, 순서는 vLLM `Scheduler.schedule`을 따릅니다.
 
 ```mermaid
 flowchart TD
@@ -139,7 +139,9 @@ prompt 391 token = 25 block. 앞 22 block(352 token, 90%)은 pool에 있던 bloc
 
 4번째 턴이 3번째 응답 구간까지 hit했습니다. 이전 턴이 끝난 뒤 그 block은 `ref_cnt` 0으로 free queue에 들어갔지만 hash가 남아 있었고, 그 사이 다른 세션의 요청이 queue 앞쪽의 빈 block만 가져갔기 때문입니다. 2000 step 수치는 hit rate 88.8%, 계산한 prompt token 6,349(cache off 57,076)입니다.
 
-조건이 깨지는 모습은 **KV block 수**를 64로 줄이면 보입니다. free queue 띠가 짧아지고, 한 세션이 생각하는 동안 다른 세션의 할당이 그 세션의 이력 block까지 도달해 빨간 고리가 뜹니다. 이력 block이 지워진 세션의 다음 턴은 남아 있는 앞부분까지만 hit하고 그 뒤 이력을 다시 계산합니다. 2000 step 기준 hit rate가 192 block에서 88.8%, 96 block에서 65.1%, 64 block에서 48.4%로 내려갑니다. multi-turn의 hit는 "같은 서버로 다시 왔는가"만이 아니라 "턴 사이에 들어온 다른 요청의 할당량이 free queue 길이보다 짧았는가"로 정해집니다.
+조건이 깨지는 모습은 **KV block 수**를 96으로 줄이면 보입니다. free queue 띠가 짧아지고, 한 세션이 생각하는 동안 다른 세션의 할당이 그 세션의 이력 block까지 도달해 빨간 고리가 뜹니다. 이력 block이 지워진 세션의 다음 턴은 남아 있는 앞부분까지만 hit하고 그 뒤 이력을 다시 계산합니다. 2000 step 기준 hit rate가 192 block에서 88.8%, 128 block에서 82.4%, 96 block에서 65.1%로 내려갑니다. multi-turn의 hit는 "같은 서버로 다시 왔는가"만이 아니라 "턴 사이에 들어온 다른 요청의 할당량이 free queue 길이보다 짧았는가"로 정해집니다.
+
+pool을 96보다 더 줄인 값은 이 해석에 쓰지 않습니다. 입력 흐름은 cache on과 off에 같은 요청을 주려고 engine 상태를 보지 않고 다음 턴의 도착 시점을 정합니다. pool 64에서는 대기가 길어져 140개 턴 가운데 34개가 이전 턴의 응답이 끝나기 전에 도착했고, 이 경우의 miss는 eviction이 아니라 아직 계산되지 않은 응답 때문입니다. pool 96 이상의 cache on에서는 그런 턴이 0건이었습니다.
 
 ### 6. dynamic-head: 맨 앞 4 token이 만드는 0% hit
 
@@ -173,7 +175,7 @@ free queue 띠에 여러 파란 계열 색이 섞여 있습니다. 각 색이 �
 
 ### 8. cache-salt와 block size: 공유 범위를 바꾸는 두 설정
 
-입력 흐름을 `같은 prompt, tenant별 cache_salt`로 바꾸면 세 tenant가 같은 system prompt를 쓰는데도 pool에 높은 block 줄이 세 벌 생깁니다. `cache_salt`가 첫 block의 hash에 들어가 chain 전체가 tenant별로 갈라지기 때문입니다([`_updateHashes`](../sim/engine.js#L202)). hit rate는 82.1%로 `shared-system`과 같습니다. salt가 같은 요청끼리는 여전히 공유하므로 hit rate는 그대로이고, 늘어난 것은 같은 내용을 세 벌 들고 있는 메모리입니다.
+입력 흐름을 `같은 prompt, tenant별 cache_salt`로 바꾸면 세 tenant가 같은 system prompt를 쓰는데도 pool에 높은 block 줄이 세 벌 생깁니다. `cache_salt`가 첫 block의 hash에 들어가 chain 전체가 tenant별로 갈라지기 때문입니다([`_updateHashes`](../sim/engine.js#L208)). hit rate는 82.1%로 `shared-system`과 같습니다. salt가 같은 요청끼리는 여전히 공유하므로 hit rate는 그대로이고, 늘어난 것은 같은 내용을 세 벌 들고 있는 메모리입니다.
 
 block size의 영향은 `run-scenarios.js` 출력의 마지막 구간에 있습니다. 화면에서는 **block size**를 바꾸면서 **KV block 수**를 함께 줄여 token 용량을 맞춥니다.
 
@@ -204,7 +206,7 @@ OK cache-salt     blocks=96   block_size=16  lookup=96 alloc=2798 refused=11
 
 `alloc`은 block id 목록이 순서까지 일치한 할당 횟수이고, `refused`는 block이 모자라 engine과 vLLM이 똑같이 할당을 거절한 횟수입니다. block id가 일치하려면 free queue의 순서가 같아야 하므로, hit 판정뿐 아니라 반납 순서와 eviction 순서까지 같다는 뜻입니다.
 
-대조 범위에는 한계가 있습니다. 대조한 대상은 `KVCacheManager`이고, 어떤 요청을 언제 스케줄하고 preempt할지는 engine의 [`tick`](../sim/engine.js#L374)이 정한 순서를 그대로 재생했습니다. vLLM `Scheduler` 전체를 구동한 것이 아니므로 priority scheduling, watermark, speculative decoding처럼 engine이 옮기지 않은 정책은 범위 밖입니다.
+대조 범위에는 한계가 있습니다. 대조한 대상은 `KVCacheManager`이고, 어떤 요청을 언제 스케줄하고 preempt할지는 engine의 [`tick`](../sim/engine.js#L380)이 정한 순서를 그대로 재생했습니다. vLLM `Scheduler` 전체를 구동한 것이 아니므로 priority scheduling, watermark, speculative decoding처럼 engine이 옮기지 않은 정책은 범위 밖입니다.
 
 ## 부록. 실무에서 얻는 것
 
