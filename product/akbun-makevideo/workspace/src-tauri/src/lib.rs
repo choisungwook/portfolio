@@ -6,6 +6,7 @@ mod mcp;
 mod playback;
 mod store;
 mod viewport;
+mod youtube;
 
 use commands::AppState;
 use std::sync::atomic::{AtomicBool, AtomicU64};
@@ -60,6 +61,7 @@ pub fn run() {
             app.manage(ai::AiRuntime::default());
             app.manage(ai_edit::AiEditRuntime::default());
             app.manage(ai_workflow::SamplingRuntime::default());
+            youtube::setup(app.handle());
             mcp::setup(app.handle());
             Ok(())
         })
@@ -69,6 +71,7 @@ pub fn run() {
             commands::font_available,
             commands::list_fonts,
             commands::validate_lut,
+            commands::measure_clip_loudness,
             commands::save_settings,
             commands::report_error,
             commands::list_projects,
@@ -131,6 +134,15 @@ pub fn run() {
             ai_edit::ai_edit_start_silence_removal,
             ai_edit::ai_edit_start_filler_analysis,
             ai_edit::ai_edit_apply_fillers,
+            youtube::youtube_state,
+            youtube::youtube_set_client,
+            youtube::youtube_connect,
+            youtube::youtube_cancel_connect,
+            youtube::youtube_set_default,
+            youtube::youtube_disconnect,
+            youtube::youtube_upload,
+            youtube::youtube_cancel_upload,
+            youtube::youtube_open,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

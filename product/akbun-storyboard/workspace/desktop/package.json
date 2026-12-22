@@ -1,0 +1,13 @@
+{
+  "name": "akbun-storyboard-desktop",
+  "private": true,
+  "description": "The desktop window around akbun-storyboard. The version is in ../Cargo.toml.",
+  "scripts": {
+    "start": "tauri dev",
+    "dist": "tauri build",
+    "build:app": "tauri build --debug --bundles app --config '{\"bundle\":{\"createUpdaterArtifacts\":false}}'"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.6"
+  }
+}

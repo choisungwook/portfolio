@@ -129,6 +129,8 @@ fn clip(id: &str, asset_id: &str, start: i64, out_point: i64) -> Clip {
         speed: 1.0,
         preserve_pitch: true,
         denoise: 0.0,
+        gain: 1.0,
+        picture: Default::default(),
         fade_in: 0,
         fade_out: 0,
         volume_keyframes: Default::default(),
@@ -146,6 +148,7 @@ fn track(id: &str, kind: TrackKind, clips: Vec<Clip>) -> Track {
         subtitle_style: None,
         muted: false,
         hidden: false,
+        locked: false,
     }
 }
 
@@ -416,4 +419,102 @@ fn the_preview_frame_matches_the_rendered_frame() {
             "{what}: the preview shows {shown:?} and the render wrote {encoded:?}"
         );
     }
+}
+
+/// Red on the left half and blue on the right, so a mirror is visible.
+fn make_split_video(name: &str) -> String {
+    let path = temp_dir().join(name);
+    if !path.exists() {
+        let status = Command::new(ffmpeg_path())
+            .args([
+                "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "color=c=red:s=160x180:d=2:r=30",
+                "-f", "lavfi", "-i", "color=c=blue:s=160x180:d=2:r=30",
+                "-filter_complex", "[0:v][1:v]hstack",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p",
+            ])
+            .arg(&path)
+            .status()
+            .expect("ffmpeg is needed for this test");
+        assert!(status.success(), "could not build the {name} fixture");
+    }
+    path.to_string_lossy().to_string()
+}
+
+fn one_clip_project(path: &str, edit: impl FnOnce(&mut Clip)) -> Project {
+    let mut only = clip("c1", "split", 0, 30);
+    edit(&mut only);
+    Project {
+        bins: Default::default(),
+        timelines: Default::default(),
+        version: FORMAT_VERSION,
+        settings: ProjectSettings {
+            width: CANVAS_W,
+            height: CANVAS_H,
+            rate: Rate::fps(30),
+        },
+        assets: vec![asset("split", path, 320, 180, false)],
+        tracks: vec![track("V1", TrackKind::Video, vec![only])],
+        transitions: Vec::new(),
+        markers: Vec::new(),
+    }
+}
+
+#[test]
+fn a_mirrored_clip_renders_with_its_sides_swapped() {
+    let source = make_split_video("split-red-blue.mp4");
+    let (out_w, out_h) = output_size();
+    let (left, right, middle) = (out_w / 4, out_w * 3 / 4, out_h / 2);
+
+    let plain = temp_dir().join("flip-off.mp4").to_string_lossy().to_string();
+    render(&one_clip_project(&source, |_| {}), &plain).expect("the render should succeed");
+    assert!(near(pixel_at(&plain, 0.5, left, middle), (255, 0, 0)));
+    assert!(near(pixel_at(&plain, 0.5, right, middle), (0, 0, 255)));
+
+    let mirrored = temp_dir().join("flip-on.mp4").to_string_lossy().to_string();
+    render(
+        &one_clip_project(&source, |clip| clip.picture.flip_h = true),
+        &mirrored,
+    )
+    .expect("the render should succeed");
+    assert!(
+        near(pixel_at(&mirrored, 0.5, left, middle), (0, 0, 255)),
+        "the left half should now be the blue one: {:?}",
+        pixel_at(&mirrored, 0.5, left, middle)
+    );
+    assert!(near(pixel_at(&mirrored, 0.5, right, middle), (255, 0, 0)));
+}
+
+#[test]
+fn a_colour_correction_reaches_the_rendered_file() {
+    let source = make_split_video("split-red-blue.mp4");
+    let (out_w, out_h) = output_size();
+    let output = temp_dir().join("desaturated.mp4").to_string_lossy().to_string();
+    render(
+        &one_clip_project(&source, |clip| clip.picture.saturation = -1.0),
+        &output,
+    )
+    .expect("the render should succeed");
+
+    // No saturation leaves each pixel at its own luma: a grey, and a darker
+    // grey where the blue was than where the red was.
+    let diff = |a: u8, b: u8| (a as i32 - b as i32).abs();
+    let (r, g, b) = pixel_at(&output, 0.5, out_w / 4, out_h / 2);
+    assert!(diff(r, g) < 24 && diff(g, b) < 24, "red should be grey now: {r} {g} {b}");
+    let (r2, g2, b2) = pixel_at(&output, 0.5, out_w * 3 / 4, out_h / 2);
+    assert!(diff(r2, g2) < 24 && diff(g2, b2) < 24, "blue should be grey now: {r2} {g2} {b2}");
+    assert!(g > g2, "red's luma is above blue's: {g} against {g2}");
+}
+
+#[test]
+fn the_stopped_preview_frame_carries_the_colour_correction_too() {
+    let source = make_split_video("split-red-blue.mp4");
+    let project = one_clip_project(&source, |clip| clip.picture.saturation = -1.0);
+    let (width, height) = output_size();
+    let compositor = Compositor::new();
+    let frame = pipeline::preview_frame(&compositor, &ffmpeg_path(), &project, 10, width, height)
+        .expect("the preview frame should draw");
+    let index = ((height / 2 * width + width / 4) * 4) as usize;
+    let (r, g, b) = (frame[index] as i32, frame[index + 1] as i32, frame[index + 2] as i32);
+    assert!((r - g).abs() < 24 && (g - b).abs() < 24, "red should be grey: {r} {g} {b}");
 }

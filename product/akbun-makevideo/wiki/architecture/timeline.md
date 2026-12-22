@@ -39,6 +39,20 @@ Opening a file is the exception: `Project::repair` pulls a clip back to the near
 
 Moving, trimming, splitting, deleting, and ripple deleting one linked clip expands to its whole group. A linked move uses the same delta on both tracks and fails as one edit if either destination is occupied. Splitting keeps the left pair in its group and gives the right pair a new group, so the two halves can be edited independently.
 
+## Locked tracks
+
+A track with `locked` set refuses edits, and the refusal lives in one place: `Document::apply` snapshots the locked tracks before a command runs and compares them afterwards (`crates/edit/src/lock.rs`). If a locked track's clips, visual items, subtitle style or transitions differ, the command is rolled back with its own inverse and the reason is returned, exactly as a broken invariant is.
+
+It is not checked inside each command because most commands reach a track indirectly. A ripple on V1 shifts every other track, a linked clip moves its partner, removing an asset removes its clips wherever they sit. The comparison covers all of those and any command added later.
+
+Three things follow from that shape:
+
+- The flags are outside the comparison, so a locked track can still be muted, hidden, renamed and unlocked.
+- A transaction is judged as a whole. One command in it touching a locked track refuses all of it.
+- Undo and redo do not pass through `apply`, so they are never refused. They replay edits that were allowed when they were made.
+
+The page keeps a locked lane from taking part in the first place — its clips ignore the pointer and it is not a drop target — so the refusal is what a keyboard shortcut, the MCP server or an AI plan runs into.
+
 ## The revision
 
 Every change bumps `Document::revision`, undo and redo included. Two things use it:
@@ -53,6 +67,15 @@ Every change bumps `Document::revision`, undo and redo included. Two things use 
 A clip being dragged is moved by setting its own `left` and `width`. Nothing is sent until the pointer comes up, which is the reason the drag still feels immediate — and the reason this arithmetic is duplicated at all. The page predicts, Rust decides, and where they differ the page is wrong for one frame and then redraws.
 
 The one rule that follows: **nothing in `timeline.js` may touch the DOM or `window.api`**, or the tests stop running.
+
+## What is rebuilt on a redraw
+
+The lanes and the ruler are rebuilt from the project after every edit, which is simple and was slow in two places. Both are bounded now:
+
+- The ruler builds only the ticks under the visible stretch plus a margin (`visibleTickRange` in `timeline.js`), and rebuilds on scroll when the view nears the edge of what it built. An hour at full zoom is some thousands of ticks end to end and about twenty on screen.
+- A waveform canvas is kept per clip and handed to the next clip element while the trim, the width and the colour are the same (`waveformKey`). Selecting a clip or editing another track paints no waveform.
+
+Clip elements themselves are still rebuilt every time. Drag and trim read the DOM for the clips, so building only the visible ones would have to change those too.
 
 ## Edit point navigation
 

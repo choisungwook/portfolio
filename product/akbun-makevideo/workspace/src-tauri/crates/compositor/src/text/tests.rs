@@ -59,6 +59,7 @@ fn project_with_shape() -> Project {
             subtitle_style: None,
             muted: false,
             hidden: false,
+            locked: false,
         }],
     }
 }

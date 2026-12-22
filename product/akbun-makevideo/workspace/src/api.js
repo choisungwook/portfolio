@@ -21,6 +21,7 @@ const MEDIA_FILTERS = [
 ];
 
 const PROJECT_FILTERS = [{ name: 'akbun-makevideo project', extensions: ['akbunvideo'] }];
+const VIDEO_FILTERS = [{ name: 'Video', extensions: ['mp4', 'mov', 'm4v', 'mkv', 'webm'] }];
 const SRT_FILTERS = [{ name: 'SubRip subtitle', extensions: ['srt'] }];
 const LUT_FILTERS = [{ name: 'cube 3D LUT', extensions: ['cube'] }];
 
@@ -44,8 +45,8 @@ if (!window.__TAURI__) {
       assets: [],
       markers: [],
       tracks: [
-        { id: 't1', kind: 'video', name: 'V1', clips: [], muted: false, hidden: false },
-        { id: 't2', kind: 'audio', name: 'A1', clips: [], muted: false, hidden: false },
+        { id: 't1', kind: 'video', name: 'V1', clips: [], muted: false, hidden: false, locked: false },
+        { id: 't2', kind: 'audio', name: 'A1', clips: [], muted: false, hidden: false, locked: false },
       ],
     },
     revision: 0,
@@ -126,6 +127,7 @@ if (!window.__TAURI__) {
     pickProjectOpen: unavailable,
     pickProjectSave: unavailable,
     pickRenderOutput: unavailable,
+    pickVideoFile: unavailable,
     pickSrtOpen: unavailable,
     pickSrtSave: unavailable,
     pickAiImageSave: unavailable,
@@ -180,6 +182,7 @@ if (!window.__TAURI__) {
     fontAvailable: async () => true,
     listFonts: async () => [],
     validateLut: unavailable,
+    measureClipLoudness: unavailable,
     editUndo: async () => emptyDocument(),
     editRedo: async () => emptyDocument(),
     describeAsset: async () => emptyDocument(),
@@ -193,6 +196,18 @@ if (!window.__TAURI__) {
     fileUrl: (path) => path,
     onRenderProgress: () => {},
     onRenderDone: () => {},
+    youtubeState: async () => ({ configured: false, clientId: '', hasSecret: false, channels: [] }),
+    youtubeSetClient: unavailable,
+    youtubeConnect: unavailable,
+    youtubeCancelConnect: async () => {},
+    youtubeSetDefault: unavailable,
+    youtubeDisconnect: unavailable,
+    youtubeUpload: unavailable,
+    youtubeCancelUpload: async () => {},
+    youtubeOpen: unavailable,
+    onYoutubeConnected: () => {},
+    onYoutubeProgress: () => {},
+    onYoutubeDone: () => {},
     onRenderFallback: () => {},
     onProxyStatus: () => {},
     onWaveformStatus: () => {},
@@ -309,6 +324,7 @@ window.api = {
       defaultPath: defaultName,
       filters: [{ name: 'MP4 video', extensions: ['mp4'] }],
     }),
+  pickVideoFile: () => openDialog({ title: 'Choose the video to upload', filters: VIDEO_FILTERS }),
   pickSrtOpen: () => openDialog({ title: 'Import SubRip', filters: SRT_FILTERS }),
   pickSrtSave: (defaultName) => saveDialog({ title: 'Export SubRip', defaultPath: defaultName, filters: SRT_FILTERS }),
   pickAiImageSave: (defaultName) => saveDialog({
@@ -390,6 +406,7 @@ window.api = {
   fontAvailable: (family) => invoke('font_available', { family }),
   listFonts: () => invoke('list_fonts'),
   validateLut: (path) => invoke('validate_lut', { path }),
+  measureClipLoudness: (clipId) => invoke('measure_clip_loudness', { clipId }),
   editUndo: () => invoke('edit_undo'),
   editRedo: () => invoke('edit_redo'),
   describeAsset: (assetId, durationMs, width, height) =>
@@ -402,6 +419,20 @@ window.api = {
   saveProject: (path) => invoke('save_project', { path }),
   startRender: (path, preset, quality, revision) => invoke('start_render', { path, preset, quality, revision }),
   cancelRender: () => invoke('cancel_render'),
+
+  // YouTube. Tokens stay in Rust: what comes back is channel names and ids.
+  youtubeState: () => invoke('youtube_state'),
+  youtubeSetClient: (clientId, clientSecret) => invoke('youtube_set_client', { clientId, clientSecret }),
+  youtubeConnect: () => invoke('youtube_connect'),
+  youtubeCancelConnect: () => invoke('youtube_cancel_connect'),
+  youtubeSetDefault: (channelId) => invoke('youtube_set_default', { channelId }),
+  youtubeDisconnect: (channelId) => invoke('youtube_disconnect', { channelId }),
+  youtubeUpload: (channelId, path, metadata) => invoke('youtube_upload', { channelId, path, metadata }),
+  youtubeCancelUpload: () => invoke('youtube_cancel_upload'),
+  youtubeOpen: (target, videoId) => invoke('youtube_open', { target, videoId }),
+  onYoutubeConnected: (handler) => listen('youtube:connected', (event) => handler(event.payload)),
+  onYoutubeProgress: (handler) => listen('youtube:progress', (event) => handler(event.payload)),
+  onYoutubeDone: (handler) => listen('youtube:done', (event) => handler(event.payload)),
 
   // file:// will not load in the webview; this is what the asset protocol
   // needs. The path also has to have been granted a scope in Rust first.

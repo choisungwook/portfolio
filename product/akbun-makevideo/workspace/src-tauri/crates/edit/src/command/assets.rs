@@ -142,6 +142,7 @@ pub(super) fn add_track(
         subtitle_style: (kind == TrackKind::Subtitle).then(TextStyle::default),
         muted: false,
         hidden: false,
+        locked: false,
     });
     Ok(Applied {
         resolved: Command::AddTrack {
@@ -205,6 +206,7 @@ pub(super) fn set_track_flags(
     track_id: String,
     muted: Option<bool>,
     hidden: Option<bool>,
+    locked: Option<bool>,
     name: Option<String>,
 ) -> Result<Applied, String> {
     let name = name.map(|value| value.trim().to_string());
@@ -218,12 +220,16 @@ pub(super) fn set_track_flags(
         .ok_or("that track is not in this project")?;
     let was_muted = track.muted;
     let was_hidden = track.hidden;
+    let was_locked = track.locked;
     let was_name = track.name.clone();
     if let Some(value) = muted {
         track.muted = value;
     }
     if let Some(value) = hidden {
         track.hidden = value;
+    }
+    if let Some(value) = locked {
+        track.locked = value;
     }
     if let Some(value) = &name {
         track.name = value.clone();
@@ -233,12 +239,14 @@ pub(super) fn set_track_flags(
             track_id: track_id.clone(),
             muted: muted.map(|_| was_muted),
             hidden: hidden.map(|_| was_hidden),
+            locked: locked.map(|_| was_locked),
             name: name.as_ref().map(|_| was_name),
         },
         resolved: Command::SetTrackFlags {
             track_id,
             muted,
             hidden,
+            locked,
             name,
         },
     })

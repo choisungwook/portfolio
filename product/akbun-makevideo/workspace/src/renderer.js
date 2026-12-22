@@ -185,6 +185,15 @@ const dom = {
   clipPreservePitch: el('clip-preserve-pitch'),
   clipDenoise: el('clip-denoise'),
   clipDenoiseStrength: el('clip-denoise-strength'),
+  clipLevel: el('clip-level'),
+  clipLevelValue: el('clip-level-value'),
+  clipFlipH: el('clip-flip-h'),
+  clipFlipV: el('clip-flip-v'),
+  clipColor: el('clip-color'),
+  clipBrightness: el('clip-brightness'),
+  clipContrast: el('clip-contrast'),
+  clipSaturation: el('clip-saturation'),
+  clipColorReset: el('clip-color-reset'),
   clipFadeIn: el('clip-fade-in'),
   clipFadeOut: el('clip-fade-out'),
   addVolumeKeyframe: el('add-volume-keyframe'),
@@ -303,6 +312,8 @@ const state = {
   targetTrackId: null,
   pxPerSecond: 30,
   rendering: false,
+  // The last file a render wrote in this session, offered to the YouTube sheet.
+  lastRender: '',
   proxies: {},
   /// Why the native monitor is not running, when the setting asked for it.
   /// Shown next to the ffmpeg warning, because both mean the same thing to
@@ -674,6 +685,30 @@ function fillProxySheet(...args) { return projectUi.fillProxySheet(...args); }
 function applySettings(...args) { return projectUi.applySettings(...args); }
 function attachMonitor(...args) { return projectUi.attachMonitor(...args); }
 
+// --- YouTube ---------------------------------------------------------------
+
+const youtubeUi = globalThis.youtubeUiLib.createYoutubeUi({
+  api: window.api,
+  el,
+  lib: globalThis.youtubeLib,
+  openSheet,
+  closeSheet,
+  reportError,
+  storage: window.localStorage,
+  project: () => ({
+    path: state.path || '',
+    name: projectName(),
+    markers: state.project.markers || [],
+    framesPerSecond: T.rateToNumber(rate()),
+    durationFrames: L.projectDurationFrames(state.project),
+  }),
+});
+youtubeUi.wire();
+
+function openYoutube() { return youtubeUi.open(state.lastRender); }
+// The same handle the other panels expose, for the page checks that drive it.
+globalThis.makevideoYoutube = youtubeUi;
+
 // --- menus and wiring ------------------------------------------------------
 
 const wiring = globalThis.rendererWiringLib.createRendererWiring({
@@ -690,7 +725,7 @@ const wiring = globalThis.rendererWiringLib.createRendererWiring({
   addSubtitle, editSubtitleInline, renameTrackInline, renderAssets, importSrt, exportSrt, renderHeads, frameAtClientX, openTimelineContextMenu,
   addVisualKeyframesAt, addVolumeKeyframeAt, setClipLut, addAdjustmentLayer, addPip,
   persistSettings, closeSheet, fillGraphicsDevices, createProjectFromSheet, openProjectPath,
-  adoptProxyStatuses,
+  adoptProxyStatuses, openYoutube,
 });
 const actions = wiring.actions;
 

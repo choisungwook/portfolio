@@ -15,6 +15,40 @@ use crate::{
     Track, TrackKind, VisualContent,
 };
 
+/// Whether a clip's picture is mirrored, left to right and top to bottom.
+///
+/// It is carried out by ffmpeg where the frame is decoded, not by the
+/// compositor: a mirrored frame is just a frame, so neither backend, the
+/// preview or the render needs to know it happened.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Flip {
+    pub horizontal: bool,
+    pub vertical: bool,
+}
+
+impl Flip {
+    pub fn of(clip: &Clip) -> Flip {
+        Flip {
+            horizontal: clip.picture.flip_h,
+            vertical: clip.picture.flip_v,
+        }
+    }
+
+    /// The ffmpeg filters for it, each followed by a comma so the result can
+    /// be put in front of the next filter in a chain. Empty when nothing is
+    /// mirrored.
+    pub fn filter(self) -> String {
+        let mut filter = String::new();
+        if self.horizontal {
+            filter.push_str("hflip,");
+        }
+        if self.vertical {
+            filter.push_str("vflip,");
+        }
+        filter
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rect {
     pub x: i32,
@@ -42,6 +76,7 @@ pub struct Placement {
     pub speed: f32,
     pub blend_mode: BlendMode,
     pub crop: Crop,
+    pub flip: Flip,
     pub overlay_style: Option<OverlayStyle>,
     pub fade_in: i64,
     pub fade_out: i64,
@@ -119,6 +154,8 @@ pub struct AudioPlacement {
     pub speed: f32,
     pub preserve_pitch: bool,
     pub denoise: f32,
+    /// The clip's loudness multiplier, applied after the fader and the fades.
+    pub gain: f32,
 }
 
 impl AudioPlacement {
@@ -231,6 +268,7 @@ pub fn audio_placements(project: &Project) -> Vec<AudioPlacement> {
                     speed: clip.speed,
                     preserve_pitch: clip.preserve_pitch,
                     denoise: clip.denoise,
+                    gain: clip.gain,
                 });
             }
         }
@@ -271,6 +309,7 @@ pub fn audio_placements(project: &Project) -> Vec<AudioPlacement> {
                 speed: 1.0,
                 preserve_pitch: true,
                 denoise: 0.0,
+                gain: 1.0,
             });
         }
     }
@@ -290,6 +329,7 @@ pub struct Layer {
     pub opacity: f32,
     pub blend_mode: BlendMode,
     pub crop: Crop,
+    pub flip: Flip,
     pub overlay_style: Option<OverlayStyle>,
 }
 
@@ -375,6 +415,7 @@ pub fn placements(project: &Project, out_width: u32, out_height: u32) -> Vec<Pla
                 speed: clip.speed,
                 blend_mode: clip.blend_mode,
                 crop: Crop::default(),
+                flip: Flip::of(clip),
                 overlay_style: None,
                 fade_in: 0,
                 fade_out,
@@ -409,6 +450,7 @@ pub fn placements(project: &Project, out_width: u32, out_height: u32) -> Vec<Pla
                 speed: incoming.speed,
                 blend_mode: incoming.blend_mode,
                 crop: Crop::default(),
+                flip: Flip::of(incoming),
                 overlay_style: None,
                 fade_in: transition.duration,
                 fade_out: 0,
@@ -466,6 +508,7 @@ pub fn placements(project: &Project, out_width: u32, out_height: u32) -> Vec<Pla
                 speed: 1.0,
                 blend_mode: item.blend_mode,
                 crop,
+                flip: Flip::default(),
                 overlay_style: Some(OverlayStyle {
                     corner_radius: corner_radius * scale_x.min(scale_y),
                     border: border.clone().map(|mut stroke| {
@@ -502,6 +545,7 @@ pub fn layers_at(project: &Project, frame: i64, out_width: u32, out_height: u32)
                 opacity,
                 blend_mode: placement.blend_mode,
                 crop: placement.crop,
+                flip: placement.flip,
                 overlay_style: placement.overlay_style,
             }
         })
@@ -562,6 +606,8 @@ mod tests {
             speed: 1.0,
             preserve_pitch: true,
             denoise: 0.0,
+            gain: 1.0,
+            picture: Default::default(),
             fade_in: 0,
             fade_out: 0,
             volume_keyframes: Default::default(),
@@ -596,6 +642,7 @@ mod tests {
             subtitle_style: None,
             muted: false,
             hidden: false,
+            locked: false,
         }
     }
 
@@ -857,6 +904,7 @@ mod tests {
             subtitle_style: None,
             muted: false,
             hidden: false,
+            locked: false,
         }
     }
 

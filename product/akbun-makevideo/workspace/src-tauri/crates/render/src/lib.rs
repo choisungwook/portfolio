@@ -14,13 +14,15 @@ pub mod accel;
 pub mod ffmpeg;
 pub mod job;
 pub mod layout;
+pub mod loudness;
+pub use layout::Flip;
 pub mod preset;
 pub mod probe;
 pub mod tools;
 pub mod workspace;
 
 pub use makevideo_edit::{
-    asset_id, Asset, AssetKind, BlendMode, Clip, Crop, Easing, GradientStop, Keyframe,
+    asset_id, Asset, AssetKind, BlendMode, Clip, ClipPicture, Crop, Easing, GradientStop, Keyframe,
     KeyframeTrack, Paint, PaintPoint, Project, ProjectSettings, Shadow, ShapeKind, Stroke,
     TextAlign, TextBackground, TextStyle, Track, TrackKind, Transition, TransitionKind,
     VisualAnimation, VisualContent, VisualItem, VisualProperty, VisualStyle, VisualTransform,

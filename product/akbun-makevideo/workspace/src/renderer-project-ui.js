@@ -170,6 +170,7 @@ function toggleSnap() {
       dom.renderBar.style.width = '0%';
       dom.renderCancel.hidden = false;
       dom.renderClose.hidden = true;
+      el('render-upload').hidden = true;
       // Through openSheet, so the native monitor steps out of the way: it is
       // drawn over the webview and would cover the progress and Cancel.
       openSheet('render-overlay');
@@ -213,7 +214,10 @@ function toggleSnap() {
       state.rendering = false;
       dom.renderCancel.hidden = true;
       dom.renderClose.hidden = false;
+      // The file that just came out is the one an upload would send.
+      el('render-upload').hidden = !payload.ok;
       if (payload.ok) {
+        state.lastRender = payload.path;
         dom.renderBar.style.width = '100%';
         dom.renderTitle.textContent = 'Render finished';
         const how = payload.fellBack

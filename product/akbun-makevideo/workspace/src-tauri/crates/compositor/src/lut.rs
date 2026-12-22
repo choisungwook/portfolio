@@ -26,6 +26,53 @@ impl Lut {
             ],
         }
     }
+    /// A clip's colour correction as a table, on top of `base` when the clip
+    /// has a LUT of its own.
+    ///
+    /// Both backends already sample a table per source, so handing them one
+    /// that has the correction baked in is the whole implementation: no second
+    /// shader stage, and no second place where the CPU and the GPU could round
+    /// differently. Each grid point is the base LUT's answer for that colour,
+    /// put through the correction.
+    ///
+    /// The correction is linear between its clamps, so trilinear sampling
+    /// reproduces it exactly wherever a cell does not straddle a clamp. 33
+    /// points a side keeps the cells that do down to a thirty-second of the
+    /// range.
+    pub fn graded(base: Option<&Lut>, picture: &makevideo_render::ClipPicture) -> Lut {
+        const SIZE: usize = 33;
+        let step = 1.0 / (SIZE - 1) as f32;
+        let mut values = Vec::with_capacity(SIZE * SIZE * SIZE);
+        for blue in 0..SIZE {
+            for green in 0..SIZE {
+                for red in 0..SIZE {
+                    let colour = [red as f32 * step, green as f32 * step, blue as f32 * step];
+                    let looked = base.map_or(colour, |lut| lut.sample(colour));
+                    let [r, g, b] = picture.grade(looked);
+                    values.push([r, g, b, 1.0]);
+                }
+            }
+        }
+        Lut {
+            size: SIZE,
+            domain_min: [0.0, 0.0, 0.0],
+            domain_max: [1.0, 1.0, 1.0],
+            values,
+        }
+    }
+
+    /// The table a clip is drawn through: its LUT, its colour correction, both
+    /// or neither. A LUT file that cannot be read is skipped, as it always has
+    /// been, and the correction still applies.
+    pub fn for_clip(lut_path: Option<&str>, picture: &makevideo_render::ClipPicture) -> Option<Lut> {
+        let base = lut_path.and_then(|path| Lut::from_cube_file(path).ok());
+        if picture.has_colour() {
+            Some(Lut::graded(base.as_ref(), picture))
+        } else {
+            base
+        }
+    }
+
     pub fn from_cube_file(path: &str) -> Result<Lut, String> {
         let text =
             fs::read_to_string(path).map_err(|error| format!("cannot read LUT {path}: {error}"))?;
@@ -185,6 +232,67 @@ fn triplet(words: &[&str], name: &str) -> Result<[f32; 3], String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use makevideo_render::ClipPicture;
+
+    fn close(left: [f32; 3], right: [f32; 3]) -> bool {
+        left.iter().zip(right).all(|(a, b)| (a - b).abs() < 1e-4)
+    }
+
+    #[test]
+    fn a_graded_table_matches_the_correction_between_its_clamps() {
+        let picture = ClipPicture {
+            brightness: 0.1,
+            contrast: 0.2,
+            saturation: -0.3,
+            ..ClipPicture::default()
+        };
+        let lut = Lut::graded(None, &picture);
+        for colour in [[0.31, 0.47, 0.52], [0.5, 0.5, 0.5], [0.42, 0.61, 0.38]] {
+            assert!(
+                close(lut.sample(colour), picture.grade(colour)),
+                "{colour:?}: {:?} against {:?}",
+                lut.sample(colour),
+                picture.grade(colour)
+            );
+        }
+    }
+
+    #[test]
+    fn no_saturation_leaves_only_luma() {
+        let picture = ClipPicture {
+            saturation: -1.0,
+            ..ClipPicture::default()
+        };
+        let [r, g, b] = Lut::graded(None, &picture).sample([0.8, 0.2, 0.4]);
+        assert!((r - g).abs() < 1e-4 && (g - b).abs() < 1e-4, "{r} {g} {b}");
+    }
+
+    #[test]
+    fn the_correction_sits_on_top_of_the_clip_lut() {
+        // A LUT that sends everything to mid grey, then a brightness lift: the
+        // answer is the lifted grey whatever went in.
+        let grey = Lut::from_cube(
+            "LUT_3D_SIZE 2\n0.5 0.5 0.5\n0.5 0.5 0.5\n0.5 0.5 0.5\n0.5 0.5 0.5\n0.5 0.5 0.5\n0.5 0.5 0.5\n0.5 0.5 0.5\n0.5 0.5 0.5\n",
+        )
+        .unwrap();
+        let picture = ClipPicture {
+            brightness: 0.2,
+            ..ClipPicture::default()
+        };
+        let lut = Lut::graded(Some(&grey), &picture);
+        assert!(close(lut.sample([0.9, 0.1, 0.3]), [0.6, 0.6, 0.6]));
+    }
+
+    #[test]
+    fn a_clip_with_neither_a_lut_nor_a_correction_has_no_table() {
+        assert!(Lut::for_clip(None, &ClipPicture::default()).is_none());
+        let flipped = ClipPicture {
+            flip_h: true,
+            ..ClipPicture::default()
+        };
+        assert!(Lut::for_clip(None, &flipped).is_none());
+    }
+
     #[test]
     fn parses_and_interpolates_a_cube() {
         let lut = Lut::from_cube(

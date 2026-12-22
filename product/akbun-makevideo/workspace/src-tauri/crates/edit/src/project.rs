@@ -21,6 +21,7 @@ impl Project {
                     subtitle_style: None,
                     muted: false,
                     hidden: false,
+                    locked: false,
                 },
                 Track {
                     id: "t2".into(),
@@ -31,6 +32,7 @@ impl Project {
                     subtitle_style: None,
                     muted: false,
                     hidden: false,
+                    locked: false,
                 },
             ],
             transitions: Vec::new(),
@@ -44,6 +46,16 @@ impl Project {
 
     pub fn asset_index(&self, id: &str) -> Option<usize> {
         self.assets.iter().position(|asset| asset.id == id)
+    }
+
+    /// Whether any clip that will be drawn has a colour correction. The ffmpeg
+    /// filter graph has no stage that applies one, so a project that says yes
+    /// is rendered through the compositor, which is where the correction lives.
+    pub fn uses_clip_colour(&self) -> bool {
+        self.tracks
+            .iter()
+            .filter(|track| track.contributes())
+            .any(|track| track.clips.iter().any(|clip| clip.picture.has_colour()))
     }
 
     pub fn uses_video_paint(&self) -> bool {

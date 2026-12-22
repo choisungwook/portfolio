@@ -6,7 +6,7 @@
   else root.makevideoAiWorkflow = exported;
 })(globalThis, function () {
   const MAX_COMMANDS = 256;
-  const OPS = new Set(['setBin','saveTimeline','loadTimeline','deleteTimeline','slipClip','replaceSource','addTrack', 'addClip', 'insertSource', 'moveClip', 'trimClip', 'splitAt', 'removeClip', 'removeRanges', 'setClipGain', 'setClipPlayback', 'setClipDenoise', 'setClipVolumeKeyframe', 'setVisualKeyframe', 'setVisualTransform', 'setVisualTiming', 'removeVisualItem', 'setSubtitleStyle', 'addTransition', 'addMarker', 'addOverlayVisualItem', 'addVisualItem', 'setVisualContent']);
+  const OPS = new Set(['setBin','saveTimeline','loadTimeline','deleteTimeline','slipClip','replaceSource','addTrack', 'addClip', 'insertSource', 'moveClip', 'trimClip', 'splitAt', 'removeClip', 'removeRanges', 'setClipGain', 'setClipPlayback', 'setClipDenoise', 'setClipLoudness', 'setClipPicture', 'setClipVolumeKeyframe', 'setVisualKeyframe', 'setVisualTransform', 'setVisualTiming', 'removeVisualItem', 'setSubtitleStyle', 'addTransition', 'addMarker', 'addOverlayVisualItem', 'addVisualItem', 'setVisualContent']);
   const schema = {
     type: 'object', additionalProperties: false,
     properties: {
@@ -33,7 +33,7 @@ addTrack {trackKind:video|audio|subtitle,id:new unique string}
 insertSource {assetId,videoTrackId:null|string,audioTrackId:null|string,start,inPoint,outPoint,rippleAllTracks:false}
 moveClip {clipId,trackId,start}; trimClip {clipId,edge:start|end,frame}; splitAt {frame,clipId:null|string}; removeClip {clipId}
 removeRanges {ranges:[{start,end}]} removes intervals across ALL tracks and closes gaps. Use once, with ranges in original timeline coordinates. Do not combine narrative cuts with later overlays in the same pass.
-setClipGain {clipId,volume:0..2,opacity:0..1}; setClipPlayback {clipId,speed:0.25..4,preservePitch:true,fadeIn,fadeOut}; setClipDenoise {clipId,strength:0..1 (0 off)}
+setClipGain {clipId,volume:0..2,opacity:0..1}; setClipPlayback {clipId,speed:0.25..4,preservePitch:true,fadeIn,fadeOut}; setClipLoudness {clipId,gain:>0, 1 removes it} (a fixed loudness multiplier, up to 15.8); setClipPicture {clipId,picture:{flipH:bool,flipV:bool,brightness:-1..1,contrast:-1..1,saturation:-1..1}} (replaces the whole picture setting); setClipDenoise {clipId,strength:0..1 (0 off)}
 setClipVolumeKeyframe {clipId,frame,value:0..2,easing:linear|easeIn|easeOut|easeInOut|hold}, frame is the timeline frame and must lie inside the clip
 addOverlayVisualItem {id:new unique string,content,start,duration,transform,zIndex:0} for graphics and B-roll
 addVisualItem {trackId,id:new unique string,content,start,duration,transform,zIndex:0} for subtitle track text
@@ -41,7 +41,7 @@ content: {kind:text,text,style:{fontFamily:'sans-serif',fontSize:64,color:'#ffff
 transform: {x,y,width,height,rotation:0,opacity:1}, coordinates in project pixels
 setVisualKeyframe {itemId,property:x|y|width|height|rotation|opacity,frame,value,easing:linear|easeIn|easeOut|easeInOut|hold}, frame is the timeline frame and must lie inside the item (start..start+duration-1). Use to animate graphics/zoom/fades; create an item ID then target it.
 setVisualTransform {itemId,transform}; setVisualTiming {itemId,start,duration}; setVisualContent {itemId,content}; removeVisualItem {itemId}
-setSubtitleStyle {trackId,style}, style as text style (fontFamily may be a PostScript name such as Pretendard-ExtraBold to pick a weight) plus background:{color:'#0e1116d9',paddingX,paddingY,radius} for a box fitted to each caption line (alpha byte = box opacity); setTrackFlags {trackId,muted:bool,hidden:bool,name:string 1-40 chars}; addTransition {fromClipId,toClipId,duration}; addMarker {frame,name,color}
+setSubtitleStyle {trackId,style}, style as text style (fontFamily may be a PostScript name such as Pretendard-ExtraBold to pick a weight) plus background:{color:'#0e1116d9',paddingX,paddingY,radius} for a box fitted to each caption line (alpha byte = box opacity); setTrackFlags {trackId,muted:bool,hidden:bool,locked:bool,name:string 1-40 chars} (a locked track refuses every edit until unlocked); addTransition {fromClipId,toClipId,duration}; addMarker {frame,name,color}
 Use imported audio assets on audio tracks for music/SFX. No downloading. Include new track creation only when needed. Keep speech intact when layering B-roll. Apply caption styles only to subtitle tracks. Graphics should use editable text/shapes and keyframes, never code.`;
 
   function context(project, selection, analyses) {
@@ -117,7 +117,7 @@ Use imported audio assets on audio tracks for music/SFX. No downloading. Include
     return {
       addTrack: 'Add track', addClip: 'Add clip', insertSource: 'Insert source interval', moveClip: 'Move clip',
       trimClip: 'Trim clip', splitAt: 'Split clip', removeClip: 'Remove clip', removeRanges: 'Cut and close gaps',
-      setClipGain: 'Adjust volume or opacity', setClipPlayback: 'Adjust speed or fades', setClipDenoise: 'Reduce noise', setClipVolumeKeyframe: 'Animate volume',
+      setClipGain: 'Adjust volume or opacity', setClipPlayback: 'Adjust speed or fades', setClipDenoise: 'Reduce noise', setClipLoudness: 'Level loudness', setClipPicture: 'Mirror or correct color', setClipVolumeKeyframe: 'Animate volume',
       setVisualKeyframe: 'Animate layer', setVisualTransform: 'Transform layer', setVisualTiming: 'Adjust layer timing',
       removeVisualItem: 'Remove layer', setSubtitleStyle: 'Style captions', addTransition: 'Add dissolve',
       addMarker: 'Add marker', addOverlayVisualItem: 'Add overlay', addVisualItem: 'Add visual item', setVisualContent: 'Update layer content',

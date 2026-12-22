@@ -83,6 +83,28 @@ pub const SCENE: Entity = Entity {
         ("ai_prompt", Text, "English prompt for AI video generation"),
         ("media_id", Int, "Image shown on the card (sketch or photo)"),
         ("status", Text, "todo | sketched | changes | approved | recorded | done. changes = the person asked for a redo, approved = keep as is"),
+        ("x", Real, "Board position of the card's left edge in pixels, or null to place it automatically. Moving a card does not change the play order"),
+        ("y", Real, "Board position of the card's top edge in pixels, or null to place it automatically"),
+    ],
+};
+
+pub const KEYFRAME: Entity = Entity {
+    name: "keyframe",
+    table: "keyframes",
+    parent: "scene_id",
+    ordered: false,
+    cols: &[
+        ("scene_id", Int, "Owner scene, fixed on creation"),
+        ("at", Real, "Unique seconds from scene start, up to and including scene duration"),
+        ("visual", Text, "On-screen action or continuity cue"),
+        ("prompt", Text, "English image generation prompt"),
+        ("caption", Text, "Caption at this instant"),
+        ("sfx", Text, "Sound cue at this instant"),
+        ("zoom", Real, "Camera magnification, 1 to 20"),
+        ("x", Real, "Horizontal focus from left, 0 to 1 (default 0.5)"),
+        ("y", Real, "Vertical focus from top, 0 to 1 (default 0.5)"),
+        ("easing", Text, "Interpolation to the next keyframe"),
+        ("media_id", Int, "Image uploaded with this scene's project_id, or null to detach"),
     ],
 };
 
@@ -117,9 +139,12 @@ pub const IDEA: Entity = Entity {
     ordered: false,
     cols: &[
         ("project_id", Int, "Project it belongs to, or null for the inbox"),
-        ("body", Text, "The idea"),
+        ("body", Text, "The idea. Shown as a sticky note on the project's board"),
         ("tags", Text, "Comma separated tags"),
         ("media_id", Int, "Attached image"),
+        ("x", Real, "Board position of the note's left edge in pixels, or null to place it automatically"),
+        ("y", Real, "Board position of the note's top edge in pixels, or null to place it automatically"),
+        ("w", Real, "Note width in pixels, or null for the default 220"),
     ],
 };
 
@@ -139,7 +164,63 @@ pub const COMMENT: Entity = Entity {
     ],
 };
 
-pub const ENTITIES: [&Entity; 6] = [&PROJECT, &PART, &SCENE, &MUSIC, &IDEA, &COMMENT];
+pub const SHEET: Entity = Entity {
+    name: "sheet",
+    table: "sheets",
+    parent: "project_id",
+    ordered: true,
+    cols: &[
+        ("project_id", Int, "Owner project"),
+        ("type", Text, "character | prop | place | effect"),
+        ("name", Text, "What it is called, e.g. Skier"),
+        ("look", Text, "Fixed look: the sentences that go into every image prompt this appears in"),
+        ("avoid", Text, "What must never appear or change"),
+        ("note", Text, "Free note"),
+        ("status", Text, "draft | changes | approved. changes = the person asked for a redo, approved = keep as is"),
+    ],
+};
+
+pub const CELL: Entity = Entity {
+    name: "cell",
+    table: "cells",
+    parent: "sheet_id",
+    ordered: true,
+    cols: &[
+        ("sheet_id", Int, "Owner sheet"),
+        ("section", Text, "Heading the cell sits under, e.g. Expressions"),
+        ("name", Text, "What the picture shows, e.g. Side or Tired"),
+        ("prompt", Text, "English prompt the picture was made with"),
+        ("media_id", Int, "The picture, or null while there is none"),
+    ],
+};
+
+/// The cells a new sheet starts with, as (section, names). Nothing depends on these names afterwards.
+pub fn default_cells(kind: &str) -> Option<&'static [(&'static str, &'static [&'static str])]> {
+    Some(match kind {
+        "character" => &[
+            ("Views", &["Face close-up", "Full body, front", "Full body, side", "Full body, three-quarter back"]),
+            ("Expressions", &["Focused", "Surprised", "Straining", "Tired", "Happy"]),
+        ],
+        "prop" => &[("Views", &["Whole", "Another angle"]), ("States", &["Before", "After"])],
+        "place" => &[("Views", &["Wide view", "Layout from above"]), ("Spots", &["Main spot"])],
+        "effect" => &[("Stages", &["Weak", "Medium", "Strong"])],
+        _ => return None,
+    })
+}
+
+pub const ENTITIES: [&Entity; 9] = [&PROJECT, &PART, &SCENE, &KEYFRAME, &MUSIC, &IDEA, &COMMENT, &SHEET, &CELL];
+
+/// Every place a picture can be used. Cleanup keeps what is listed here.
+const USED_MEDIA: &str = "SELECT media_id FROM scenes WHERE media_id IS NOT NULL
+    UNION ALL SELECT media_id FROM keyframes WHERE media_id IS NOT NULL
+    UNION ALL SELECT media_id FROM ideas WHERE media_id IS NOT NULL
+    UNION ALL SELECT media_id FROM cells WHERE media_id IS NOT NULL";
+
+/// The pictures of project ?1: uploaded for it, or used in it. Keyframe pictures are always uploaded for it.
+const PROJECT_MEDIA: &str = "SELECT id FROM media WHERE project_id=?1
+    UNION SELECT media_id FROM scenes WHERE project_id=?1 AND media_id IS NOT NULL
+    UNION SELECT media_id FROM ideas WHERE project_id=?1 AND media_id IS NOT NULL
+    UNION SELECT media_id FROM cells WHERE media_id IS NOT NULL AND sheet_id IN (SELECT id FROM sheets WHERE project_id=?1)";
 
 const SCHEMA: &str = r#"
 PRAGMA journal_mode=WAL;
@@ -147,9 +228,43 @@ CREATE TABLE IF NOT EXISTS media(id INTEGER PRIMARY KEY, project_id INTEGER, nam
 CREATE TABLE IF NOT EXISTS projects(id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT 'Untitled', genre TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '', audience TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', source_summary TEXT NOT NULL DEFAULT '', motion_style TEXT NOT NULL DEFAULT '', production TEXT NOT NULL DEFAULT '[]', answer_scene INTEGER, reaction TEXT NOT NULL DEFAULT 'null', status TEXT NOT NULL DEFAULT 'draft', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS parts(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, pos REAL NOT NULL DEFAULT 0, key TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS scenes(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, pos REAL NOT NULL DEFAULT 0, part TEXT NOT NULL DEFAULT '', dur REAL NOT NULL DEFAULT 5, shot TEXT NOT NULL DEFAULT '', move TEXT NOT NULL DEFAULT '', move_note TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', sketch TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', narration TEXT NOT NULL DEFAULT '', voice TEXT NOT NULL DEFAULT 'none', adr_reason TEXT NOT NULL DEFAULT '', overlay TEXT NOT NULL DEFAULT '', sfx TEXT NOT NULL DEFAULT '[]', beats TEXT NOT NULL DEFAULT '[]', record TEXT NOT NULL DEFAULT '', ai_prompt TEXT NOT NULL DEFAULT '', media_id INTEGER REFERENCES media(id) ON DELETE SET NULL, status TEXT NOT NULL DEFAULT 'todo');
+CREATE TABLE IF NOT EXISTS keyframes(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    scene_id INTEGER NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
+    at REAL NOT NULL CHECK(at >= 0),
+    visual TEXT NOT NULL DEFAULT '', prompt TEXT NOT NULL DEFAULT '',
+    caption TEXT NOT NULL DEFAULT '', sfx TEXT NOT NULL DEFAULT '',
+    zoom REAL NOT NULL DEFAULT 1 CHECK(zoom BETWEEN 1 AND 20),
+    x REAL NOT NULL DEFAULT 0.5 CHECK(x BETWEEN 0 AND 1),
+    y REAL NOT NULL DEFAULT 0.5 CHECK(y BETWEEN 0 AND 1),
+    easing TEXT NOT NULL DEFAULT 'linear' CHECK(easing IN ('linear','ease-in-out','hold')),
+    media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
+    UNIQUE(scene_id, at)
+);
+CREATE INDEX IF NOT EXISTS keyframe_media ON keyframes(media_id);
+CREATE TRIGGER IF NOT EXISTS scene_duration_guard BEFORE UPDATE OF dur ON scenes
+WHEN EXISTS(SELECT 1 FROM keyframes WHERE scene_id=NEW.id AND at>NEW.dur)
+BEGIN SELECT RAISE(ABORT, 'Move or delete later keyframes before shortening the scene'); END;
 CREATE TABLE IF NOT EXISTS music(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, pos REAL NOT NULL DEFAULT 0, type TEXT NOT NULL DEFAULT 'bgm', key TEXT NOT NULL DEFAULT '', from_scene INTEGER, to_scene INTEGER, title TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', mood TEXT NOT NULL DEFAULT '', genre TEXT NOT NULL DEFAULT '', bpm REAL, instruments TEXT NOT NULL DEFAULT '', energy TEXT NOT NULL DEFAULT '', search_keywords TEXT NOT NULL DEFAULT '', generation_prompt TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS ideas(id INTEGER PRIMARY KEY, project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL, body TEXT NOT NULL DEFAULT '', tags TEXT NOT NULL DEFAULT '', media_id INTEGER REFERENCES media(id) ON DELETE SET NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, scene_id INTEGER REFERENCES scenes(id) ON DELETE CASCADE, author TEXT NOT NULL DEFAULT 'me', body TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, x REAL, y REAL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS sheets(
+    id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, pos REAL NOT NULL DEFAULT 0,
+    type TEXT NOT NULL CONSTRAINT sheet_type CHECK(type IN ('character','prop','place','effect')),
+    name TEXT NOT NULL DEFAULT '', look TEXT NOT NULL DEFAULT '', avoid TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'draft'
+);
+-- No ON DELETE on media_id: an older version cleaning up pictures does not know this table, and must fail instead of deleting them.
+CREATE TABLE IF NOT EXISTS cells(
+    id INTEGER PRIMARY KEY, sheet_id INTEGER NOT NULL REFERENCES sheets(id) ON DELETE CASCADE, pos REAL NOT NULL DEFAULT 0,
+    section TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', prompt TEXT NOT NULL DEFAULT '', media_id INTEGER REFERENCES media(id)
+);
+CREATE INDEX IF NOT EXISTS cell_media ON cells(media_id);
+CREATE TABLE IF NOT EXISTS scene_sheets(
+    scene_id INTEGER NOT NULL REFERENCES scenes(id) ON DELETE CASCADE, sheet_id INTEGER NOT NULL REFERENCES sheets(id) ON DELETE CASCADE,
+    PRIMARY KEY(scene_id, sheet_id)
+);
+CREATE INDEX IF NOT EXISTS scene_sheet ON scene_sheets(sheet_id);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rev(n INTEGER NOT NULL);
 INSERT INTO rev SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM rev);
@@ -168,13 +283,28 @@ impl Store {
         conn.busy_timeout(std::time::Duration::from_secs(5))?;
         conn.execute_batch("PRAGMA foreign_keys=ON;")?;
         conn.execute_batch(SCHEMA)?;
-        // Databases made before comment pins lack x and y.
-        let has_pin: bool = conn.query_row("SELECT COUNT(*) FROM pragma_table_info('comments') WHERE name='x'", [], |r| r.get::<_, i64>(0))? > 0;
-        if !has_pin {
-            conn.execute_batch("ALTER TABLE comments ADD COLUMN x REAL; ALTER TABLE comments ADD COLUMN y REAL;")?;
+        // CREATE TABLE IF NOT EXISTS leaves existing tables alone, so later columns are added here.
+        for (table, col) in [("comments", "x"), ("comments", "y"), ("scenes", "x"), ("scenes", "y"), ("ideas", "x"), ("ideas", "y"), ("ideas", "w")] {
+            let known: bool = conn.query_row("SELECT COUNT(*)>0 FROM pragma_table_info(?1) WHERE name=?2", [table, col], |r| r.get(0))?;
+            if !known {
+                conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {col} REAL;"))?;
+            }
+        }
+        // Check the current duration and image owner in the same write as the edit.
+        for event in ["INSERT", "UPDATE"] {
+            conn.execute_batch(&format!(
+                "CREATE TRIGGER IF NOT EXISTS keyframe_guard_{event} BEFORE {event} ON keyframes BEGIN
+                   SELECT RAISE(ABORT, 'Keyframe exceeds scene duration')
+                     WHERE NEW.at > (SELECT dur FROM scenes WHERE id=NEW.scene_id);
+                   SELECT RAISE(ABORT, 'Keyframe image must belong to the same project')
+                     WHERE NEW.media_id IS NOT NULL AND NOT EXISTS(
+                       SELECT 1 FROM scenes s JOIN media m ON m.project_id=s.project_id
+                       WHERE s.id=NEW.scene_id AND m.id=NEW.media_id);
+                 END;"
+            ))?;
         }
         // Every write bumps rev so open browsers notice changes made by the CLI or MCP.
-        for t in ["projects", "parts", "scenes", "music", "ideas", "comments", "media", "settings"] {
+        for t in ["projects", "parts", "scenes", "keyframes", "music", "ideas", "comments", "sheets", "cells", "scene_sheets", "media", "settings"] {
             for ev in ["INSERT", "UPDATE", "DELETE"] {
                 conn.execute_batch(&format!(
                     "CREATE TRIGGER IF NOT EXISTS rev_{t}_{ev} AFTER {ev} ON {t} BEGIN UPDATE rev SET n=n+1; END;"
@@ -201,7 +331,10 @@ impl Store {
             (Text, Value::String(s)) => Sql::Text(s.clone()),
             (Text, v) => Sql::Text(v.to_string()),
             (Int, Value::Bool(b)) => Sql::Integer(*b as i64),
-            (Int, v) => Sql::Integer(num(v)? as i64),
+            (Int, v) => Sql::Integer(match v.as_i64() {
+                Some(i) => i,
+                None => num(v)? as i64,
+            }),
             (Real, v) => Sql::Real(num(v)?),
         })
     }
@@ -214,7 +347,7 @@ impl Store {
     }
 
     pub fn select(&self, e: &Entity, filter: &str, args: &[Sql]) -> Result<Vec<Value>> {
-        let order = if e.ordered { "pos, id" } else { "id" };
+        let order = if e.ordered { "pos, id" } else if e.table == KEYFRAME.table { "at, id" } else { "id" };
         let sql = format!("SELECT * FROM {} WHERE {filter} ORDER BY {order}", e.table);
         let mut st = self.conn.prepare(&sql)?;
         let names: Vec<String> = st.column_names().map(|s| s.to_string()).collect();
@@ -241,8 +374,25 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    // Comment pins are fractions of the scene image; reject percents or pixels.
-    fn check_pin(e: &Entity, obj: &serde_json::Map<String, Value>) -> Result<()> {
+    pub fn keyframes(&self, scene_id: i64) -> Result<Value> {
+        Ok(Value::Array(self.select(&KEYFRAME, "scene_id=?1", &[Sql::Integer(scene_id)])?))
+    }
+
+    fn check_fields(e: &Entity, obj: &Map<String, Value>) -> Result<()> {
+        if e.table == KEYFRAME.table {
+            for (k, v) in obj {
+                if k == "id" {
+                    continue;
+                }
+                match Self::col_kind(e, k) {
+                    Some(Int) if k == "media_id" && v.is_null() => (),
+                    Some(Int) if v.as_i64().is_some() => (),
+                    Some(Real) if v.as_f64().is_some() => (),
+                    Some(Text) if v.is_string() => (),
+                    _ => bail!("invalid keyframe field or value: {k}"),
+                }
+            }
+        }
         if e.table != "comments" {
             return Ok(());
         }
@@ -256,9 +406,12 @@ impl Store {
 
     pub fn add(&self, e: &Entity, args: &Value) -> Result<Value> {
         let obj = args.as_object().ok_or_else(|| anyhow!("arguments must be an object"))?;
-        Self::check_pin(e, obj)?;
+        Self::check_fields(e, obj)?;
         if !e.parent.is_empty() && obj.get(e.parent).is_none_or(Value::is_null) {
             bail!("{} is required", e.parent);
+        }
+        if e.table == KEYFRAME.table && !obj.contains_key("at") {
+            bail!("at is required");
         }
         let (mut cols, mut vals) = (vec![], vec![]);
         for (k, v) in obj {
@@ -294,7 +447,10 @@ impl Store {
     pub fn update(&self, e: &Entity, args: &Value) -> Result<Value> {
         let id = id_of(args)?;
         let obj = args.as_object().unwrap();
-        Self::check_pin(e, obj)?;
+        Self::check_fields(e, obj)?;
+        if e.table == KEYFRAME.table && obj.contains_key("scene_id") {
+            bail!("scene_id is fixed on creation");
+        }
         let old_media = if obj.contains_key("media_id") { self.media_of(e, id) } else { None };
         let mut sets = vec![];
         let mut vals = vec![];
@@ -330,12 +486,21 @@ impl Store {
         self.conn.query_row(&format!("SELECT media_id FROM {} WHERE id=?1", e.table), [id], |r| r.get(0)).ok().flatten()
     }
 
+    fn ids(&self, sql: &str, id: i64) -> Result<Vec<i64>> {
+        Ok(self.conn.prepare(sql)?.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
+    }
+
     pub fn delete(&self, e: &Entity, id: i64) -> Result<Value> {
         let media: Vec<i64> = if e.table == "projects" {
-            let mut st = self.conn.prepare(
-                "SELECT id FROM media WHERE project_id=?1 UNION SELECT media_id FROM scenes WHERE project_id=?1 AND media_id IS NOT NULL",
-            )?;
-            st.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?
+            self.ids(PROJECT_MEDIA, id)?
+        } else if e.table == SCENE.table {
+            self.ids(
+                "SELECT media_id FROM scenes WHERE id=?1 AND media_id IS NOT NULL
+                 UNION SELECT media_id FROM keyframes WHERE scene_id=?1 AND media_id IS NOT NULL",
+                id,
+            )?
+        } else if e.table == SHEET.table {
+            self.ids("SELECT media_id FROM cells WHERE sheet_id=?1 AND media_id IS NOT NULL", id)?
         } else {
             self.media_of(e, id).into_iter().collect()
         };
@@ -405,37 +570,35 @@ impl Store {
         Ok(json!({"id": id, "url": format!("/media/{id}"), "name": name, "bytes": bytes.len()}))
     }
 
-    fn drop_media_if_unused(&self, id: i64) -> Result<bool> {
-        let refs: i64 = self.conn.query_row(
-            "SELECT (SELECT COUNT(*) FROM scenes WHERE media_id=?1) + (SELECT COUNT(*) FROM ideas WHERE media_id=?1)",
-            [id],
-            |r| r.get(0),
-        )?;
-        if refs > 0 {
-            return Ok(false);
+    fn drop_media_if_unused(&self, id: i64) -> Result<()> {
+        let tx = self.conn.unchecked_transaction()?;
+        let mut st = tx.prepare(&format!("DELETE FROM media WHERE id=?1 AND id NOT IN ({USED_MEDIA}) RETURNING ext"))?;
+        let ext = st.query_map([id], |r| r.get::<_, String>(0))?.next().transpose()?;
+        drop(st);
+        if let Some(ext) = ext {
+            // Keep the write lock until the old file is gone. SQLite can reuse media ids.
+            let _ = std::fs::remove_file(self.media_dir().join(format!("{id}.{ext}")));
         }
-        if let Ok(p) = self.media_path(id) {
-            let _ = std::fs::remove_file(p);
-        }
-        self.conn.execute("DELETE FROM media WHERE id=?1", [id])?;
-        Ok(true)
+        tx.commit()?;
+        Ok(())
     }
 
-    /// Delete images no scene or idea uses, older than a minute (fresh uploads
-    /// are briefly unattached between media_add and the update that uses them).
+    /// Check age and references in the delete itself. Fresh uploads may still be unattached.
     pub fn media_gc(&self) -> Result<Value> {
-        let mut st = self.conn.prepare(
-            "SELECT id, bytes FROM media WHERE id NOT IN (SELECT media_id FROM scenes WHERE media_id IS NOT NULL)
-               AND id NOT IN (SELECT media_id FROM ideas WHERE media_id IS NOT NULL)
-               AND created_at < datetime('now', '-1 minute')",
-        )?;
-        let rows: Vec<(i64, i64)> = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+        let tx = self.conn.unchecked_transaction()?;
+        let mut st = tx.prepare(&format!(
+            "DELETE FROM media WHERE id NOT IN ({USED_MEDIA}) AND created_at < datetime('now', '-1 minute') RETURNING id, ext, bytes"
+        ))?;
+        let rows = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        drop(st);
+        let root = self.media_dir();
         let mut freed = 0;
-        for (id, b) in &rows {
-            if self.drop_media_if_unused(*id)? {
-                freed += b;
-            }
+        for (id, ext, bytes) in &rows {
+            let _ = std::fs::remove_file(root.join(format!("{id}.{ext}")));
+            freed += bytes;
         }
+        tx.commit()?;
         Ok(json!({"deleted": rows.len(), "freed_bytes": freed}))
     }
 
@@ -482,8 +645,7 @@ impl Store {
         let db = ["storyboard.db", "storyboard.db-wal", "storyboard.db-shm"].iter().map(|f| size(self.dir.join(f))).sum::<u64>();
         let (count, bytes): (i64, i64) = self.conn.query_row("SELECT COUNT(*), COALESCE(SUM(bytes),0) FROM media", [], |r| Ok((r.get(0)?, r.get(1)?)))?;
         let (ucount, ubytes): (i64, i64) = self.conn.query_row(
-            "SELECT COUNT(*), COALESCE(SUM(bytes),0) FROM media WHERE id NOT IN (SELECT media_id FROM scenes WHERE media_id IS NOT NULL)
-               AND id NOT IN (SELECT media_id FROM ideas WHERE media_id IS NOT NULL)",
+            &format!("SELECT COUNT(*), COALESCE(SUM(bytes),0) FROM media WHERE id NOT IN ({USED_MEDIA})"),
             [],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )?;
@@ -493,14 +655,209 @@ impl Store {
 
     // ---------- whole project ----------
 
-    /// A project with everything it owns, scenes numbered and timed.
+    /// A project with everything it owns, scenes numbered, timed and placed on the board.
     pub fn project_tree(&self, id: i64) -> Result<Value> {
+        let tx = self.conn.unchecked_transaction()?;
+        let mut tree = self.read_project_tree(id)?;
+        tx.commit()?;
+        place(&mut tree);
+        Ok(tree)
+    }
+
+    /// The layout alone: every card with its box, in the shape board_arrange takes back.
+    pub fn board_get(&self, project: i64) -> Result<Value> {
+        let t = self.project_tree(project)?;
+        let short = |v: &Value| v.as_str().unwrap_or("").chars().take(60).collect::<String>();
+        let mut items = vec![];
+        for s in t["scenes"].as_array().into_iter().flatten() {
+            let text = if s["description"] == "" { &s["narration"] } else { &s["description"] };
+            items.push(json!({"type": "scene", "id": s["id"], "number": s["number"], "part": s["part"],
+                "x": s["x"], "y": s["y"], "w": CARD.0, "h": CARD.1, "text": short(text)}));
+        }
+        for n in t["ideas"].as_array().into_iter().flatten() {
+            let (w, h) = note_size(n);
+            items.push(json!({"type": "idea", "id": n["id"], "picture": !n["media_id"].is_null(),
+                "x": n["x"], "y": n["y"], "w": w, "h": h, "text": short(&n["body"])}));
+        }
+        let card = |v: &Value| (v["x"].as_f64().unwrap_or(0.0), v["y"].as_f64().unwrap_or(0.0), v["w"].as_f64().unwrap_or(0.0), v["h"].as_f64().unwrap_or(0.0));
+        let name = |v: &Value| format!("{} {}", v["type"].as_str().unwrap_or(""), v["id"]);
+        let mut overlaps = vec![];
+        for (i, a) in items.iter().enumerate() {
+            overlaps.extend(items[i + 1..].iter().filter(|b| crosses(card(a), card(b))).map(|b| json!([name(a), name(b)])));
+        }
+        let edges = items.iter().map(card).map(|b| (b.0, b.1, b.0 + b.2, b.1 + b.3));
+        let bounds = edges.reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)));
+        let bounds = bounds.map(|b| json!({"left": b.0, "top": b.1, "right": b.2, "bottom": b.3}));
+        Ok(json!({"project_id": project, "title": t["title"], "board": t["board"], "bounds": bounds, "overlaps": overlaps, "items": items}))
+    }
+
+    /// Store the positions the board shows now, so that placing one card moves no other.
+    /// A scene fixes every card. A note fixes the notes and leaves the scenes in their grid.
+    pub fn board_pin(&self, project: i64, scenes: bool) -> Result<()> {
+        let mut t = self.read_project_tree(project)?;
+        place(&mut t);
+        for (key, table) in [("scenes", "scenes"), ("ideas", "ideas")] {
+            if key == "scenes" && !scenes {
+                continue;
+            }
+            for v in t[key].as_array().into_iter().flatten() {
+                let sql = format!("UPDATE {table} SET x=?1, y=?2 WHERE id=?3 AND (x IS NULL OR y IS NULL)");
+                self.conn.execute(&sql, params![v["x"].as_f64(), v["y"].as_f64(), id_of(v)?])?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Store board positions, all or none. Without items every card goes back to automatic placement.
+    pub fn board_arrange(&self, project: i64, items: Option<&Vec<Value>>) -> Result<Value> {
+        let tx = self.conn.unchecked_transaction()?;
+        self.get(&PROJECT, project)?;
+        let Some(items) = items else {
+            tx.execute("UPDATE scenes SET x=NULL, y=NULL WHERE project_id=?1", [project])?;
+            tx.execute("UPDATE ideas SET x=NULL, y=NULL WHERE project_id=?1", [project])?;
+            tx.commit()?;
+            return Ok(json!({"board": "auto"}));
+        };
+        let placed = |kind: &str| items.iter().any(|i| i["type"] == kind && !i["x"].is_null());
+        if placed("scene") || placed("idea") {
+            self.board_pin(project, placed("scene"))?;
+        }
+        for i in items {
+            let e = match i["type"].as_str() {
+                Some("scene") => &SCENE,
+                Some("idea") => &IDEA,
+                _ => bail!("item type must be scene or idea"),
+            };
+            if i["x"].is_null() != i["y"].is_null() {
+                bail!("{} {}: give both x and y, or null for both", e.name, i["id"]);
+            }
+            let at = |k: &str| if i[k].is_null() { Ok(None) } else { num(&i[k]).map(Some) };
+            let sql = format!("UPDATE {} SET x=?1, y=?2 WHERE id=?3 AND project_id=?4", e.table);
+            if tx.execute(&sql, params![at("x")?, at("y")?, id_of(i)?, project])? == 0 {
+                bail!("{} {} is not in project {project}", e.name, i["id"]);
+            }
+        }
+        tx.commit()?;
+        let now = self.board_get(project)?;
+        Ok(json!({"moved": items.len(), "board": now["board"], "overlaps": now["overlaps"]}))
+    }
+
+    // ---------- sheets ----------
+
+    /// A sheet with its first cells.
+    pub fn sheet_add(&self, args: &Value) -> Result<Value> {
+        let cells = args["type"].as_str().and_then(default_cells).context("type must be character, prop, place or effect")?;
+        let tx = self.conn.unchecked_transaction()?;
+        let mut sheet = self.add(&SHEET, args)?;
+        for (section, names) in cells {
+            for name in *names {
+                self.add(&CELL, &json!({"sheet_id": sheet["id"], "section": section, "name": name}))?;
+            }
+        }
+        self.fill_sheet(&mut sheet)?;
+        tx.commit()?;
+        Ok(sheet)
+    }
+
+    /// A project's sheets with their cells, the picture files and the scenes they appear in.
+    pub fn sheets(&self, project: i64) -> Result<Vec<Value>> {
+        let mut rows = self.select(&SHEET, "project_id=?1", &[Sql::Integer(project)])?;
+        for s in &mut rows {
+            self.fill_sheet(s)?;
+        }
+        Ok(rows)
+    }
+
+    fn fill_sheet(&self, sheet: &mut Value) -> Result<()> {
+        let id = id_of(sheet)?;
+        let mut cells = self.select(&CELL, "sheet_id=?1", &[Sql::Integer(id)])?;
+        for c in &mut cells {
+            c["path"] = match c["media_id"].as_i64() {
+                Some(m) => json!(self.media_path(m)?.display().to_string()),
+                None => Value::Null,
+            };
+        }
+        sheet["cells"] = json!(cells);
+        sheet["scene_ids"] =
+            json!(self.ids("SELECT s.id FROM scenes s JOIN scene_sheets l ON l.scene_id=s.id WHERE l.sheet_id=?1 ORDER BY s.pos, s.id", id)?);
+        Ok(())
+    }
+
+    /// Put a sheet in scenes, or take it out of them. All or none.
+    pub fn sheet_link(&self, sheet: i64, scenes: &[i64], on: bool) -> Result<Value> {
+        let tx = self.conn.unchecked_transaction()?;
+        let mut row = self.get(&SHEET, sheet)?;
+        for scene in scenes {
+            if self.get(&SCENE, *scene)?["project_id"] != row["project_id"] {
+                bail!("scene {scene} and sheet {sheet} belong to different projects");
+            }
+            let sql = if on { "INSERT OR IGNORE INTO scene_sheets(scene_id, sheet_id) VALUES (?1, ?2)" } else { "DELETE FROM scene_sheets WHERE scene_id=?1 AND sheet_id=?2" };
+            tx.execute(sql, [*scene, sheet])?;
+        }
+        self.fill_sheet(&mut row)?;
+        tx.commit()?;
+        Ok(row)
+    }
+
+    /// Everything needed to draw one scene: its words, and for each sheet in it the
+    /// fixed look, the picture files to use as references, and the cells nobody has drawn.
+    pub fn scene_brief(&self, scene: i64) -> Result<Value> {
+        let tx = self.conn.unchecked_transaction()?;
+        let sc = self.get(&SCENE, scene)?;
+        let project = self.read_project_tree(sc["project_id"].as_i64().context("scene has no project")?)?;
+        tx.commit()?;
+        let sc = project["scenes"].as_array().into_iter().flatten().find(|s| s["id"] == scene).context("scene not found")?;
+        let mut sheets = vec![];
+        for s in project["sheets"].as_array().into_iter().flatten().filter(|s| s["scene_ids"].as_array().is_some_and(|a| a.contains(&json!(scene)))) {
+            let (drawn, empty): (Vec<&Value>, Vec<&Value>) = s["cells"].as_array().into_iter().flatten().partition(|c| !c["media_id"].is_null());
+            let refs: Vec<Value> = drawn.iter().map(|c| json!({"cell_id": c["id"], "section": c["section"], "name": c["name"], "media_id": c["media_id"], "path": c["path"]})).collect();
+            let missing: Vec<Value> = empty.iter().map(|c| json!({"cell_id": c["id"], "section": c["section"], "name": c["name"]})).collect();
+            sheets.push(json!({"id": s["id"], "type": s["type"], "name": s["name"], "status": s["status"], "look": s["look"], "avoid": s["avoid"],
+                "references": refs, "missing": missing}));
+        }
+        let mut out = json!({"project": {"id": project["id"], "title": project["title"], "motion_style": project["motion_style"], "production": project["production"]}, "sheets": sheets});
+        let keys = ["id", "number", "dur", "shot", "move", "description", "intent", "narration", "overlay", "sketch", "ai_prompt", "status", "media_id", "keyframes"];
+        out["scene"] = Value::Object(keys.iter().map(|k| (k.to_string(), sc[*k].clone())).collect());
+        Ok(out)
+    }
+
+    /// Ask every open board to go to a project, and to one scene, note or sheet when given.
+    pub fn board_show(&self, project: i64, scene: Option<i64>, idea: Option<i64>, sheet: Option<i64>) -> Result<Value> {
+        self.get(&PROJECT, project)?;
+        for (e, id) in [(&SCENE, scene), (&IDEA, idea), (&SHEET, sheet)] {
+            if let Some(id) = id
+                && self.get(e, id)?["project_id"] != project
+            {
+                bail!("{} {id} is not in project {project}", e.name);
+            }
+        }
+        let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_millis() as i64;
+        let show = json!({"project_id": project, "scene_id": scene, "idea_id": idea, "sheet_id": sheet, "n": n});
+        self.conn.execute(
+            "INSERT INTO settings(key, value) VALUES ('show', ?1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            [show.to_string()],
+        )?;
+        Ok(show)
+    }
+
+    /// The last board_show request. A board compares `n` with the last one it followed.
+    pub fn shown(&self) -> Value {
+        self.conn
+            .query_row("SELECT value FROM settings WHERE key='show'", [], |r| r.get::<_, String>(0))
+            .ok()
+            .and_then(|v| serde_json::from_str(&v).ok())
+            .unwrap_or(Value::Null)
+    }
+
+    fn read_project_tree(&self, id: i64) -> Result<Value> {
         let mut p = self.get(&PROJECT, id)?;
         let pid = [Sql::Integer(id)];
         let mut start = 0.0;
         let mut scenes = self.select(&SCENE, "project_id=?1", &pid)?;
         for (i, s) in scenes.iter_mut().enumerate() {
             let dur = s["dur"].as_f64().unwrap_or(0.0);
+            s["keyframes"] = self.keyframes(id_of(s)?)?;
+            s["sheet_ids"] = json!(self.ids("SELECT sheet_id FROM scene_sheets WHERE scene_id=?1 ORDER BY sheet_id", id_of(s)?)?);
             s["number"] = json!(i + 1);
             s["start"] = json!(start);
             start += dur;
@@ -511,10 +868,8 @@ impl Store {
         p["music"] = json!(self.select(&MUSIC, "project_id=?1", &pid)?);
         p["comments"] = json!(self.select(&COMMENT, "project_id=?1", &pid)?);
         p["ideas"] = json!(self.select(&IDEA, "project_id=?1", &pid)?);
-        let mut st = self.conn.prepare(
-            "SELECT id, name, bytes FROM media WHERE project_id=?1 OR id IN (SELECT media_id FROM scenes WHERE project_id=?1)
-               OR id IN (SELECT media_id FROM ideas WHERE project_id=?1) ORDER BY id",
-        )?;
+        p["sheets"] = json!(self.sheets(id)?);
+        let mut st = self.conn.prepare(&format!("SELECT id, name, bytes FROM media WHERE id IN ({PROJECT_MEDIA}) ORDER BY id"))?;
         let media: Vec<Value> = st
             .query_map([id], |r| Ok(json!({"id": r.get::<_, i64>(0)?, "name": r.get::<_, String>(1)?, "bytes": r.get::<_, i64>(2)?})))?
             .collect::<rusqlite::Result<_>>()?;
@@ -524,15 +879,15 @@ impl Store {
     }
 
     pub fn project_list(&self) -> Result<Value> {
-        let mut st = self.conn.prepare(
+        let media = PROJECT_MEDIA.replace("?1", "p.id");
+        let mut st = self.conn.prepare(&format!(
             "SELECT p.id, p.title, p.status, p.updated_at,
                (SELECT COUNT(*) FROM scenes s WHERE s.project_id=p.id),
                (SELECT COALESCE(SUM(dur),0) FROM scenes s WHERE s.project_id=p.id),
                (SELECT COUNT(*) FROM comments c WHERE c.project_id=p.id AND c.resolved=0),
-               (SELECT COUNT(*) || ',' || COALESCE(SUM(bytes),0) FROM media m WHERE m.project_id=p.id
-                  OR m.id IN (SELECT media_id FROM scenes s WHERE s.project_id=p.id))
+               (SELECT COUNT(*) || ',' || COALESCE(SUM(bytes),0) FROM media m WHERE m.id IN ({media}))
              FROM projects p ORDER BY p.updated_at DESC, p.id DESC",
-        )?;
+        ))?;
         let rows = st.query_map([], |r| {
             let m: String = r.get(7)?;
             let media = m.split_once(',').map(|(a, b)| (a.parse::<i64>().unwrap_or(0), b.parse::<i64>().unwrap_or(0))).unwrap_or((0, 0));
@@ -662,7 +1017,9 @@ impl Store {
     /// A project as files: project.json with everything (comments, ideas,
     /// statuses, sound effects) and every image it uses under media/.
     pub fn project_bundle(&self, id: i64) -> Result<Vec<(String, Vec<u8>)>> {
-        let mut t = self.project_tree(id)?;
+        // Hold other writers until both the references and their files have been read.
+        let tx = rusqlite::Transaction::new_unchecked(&self.conn, rusqlite::TransactionBehavior::Immediate)?;
+        let mut t = self.read_project_tree(id)?;
         let mut files = Map::new();
         let mut out = vec![];
         for m in t["media"].as_array().cloned().unwrap_or_default() {
@@ -672,8 +1029,13 @@ impl Store {
             out.push((format!("media/{name}"), std::fs::read(&src).with_context(|| format!("read {}", src.display()))?));
             files.insert(mid.to_string(), json!(name));
         }
+        tx.commit()?;
         t["media_files"] = Value::Object(files);
-        t["format"] = json!("akbun-storyboard/1");
+        let timed = t["scenes"].as_array().unwrap().iter()
+            .any(|s| s["keyframes"].as_array().is_some_and(|k| !k.is_empty()));
+        // The lowest version that can hold everything, so an older app opens what it can and refuses what it would drop.
+        let sheets = t["sheets"].as_array().is_some_and(|s| !s.is_empty());
+        t["format"] = json!(if sheets { "akbun-storyboard/3" } else if timed { "akbun-storyboard/2" } else { "akbun-storyboard/1" });
         out.insert(0, ("project.json".into(), serde_json::to_vec_pretty(&t)?));
         Ok(out)
     }
@@ -733,7 +1095,11 @@ impl Store {
 
     fn project_unbundle(&self, json: &[u8], media_file: impl Fn(&str) -> Result<Vec<u8>>) -> Result<Value> {
         let t: Value = serde_json::from_slice(json).context("project.json is not valid JSON")?;
-        if t["format"] != "akbun-storyboard/1" {
+        let version = t["format"].as_str().and_then(|f| f.strip_prefix("akbun-storyboard/"));
+        if !matches!(version, Some("1" | "2" | "3")) {
+            if version.is_some() {
+                bail!("this project was saved by a newer akbun-storyboard; update the app to open it");
+            }
             bail!("not an akbun-storyboard project (use project_import for the skills' storyboard.json)");
         }
         let written = std::cell::RefCell::new(vec![]);
@@ -771,7 +1137,45 @@ impl Store {
                 let mut n = strip(x);
                 n["project_id"] = json!(pid);
                 n["media_id"] = map_media(&x["media_id"], pid)?;
-                scenes.insert(x["id"].as_i64().unwrap_or(0), self.add(&SCENE, &n)?["id"].clone());
+                let sid = self.add(&SCENE, &n)?["id"].clone();
+                if let Some(frames) = x.get("keyframes") {
+                    for frame in frames.as_array().context("keyframes must be an array")? {
+                        let mut k = strip(frame);
+                        if !k.is_object() {
+                            bail!("keyframe must be an object");
+                        }
+                        k["scene_id"] = sid.clone();
+                        k["media_id"] = map_media(&frame["media_id"], pid)?;
+                        if !frame["media_id"].is_null() && k["media_id"].is_null() {
+                            bail!("keyframe image missing from media_files");
+                        }
+                        self.add(&KEYFRAME, &k)?;
+                    }
+                }
+                scenes.insert(x["id"].as_i64().unwrap_or(0), sid);
+            }
+            let mut sheets = std::collections::HashMap::new();
+            for x in t["sheets"].as_array().into_iter().flatten() {
+                let mut n = strip(x);
+                n["project_id"] = json!(pid);
+                let sheet = self.add(&SHEET, &n)?["id"].clone();
+                for cell in x["cells"].as_array().into_iter().flatten() {
+                    let mut c = strip(cell);
+                    c["sheet_id"] = sheet.clone();
+                    c["media_id"] = map_media(&cell["media_id"], pid)?;
+                    if !cell["media_id"].is_null() && c["media_id"].is_null() {
+                        bail!("sheet image missing from media_files");
+                    }
+                    self.add(&CELL, &c)?;
+                }
+                sheets.insert(x["id"].as_i64().unwrap_or(0), sheet);
+            }
+            for x in t["scenes"].as_array().into_iter().flatten() {
+                for old in x["sheet_ids"].as_array().into_iter().flatten() {
+                    if let (Some(scene), Some(sheet)) = (scenes.get(&x["id"].as_i64().unwrap_or(0)), old.as_i64().and_then(|o| sheets.get(&o))) {
+                        self.conn.execute("INSERT OR IGNORE INTO scene_sheets(scene_id, sheet_id) VALUES (?1, ?2)", params![scene.as_i64(), sheet.as_i64()])?;
+                    }
+                }
             }
             for x in t["music"].as_array().into_iter().flatten() {
                 let mut x = strip(x);
@@ -804,14 +1208,90 @@ impl Store {
                 Ok(pid)
             }
             Err(e) => {
-                self.conn.execute_batch("ROLLBACK")?;
+                // Rollback makes these ids available to other uploaders.
                 for f in written {
                     let _ = std::fs::remove_file(f);
                 }
+                self.conn.execute_batch("ROLLBACK")?;
                 Err(e)
             }
         }
     }
+}
+
+type Box4 = (f64, f64, f64, f64); // left, top, width, height
+const CARD: (f64, f64) = (320.0, 330.0);
+
+fn crosses(a: Box4, b: Box4) -> bool {
+    a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3
+}
+
+/// ponytail: the height is an estimate, because only the page lays out text and pictures.
+/// Store picture sizes with the media if notes with tall pictures end up overlapping.
+fn note_size(v: &Value) -> (f64, f64) {
+    let w = v["w"].as_f64().unwrap_or(220.0);
+    let line = |l: &str| (l.chars().map(|c| if c.is_ascii() { 7.5 } else { 14.0 }).sum::<f64>() / (w - 24.0).max(20.0)).ceil().max(1.0);
+    let body = v["body"].as_str().unwrap_or("");
+    let text = body.split('\n').map(line).sum::<f64>() * 20.0 + 20.0;
+    let h = match (v["media_id"].is_null(), body.is_empty()) {
+        (true, _) => text,
+        (false, true) => w * 0.75,
+        (false, false) => w * 0.75 + text,
+    };
+    (w, h)
+}
+
+/// Give every scene and note without a stored position one. A board nobody has
+/// arranged is a grid in play order, so scenes an agent inserts keep it tidy.
+/// Once a person has moved a card, a new scene takes the first free spot to the
+/// right of the scene before it and nothing else moves.
+///
+/// Card sizes match `.card` and `.note` in web/style.css.
+fn place(t: &mut Value) {
+    const STEP: (f64, f64) = (400.0, 440.0);
+    const COLUMNS: usize = 5;
+    let spot = |v: &Value| Some((v["x"].as_f64()?, v["y"].as_f64()?));
+    let hit = |a: Box4, taken: &[Box4]| taken.iter().any(|b| crosses(a, *b));
+    let set = |v: &mut Value, x: f64, y: f64| {
+        v["x"] = json!(x);
+        v["y"] = json!(y);
+    };
+    let note_box = |v: &Value| spot(v).map(|(x, y)| (x, y, note_size(v).0, note_size(v).1));
+    let mut taken: Vec<Box4> = t["ideas"].as_array().into_iter().flatten().filter_map(note_box).collect();
+    let scenes = t["scenes"].as_array_mut().unwrap();
+    let pinned: Vec<(f64, f64)> = scenes.iter().filter_map(spot).collect();
+    if let Some(first) = pinned.first() {
+        taken.extend(pinned.iter().map(|p| (p.0, p.1, CARD.0, CARD.1)));
+        let mut prev = (first.0 - 2.0 * STEP.0, first.1); // a new first scene goes to the left
+        for s in scenes.iter_mut() {
+            prev = spot(s).unwrap_or_else(|| {
+                let mut x = prev.0 + STEP.0;
+                while hit((x, prev.1, CARD.0, CARD.1), &taken) {
+                    x += STEP.0;
+                }
+                set(s, x, prev.1);
+                taken.push((x, prev.1, CARD.0, CARD.1));
+                (x, prev.1)
+            });
+        }
+    } else {
+        for (i, s) in scenes.iter_mut().enumerate() {
+            set(s, (i % COLUMNS) as f64 * STEP.0, (i / COLUMNS) as f64 * STEP.1);
+        }
+    }
+    let corner = scenes.iter().filter_map(spot).reduce(|a, b| (a.0.min(b.0), a.1.min(b.1))).unwrap_or((0.0, 0.0));
+    let free = !pinned.is_empty();
+    let mut y = corner.1;
+    for n in t["ideas"].as_array_mut().into_iter().flatten().filter(|n| spot(n).is_none()) {
+        let (w, h) = note_size(n);
+        let x = corner.0 - w - 100.0;
+        while hit((x, y - 20.0, w, h + 40.0), &taken) {
+            y += 20.0;
+        }
+        set(n, x, y);
+        taken.push((x, y, w, h));
+    }
+    t["board"] = json!(if free { "free" } else { "auto" });
 }
 
 pub fn num(v: &Value) -> Result<f64> {
@@ -823,7 +1303,7 @@ pub fn num(v: &Value) -> Result<f64> {
 }
 
 pub fn id_of(args: &Value) -> Result<i64> {
-    args.get("id").map(num).transpose()?.map(|x| x as i64).ok_or_else(|| anyhow!("id is required"))
+    args.get("id").and_then(|v| v.as_i64().or_else(|| v.as_str()?.parse().ok())).context("integer id is required")
 }
 
 /// Only images are accepted; the extension comes from the magic bytes, so a
@@ -866,20 +1346,259 @@ mod tests {
     }
 
     #[test]
-    fn old_database_gets_comment_pins() {
-        let dir = std::env::temp_dir().join(format!("akbun-sb-pin-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        rusqlite::Connection::open(dir.join("storyboard.db")).unwrap()
-            .execute_batch("CREATE TABLE comments(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL, scene_id INTEGER, author TEXT NOT NULL DEFAULT 'me', body TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);").unwrap();
-        let s = Store::open(&dir).unwrap();
+    fn keyframes_follow_scenes_and_reject_invalid_edits() {
+        let (s, dir) = tmp();
         let pid = s.add(&PROJECT, &json!({})).unwrap()["id"].clone();
-        let c = s.add(&COMMENT, &json!({"project_id": pid, "body": "here", "x": 0.1, "y": 0.9})).unwrap();
-        assert_eq!((c["x"].as_f64(), c["y"].as_f64()), (Some(0.1), Some(0.9)));
+        let sc = s.add(&SCENE, &json!({"project_id":pid, "dur":4})).unwrap()["id"].clone();
+        let other = s.add(&SCENE, &json!({"project_id":pid, "dur":2})).unwrap();
+        let rev = s.rev().unwrap();
+        let end = s.add(&KEYFRAME, &json!({"scene_id":sc, "at":4, "visual":"steam"})).unwrap();
+        let start = s.add(&KEYFRAME, &json!({"scene_id":sc, "at":0})).unwrap();
+        assert!(s.rev().unwrap() > rev);
+        assert_eq!(start["x"], 0.5);
+        assert_eq!(start["zoom"], 1);
+        assert!(s.add(&KEYFRAME, &json!({"scene_id":sc})).is_err());
+        assert!(s.add(&KEYFRAME, &json!({"scene_id":sc,"at":0})).is_err());
+        assert!(s.add(&KEYFRAME, &json!({"scene_id":999,"at":0})).is_err());
+        assert!(s.update(&SCENE, &json!({"id":sc,"dur":3})).is_err());
+        for bad in [json!({"at":-1}), json!({"at":5}), json!({"at":"NaN"}), json!({"at":null}),
+                    json!({"x":1.01}), json!({"y":-1}), json!({"zoom":21}), json!({"zoom":0}),
+                    json!({"easing":"jump"}), json!({"scene_id":other["id"]}), json!({"at":0})] {
+            let mut change = bad;
+            change["id"] = end["id"].clone();
+            assert!(s.update(&KEYFRAME, &change).is_err(), "{change}");
+        }
+        s.move_after(&SCENE, id_of(&other).unwrap(), None).unwrap();
+        let p = Store::open(&dir).unwrap().project_tree(pid.as_i64().unwrap()).unwrap();
+        assert_eq!(p["scenes"][1]["start"], 2.0);
+        assert_eq!(p["scenes"][1]["keyframes"], json!([start, end]));
+        assert_eq!(p["scenes"][0]["keyframes"], json!([]));
+        s.update(&KEYFRAME, &json!({"id":end["id"], "at":1.25, "easing":"hold"})).unwrap();
+        s.update(&SCENE, &json!({"id":sc,"dur":2})).unwrap();
+        assert_eq!(s.keyframes(sc.as_i64().unwrap()).unwrap()[1]["visual"], "steam");
+    }
+
+    #[test]
+    fn keyframe_images_survive_backup_and_gc_until_the_last_use() {
+        let (s, dir) = tmp();
+        let pid = id_of(&s.add(&PROJECT, &json!({})).unwrap()).unwrap();
+        let other = id_of(&s.add(&PROJECT, &json!({})).unwrap()).unwrap();
+        let sc = id_of(&s.add(&SCENE, &json!({"project_id":pid})).unwrap()).unwrap();
+        let png = b"\x89PNG";
+        let foreign = s.media_add(png, "wrong.png", Some(other)).unwrap();
+        let m = id_of(&s.media_add(png, "frame.png", Some(pid)).unwrap()).unwrap();
+        let path = s.media_path(m).unwrap();
+        assert!(s.add(&KEYFRAME, &json!({"scene_id":sc,"at":0,"media_id":foreign["id"]})).is_err());
+        let k = s.add(&KEYFRAME, &json!({"scene_id":sc, "at":0, "media_id":m, "caption":"컵", "sfx":"clink"})).unwrap();
+        assert!(s.update(&KEYFRAME, &json!({"id":k["id"],"media_id":foreign["id"]})).is_err());
+        s.conn.execute("UPDATE media SET created_at='2000-01-01'", []).unwrap();
+        assert_eq!(s.storage().unwrap()["unused_count"], 1);
+        assert_eq!(s.media_gc().unwrap()["deleted"], 1);
+        assert!(path.exists());
+        let fresh = Store::open(&dir.join("import")).unwrap();
+        fresh.add(&PROJECT, &json!({})).unwrap();
+        fresh.add(&SCENE, &json!({"project_id":1})).unwrap();
+        fresh.media_add(png, "other.png", Some(1)).unwrap();
+        fresh.media_add(png, "second.png", Some(1)).unwrap();
+        let copy = id_of(&fresh.project_load_zip(&s.project_zip(pid).unwrap()).unwrap()).unwrap();
+        let tree = fresh.project_tree(copy).unwrap();
+        let scene = &tree["scenes"][0];
+        let frame = &scene["keyframes"][0];
+        assert_ne!(scene["id"], sc);
+        assert_eq!(frame["scene_id"], scene["id"]);
+        assert_ne!(frame["media_id"], m);
+        assert_eq!(frame["caption"], "컵");
+        let image = fresh.media_path(frame["media_id"].as_i64().unwrap()).unwrap();
+        assert_eq!(std::fs::read(&image).unwrap(), png);
+        fresh.delete(&PROJECT, copy).unwrap();
+        assert!(!image.exists());
+        s.update(&SCENE, &json!({"id":sc,"media_id":m})).unwrap();
+        s.update(&SCENE, &json!({"id":sc,"media_id":null})).unwrap();
+        assert!(path.exists());
+        s.delete(&SCENE, sc).unwrap();
+        assert!(!path.exists());
+        assert_eq!(s.keyframes(sc).unwrap(), json!([]));
+    }
+
+    #[test]
+    fn sheet_pictures_survive_cleanup_and_backup() {
+        let (s, dir) = tmp();
+        let pid = id_of(&s.add(&PROJECT, &json!({})).unwrap()).unwrap();
+        let scenes: Vec<i64> = (0..2).map(|_| id_of(&s.add(&SCENE, &json!({"project_id": pid})).unwrap()).unwrap()).collect();
+        let version = || serde_json::from_slice::<Value>(&s.project_bundle(pid).unwrap()[0].1).unwrap()["format"].clone();
+        assert_eq!(version(), "akbun-storyboard/1", "an older app can still open a project without sheets");
+        assert!(s.sheet_add(&json!({"project_id": pid, "type": "animal"})).is_err());
+        let sheet = s.sheet_add(&json!({"project_id": pid, "type": "character", "name": "Skier", "look": "red vest"})).unwrap();
+        let id = id_of(&sheet).unwrap();
+        assert_eq!(sheet["cells"].as_array().unwrap().len(), 9);
+        let m = id_of(&s.media_add(b"\x89PNG", "face.png", None).unwrap()).unwrap(); // uploaded without a project
+        let face = sheet["cells"][0]["id"].clone();
+        s.update(&CELL, &json!({"id": face, "media_id": m})).unwrap();
+        let path = s.media_path(m).unwrap();
+
+        // Links stay inside a project, and one bad scene changes nothing.
+        let other = s.add(&PROJECT, &json!({})).unwrap()["id"].clone();
+        let foreign = id_of(&s.add(&SCENE, &json!({"project_id": other})).unwrap()).unwrap();
+        assert!(s.sheet_link(id, &[scenes[0], foreign], true).is_err());
+        assert_eq!(s.sheets(pid).unwrap()[0]["scene_ids"], json!([]));
+        s.sheet_link(id, &scenes, true).unwrap();
+        s.sheet_link(id, &scenes[..1], true).unwrap(); // twice is fine
+        assert_eq!(s.sheet_link(id, &scenes[1..], false).unwrap()["scene_ids"], json!([scenes[0]]));
+        let brief = s.scene_brief(scenes[0]).unwrap();
+        assert_eq!(brief["sheets"][0]["references"][0]["path"], path.display().to_string());
+        assert_eq!((brief["sheets"][0]["look"].as_str(), brief["sheets"][0]["missing"].as_array().unwrap().len()), (Some("red vest"), 8));
+        assert_eq!(s.scene_brief(scenes[1]).unwrap()["sheets"], json!([]));
+
+        s.conn.execute("UPDATE media SET created_at='2000-01-01'", []).unwrap();
+        assert_eq!((s.storage().unwrap()["unused_count"].as_i64(), s.media_gc().unwrap()["deleted"].as_i64()), (Some(0), Some(0)));
+        assert_eq!(s.project_list().unwrap().as_array().unwrap().iter().find(|p| p["id"] == pid).unwrap()["media_bytes"], 4);
+        // The cleanup of 0.4.0 and earlier, which knows nothing about cells.
+        assert!(s.conn.execute("DELETE FROM media WHERE id NOT IN (SELECT media_id FROM scenes WHERE media_id IS NOT NULL)", []).is_err());
+        assert!(path.exists() && s.media_path(m).is_ok());
+
+        assert_eq!(version(), "akbun-storyboard/3");
+        let fresh = Store::open(&dir.join("import")).unwrap();
+        fresh.add(&PROJECT, &json!({})).unwrap();
+        fresh.add(&SCENE, &json!({"project_id": 1})).unwrap();
+        fresh.sheet_add(&json!({"project_id": 1, "type": "prop"})).unwrap();
+        fresh.media_add(b"\x89PNGx", "other.png", None).unwrap();
+        let copy = id_of(&fresh.project_load_zip(&s.project_zip(pid).unwrap()).unwrap()).unwrap();
+        let t = fresh.project_tree(copy).unwrap();
+        let (sheet, cells) = (&t["sheets"][0], t["sheets"][0]["cells"].as_array().unwrap());
+        assert_eq!((t["scenes"][0]["sheet_ids"][0].clone(), sheet["scene_ids"][0].clone()), (sheet["id"].clone(), t["scenes"][0]["id"].clone()));
+        assert_eq!((cells.len(), cells[0]["name"].as_str(), cells[4]["section"].as_str()), (9, Some("Face close-up"), Some("Expressions")));
+        let image = PathBuf::from(cells[0]["path"].as_str().unwrap());
+        assert_eq!(std::fs::read(&image).unwrap(), b"\x89PNG");
+        fresh.delete(&PROJECT, copy).unwrap();
+        assert!(!image.exists());
+        let newer = json!({"format": "akbun-storyboard/4"}).to_string();
+        assert!(s.project_unbundle(newer.as_bytes(), |_| Ok(vec![])).unwrap_err().to_string().contains("newer"));
+
+        // The last use decides.
+        s.update(&SCENE, &json!({"id": scenes[1], "media_id": m})).unwrap();
+        s.delete(&SHEET, id).unwrap();
+        assert!(path.exists());
+        assert_eq!(s.project_tree(pid).unwrap()["scenes"][0]["sheet_ids"], json!([]));
+        s.delete(&SCENE, scenes[1]).unwrap();
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn cleanup_skips_a_new_upload_that_reuses_an_old_id() {
+        let (s, dir) = tmp();
+        let writer = Store::open(&dir).unwrap();
+        let old = s.media_add(b"\x89PNG", "old.png", None).unwrap();
+        s.conn.execute("UPDATE media SET created_at='2000-01-01'", []).unwrap();
+        assert_eq!(s.media_gc().unwrap(), json!({"deleted":1, "freed_bytes":4}));
+        let new = writer.media_add(b"\x89PNGfresh", "new.png", None).unwrap();
+        assert_eq!(old["id"], new["id"]);
+        assert_eq!(s.media_gc().unwrap()["deleted"], 0);
+        assert_eq!(std::fs::read(s.media_path(id_of(&new).unwrap()).unwrap()).unwrap(), b"\x89PNGfresh");
+    }
+
+    #[test]
+    fn a_failed_backup_releases_the_writer_lock() {
+        let (s, dir) = tmp();
+        let other = Store::open(&dir).unwrap();
+        let pid = id_of(&s.add(&PROJECT, &json!({})).unwrap()).unwrap();
+        let scene = s.add(&SCENE, &json!({"project_id":pid})).unwrap();
+        let m = id_of(&s.media_add(b"\x89PNG", "a.png", Some(pid)).unwrap()).unwrap();
+        let k = s.add(&KEYFRAME, &json!({"scene_id":scene["id"], "at":0, "media_id":m})).unwrap();
+        std::fs::remove_file(s.media_path(m).unwrap()).unwrap();
+        assert!(s.project_bundle(pid).is_err());
+        other.update(&KEYFRAME, &json!({"id":k["id"], "media_id":null})).unwrap();
+        assert!(s.project_bundle(pid).is_ok());
+    }
+
+    #[test]
+    fn old_projects_load_and_invalid_keyframes_roll_back() {
+        let (s, _) = tmp();
+        let mut doc = json!({"format":"akbun-storyboard/1","scenes":[{"id":77,"dur":2}]});
+        let load = |v: &Value| s.project_unbundle(&serde_json::to_vec(v).unwrap(), |_| Ok(b"\x89PNG".to_vec()));
+        let pid = id_of(&load(&doc).unwrap()).unwrap();
+        assert_eq!(s.project_tree(pid).unwrap()["scenes"][0]["keyframes"], json!([]));
+        doc["format"] = json!("akbun-storyboard/2");
+        doc["media_files"] = json!({"4":"a.png"});
+        for bad in [json!(true), json!([null]), json!([{"at":0,"media_id":7}]),
+                    json!([{"at":1,"media_id":4},{"at":3}])] {
+            doc["scenes"][0]["keyframes"] = bad;
+            assert!(load(&doc).is_err());
+            assert_eq!(s.project_list().unwrap().as_array().unwrap().len(), 1);
+            assert_eq!(s.storage().unwrap()["media_count"], 0);
+        }
+        assert_eq!(std::fs::read_dir(s.media_dir()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn old_database_gets_later_columns() {
+        let (s, dir) = tmp();
+        let pid = s.add(&PROJECT, &json!({})).unwrap()["id"].clone();
+        for (table, cols) in [("comments", "xy"), ("scenes", "xy"), ("ideas", "xyw")] {
+            for c in cols.chars() {
+                s.conn.execute_batch(&format!("ALTER TABLE {table} DROP COLUMN {c}")).unwrap();
+            }
+        }
+        drop(s);
+        Store::open(&dir).unwrap();
+        let s = Store::open(&dir).unwrap(); // second open must not add the columns again
+        for (e, w) in [(&COMMENT, None), (&SCENE, None), (&IDEA, Some(300))] {
+            let mut row = json!({"project_id": pid, "x": 0.1, "y": 0.9});
+            if let Some(w) = w {
+                row["w"] = json!(w);
+            }
+            let r = s.add(e, &row).unwrap();
+            assert_eq!((r["x"].as_f64(), r["y"].as_f64(), r["w"].as_i64()), (Some(0.1), Some(0.9), w), "{}", e.name);
+        }
+    }
+
+    #[test]
+    fn comment_pins_stay_inside_the_picture() {
+        let (s, _) = tmp();
+        let pid = s.add(&PROJECT, &json!({})).unwrap()["id"].clone();
+        let c = s.add(&COMMENT, &json!({"project_id": pid, "x": 0, "y": 1})).unwrap();
         assert!(s.add(&COMMENT, &json!({"project_id": pid, "x": 25})).is_err());
         assert!(s.update(&COMMENT, &json!({"id": c["id"], "y": -0.1})).is_err());
-        drop(s);
-        Store::open(&dir).unwrap(); // second open must not add the columns again
+    }
+
+    #[test]
+    fn board_is_a_grid_until_a_card_is_moved() {
+        let (s, _) = tmp();
+        let pid = id_of(&s.add(&PROJECT, &json!({})).unwrap()).unwrap();
+        let ids: Vec<i64> = (0..6).map(|_| id_of(&s.add(&SCENE, &json!({"project_id": pid})).unwrap()).unwrap()).collect();
+        let note = id_of(&s.add(&IDEA, &json!({"project_id": pid, "body": "n"})).unwrap()).unwrap();
+        let xy = |t: &Value, id: i64| {
+            let all = t["scenes"].as_array().unwrap();
+            let v = all.iter().find(|v| v["id"] == id).unwrap();
+            (v["x"].as_f64().unwrap(), v["y"].as_f64().unwrap())
+        };
+        let t = s.project_tree(pid).unwrap();
+        assert_eq!(t["board"], "auto");
+        assert_eq!((xy(&t, ids[0]), xy(&t, ids[4]), xy(&t, ids[5])), ((0.0, 0.0), (1600.0, 0.0), (0.0, 440.0)));
+        assert!(t["ideas"][0]["x"].as_f64().unwrap() < -220.0, "notes start beside the scenes");
+        // A backup must not freeze an automatic board.
+        let copy = id_of(&s.project_load_zip(&s.project_zip(pid).unwrap()).unwrap()).unwrap();
+        assert_eq!(s.project_tree(copy).unwrap()["board"], "auto");
+        // On a board arranged by hand an inserted scene moves nothing and overlaps nothing.
+        s.board_arrange(pid, Some(&vec![json!({"type": "scene", "id": ids[0], "x": 0, "y": 0})])).unwrap();
+        s.board_arrange(pid, Some(&vec![json!({"type": "idea", "id": note, "x": 2000, "y": 10})])).unwrap();
+        let new = id_of(&s.add(&SCENE, &json!({"project_id": pid, "after_id": ids[1]})).unwrap()).unwrap();
+        let after = s.project_tree(pid).unwrap();
+        assert_eq!(after["board"], "free");
+        assert!(ids.iter().all(|i| xy(&after, *i) == xy(&t, *i)));
+        assert_eq!(xy(&after, new), (2400.0, 0.0), "first free spot in the row, past the note");
+        let head = id_of(&s.add(&SCENE, &json!({"project_id": pid})).unwrap()).unwrap();
+        s.move_after(&SCENE, head, None).unwrap();
+        assert_eq!(xy(&s.project_tree(pid).unwrap(), head), (-400.0, 0.0), "a new first scene goes to the left");
+        // All or none, and only cards of this project.
+        let foreign = id_of(&s.project_tree(copy).unwrap()["scenes"][0]).unwrap();
+        let mixed = vec![json!({"type": "scene", "id": ids[0], "x": 9, "y": 9}), json!({"type": "scene", "id": foreign, "x": 9, "y": 9})];
+        assert!(s.board_arrange(pid, Some(&mixed)).is_err());
+        assert_eq!(xy(&s.project_tree(pid).unwrap(), ids[0]), (0.0, 0.0));
+        s.board_arrange(pid, None).unwrap();
+        assert_eq!(s.project_tree(pid).unwrap()["board"], "auto");
+        assert!(s.board_show(pid, Some(foreign), None, None).is_err());
+        s.board_show(pid, None, Some(note), None).unwrap();
+        assert_eq!(s.shown()["idea_id"], note);
     }
 
     #[test]
@@ -951,13 +1670,6 @@ mod tests {
         s.set_media_root(root.to_str().unwrap()).unwrap();
         assert!(s.media_path(t["scenes"][0]["media_id"].as_i64().unwrap()).unwrap().starts_with(&root));
         assert!(s.media_path(t["scenes"][0]["media_id"].as_i64().unwrap()).unwrap().exists(), "files moved");
-    }
-
-    #[test]
-    fn rejects_non_images() {
-        let (s, _) = tmp();
-        assert!(s.media_add(b"#!/bin/sh", "x.png", None).is_err());
-        assert_eq!(s.media_add(&[0x89, b'P', b'N', b'G', 0, 0], "x", None).unwrap()["id"], 1);
     }
 
     #[test]

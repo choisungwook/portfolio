@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoRA 서빙 시뮬레이션</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #171e2e; --line: #2a3449; --text: #e6ebf5; --dim: #8e9ab3;
+    --base: #6f84a8; --lora: #ff9f43; --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  body { display: flex; flex-direction: column; }
+  nav { display: flex; gap: 6px; padding: 10px 12px 0; }
+  nav button { flex: 1; white-space: nowrap; padding: 10px 2px; border: 1px solid var(--line); border-bottom: none;
+    border-radius: 10px 10px 0 0; background: transparent; color: var(--dim); font-size: 13px; cursor: pointer; }
+  nav button[aria-selected="true"] { background: var(--panel); color: var(--text); font-weight: 600; }
+  #stage { position: relative; flex: 1; min-height: 300px; background: var(--panel);
+    border: 1px solid var(--line); margin: 0 12px; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
+  #hint { position: absolute; right: 10px; bottom: 8px; font-size: 12px; color: var(--dim); pointer-events: none; }
+  #banner { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 6px 14px;
+    border-radius: 999px; background: #000a; font-size: 13px; display: none; white-space: nowrap; }
+  #panel { padding: 12px; display: grid; gap: 10px; }
+  h1 { margin: 0; font-size: 17px; line-height: 1.4; }
+  #todo { margin: 0; font-size: 13px; color: var(--dim); }
+  #controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 13px; }
+  #controls label { display: flex; align-items: center; gap: 8px; }
+  #controls output { min-width: 2.2em; font-variant-numeric: tabular-nums; font-weight: 600; }
+  input[type=range] { width: 150px; accent-color: var(--lora); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button, .btn { padding: 7px 12px; border: none; background: transparent; color: var(--dim);
+    font-size: 13px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--lora); color: #1b1203; font-weight: 600; }
+  .btn { border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
+  #stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12px; color: var(--dim); }
+  .stat.bad b { color: var(--bad); } .stat.good b { color: var(--lora); }
+</style>
+</head>
+<body>
+<nav role="tablist">
+  <button data-scene="0">① 왜 필요한가</button>
+  <button data-scene="1">② 어떻게 줄이나</button>
+  <button data-scene="2">③ 서빙에서는</button>
+  <button data-scene="3">④ vLLM에서는</button>
+</nav>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="hint">드래그하면 회전합니다</div>
+  <div id="banner"></div>
+</div>
+<div id="panel">
+  <h1 id="title"></h1>
+  <p id="todo"></p>
+  <div id="controls"></div>
+  <div id="stats"></div>
+</div>
+
+<script>
+'use strict';
+// ───────────────────────── 모델: 화면과 무관한 계산 ─────────────────────────
+
+// 장면 ①의 전제. 7B급 모델을 fp16으로 올리면 가중치가 약 14GB이고, GPU 한 장은 24GB로 둔다.
+const MEM = { gpuGB: 24, baseGB: 14, d: 4096, layers: 32, targets: 2, r: 8, bytesPerParam: 2 };
+
+// LoRA가 한 행렬(d×d)에 추가하는 parameter 수. B는 d×r, A는 r×d다.
+function loraParams(d, r) { return 2 * d * r; }
+
+// adapter 하나의 용량(MB). layer마다 targets개 행렬에 LoRA를 붙인다고 본다.
+function adapterMB() {
+  return loraParams(MEM.d, MEM.r) * MEM.targets * MEM.layers * MEM.bytesPerParam / 2 ** 20;
+}
+
+// 고객 n명을 서빙할 때 필요한 GPU 수와 가중치 용량.
+function memoryPlan(n, mode) {
+  if (mode === 'full') return { gpus: n * Math.ceil(MEM.baseGB / MEM.gpuGB), weightsGB: n * MEM.baseGB };
+  return { gpus: 1, weightsGB: MEM.baseGB + n * adapterMB() / 1024 };
+}
+
+// 재현 가능한 난수. 같은 seed면 같은 요청 순서가 나온다.
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// 장면 ③의 비용 모델. 실측값이 아니라 가정이다. 값을 바꾸면 결과가 달라진다.
+const COST = {
+  batchSize: 8,           // 한 번의 forward에 묶는 최대 요청 수
+  batchTime: 0.4,         // batch 한 번의 처리 시간(초). batch 크기와 무관하다고 본다
+  unmergedOverhead: 0.15, // merge하지 않은 LoRA 경로(B·A)를 따로 계산하는 추가 시간 비율
+  modelSwap: 8,           // 전용 모델 14GB를 GPU에서 교체하는 시간(초)
+  mergeSwap: 0.5,         // merge된 adapter를 빼고 다른 adapter를 merge하는 시간(초)
+  adapterLoad: 0.05,      // GPU에 없는 adapter 하나를 올리는 시간(초)
+  maxLoras: 4,            // 한 batch에 섞을 수 있고 GPU에 올려 두는 adapter 수
+};
+const STEP = 1 / 60;      // 시뮬레이션 시간 간격(초)
+const RUN_STEPS = 3600;   // 측정 구간 60초
+
+// mode: 'full' 고객별 전용 모델, 'merged' base에 adapter 하나를 merge, 'multi' merge하지 않고 여러 adapter를 한 batch에
+class ServingSim {
+  constructor({ mode, rate, adapters, seed = 7 }) {
+    Object.assign(this, { mode, rate, adapters });
+    this.rng = mulberry32(seed);
+    this.t = 0; this.steps = 0; this.nextId = 0;
+    this.queue = []; this.batch = []; this.exited = [];
+    this.phase = 'idle'; this.phaseStart = 0; this.phaseEnd = 0; this.freeAt = 0;
+    // 시작할 때 GPU는 비어 있지 않다. 첫 교체 비용이 60초 평균을 흐리지 않게 미리 올려 둔다.
+    this.current = 0;      // full, merged: 지금 GPU에 올라간 고객
+    this.loaded = Array.from({ length: Math.min(adapters, COST.maxLoras) }, (_, i) => i); // multi: 최근 사용 순
+    this.batchAdapters = [];
+    this.stats = { done: 0, latencySum: 0, batches: 0, batchSum: 0, switches: 0 };
+    this.nextArrival = this.gap();
+  }
+  gap() { return -Math.log(1 - this.rng()) / this.rate; }   // 요청 간격은 지수 분포(Poisson 도착)
+  step() {
+    this.steps++; this.t = this.steps * STEP;
+    while (this.nextArrival <= this.t) {
+      this.queue.push({ id: this.nextId++, adapter: Math.floor(this.rng() * this.adapters), tArr: this.nextArrival });
+      this.nextArrival += this.gap();
+    }
+    for (let guard = 0; guard < 1000; guard++) {
+      if (this.phase === 'idle') {
+        if (!this.queue.length) break;
+        this.startBatch(Math.max(this.freeAt, this.queue[0].tArr));
+      } else if (this.t < this.phaseEnd) {
+        break;
+      } else if (this.phase === 'switch') {
+        this.finishSwitch();
+      } else {
+        this.finishRun();
+      }
+    }
+  }
+  startBatch(at) {
+    const picked = new Set();
+    const rest = [];
+    this.batch = [];
+    const head = this.queue[0].adapter;
+    for (const req of this.queue) {
+      const fits = this.mode === 'multi'
+        ? picked.has(req.adapter) || picked.size < COST.maxLoras
+        : req.adapter === head;
+      if (fits && this.batch.length < COST.batchSize) { picked.add(req.adapter); this.batch.push(req); }
+      else rest.push(req);
+    }
+    this.queue = rest;
+    this.batchAdapters = [...picked];
+    let switchTime;
+    if (this.mode === 'multi') {
+      switchTime = this.batchAdapters.filter(a => !this.loaded.includes(a)).length * COST.adapterLoad;
+    } else {
+      switchTime = this.current === head ? 0 : (this.mode === 'full' ? COST.modelSwap : COST.mergeSwap);
+    }
+    this.phaseStart = at;
+    if (switchTime > 0) {
+      this.stats.switches++;
+      this.phase = 'switch'; this.phaseEnd = at + switchTime;
+    } else {
+      this.beginRun(at);
+    }
+  }
+  beginRun(at) {
+    const overhead = this.mode === 'multi' ? 1 + COST.unmergedOverhead : 1;
+    this.phase = 'run'; this.phaseStart = at; this.phaseEnd = at + COST.batchTime * overhead;
+  }
+  finishSwitch() {
+    if (this.mode === 'multi') {
+      const others = this.loaded.filter(a => !this.batchAdapters.includes(a));
+      this.loaded = [...this.batchAdapters, ...others].slice(0, COST.maxLoras);
+    } else {
+      this.current = this.batchAdapters[0];
+    }
+    this.beginRun(this.phaseEnd);
+  }
+  finishRun() {
+    if (this.mode === 'multi') {
+      const others = this.loaded.filter(a => !this.batchAdapters.includes(a));
+      this.loaded = [...this.batchAdapters, ...others].slice(0, COST.maxLoras);
+    }
+    for (const req of this.batch) {
+      this.stats.done++; this.stats.latencySum += this.phaseEnd - req.tArr;
+      this.exited.push({ id: req.id, adapter: req.adapter, at: this.phaseEnd });
+    }
+    this.stats.batches++; this.stats.batchSum += this.batch.length;
+    if (this.exited.length > 48) this.exited.splice(0, this.exited.length - 48);
+    this.batch = []; this.phase = 'idle'; this.freeAt = this.phaseEnd;
+  }
+  get finished() { return this.steps >= RUN_STEPS; }
+  result() {
+    const s = this.stats;
+    return {
+      throughput: s.done / this.t,
+      latency: s.done ? s.latencySum / s.done : 0,
+      queue: this.queue.length,
+      avgBatch: s.batches ? s.batchSum / s.batches : 0,
+      switches: s.switches,
+      done: s.done,
+    };
+  }
+}
+
+// 화면 없이 60초를 한 번에 돌린다. 화면의 "60초 결과로 건너뛰기"와 같은 값을 낸다.
+function runServing(opts) {
+  const sim = new ServingSim(opts);
+  while (!sim.finished) sim.step();
+  return sim.result();
+}
+
+// ───────────────────────── 3D: Canvas 2D에 직접 투영 ─────────────────────────
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let VW = 0, VH = 0;
+const cam = { yaw: -0.55, pitch: 0.5, dist: 30, target: [0, 0, 0], goal: { dist: 30, target: [0, 0, 0] } };
+
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  VW = r.width; VH = r.height;
+  canvas.width = Math.round(VW * dpr); canvas.height = Math.round(VH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+
+function project(p) {
+  const x = p[0] - cam.target[0], y = p[1] - cam.target[1], z = p[2] - cam.target[2];
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const y2 = y * cp + z1 * sp, z2 = -y * sp + z1 * cp;
+  const depth = Math.max(z2 + cam.dist, 0.1);
+  const f = Math.min(VW, VH * 1.5) * 0.95 / depth;
+  return [VW / 2 + x1 * f, VH / 2 - y2 * f, depth];
+}
+
+let quads = [], lines = [], labels = [];
+const FACES = [ // 꼭짓점 인덱스 4개와 밝기
+  [[4, 5, 6, 7], 1.0], [[0, 1, 2, 3], 0.45], [[0, 1, 5, 4], 0.62],
+  [[2, 3, 7, 6], 0.62], [[1, 2, 6, 5], 0.8], [[0, 3, 7, 4], 0.8],
+];
+function corners(x, y, z, w, h, d) {
+  return [[x, y, z], [x + w, y, z], [x + w, y, z + d], [x, y, z + d],
+          [x, y + h, z], [x + w, y + h, z], [x + w, y + h, z + d], [x, y + h, z + d]].map(project);
+}
+// (x, y, z)는 상자의 최소 꼭짓점. layer가 큰 것이 나중에 그려진다.
+function box(x, y, z, w, h, d, rgb, alpha = 1, layer = 0) {
+  if (alpha <= 0.01) return;
+  const c = corners(x, y, z, w, h, d);
+  for (const [idx, shade] of FACES) {
+    const pts = idx.map(i => c[i]);
+    quads.push({ pts, depth: (pts[0][2] + pts[1][2] + pts[2][2] + pts[3][2]) / 4, rgb, shade, alpha, layer });
+  }
+}
+function tile(x, y, z, w, d, rgb, alpha = 1, layer = 0) {
+  const pts = [[x, y, z], [x + w, y, z], [x + w, y, z + d], [x, y, z + d]].map(project);
+  quads.push({ pts, depth: (pts[0][2] + pts[2][2]) / 2, rgb, shade: 1, alpha, layer });
+}
+function wire(x, y, z, w, h, d, color) {
+  const c = corners(x, y, z, w, h, d);
+  for (const [a, b] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]) lines.push([c[a], c[b], color]);
+}
+function label(p, text, color = '#e6ebf5', size = 13) { labels.push({ p: project(p), text, color, size }); }
+
+function flush() {
+  ctx.clearRect(0, 0, VW, VH);
+  quads.sort((a, b) => a.layer - b.layer || b.depth - a.depth);
+  for (const q of quads) {
+    const [r, g, b] = q.rgb;
+    ctx.fillStyle = `rgba(${r * q.shade | 0},${g * q.shade | 0},${b * q.shade | 0},${q.alpha})`;
+    ctx.beginPath();
+    ctx.moveTo(q.pts[0][0], q.pts[0][1]);
+    for (let i = 1; i < 4; i++) ctx.lineTo(q.pts[i][0], q.pts[i][1]);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.lineWidth = 1;
+  for (const [a, b, color] of lines) {
+    ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const l of labels) {
+    ctx.font = `600 ${l.size}px system-ui, sans-serif`;
+    ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f1420'; ctx.strokeText(l.text, l.p[0], l.p[1]);
+    ctx.fillStyle = l.color; ctx.fillText(l.text, l.p[0], l.p[1]);
+  }
+  quads = []; lines = []; labels = [];
+}
+
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  cam.yaw += (e.clientX - drag[0]) * 0.008;
+  cam.pitch = Math.min(1.35, Math.max(0.15, cam.pitch + (e.clientY - drag[1]) * 0.006));
+  drag = [e.clientX, e.clientY];
+});
+for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { drag = null; });
+
+const BASE = [111, 132, 168], LORA = [255, 159, 67], BAD = [255, 107, 107];
+function hue(i, n = 12) { // adapter마다 구분되는 색
+  const h = (i * 360 / n + 20) % 360, s = 0.7, l = 0.62;
+  const k = v => (v + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = v => l - a * Math.max(-1, Math.min(k(v) - 3, 9 - k(v), 1));
+  return [f(0) * 255, f(8) * 255, f(4) * 255];
+}
+const ease = (cur, goal, k) => cur + (goal - cur) * k;
+
+// ───────────────────────── 장면 ① 왜 필요한가 ─────────────────────────
+
+const s1 = { n: 4, mode: 'full', anim: Array(12).fill(0) };
+function drawScene1(dt) {
+  const k = Math.min(1, dt * 6);
+  const cell = 9, cols = 4, H = MEM.baseGB * 0.25, GH = MEM.gpuGB * 0.25;
+  for (let i = 0; i < 12; i++) s1.anim[i] = ease(s1.anim[i], i < s1.n ? 1 : 0, k);
+  if (s1.mode === 'full') {
+    const rows = Math.ceil(s1.n / cols), usedCols = Math.min(s1.n, cols);
+    cam.goal = { dist: 18 + Math.max(usedCols * 6, rows * 9), target: [(usedCols - 1) * cell / 2, 2, (rows - 1) * cell / 2] };
+    for (let i = 0; i < 12; i++) {
+      const a = s1.anim[i]; if (a < 0.02) continue;
+      const x = (i % cols) * cell - 3, z = Math.floor(i / cols) * cell - 3;
+      wire(x, 0, z, 6, GH, 6, `rgba(255,107,107,${0.7 * a})`);
+      box(x + 0.4, (1 - a) * 8, z + 0.4, 5.2, H, 5.2, hue(i), a);
+      if (a > 0.6) label([x + 3, GH + 0.8, z + 3], `고객 ${i + 1} · 14GB`, '#ffb3b3', 11);
+    }
+  } else {
+    cam.goal = { dist: 21, target: [0, 3, 0] };
+    wire(-3, 0, -3, 6, GH, 6, 'rgba(255,159,67,0.8)');
+    box(-2.6, 0, -2.6, 5.2, H, 5.2, BASE);
+    label([0, H / 2, 3.4], '공용 base 모델 14GB', '#c6d3ea', 12);
+    for (let i = 0; i < 12; i++) {
+      const a = s1.anim[i]; if (a < 0.02) continue;
+      box(-2.6, H + 0.05 + i * 0.17 + (1 - a) * 6, -2.6, 5.2, 0.12, 5.2, hue(i), a, 1);
+    }
+    label([0, GH + 0.8, 0], `GPU 1대 · adapter ${s1.n}개 (각 ${adapterMB().toFixed(0)}MB)`, '#ffd29b', 12);
+  }
+}
+
+// ───────────────────────── 장면 ② 어떻게 줄이는가 ─────────────────────────
+
+const D = 24;
+const s2 = { r: 2, p: 0, sweep: 0, A: [], B: [] };
+function initMatrices() {
+  const rng = mulberry32(3);
+  s2.A = Array.from({ length: 8 }, () => Array.from({ length: D }, () => rng() * 2 - 1));
+  s2.B = Array.from({ length: D }, () => Array.from({ length: 8 }, () => rng() * 2 - 1));
+}
+function deltaW(i, j, r) { // B의 i행과 A의 j열의 곱. 학습 전에는 B가 0이라 결과도 0이다.
+  let v = 0;
+  for (let k = 0; k < r; k++) v += s2.B[i][k] * s2.A[k][j];
+  return v / Math.sqrt(r);
+}
+function drawScene2(dt) {
+  // W는 바닥에, ΔW와 B, A는 그 위에 뜬 얇은 판으로 그린다. 값의 크기는 색의 진하기로만 나타낸다.
+  const u = 0.5, r = s2.r, half = D * u / 2, lift = 1.6, g = u * 0.92;
+  cam.goal = { dist: 21, target: [-1, 0.6, -1] };
+  s2.p = Math.min(1, s2.p + dt / 2.5);                // 2.5초 동안 B가 0에서 학습된 값으로 커진다
+  s2.sweep += dt * 2.2;
+  const hi = Math.floor(s2.sweep) % D, hj = Math.floor(s2.sweep / D * 7 + 5) % D; // 강조할 칸
+  const trained = s2.p * s2.p * (3 - 2 * s2.p), WHITE = [255, 255, 255];
+  for (let i = 0; i < D; i++) for (let j = 0; j < D; j++) {
+    const x = -half + j * u, z = -half + i * u;
+    tile(x, 0, z, g, g, BASE, 0.5);
+    const on = i === hi && j === hj;
+    const v = Math.min(1, Math.abs(deltaW(i, j, r)) * 0.9) * trained;
+    tile(x, lift, z, g, g, on ? WHITE : LORA, on ? 1 : 0.08 + 0.85 * v, 1);
+  }
+  const bx = -half - 1 - r * u, az = -half - 1 - r * u;
+  for (let i = 0; i < D; i++) for (let k = 0; k < r; k++)        // B: d×r
+    tile(bx + k * u, lift, -half + i * u, g, g, i === hi ? WHITE : LORA, i === hi ? 1 : 0.08 + 0.85 * Math.abs(s2.B[i][k]) * trained, 1);
+  for (let k = 0; k < r; k++) for (let j = 0; j < D; j++)        // A: r×d
+    tile(-half + j * u, lift, az + k * u, g, g, j === hj ? WHITE : LORA, j === hj ? 1 : 0.15 + 0.8 * Math.abs(s2.A[k][j]), 1);
+  label([bx + r * u / 2, lift + 0.9, half + 0.6], `B (d×${r})`, '#ffd29b');
+  label([half + 0.9, lift + 0.9, az + r * u / 2], `A (${r}×d)`, '#ffd29b');
+  label([0, lift + 0.5, half + 0.9], 'ΔW = B × A (학습)', '#ffd29b');
+  label([0, 0, half + 1.3], 'W (d×d, 고정)', '#c6d3ea');
+  const b = document.getElementById('banner');
+  b.style.display = 'block';
+  b.textContent = s2.p < 1 ? '학습 중: B가 0에서 시작하므로 처음에는 ΔW = 0' : '흰 칸 하나 = B의 흰 행 × A의 흰 열';
+}
+
+// ───────────────────────── 장면 ③ 서빙에서는 ─────────────────────────
+
+const s3 = { mode: 'full', rate: 10, adapters: 6, sim: null, acc: 0, vis: new Map() };
+function resetSim() {
+  s3.sim = new ServingSim({ mode: s3.mode, rate: s3.rate, adapters: s3.adapters });
+  s3.acc = 0; s3.vis.clear();
+}
+function place(id, adapter, target, k, alpha = 1) {
+  let v = s3.vis.get(id);
+  if (!v) { v = { x: -19, y: 0.2, z: ((id * 37) % 9 - 4) * 0.5 }; s3.vis.set(id, v); }
+  v.x = ease(v.x, target[0], k); v.y = ease(v.y, target[1], k); v.z = ease(v.z, target[2], k);
+  v.seen = true;
+  box(v.x - 0.32, v.y, v.z - 0.32, 0.64, 0.64, 0.64, hue(adapter), alpha, 2);
+}
+function drawScene3(dt) {
+  const sim = s3.sim;
+  if (!sim.finished) {
+    s3.acc += dt;
+    while (s3.acc >= STEP && !sim.finished) { sim.step(); s3.acc -= STEP; }
+  }
+  cam.goal = { dist: 23, target: [-3.5, 1.2, 0] };
+  const k = Math.min(1, dt * 9);
+  for (const v of s3.vis.values()) v.seen = false;
+
+  // GPU와 그 안의 모델
+  const gx = -2, gw = 6, gz = -2.5, gd = 5, mh = 2;
+  wire(gx, 0, gz, gw, 4.6, gd, 'rgba(142,154,179,0.7)');
+  const switching = sim.phase === 'switch';
+  const blink = switching ? 0.45 + 0.35 * Math.sin(performance.now() / 90) : 1;
+  let caption;
+  if (sim.mode === 'full') {
+    const owner = switching ? sim.batchAdapters[0] : sim.current;
+    box(gx + 0.3, 0, gz + 0.3, gw - 0.6, mh, gd - 0.6, owner === null ? [60, 70, 90] : hue(owner), blink);
+    caption = switching ? `고객 ${owner + 1} 모델 14GB로 교체 중 (${COST.modelSwap}초)` : owner === null ? '모델 없음' : `고객 ${owner + 1} 전용 모델`;
+  } else {
+    box(gx + 0.3, 0, gz + 0.3, gw - 0.6, mh, gd - 0.6, BASE);
+    if (sim.mode === 'merged') {
+      const owner = switching ? sim.batchAdapters[0] : sim.current;
+      if (owner !== null) box(gx + 0.3, mh + 0.03, gz + 0.3, gw - 0.6, 0.22, gd - 0.6, hue(owner), blink, 1);
+      caption = switching ? `adapter ${owner + 1}로 다시 merge 중 (${COST.mergeSwap}초)` : owner === null ? 'base 모델' : `base + adapter ${owner + 1} (merge됨)`;
+    } else {
+      const slots = switching ? [...new Set([...sim.batchAdapters, ...sim.loaded])].slice(0, COST.maxLoras) : sim.loaded;
+      const sw = (gw - 0.6) / COST.maxLoras;
+      slots.forEach((a, i) => {
+        const loading = switching && !sim.loaded.includes(a);
+        box(gx + 0.3 + i * sw + 0.05, mh + 0.03, gz + 0.3, sw - 0.1, 0.22, gd - 0.6, hue(a), loading ? blink : 1, 1);
+      });
+      caption = switching ? 'GPU에 없는 adapter를 올리는 중' : `base 1개 + adapter 최대 ${COST.maxLoras}개 (merge 안 함)`;
+    }
+  }
+  label([gx + gw / 2, 5.3, 0], caption, switching ? '#ff9c9c' : '#c6d3ea', 12);
+
+  // 대기열: 앞에서 36건만 그린다
+  const shown = Math.min(sim.queue.length, 36);
+  for (let i = 0; i < shown; i++) {
+    const q = sim.queue[i];
+    place(q.id, q.adapter, [-3.4 - (i % 12) * 0.9, 0.05, (Math.floor(i / 12) - 1) * 1.1], k);
+  }
+  label([-8.5, -0.6, 3.2], sim.queue.length > 36 ? `대기열 ${sim.queue.length}건 (36건만 표시)` : `대기열 ${sim.queue.length}건`,
+    sim.queue.length > 36 ? '#ff9c9c' : '#8e9ab3', 12);
+
+  // 처리 중인 batch
+  const span = sim.phaseEnd - sim.phaseStart || 1;
+  const prog = sim.phase === 'run' ? Math.min(1, (sim.t - sim.phaseStart) / span) : 0;
+  sim.batch.forEach((q, j) => {
+    place(q.id, q.adapter, [gx + 0.8 + prog * (gw - 1.6), 2.6 + Math.floor(j / 4) * 0.85, (j % 4 - 1.5) * 1.0], Math.min(1, k * 1.6));
+  });
+
+  // 응답이 나가는 모습
+  for (const e of sim.exited) {
+    const age = sim.t - e.at;
+    if (age < 1 && !sim.finished) place(e.id, e.adapter, [12, 2.6, 0], k * 0.5, 1 - age);
+  }
+  for (const [id, v] of s3.vis) if (!v.seen) s3.vis.delete(id);
+
+  const b = document.getElementById('banner');
+  b.style.display = 'block';
+  b.textContent = sim.finished ? '60초 측정 완료 · 조건을 바꾸면 다시 시작합니다' : `경과 ${sim.t.toFixed(0)}초 / 60초`;
+}
+
+// ───────────────────────── 장면 ④ vLLM에서는 ─────────────────────────
+// 한 batch가 vLLM 안에서 처리되는 순서를 9초 주기로 되풀이한다. 설명용 애니메이션이며 측정값이 아니다.
+
+const S4 = { adapters: 6, batch: 4, cycle: 9 };
+const s4 = { maxLoras: 2 };
+function resetS4() {
+  Object.assign(s4, { rng: mulberry32(11), t: 0, cycle: -1, nextId: 0, pending: [], batch: [], waiting: [], moves: [], carried: new Set(),
+    slots: Array(s4.maxLoras).fill(null), used: Array(s4.maxLoras).fill(-1) });
+}
+function planCycle() {
+  while (s4.pending.length < S4.batch) s4.pending.push({ id: s4.nextId++, adapter: Math.floor(s4.rng() * S4.adapters) });
+  const picked = new Set();
+  s4.carried = new Set(s4.waiting.map(r => r.id));   // 지난 주기부터 입구에서 기다린 요청
+  s4.batch = []; s4.waiting = [];
+  for (const r of s4.pending) {       // adapter 종류가 slot 수를 넘으면 다음 batch로 미룬다
+    if (picked.has(r.adapter) || picked.size < s4.maxLoras) { picked.add(r.adapter); s4.batch.push(r); }
+    else s4.waiting.push(r);
+  }
+  s4.pending = [...s4.waiting];
+  s4.moves = [];
+  for (const a of picked) {
+    let i = s4.slots.indexOf(a);
+    if (i < 0) {                       // GPU에 없으면 가장 오래 안 쓴 slot을 비우고 올린다
+      i = s4.slots.indexOf(null);
+      if (i < 0) i = s4.used.map((u, k) => picked.has(s4.slots[k]) ? Infinity : u).reduce((m, u, k, arr) => u < arr[m] ? k : m, 0);
+      s4.moves.push({ adapter: a, slot: i, evicted: s4.slots[i] });
+      s4.slots[i] = a;
+    }
+    s4.used[i] = s4.cycle;
+  }
+}
+function drawScene4(dt) {
+  s4.t += dt;
+  const c = Math.floor(s4.t / S4.cycle);
+  if (c !== s4.cycle) { s4.cycle = c; planCycle(); }
+  const q = (s4.t % S4.cycle) / S4.cycle;
+  const seg01 = (a, b) => Math.max(0, Math.min(1, (q - a) / (b - a)));
+  const smooth = v => v * v * (3 - 2 * v);
+  const lerp = (a, b, v) => a + (b - a) * v;
+  cam.goal = { dist: 25, target: [-1, 1.4, -1.2] };
+
+  const gx = -3, gw = 8, gz = -2.5, gd = 5, mh = 2, slotY = 3.3, n = s4.maxLoras;
+  const slotZ = i => gz + (i + 0.5) * gd / n, shelfX = a => gx + 0.7 + a * 1.3, shelfZ = -5.4;
+  wire(gx, 0, gz, gw, 4.6, gd, 'rgba(142,154,179,0.7)');
+  box(gx + 0.3, 0, gz + 0.3, gw - 0.6, mh, gd - 0.6, BASE, 0.5);
+  label([gx + gw + 1.2, 0.2, gz + gd], 'base 모델 W (GPU에 1벌)', '#c6d3ea', 12);
+  label([gx + gw / 2, 5.3, gz + gd], `GPU의 adapter slot ${n}개`, '#ffd29b', 12);
+
+  // CPU 메모리의 adapter 선반
+  for (let a = 0; a < S4.adapters; a++) box(shelfX(a) - 0.5, 0, shelfZ, 1, 0.2, 1.6, hue(a), 0.9);
+  label([gx + gw / 2, -0.4, shelfZ - 0.9], 'CPU 메모리의 adapter (등록된 전체)', '#8e9ab3', 12);
+
+  // GPU slot. 이번 주기에 올라오는 adapter는 선반에서 날아온다.
+  const load = smooth(seg01(0.22, 0.42));
+  for (let i = 0; i < n; i++) {
+    const mv = s4.moves.find(m => m.slot === i);
+    const sw = gd / n - 0.2;
+    if (mv) {
+      if (mv.evicted !== null && load < 0.5) box(gx + 0.3, slotY + load * 4, slotZ(i) - sw / 2, gw - 0.6, 0.2, sw, hue(mv.evicted), 1 - load * 2, 1);
+      const from = [shelfX(mv.adapter), 0.3, shelfZ + 0.8], to = [gx + gw / 2, slotY, slotZ(i)];
+      const w = lerp(1, gw - 0.6, load), d = lerp(1.6, sw, load);
+      if (q >= 0.22) box(lerp(from[0], to[0], load) - w / 2, lerp(from[1], to[1], load) + Math.sin(load * Math.PI) * 2, lerp(from[2], to[2], load) - d / 2, w, 0.2, d, hue(mv.adapter), 1, 1);
+    } else if (s4.slots[i] !== null) {
+      box(gx + 0.3, slotY, slotZ(i) - sw / 2, gw - 0.6, 0.2, sw, hue(s4.slots[i]), 1, 1);
+    }
+  }
+
+  // 요청: 도착 → (계산) base 경로와 adapter 경로로 갈라짐 → 합쳐져 응답
+  const arrive = smooth(seg01(0, 0.2)), run = seg01(0.42, 0.82), out = smooth(seg01(0.82, 1));
+  const gate = -6;
+  s4.batch.forEach((r, j) => {
+    const z = (j - 1.5) * 1.1, col = hue(r.adapter);
+    if (q < 0.42) {
+      box(lerp(s4.carried.has(r.id) ? gate - 1.2 : -15, gate, arrive) - 0.32, 0.9, z - 0.32, 0.64, 0.64, 0.64, col, 1, 2);
+    } else if (q < 0.82) {
+      const x = lerp(gate, gx + gw + 0.6, run), inside = Math.sin(Math.min(1, run * 1.15) * Math.PI);
+      box(x - 0.32, 0.9, z - 0.32, 0.64, 0.64, 0.64, [200, 210, 228], 1, 2);             // W·x 경로
+      const az = lerp(z, slotZ(s4.slots.indexOf(r.adapter)), Math.min(1, inside * 2));
+      box(x - 0.2, lerp(0.9, slotY + 0.25, Math.min(1, inside * 2)), az - 0.2, 0.4, 0.4, 0.4, col, 1, 3); // B·A·x 경로
+    } else {
+      box(lerp(gx + gw + 0.6, 15, out) - 0.32, 0.9, z - 0.32, 0.64, 0.64, 0.64, col, 1 - out * 0.8, 2);
+    }
+  });
+  s4.waiting.forEach((r, j) => {
+    const x = s4.carried.has(r.id) ? gate - 1.2 : lerp(-15, gate - 1.2, arrive);
+    box(x - 0.32, 0.9, (j - 1.5) * 1.1 - 0.32, 0.64, 0.64, 0.64, hue(r.adapter), 0.55, 2);
+  });
+  if (s4.waiting.length && q > 0.2) label([gate - 1.2, 2.4, 0], `slot 부족: ${s4.waiting.length}건은 다음 batch`, '#ff9c9c', 12);
+
+  const b = document.getElementById('banner');
+  b.style.display = 'block';
+  b.textContent = q < 0.22 ? '1. 요청의 "model" 필드가 adapter 이름입니다 (색 = adapter)'
+    : q < 0.42 ? (s4.moves.length ? '2. GPU slot에 없는 adapter를 CPU 메모리에서 올립니다' : '2. 필요한 adapter가 이미 GPU slot에 있습니다')
+    : q < 0.82 ? '3. W·x는 batch가 함께, B·A·x는 요청마다 자기 adapter로 계산합니다'
+    : '4. 두 결과를 더해 응답합니다 (merge 없음)';
+}
+
+// ───────────────────────── 화면 구성 ─────────────────────────
+
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('en-US');
+function seg(options, value, onPick) {
+  const el = document.createElement('div'); el.className = 'seg';
+  for (const [v, text] of options) {
+    const b = document.createElement('button'); b.textContent = text; b.dataset.value = v;
+    b.setAttribute('aria-pressed', v === value);
+    b.onclick = () => { onPick(v); render(); };
+    el.append(b);
+  }
+  return el;
+}
+function slider(text, min, max, value, onInput, values) {
+  const l = document.createElement('label'); l.append(text);
+  const i = document.createElement('input'); i.type = 'range'; i.min = min; i.max = max; i.value = value;
+  const o = document.createElement('output'); o.textContent = values ? values[value] : value;
+  i.oninput = () => { o.textContent = values ? values[+i.value] : i.value; onInput(+i.value); updateStats(); };
+  l.append(i, o); return l;
+}
+function stats(items) {
+  $('stats').replaceChildren(...items.map(([value, text, cls]) => {
+    const d = document.createElement('div'); d.className = 'stat ' + (cls || '');
+    const b = document.createElement('b'); b.textContent = value;
+    const s = document.createElement('span'); s.textContent = text;
+    d.append(b, s); return d;
+  }));
+}
+
+const RANKS = [1, 2, 4, 8];
+const scenes = [
+  {
+    title: () => s1.mode === 'full'
+      ? '고객마다 모델 전체를 다시 학습하면, 고객 수만큼 14GB 모델과 GPU가 필요합니다.'
+      : 'LoRA는 14GB base 모델을 함께 쓰고, 고객마다 8MB adapter만 따로 둡니다.',
+    todo: '고객 수를 늘리면서 두 방식을 번갈아 눌러 보세요.',
+    controls: () => [
+      seg([['full', '전체 파인튜닝'], ['lora', 'LoRA']], s1.mode, v => { s1.mode = v; }),
+      slider('고객 수', 1, 12, s1.n, v => { s1.n = v; }),
+    ],
+    stats: () => {
+      const m = memoryPlan(s1.n, s1.mode), bad = s1.mode === 'full' && s1.n > 1;
+      return [
+        [`${m.gpus}대`, '필요한 24GB GPU', bad ? 'bad' : 'good'],
+        [`${m.weightsGB.toFixed(1)}GB`, '가중치 용량 합계', bad ? 'bad' : 'good'],
+        [s1.mode === 'full' ? '14GB' : `${adapterMB().toFixed(0)}MB`, '고객 1명이 늘 때 추가분'],
+      ];
+    },
+    draw: drawScene1,
+  },
+  {
+    title: () => 'W는 그대로 두고, 얇은 행렬 두 개(B, A)의 곱으로 변화량 ΔW만 학습합니다.',
+    todo: 'rank r을 바꿔 B와 A의 두께, 그리고 학습할 숫자의 수가 어떻게 변하는지 보세요.',
+    controls: () => [
+      slider('rank r', 0, 3, RANKS.indexOf(s2.r), v => { s2.r = RANKS[v]; s2.p = 0; }, RANKS),
+      Object.assign(document.createElement('button'), { className: 'btn', textContent: '학습 다시 재생', onclick: () => { s2.p = 0; } }),
+    ],
+    stats: () => {
+      const full = MEM.d * MEM.d, lora = loraParams(MEM.d, s2.r);
+      return [
+        [fmt(full), 'W 전체 (d=4096일 때 d×d)'],
+        [fmt(lora), 'LoRA가 학습하는 수 (2×d×r)', 'good'],
+        [`${(lora / full * 100).toFixed(2)}%`, '비율 (2r/d)', 'good'],
+      ];
+    },
+    draw: drawScene2,
+  },
+  {
+    title: () => ({
+      full: '전용 모델은 GPU에 하나만 올라가서, 다른 고객 요청이 올 때마다 14GB를 교체합니다.',
+      merged: 'adapter를 base에 merge하면 빠르지만, 한 batch에 고객 한 명의 요청만 담을 수 있습니다.',
+      multi: 'merge하지 않으면 여러 고객의 요청을 한 batch에 섞어 base를 한 번만 통과시킵니다.',
+    })[s3.mode],
+    todo: '색 하나가 고객 하나입니다. 방식을 바꿔 가며 대기열이 쌓이는지 보세요.',
+    controls: () => [
+      seg([['full', '전용 모델'], ['merged', 'LoRA merge'], ['multi', 'LoRA 여러 개 동시']], s3.mode, v => { s3.mode = v; resetSim(); }),
+      slider('초당 요청', 2, 20, s3.rate, v => { s3.rate = v; resetSim(); }),
+      slider('고객(adapter) 수', 1, 12, s3.adapters, v => { s3.adapters = v; resetSim(); }),
+      Object.assign(document.createElement('button'), { className: 'btn', id: 'skip', textContent: '60초 결과로 건너뛰기',
+        onclick: () => { while (!s3.sim.finished) s3.sim.step(); s3.vis.clear(); } }),
+    ],
+    stats: () => {
+      const r = s3.sim.result(), lag = r.throughput < s3.rate * 0.9 && s3.sim.t > 5;
+      return [
+        [`${r.throughput.toFixed(1)}건/초`, `처리량 (들어오는 양 ${s3.rate}건/초)`, lag ? 'bad' : 'good'],
+        [`${r.latency.toFixed(2)}초`, '평균 응답 시간', r.latency > 2 ? 'bad' : 'good'],
+        [`${r.queue}건`, '아직 대기 중', r.queue > 36 ? 'bad' : ''],
+      ];
+    },
+    draw: drawScene3,
+  },
+  {
+    title: () => 'vLLM은 요청의 model 필드로 adapter를 고르고, merge하지 않고 base 결과에 B·A 결과를 더합니다.',
+    todo: 'slot 수(--max-loras)를 줄이면 한 batch에 섞을 수 있는 adapter 종류가 줄어듭니다.',
+    controls: () => [slider('--max-loras', 1, 4, s4.maxLoras, v => { s4.maxLoras = v; resetS4(); })],
+    stats: () => [
+      ['1벌', 'GPU의 base 가중치', 'good'],
+      [`${s4.maxLoras}개`, 'GPU의 adapter slot (--max-loras)'],
+      [`${S4.adapters}개`, '등록된 adapter (CPU 메모리)'],
+    ],
+    draw: drawScene4,
+  },
+];
+
+let current = 0;
+function updateStats() {
+  $('title').textContent = scenes[current].title();
+  stats(scenes[current].stats());
+}
+function render() {
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', +b.dataset.scene === current));
+  $('todo').textContent = scenes[current].todo;
+  $('controls').replaceChildren(...scenes[current].controls());
+  $('banner').style.display = 'none';
+  updateStats();
+}
+document.querySelectorAll('nav button').forEach(b => {
+  b.onclick = () => { current = +b.dataset.scene; if (current === 1) s2.p = 0; if (current === 2) resetSim(); if (current === 3) resetS4(); render(); };
+});
+
+let last = performance.now(), statClock = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const k = Math.min(1, dt * 4);
+  cam.dist = ease(cam.dist, cam.goal.dist, k);
+  for (let i = 0; i < 3; i++) cam.target[i] = ease(cam.target[i], cam.goal.target[i], k);
+  scenes[current].draw(dt);
+  flush();
+  statClock += dt;
+  if (current === 2 && statClock > 0.25) { statClock = 0; stats(scenes[2].stats()); }
+  requestAnimationFrame(frame);
+}
+
+initMatrices(); resetSim(); resetS4(); resize(); render();
+requestAnimationFrame(frame);
+
+// 검증 스크립트와 콘솔에서 같은 계산을 부를 수 있게 연다.
+window.loraViz = { MEM, COST, loraParams, adapterMB, memoryPlan, runServing, deltaW, state: { s1, s2, s3, s4 } };
+</script>
+</body>
+</html>

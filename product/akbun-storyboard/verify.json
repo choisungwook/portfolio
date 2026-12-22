@@ -1,0 +1,20 @@
+{
+  "cwd": "workspace",
+  "steps": [
+    {
+      "name": "check web editor",
+      "layer": "static",
+      "run": "node --check web/app.js"
+    },
+    {
+      "name": "test board geometry",
+      "layer": "test",
+      "run": "node --test web/board.test.js"
+    },
+    {
+      "name": "test storyboard",
+      "layer": "test",
+      "run": "cargo test --locked"
+    }
+  ]
+}

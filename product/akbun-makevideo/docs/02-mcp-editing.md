@@ -6,7 +6,7 @@
 
 ## 세션별 편집
 
-각 세션에 영문자, 숫자, 하이픈, 밑줄로 만든 1~32자 이름을 정한다. 설치한 앱이 0.53.0 이상일 때 workspace에서 다음처럼 실행한다.
+각 세션에 영문자, 숫자, 하이픈, 밑줄로 만든 1~32자 이름을 정한다. 설치한 앱이 0.55.0 이상일 때 workspace에서 다음처럼 실행한다.
 
 ```sh
 node cli/akbun-makevideo.mjs launch --session winter

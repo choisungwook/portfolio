@@ -11,7 +11,7 @@
 
 use crate::accel::Acceleration;
 use crate::layout;
-use crate::{AssetKind, Clip, Crop, Project, ProjectSettings, Rate, RationalTime, TrackKind};
+use crate::{AssetKind, Clip, Crop, Flip, Project, ProjectSettings, Rate, RationalTime, TrackKind};
 
 /// Everything is resampled to this on the way in, so a sample count means the
 /// same thing in every chain.
@@ -239,12 +239,13 @@ pub fn build_args(
         // enable= is belt and braces on top of that, and is also what hides the
         // clip again after its own end.
         chains.push(format!(
-            "[{index}:v]format=yuva420p,\
+            "[{index}:v]format=yuva420p,{flip}\
              scale={width}:{height}:force_original_aspect_ratio=decrease,\
              pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black@0,\
              setpts=(PTS-STARTPTS)/{:.6},fps={fps}{opacity},\
              tpad=start_duration={start}:start_mode=add:color=black@0[v{index}]",
-            item.clip.speed
+            item.clip.speed,
+            flip = Flip::of(item.clip).filter()
         ));
         chains.push(format!(
             "[{last_video}][v{index}]overlay=x=0:y=0:eof_action=pass:enable='between(t,{start},{end})'[ov{layer}]"
@@ -330,7 +331,7 @@ fn audio_chain(item: &Item, input: usize, rate: Rate) -> String {
     // apart, so the two mixes agree exactly.
     let denoise = denoise_audio_filter(item.clip.denoise);
     let speed = speed_audio_filter(item.clip.speed, item.clip.preserve_pitch);
-    let volume = volume_expression(item.clip, rate);
+    let volume = with_gain(volume_expression(item.clip, rate), item.clip.gain);
     format!(
         "[{input}:a]aformat=sample_fmts=fltp:sample_rates={AUDIO_HZ}:channel_layouts=stereo\
          {denoise}{speed},asetpts=PTS-STARTPTS,volume='{volume}':eval=frame,adelay={}S:all=1[a{input}]",
@@ -405,9 +406,28 @@ fn volume_expression_for(
     expression
 }
 
+/// The clip's loudness multiplier on top of its fader and fades. It is a
+/// separate factor because the fader is clamped to 1 and this is not: the
+/// playback mixer multiplies in the same order, by the same number.
+fn with_gain(expression: String, gain: f32) -> String {
+    if !gain.is_finite() || (gain - 1.0).abs() <= f32::EPSILON {
+        return expression;
+    }
+    format!("({expression})*{:.6}", gain.max(0.0))
+}
+
 fn audio_placement_chain(item: &layout::AudioPlacement, input: usize, rate: Rate) -> String {
     let denoise = denoise_audio_filter(item.denoise);
     let speed = speed_audio_filter(item.speed, item.preserve_pitch);
+    let volume = with_gain_placement(item, rate);
+    format!(
+        "[{input}:a]aformat=sample_fmts=fltp:sample_rates={AUDIO_HZ}:channel_layouts=stereo\
+         {denoise}{speed},asetpts=PTS-STARTPTS,volume='{volume}':eval=frame,adelay={}S:all=1[a{input}]",
+        RationalTime::new(item.start_frame, rate).to_samples(AUDIO_HZ)
+    )
+}
+
+fn with_gain_placement(item: &layout::AudioPlacement, rate: Rate) -> String {
     let volume = volume_expression_for(
         &item.volume_keyframes,
         item.volume,
@@ -417,11 +437,7 @@ fn audio_placement_chain(item: &layout::AudioPlacement, input: usize, rate: Rate
         item.duration_frames,
         rate,
     );
-    format!(
-        "[{input}:a]aformat=sample_fmts=fltp:sample_rates={AUDIO_HZ}:channel_layouts=stereo\
-         {denoise}{speed},asetpts=PTS-STARTPTS,volume='{volume}':eval=frame,adelay={}S:all=1[a{input}]",
-        RationalTime::new(item.start_frame, rate).to_samples(AUDIO_HZ)
-    )
+    with_gain(volume, item.gain)
 }
 
 /// normalize=0 keeps a single clip at its own level instead of dividing it by
@@ -513,6 +529,7 @@ pub struct Decode<'a> {
     pub speed: f32,
     pub hwaccel: Option<&'a str>,
     pub crop: Crop,
+    pub flip: Flip,
     pub head_pad_frames: i64,
 }
 
@@ -535,6 +552,7 @@ pub fn decoder_args(request: &Decode<'_>) -> Vec<String> {
         speed,
         hwaccel,
         crop,
+        flip,
         head_pad_frames,
     } = *request;
     let fps = rate.ratio_text();
@@ -580,7 +598,12 @@ pub fn decoder_args(request: &Decode<'_>) -> Vec<String> {
     };
     args.extend([
         "-vf".into(),
-        format!("{crop_filter}scale={width}:{height},setpts=PTS/{speed:.6},{pad_filter}fps={fps}"),
+        // Mirrored after the crop, so the crop still names the edges of the
+        // file as it was shot rather than of its mirror image.
+        format!(
+            "{crop_filter}{flip_filter}scale={width}:{height},setpts=PTS/{speed:.6},{pad_filter}fps={fps}",
+            flip_filter = flip.filter()
+        ),
         "-f".into(),
         "rawvideo".into(),
         "-pix_fmt".into(),

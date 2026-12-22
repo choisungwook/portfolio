@@ -71,6 +71,8 @@ struct WireTrack {
     muted: bool,
     #[serde(default)]
     hidden: bool,
+    #[serde(default)]
+    locked: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -100,6 +102,10 @@ struct WireClip {
     preserve_pitch: bool,
     #[serde(default)]
     denoise: f32,
+    #[serde(default = "one")]
+    gain: f32,
+    #[serde(default)]
+    picture: crate::ClipPicture,
     #[serde(default)]
     fade_in: i64,
     #[serde(default)]
@@ -168,6 +174,7 @@ impl From<WireProject> for Project {
                         },
                         muted: track.muted,
                         hidden: track.hidden,
+                        locked: track.locked,
                         visual_items: track.visual_items,
                         subtitle_style: track.subtitle_style,
                         clips: track
@@ -186,6 +193,8 @@ impl From<WireProject> for Project {
                                 speed: clip.speed,
                                 preserve_pitch: clip.preserve_pitch,
                                 denoise: clip.denoise,
+                                gain: clip.gain,
+                                picture: clip.picture,
                                 fade_in: clip.fade_in,
                                 fade_out: clip.fade_out,
                                 volume_keyframes: clip.volume_keyframes,

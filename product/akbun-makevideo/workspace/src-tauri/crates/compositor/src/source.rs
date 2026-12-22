@@ -404,8 +404,7 @@ impl FrameSource {
                     frame_bytes: (placement.dst.w as usize) * (placement.dst.h as usize) * 4,
                     lut: project
                         .clip(source_clip_id)
-                        .and_then(|clip| clip.lut_path.as_deref())
-                        .and_then(|path| Lut::from_cube_file(path).ok())
+                        .and_then(|clip| Lut::for_clip(clip.lut_path.as_deref(), &clip.picture))
                         .map(Arc::new),
                     placement,
                     receiver: None,

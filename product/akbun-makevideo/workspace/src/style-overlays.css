@@ -217,14 +217,16 @@
   overflow: hidden;
 }
 
-#render-bar {
+#render-bar,
+#yt-bar {
   height: 100%;
   width: 0;
   background: var(--accent);
   transition: width var(--ease);
 }
 
-#render-status {
+#render-status,
+#yt-status {
   margin: 0;
   font-size: 12px;
   word-break: break-all;
@@ -246,4 +248,71 @@
 
 #tooltip[hidden] {
   display: none;
+}
+
+/* --- YouTube sheet --------------------------------------------------------- */
+
+/* .sheet .row sets display, which would otherwise win over the attribute. */
+#youtube-sheet [hidden] {
+  display: none;
+}
+
+button.link {
+  padding: 0;
+  background: none;
+  color: var(--accent);
+}
+
+button.link:hover {
+  text-decoration: underline;
+}
+
+.sheet-problem {
+  margin: 8px 0 0;
+  color: var(--danger);
+}
+
+.sheet .row.yt-top {
+  align-items: flex-start;
+}
+
+.sheet .row.yt-right {
+  justify-content: flex-end;
+  margin-top: -4px;
+}
+
+/* One column of controls, so the eye runs down a straight edge. */
+#yt-form .row:not(.check) > input,
+#yt-form .row > select,
+#yt-form .row > textarea,
+#yt-form .row > .row-input,
+#yt-setup .row > input {
+  flex: 0 0 64%;
+  min-width: 0;
+}
+
+#yt-form .row > .row-input {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.yt-file {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#yt-more {
+  margin-top: 4px;
+}
+
+#yt-more summary {
+  margin-bottom: 10px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+#yt-waiting p {
+  margin: 0;
 }

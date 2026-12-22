@@ -1,17 +1,29 @@
 //! HTTP server for the web UI. Static files are compiled into the binary.
 
-use crate::{ops, store::{self, Store}};
+use crate::{install, ops, store::{self, Store}};
 use anyhow::{Result, anyhow};
 use serde_json::{Value, json};
 use std::hash::{BuildHasher, Hasher};
 use std::io::Read;
+use std::path::Path;
 use tiny_http::{Header, Method, Request, Response, Server};
 
 const INDEX: &str = include_str!("../web/index.html");
 const APP_JS: &str = include_str!("../web/app.js");
+const BOARD_JS: &str = include_str!("../web/board.js");
 const STYLE: &str = include_str!("../web/style.css");
 
-pub fn run(store: &Store, host: &str, port: u16, open: bool) -> Result<()> {
+/// Serve the board to this computer from a background thread and return its URL.
+/// The usual port keeps the page's remembered view; a free one is used when `serve` already holds it.
+pub fn start_local(data: &Path) -> Result<String> {
+    let store = Store::open(data)?;
+    let server = Server::http(("127.0.0.1", 4780)).or_else(|_| Server::http(("127.0.0.1", 0))).map_err(|e| anyhow!("bind 127.0.0.1: {e}"))?;
+    let url = format!("http://{}/", server.server_addr().to_ip().ok_or_else(|| anyhow!("no local address"))?);
+    std::thread::spawn(move || serve_loop(&store, &server, None));
+    Ok(url)
+}
+
+pub(crate) fn run(store: &Store, host: &str, port: u16, open: bool) -> Result<()> {
     let server = Server::http((host, port)).map_err(|e| anyhow!("bind {host}:{port}: {e}"))?;
     let lan = !matches!(host, "127.0.0.1" | "localhost" | "::1");
     // LAN mode (opening the board on an iPad) has no login, so a random token
@@ -37,6 +49,10 @@ fn serve_loop(store: &Store, server: &Server, token: Option<&str>) {
         let mut resp = Response::from_data(r.body).with_status_code(r.status);
         resp.add_header(Header::from_bytes("Content-Type", r.ctype).unwrap());
         resp.add_header(Header::from_bytes("Cache-Control", "no-store").unwrap());
+        if let Some(name) = r.file {
+            // Percent-encoded UTF-8, so a Korean title survives as the file name.
+            resp.add_header(Header::from_bytes("Content-Disposition", format!("attachment; filename*=UTF-8''{}", pct_encode(&name))).unwrap());
+        }
         if let Some(c) = r.cookie {
             resp.add_header(Header::from_bytes("Set-Cookie", c).unwrap());
         }
@@ -49,10 +65,12 @@ struct Reply {
     ctype: &'static str,
     body: Vec<u8>,
     cookie: Option<String>,
+    /// Set when the body is a file to save, not to show.
+    file: Option<String>,
 }
 
 fn reply(status: u16, ctype: &'static str, body: impl Into<Vec<u8>>) -> Reply {
-    Reply { status, ctype, body: body.into(), cookie: None }
+    Reply { status, ctype, body: body.into(), cookie: None, file: None }
 }
 
 fn json_reply(r: Result<Value>) -> Reply {
@@ -98,16 +116,14 @@ fn handle(store: &Store, req: &mut Request, token: Option<&str>) -> Reply {
         (Method::Get, "/" | "/index.html") => reply(200, "text/html; charset=utf-8", INDEX),
         (Method::Get, "/app.js") => reply(200, "text/javascript; charset=utf-8", APP_JS),
         (Method::Get, "/style.css") => reply(200, "text/css; charset=utf-8", STYLE),
-        (Method::Get, "/api/rev") => json_reply(store.rev().map(|n| json!({"rev": n}))),
+        (Method::Get, "/board.js") => reply(200, "text/javascript; charset=utf-8", BOARD_JS),
+        (Method::Get, "/api/rev") => json_reply(store.rev().map(|n| json!({"rev": n, "show": store.shown()}))),
+        (Method::Get, "/api/agent") => json_reply(Ok(agent_status())),
         (Method::Get, "/api/ops") => json_reply(Ok(json!(ops::list().into_iter().map(|o| json!({
             "name": o.name, "description": o.description, "inputSchema": o.schema
         })).collect::<Vec<_>>()))),
         (Method::Get, p) if p.starts_with("/media/") => media(store, &p[7..]),
-        (Method::Get, "/api/project.zip") => match query(&url, "id").and_then(|v| v.parse().ok()).map(|id| store.project_zip(id)) {
-            Some(Ok(bytes)) => reply(200, "application/zip", bytes),
-            Some(Err(e)) => json_reply(Err(e)),
-            None => reply(400, "text/plain", "id is required"),
-        },
+        (Method::Get, "/api/export") => export(store, &url).unwrap_or_else(|e| json_reply(Err(e))),
         (Method::Post, p) if p.starts_with("/api/") => {
             // A custom header forces a CORS preflight we never answer, so other sites cannot POST here.
             if header(req, "X-Storyboard").is_none() {
@@ -131,6 +147,9 @@ fn post(store: &Store, path: &str, url: &str, body: &[u8]) -> Reply {
         let args = if body.is_empty() { Ok(json!({})) } else { serde_json::from_slice(body) };
         return json_reply(args.map_err(Into::into).and_then(|a| ops::call(store, name, &a)));
     }
+    if path == "/api/agent/skill" {
+        return json_reply(install::install_skill(&crate::home()).map(|_| agent_status()));
+    }
     if path == "/api/project.zip" {
         return json_reply(store.project_load_zip(body));
     }
@@ -140,6 +159,31 @@ fn post(store: &Store, path: &str, url: &str, body: &[u8]) -> Reply {
         return json_reply(store.media_add(body, &name, pid));
     }
     reply(404, "text/plain", "not found")
+}
+
+/// A project as a file to save. Plain links to this work in a browser and in the app window alike.
+fn export(store: &Store, url: &str) -> Result<Reply> {
+    let id = query(url, "id").and_then(|v| v.parse().ok()).ok_or_else(|| anyhow!("id is required"))?;
+    let format = query(url, "format").unwrap_or("zip");
+    let title = store.get(&store::PROJECT, id)?["title"].as_str().unwrap_or("").trim().to_string();
+    let title: String = title.chars().map(|c| if c.is_control() || r#"/\:*?"<>|"#.contains(c) { '-' } else { c }).take(80).collect();
+    let title = if title.is_empty() { "storyboard".into() } else { title };
+    let (ctype, suffix, body) = match format {
+        "zip" => ("application/zip", ".zip", store.project_zip(id)?),
+        "json" => ("application/json", ".json", serde_json::to_vec_pretty(&store.export_skill_json(id, None)?)?),
+        "csv" => ("text/csv; charset=utf-8", "-shotlist.csv", crate::render::render(store, id, format)?.into_bytes()),
+        "narration" => ("text/markdown; charset=utf-8", "-narration.md", crate::render::render(store, id, format)?.into_bytes()),
+        "video" => ("text/markdown; charset=utf-8", "-video-generation.md", crate::render::render(store, id, format)?.into_bytes()),
+        "youtube" => ("text/markdown; charset=utf-8", "-youtube.md", crate::render::render(store, id, format)?.into_bytes()),
+        _ => ("text/markdown; charset=utf-8", ".md", crate::render::render(store, id, format)?.into_bytes()),
+    };
+    let mut r = reply(200, ctype, body);
+    r.file = Some(format!("{title}{suffix}"));
+    Ok(r)
+}
+
+fn pct_encode(s: &str) -> String {
+    s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-._".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
 fn media(store: &Store, id: &str) -> Reply {
@@ -197,6 +241,10 @@ fn open_browser(url: &str) {
     let _ = std::process::Command::new(cmd).args(args).spawn();
 }
 
+fn agent_status() -> Value {
+    install::status(&crate::home(), &std::env::current_exe().unwrap_or_default())
+}
+
 #[cfg(test)]
 mod tests {
     use std::io::{Read, Write};
@@ -244,8 +292,17 @@ mod tests {
         let (st, body) = req(&a, "POST", "/api/media?name=%EC%8A%A4.png&project_id=1", &ok, &[0x89, b'P', b'N', b'G', 0]);
         assert!(st == 200 && body.contains("스.png"), "{body}");
         assert_eq!(req(&a, "GET", "/media/1", &[host], b"").0, 200);
-        let (st, zip) = req(&a, "GET", "/api/project.zip?id=1", &[host], b"");
-        assert!(st == 200 && zip.contains("application/zip"), "{zip}");
+        assert_eq!(req(&a, "POST", "/api/op/scene_add", &ok, br#"{"project_id":1}"#).0, 200);
+        let (st, zip) = req(&a, "GET", "/api/export?id=1&format=zip", &[host], b"");
+        assert!(st == 200 && zip.contains("application/zip") && zip.contains("filename*=UTF-8''web.zip"), "{zip}");
+        assert_eq!(req(&a, "GET", "/api/export?id=1&format=pdf", &[host], b"").0, 400);
+        assert_eq!(req(&a, "GET", "/api/export?format=zip", &[host], b"").0, 400);
+        req(&a, "POST", "/api/op/project_update", &ok, r#"{"id":1,"title":"가/나\r\nX: 1"}"#.as_bytes());
+        let (_, md) = req(&a, "GET", "/api/export?id=1&format=narration", &[host], b"");
+        assert!(md.contains("filename*=UTF-8''%EA%B0%80-%EB%82%98--X-%201-narration.md"), "no header injection through a title: {md}");
+        assert_eq!(req(&a, "POST", "/api/agent/skill", &[host], b"").0, 403);
+        req(&a, "POST", "/api/op/board_show", &ok, br#"{"project_id":1,"scene_id":1}"#);
+        assert!(req(&a, "GET", "/api/rev", &[host], b"").1.contains(r#""scene_id":1"#), "an open board learns what to show");
     }
 
     #[test]
@@ -259,9 +316,7 @@ mod tests {
     }
 
     #[test]
-    fn decode_and_query() {
-        assert_eq!(super::pct_decode("%EC%8A%A4%EC%BC%80%EC%B9%98.png"), "스케치.png");
+    fn broken_escapes_are_kept() {
         assert_eq!(super::pct_decode("a+b%2"), "a b%2");
-        assert_eq!(super::query("/x?name=a&t=1", "t"), Some("1"));
     }
 }

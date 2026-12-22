@@ -162,7 +162,15 @@ impl Document {
     }
 
     fn apply_labeled(&mut self, command: Command, label: &'static str) -> Result<(), String> {
+        let locked = crate::lock::snapshot(&self.project);
         let Applied { resolved, inverse } = command.perform(&mut self.project, &mut self.ids)?;
+
+        // A lock is checked the way the invariants are, once the whole command
+        // has landed: see lock.rs for why it is not each command's job.
+        if let Some(error) = crate::lock::violation(&locked, &self.project) {
+            let _ = inverse.perform(&mut self.project, &mut self.ids);
+            return Err(error);
+        }
 
         // The invariants are checked here rather than inside each command,
         // because the middle of a transaction is allowed to look wrong: two

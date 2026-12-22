@@ -1,0 +1,19 @@
+[package]
+name = "akbun-storyboard-desktop"
+version.workspace = true
+description = "The desktop window around akbun-storyboard"
+authors = ["akbun"]
+license = "MIT"
+edition = "2024"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# The app binary is also the CLI and the MCP server: main.rs hands arguments to this crate.
+akbun-storyboard = { path = "../.." }
+# generate_context! expands to code that names this crate.
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2"

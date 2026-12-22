@@ -292,7 +292,9 @@ pub(crate) fn render_snapshot(
         .as_ref()
         .map(|hardware| hardware.label.clone())
         .unwrap_or_else(|| "CPU".into());
-    let dynamic_paint = project.uses_video_paint();
+    // A colour correction is drawn by the compositor too: the graph has no
+    // stage for it, and a file without the correction is not the edit.
+    let dynamic_paint = project.uses_video_paint() || project.uses_clip_colour();
     // On the CPU setting the filter graph normally draws, because putting a
     // whole render through the software compositor is much slower. A video
     // paint is different: it changes every frame, so it must use that

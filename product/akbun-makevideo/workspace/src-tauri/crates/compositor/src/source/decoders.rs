@@ -87,6 +87,7 @@ impl FrameSource {
             rate,
             speed: placement.speed,
             crop: placement.crop,
+            flip: placement.flip,
             head_pad_frames: (placement.head_pad_frames - (first - placement.start_frame)).max(0),
         };
 

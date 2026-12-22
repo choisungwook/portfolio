@@ -104,3 +104,31 @@ test('the subtitle shade round-trips between the style and the inspector', () =>
   const kept = I.subtitleBackground(true, '#112233', 100, 80, { color: '#000000ff', paddingX: 28, paddingY: 10, radius: 8 });
   assert.deepStrictEqual(kept, { color: '#112233ff', paddingX: 28, paddingY: 10, radius: 8 });
 });
+
+// --- clip picture and loudness ------------------------------------------------
+
+test('a clip without a picture reads as neutral, and a partial one is filled in', () => {
+  assert.deepEqual(I.pictureOf({}), { flipH: false, flipV: false, brightness: 0, contrast: 0, saturation: 0 });
+  const picture = I.pictureOf({ picture: { flipH: true, contrast: 0.4 } });
+  assert.equal(picture.flipH, true);
+  assert.equal(picture.contrast, 0.4);
+  assert.equal(picture.saturation, 0);
+  assert.equal(I.hasColor(picture), true);
+  assert.equal(I.hasColor(I.pictureOf({ picture: { flipV: true } })), false);
+});
+
+test('a colour slider value is a number in -1..1', () => {
+  assert.equal(I.colorValue('0.42'), 0.42);
+  assert.equal(I.colorValue('7'), 1);
+  assert.equal(I.colorValue('-7'), -1);
+  assert.equal(I.colorValue('abc'), 0);
+});
+
+test('the loudness label shows the decibels a levelled clip gained or lost', () => {
+  assert.equal(I.isLevelled({}), false);
+  assert.equal(I.levelLabel({ gain: 1 }), '');
+  assert.equal(I.levelLabel({ gain: 2 }), '+6.0 dB');
+  assert.equal(I.levelLabel({ gain: 0.5 }), '-6.0 dB');
+  assert.equal(I.isLevelled({ gain: 1.82 }), true);
+  assert.equal(I.isLevelled({ gain: 1.0001 }), false);
+});

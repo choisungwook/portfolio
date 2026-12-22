@@ -151,6 +151,9 @@
 141. (미실습) [Kubernetes v1.38 Pod-level resources와 in-place resize (cgroup·three.js)](./kubernetes/pod-level-resources/) (26.12.17)
 142. (미실습) [GPU 커널 이론 (kernel launch·torch.compile·CUDA graph)](./computer_science/ai/gpu-kernel/) (26.12.17)
 143. (미실습) [AWS SSM Change Calendar (이벤트 자동화·EKS scaling·Argo CD)](./aws/ssm/change-calendar/) (26.12.19)
+144. (미실습) [EPP가 LLM 서빙에 필요한 이유 (Gateway API Inference Extension·3D 시뮬레이션)](./kubernetes/inference-extension-epp/) (26.12.22)
+145. (미실습) [vLLM prefix cache 원리와 3D 시뮬레이션 (block hash chain·eviction·KVCacheManager 대조)](./computer_science/ai/vllm-prefix-cache/) (26.12.22)
+146. (미실습) [서빙 관점의 LoRA (동기·원리·multi-LoRA·vLLM 연동, 3D 시뮬레이션)](./computer_science/ai/lora-serving/) (26.12.22)
 
 ## 직접 만든 제품
 
@@ -187,7 +190,7 @@
 - [reader 원본을 graphify LLM wiki로 만들어 API로 제공하는 서비스 (akbun-wiki)](./product/akbun-wiki/) (26.9.9)
 - [Claude, Codex, Kiro 사용량을 보여주는 macOS 메뉴바 앱 (akbun-ai-useage)](./product/akbun-ai-useage/) (26.9.23)
 - [사진 카탈로그와 초보자용 자동 보정, AI용 CLI를 갖춘 macOS 사진 편집 앱 (akbun-makephoto)](./product/akbun-makephoto/) (26.10.31)
-- [사람과 AI agent가 함께 편집하는 영상 스토리보드 도구 (akbun-storyboard)](./product/akbun-storyboard/) (26.11.15)
+- [사람과 AI agent가 무한 보드에서 함께 편집하는 영상 스토리보드 데스크톱 앱 (akbun-storyboard)](./product/akbun-storyboard/) (26.11.15)
 - [AI 에이전트 hook이 남긴 대화를 모델 없이 검색하는 로컬 AI 메모리 (akbun-aimemory)](./product/akbun-aimemory/) (26.11.21)
 - [여러 Claude 세션이 태스크를 병렬로 처리하는 개인용 에이전트 태스크 큐 (akbun-taskq)](./product/akbun-taskq/) (26.11.15)
 - [AI agent가 값을 보지 않고 쓰는 로컬 비밀 값 관리 도구 (akbun-keychain)](./product/akbun-keychain/) (26.11.17)

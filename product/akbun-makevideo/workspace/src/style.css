@@ -5,34 +5,34 @@
    pinning a value. See .claude/rules/tauri.md. */
 
 :root {
-  --bg: #f4f5f7;
-  --panel: #ffffff;
-  --panel-soft: #f5f5f7;
-  --stage: #e4e5e9;
-  --fg: #1c1d21;
-  --muted: #7a808c;
-  --border: #e3e5ea;
-  --grid: #e6e8ec;
-  --accent: #2f6fed;
-  --accent-soft: #e3ecff;
+  --bg: #d6d6dc;
+  --panel: #f8f8f9;
+  --panel-soft: #eeeef1;
+  --stage: #e6e6ea;
+  --fg: #17171b;
+  --muted: #5a5a62;
+  --border: rgba(0, 0, 0, 0.12);
+  --grid: rgba(0, 0, 0, 0.1);
+  --accent: #6d3fe0;
+  --accent-soft: rgba(109, 63, 224, 0.16);
   --on-accent: #ffffff;
-  --control: rgba(0, 0, 0, 0.05);
+  --control: rgba(0, 0, 0, 0.06);
   --chip: #ffffff;
-  --hover: rgba(20, 24, 40, 0.06);
-  --danger: #e03131;
-  --danger-soft: rgba(224, 49, 49, 0.12);
-  --clip-video: #cfe0ff;
-  --clip-video-edge: #5b8def;
-  --clip-audio: #d3efdd;
-  --clip-audio-edge: #41a86a;
-  --clip-visual: #e4d8f8;
-  --clip-visual-edge: #9a79dd;
-  --clip-video-ink: #10203a;
-  --clip-audio-ink: #0f2a1a;
-  --clip-visual-ink: #2a1c4e;
-  --clip-subtitle: #fbeac7;
-  --clip-subtitle-edge: #d39a2c;
-  --clip-subtitle-ink: #3a2a08;
+  --hover: rgba(0, 0, 0, 0.06);
+  --danger: #d41a2c;
+  --danger-soft: rgba(212, 26, 44, 0.13);
+  --clip-video: #3a74cf;
+  --clip-video-edge: #2a5cab;
+  --clip-audio: #2a9458;
+  --clip-audio-edge: #1d7343;
+  --clip-visual: #b9558d;
+  --clip-visual-edge: #96406f;
+  --clip-video-ink: #ffffff;
+  --clip-audio-ink: #ffffff;
+  --clip-visual-ink: #ffffff;
+  --clip-subtitle: #e0aa4f;
+  --clip-subtitle-edge: #b98328;
+  --clip-subtitle-ink: #2b1d05;
   --clip-adjustment: #68568a;
   --clip-missing: #b1443a;
   --clip-missing-stripe: #8f342c;
@@ -52,6 +52,9 @@
   --monitor: #0b0b0d;
   --radius: 7px;
   --radius-s: 5px;
+  /* A pane floating on the window ground, and the gutter between two. */
+  --radius-l: 12px;
+  --gutter: 6px;
   --shadow-1: 0 1px 2px rgba(16, 20, 32, 0.06), 0 2px 8px rgba(16, 20, 32, 0.08);
   --shadow-2: 0 10px 32px rgba(16, 20, 32, 0.18);
   --backdrop: rgba(10, 12, 16, 0.45);
@@ -66,35 +69,35 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1b1c1f;
-    --panel: #26272b;
-    --panel-soft: #2a2b2f;
-    --stage: #1e1f22;
-    --fg: #e9eaee;
-    --muted: #9197a3;
-    --border: #37393f;
-    --grid: #2a2d32;
-    --accent: #6ea0ff;
-    --accent-soft: #24385f;
-    /* White on the lighter dark-mode accent falls below readable contrast. */
-    --on-accent: #10131a;
+    --bg: #141416;
+    --panel: #222225;
+    --panel-soft: #1c1c1f;
+    --stage: #19191b;
+    --fg: #f4f4f6;
+    --muted: #a0a0a6;
+    --border: rgba(255, 255, 255, 0.1);
+    --grid: rgba(255, 255, 255, 0.12);
+    --accent: #b197fc;
+    --accent-soft: rgba(177, 151, 252, 0.2);
+    /* The dark accent is bright, so what sits on it is a deep shade of it. */
+    --on-accent: #1b0f3a;
     --control: rgba(255, 255, 255, 0.08);
-    --chip: #3d3f46;
+    --chip: #3c3c41;
     --hover: rgba(255, 255, 255, 0.07);
-    --danger: #ff6b6b;
-    --danger-soft: rgba(255, 107, 107, 0.16);
-    --clip-video: #2b3d60;
-    --clip-video-edge: #5b8def;
-    --clip-audio: #24412e;
-    --clip-audio-edge: #4cb377;
-    --clip-visual: #3d3158;
-    --clip-visual-edge: #9a79dd;
-    --clip-video-ink: var(--fg);
-    --clip-audio-ink: var(--fg);
-    --clip-visual-ink: var(--fg);
-    --clip-subtitle: #4a3a1c;
-    --clip-subtitle-edge: #d39a2c;
-    --clip-subtitle-ink: var(--fg);
+    --danger: #ff5147;
+    --danger-soft: rgba(255, 81, 71, 0.15);
+    --clip-video: #2f6ac2;
+    --clip-video-edge: #5a92e8;
+    --clip-audio: #278a52;
+    --clip-audio-edge: #46c07f;
+    --clip-visual: #b24d85;
+    --clip-visual-edge: #e07db4;
+    --clip-video-ink: #ffffff;
+    --clip-audio-ink: #ffffff;
+    --clip-visual-ink: #ffffff;
+    --clip-subtitle: #d9a246;
+    --clip-subtitle-edge: #f0c070;
+    --clip-subtitle-ink: #2b1d05;
     --select: #f0a52f;
     --mark-in: #54d68c;
     --mark-out: #ff9b4a;
@@ -149,12 +152,16 @@ body.program-monitor-fullscreen #lower {
 
 body.program-monitor-fullscreen #panels {
   grid-template-rows: minmax(0, 1fr);
+  padding: 0;
+}
+
+body.program-monitor-fullscreen #preview-panel {
+  border-radius: 0;
 }
 
 body.program-monitor-fullscreen #upper,
 body.program-monitor-fullscreen #upper.panel-open {
   grid-template-columns: minmax(0, 1fr);
-  border-bottom: 0;
 }
 
 body.program-monitor-fullscreen #monitor-workspace {
@@ -306,8 +313,7 @@ input[type='color'] {
   align-items: center;
   gap: 12px;
   padding: 6px 12px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--border);
+  /* No fill and no rule: the bar is part of the ground the panes float on. */
 }
 
 .brand {
@@ -544,7 +550,9 @@ body.hide-source #preview-panel {
 #panels {
   display: grid;
   grid-template-rows: minmax(0, 1fr) minmax(260px, 42vh);
+  gap: var(--gutter);
   min-height: 0;
+  padding: 0 var(--gutter) var(--gutter);
 }
 
 .debug-block,
@@ -570,8 +578,8 @@ body.hide-source #preview-panel {
 #upper {
   display: grid;
   grid-template-columns: 264px minmax(0, 1fr);
+  gap: var(--gutter);
   min-height: 0;
-  border-bottom: 1px solid var(--border);
 }
 
 #upper.panel-open {
@@ -599,8 +607,9 @@ body.hide-source #preview-panel {
   display: grid;
   grid-template-rows: auto auto auto minmax(0, 1fr);
   min-height: 0;
-  background: var(--panel-soft);
-  border-right: 1px solid var(--border);
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  background: var(--panel);
   position: relative;
 }
 

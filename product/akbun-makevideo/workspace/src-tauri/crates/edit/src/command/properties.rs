@@ -60,6 +60,55 @@ pub(super) fn set_clip_denoise(
     })
 }
 
+pub(super) fn set_clip_loudness(
+    project: &mut Project,
+    clip_id: String,
+    gain: f32,
+) -> Result<Applied, String> {
+    if !gain.is_finite() || gain <= 0.0 {
+        return Err("a loudness gain must be a positive number".into());
+    }
+    let (track_index, clip_index) = project
+        .locate(&clip_id)
+        .ok_or("that clip is not on the timeline")?;
+    let clip = &mut project.tracks[track_index].clips[clip_index];
+    let previous = clip.gain;
+    clip.gain = gain.min(crate::MAX_CLIP_GAIN);
+    Ok(Applied {
+        resolved: Command::SetClipLoudness {
+            clip_id: clip_id.clone(),
+            gain: clip.gain,
+        },
+        inverse: Command::SetClipLoudness {
+            clip_id,
+            gain: previous,
+        },
+    })
+}
+
+pub(super) fn set_clip_picture(
+    project: &mut Project,
+    clip_id: String,
+    picture: crate::ClipPicture,
+) -> Result<Applied, String> {
+    let (track_index, clip_index) = project
+        .locate(&clip_id)
+        .ok_or("that clip is not on the timeline")?;
+    let clip = &mut project.tracks[track_index].clips[clip_index];
+    let previous = clip.picture;
+    clip.picture = picture.clamped();
+    Ok(Applied {
+        resolved: Command::SetClipPicture {
+            clip_id: clip_id.clone(),
+            picture: clip.picture,
+        },
+        inverse: Command::SetClipPicture {
+            clip_id,
+            picture: previous,
+        },
+    })
+}
+
 pub(super) fn set_clip_lut(
     project: &mut Project,
     clip_id: String,
