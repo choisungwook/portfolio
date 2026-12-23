@@ -1,0 +1,29 @@
+name: verify-akbun-bikenyc
+
+# The page is static files with no build and no release. This job runs the tests, which build the
+# whole city and run the real renderer against a stub WebGL context, so no browser or GPU is needed.
+# The steps live in product/akbun-bikenyc/verify.json and run the same way locally:
+# python3 .github/scripts/verify.py product/akbun-bikenyc
+on:
+  pull_request:
+    paths:
+      - 'product/akbun-bikenyc/**'
+      - '.github/scripts/verify.py'
+      - '.github/scripts/verify_manifest.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Verify
+        run: python3 .github/scripts/verify.py product/akbun-bikenyc

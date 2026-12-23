@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Manhattan by bike</title>
+<meta name="description" content="A bike ride through Manhattan, drawn entirely in code.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="loading">
+<canvas id="view" tabindex="0" aria-label="The street ahead of your bike"></canvas>
+<div id="loading" role="status">loading…</div>
+<div id="hud">
+  <div id="where"><canvas id="mini" width="300" height="300" aria-hidden="true"></canvas><div><strong id="street"></strong><span id="cross"></span></div></div>
+  <div id="speed"><b id="mph">0</b> mph</div>
+  <div id="keys"></div>
+  <div id="title" aria-live="polite"></div>
+  <div id="say" aria-live="polite"></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="touch">
+  <div><button data-hold="KeyA" aria-label="Steer left">◀</button><button data-hold="KeyD" aria-label="Steer right">▶</button></div>
+  <div><button data-hold="KeyS">Brake</button><button data-hold="KeyW">Pedal</button></div>
+</div>
+<div id="top"><button id="look" title="Change view (V)"></button><button id="more" aria-label="Pause menu">Menu</button></div>
+<div id="map"><div id="pins"></div><p>Choose a place, or click anywhere. Scroll to come closer, drag to move.</p><button id="back">Back to the bike</button></div>
+<div id="photo"><p>Drag to look, scroll to come closer</p><button id="save"><kbd>Enter</kbd> Save</button><button id="on"><kbd>P</kbd> Ride on</button></div>
+<div id="menu" role="dialog" aria-label="Paused" hidden><nav></nav><section></section></div>
+<noscript>This page draws the city with JavaScript and WebGL 2.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
