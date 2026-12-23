@@ -57,17 +57,18 @@ First time setup, once:
 
 1. Cloudflare dashboard, Workers & Pages, Create application, GitHub.
 2. Pick `choisungwook/portfolio`.
-3. Build settings:
+3. Fill in the setup page. Path is under Advanced settings:
    - Project name: `akbun-bikenyc`. It must match `name` in `wrangler.json`, or the build fails
-   - Git branch: `master`
    - Build command: leave empty
    - Deploy command: `npx wrangler@4 deploy`
-   - Root directory: `product/akbun-bikenyc/workspace`
-4. Save and Deploy, then open the `workers.dev` address and ride once.
-5. Settings, Domains & Routes, Add, Custom Domain: `bikenyc.akbun.com`. Cloudflare writes the DNS record and issues the certificate.
-6. Settings, Build, Build watch paths:
-   - Include: `product/akbun-bikenyc/workspace/*`
+   - Enable Preview builds: off, so that other branches do not start builds
+   - Path: `product/akbun-bikenyc/workspace`. With `/`, `wrangler.json` is not found
+4. Deploy. The setup page has no branch field, so open Settings, Build and check that Git branch is `master`. If it is not, change it and run the build again.
+5. In the same place, Build watch paths:
+   - Include: `product/akbun-bikenyc/workspace/*`, in place of the default `*`
    - Exclude: `product/akbun-bikenyc/workspace/test/*`
+6. Open the `workers.dev` address and ride once.
+7. Settings, Domains & Routes, Add, Custom Domain: `bikenyc.akbun.com`. Cloudflare writes the DNS record and issues the certificate.
 
 Without the watch paths every commit anywhere in the repository deploys this page again.
 
