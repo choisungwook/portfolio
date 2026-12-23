@@ -9,7 +9,8 @@
 - [x] 3. HUD, 조작, 소리
 - [x] 4. 데스크톱과 WebKit 휴대폰 크기에서 한 바퀴 확인
 - [x] 5. README, wiki, knowledge, Cloudflare 배포, 인덱스
-- [ ] 6. 리뷰 1회, commit. push와 PR은 사용자 확인 뒤
+- [x] 6. 리뷰 1회(Important 5, 사소한 개선 3, 모두 고침), commit
+- [ ] 7. 사용자 확인 뒤 push와 PR. PR 직전에 이 파일을 지운다
 
 ## 다음 세션이 알아야 할 것
 

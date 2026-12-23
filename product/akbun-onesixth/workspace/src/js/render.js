@@ -4,7 +4,7 @@
 import { N, R, RING, SUN, T, TILES, tileForCard, toPlane, toSphere } from './ground.js';
 import { Program, draw, finishMips, mesh, texture } from './gl.js';
 import { GM } from './journey.js';
-import { TAU, clamp, cross, dot, ease, len, mad, mat, norm, perspective, scale, set, smooth, square, sub, vec, viewOf } from './math.js';
+import { TAU, clamp, cross, dot, ease, facing, len, mad, mat, norm, perspective, scale, set, smooth, square, sub, vec, viewOf } from './math.js';
 import { GRAINS, MOTES, PRINTS } from './dust.js';
 import { FACES, WORLDS } from './sky.js';
 import { HALF, LEVELS, SHADERS } from './shaders.js';
@@ -45,7 +45,7 @@ export class Renderer {
       uA: new Float32Array(3), uB: new Float32Array(3), uFrom: new Float32Array(3), uTo: new Float32Array(3), uRadius: 1, uWidth: 1, uDraw: 1, uDash: 20, uTall: 1, uFill: 0, uSolid: 0,
     };
     this.shells = PULLS.map((g) => ({ g, glow: 0, at: vec() })); // for the numbers beside them
-    this.old = { planted: -1, prints: null };
+    this.old = { planted: -1, prints: 0 };
   }
 
   *make() {
@@ -281,8 +281,8 @@ export class Renderer {
     }
     const { gl } = this;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.planted.inst);
-    const w = Math.sqrt((1 + up[1]) / 2);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array([...this.foot, 1, up[2] / (2 * w), 0, -up[0] / (2 * w), w]));
+    // The same frame as the cloth has, so that the bar lies along its upper edge.
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array([...this.foot, 1, ...facing([0, 0, 0, 1], scale(vec(), out, -1), up)]));
   }
 
   sun(disc, size, glow) {
@@ -355,10 +355,10 @@ export class Renderer {
     gl.polygonOffset(-2, -4);
     p.blade.use(bag);
     draw(gl, this.shadows);
-    if (dust.changed) {
+    if (this.old.prints !== dust.version) {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.prints.inst);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, dust.prints);
-      dust.changed = false;
+      this.old.prints = dust.version;
     }
     p.print.use(bag);
     draw(gl, this.prints, Math.min(dust.printed, PRINTS));

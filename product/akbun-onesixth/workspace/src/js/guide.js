@@ -5,18 +5,27 @@ import { EDGE, HOLD } from './journey.js';
 import { clamp, dot, ease, len, smooth } from './math.js';
 import { nearness } from './camera.js';
 
+/** Seconds after which a hint has been read, or is not wanted. The pointer goes on showing the way. */
+const LONG = { push: 25, turn: 10, run: 25, beat: 25, light: 14 };
+
 export class Guide {
   constructor() {
+    this.spent = { push: 0, turn: 0, run: 0, beat: 0, light: 0 };
     this.pushed = 0; // seconds of thrust so far
     this.turned = 0;
     this.on = 0; // seconds since the flag or the landing
     this.praised = 0;
-    this.shown = 0;
     this.lesson = { rings: 0, draw: 0, mark: 0, law: 0 };
   }
 
   /** Returns the name of the sentence, or ''. */
   say(j, hand, dt) {
+    const key = this.choose(j, hand, dt);
+    if (key in LONG && (this.spent[key] += dt) > LONG[key]) return '';
+    return key;
+  }
+
+  choose(j, hand, dt) {
     if (j.mode === 'drift') {
       this.on = 0;
       if (hand.push) this.pushed += dt;
@@ -26,7 +35,7 @@ export class Guide {
       if (j.launches) return '';
       if (this.pushed < 1.4) return j.since > 1.5 ? 'push' : '';
       const ahead = -dot(j.fwd, j.pos) / len(j.pos);
-      if (this.turned < 0.6 || (ahead < 0.8 && j.since < 60)) return 'turn';
+      if (ahead < 0.8 || (this.turned < 0.6 && this.spent.turn < 5)) return 'turn';
       return '';
     }
     if (j.mode === 'fall') return j.r > HOLD * 0.8 ? 'fall' : '';
@@ -36,8 +45,11 @@ export class Guide {
     if (j.ring < RING.r - 1.5) return 'hold';
     if (this.on < 2.4) return '';
     if (!j.flag.planted && j.landings === 1 && this.on < 16 && j.strides < 2) return 'flag';
-    if (j.strides < 4) return 'run';
-    if (j.good < 3 && this.praised === 0) return 'beat';
+    if (j.strides < 4 && this.spent.run < LONG.run) return 'run';
+    if (j.good < 3 && this.praised === 0) {
+      if (this.spent.beat < LONG.beat) return 'beat';
+      return 'light';
+    }
     if (this.praised < 5) {
       this.praised += dt;
       return 'good';

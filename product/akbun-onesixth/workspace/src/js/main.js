@@ -66,6 +66,7 @@ function on(what, x) {
   } else if (what === 'leave') {
     dust.kick(j.pos, j.vel, x * 0.6);
   } else if (what === 'landed') {
+    fingers.rest();
     sound.tone([98, 146.8, 220], 0.028, 7);
   } else if (what === 'planted') {
     waving = 5;
@@ -275,8 +276,7 @@ function resize() {
 }
 
 function loop(now) {
-  if (!running) return;
-  requestAnimationFrame(loop);
+  running = requestAnimationFrame(loop);
   const { gl } = renderer;
   // Never more than one picture waiting for the card.
   if (fence) {
@@ -295,11 +295,11 @@ function loop(now) {
 }
 function go() {
   if (running || !renderer?.ready || document.hidden) return;
-  running = 1;
   last = 0;
-  requestAnimationFrame(loop);
+  running = requestAnimationFrame(loop);
 }
 function stop() {
+  cancelAnimationFrame(running);
   running = 0;
 }
 
@@ -366,7 +366,7 @@ window.onesixth = {
   j, suit, dust, held, hand, pace, skip,
   get cam() { return cam; },
   get renderer() { return renderer; },
-  get playing() { return running === 1; },
+  get playing() { return running !== 0; },
   pause: stop,
   play: go,
   begin,

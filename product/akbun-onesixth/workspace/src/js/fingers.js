@@ -19,6 +19,13 @@ export class Fingers {
     f.ny = y;
     return this.first === f ? by : null;
   }
+  /** What was a drag until now is a stick from now on, and a stick begins at rest. */
+  rest() {
+    for (const f of this.all.values()) {
+      f.x = f.nx;
+      f.y = f.ny;
+    }
+  }
   up(id) {
     this.all.delete(id);
     this.button.delete(id);

@@ -8,7 +8,7 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T18:14:34Z }
 
 ## 결정
 
-The flag is one colour with the word VICTORY. No icon, star, laurel or border. A test fails when anything but the word is drawn on it.
+The flag is one colour with the word VICTORY. No icon, star, laurel or border. A test lists every drawing call and fails when one is added.
 
 ## 이유
 

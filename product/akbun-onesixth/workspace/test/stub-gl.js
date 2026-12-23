@@ -2,7 +2,7 @@
 const BYTES = { RGBA8: 4, R16F: 2, RG16F: 4, RGB10_A2: 4, DEPTH_COMPONENT24: 4 };
 
 export function card() {
-  const books = { textures: 0, buffers: 0, largest: 0, made: 0, draws: 0, triangles: 0, words: [], strokes: 0 };
+  const books = { textures: 0, buffers: 0, largest: 0, made: 0, draws: 0, triangles: 0, paint: [], held: new Map() };
   let next = 1, room = new Map(), bound = null;
   const names = new Map();
   const code = (k) => {
@@ -35,6 +35,7 @@ export function card() {
     },
     bufferSubData: (_, at, data) => {
       if (at + data.byteLength > room.get(bound)) throw new Error('writes past the end of a buffer');
+      books.held.set(bound, data);
     },
     drawArrays: (m, _, n) => count(m, n), drawArraysInstanced: (m, _, n, k) => count(m, n, k),
     drawElements: (m, n) => count(m, n), drawElementsInstanced: (m, n, _t, _o, k) => count(m, n, k),
@@ -53,8 +54,11 @@ export function card() {
   globalThis.document = {
     createElement: () => ({
       getContext: () => new Proxy({}, {
-        get: (_, k) => (k === 'measureText' ? () => ({ width: 400 }) : k === 'getImageData' ? (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) })
-          : k === 'fillText' ? (s) => books.words.push(s) : ['stroke', 'arc', 'ellipse', 'drawImage', 'strokeRect', 'lineTo'].includes(k) ? () => books.strokes++ : () => {}),
+        // Every call is written down, whatever it is, so that nothing can be drawn unseen.
+        get: (_, k) => (...args) => {
+          books.paint.push(k === 'fillText' ? `fillText ${args[0]}` : k);
+          return k === 'measureText' ? { width: 400 } : k === 'getImageData' ? { data: new Uint8ClampedArray(args[2] * args[3] * 4) } : undefined;
+        },
         set: () => true,
       }),
     }),

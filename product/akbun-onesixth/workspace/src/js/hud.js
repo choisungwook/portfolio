@@ -121,8 +121,9 @@ export class Hud {
       if (goal === 'ring') turn = Math.PI / 2;
     } else {
       // Behind, the picture is upside down: go round, never through.
-      let a = Math.atan2(dy, dx);
-      const c = Math.cos(a), s = Math.sin(a), k = Math.min(ex / Math.max(1e-4, Math.abs(c)), ey / Math.max(1e-4, Math.abs(s)));
+      // On the ground the way is only left or right. Below, the hints have their place.
+      const a = goal === 'ring' ? (dx < 0 ? Math.PI : 0) : Math.atan2(dy, dx);
+      const c = Math.cos(a), s = Math.sin(a), k = Math.min(ex / Math.max(1e-4, Math.abs(c)), (s > 0 ? h * 0.2 : ey) / Math.max(1e-4, Math.abs(s)));
       tx = w / 2 + c * k;
       ty = h / 2 + s * k;
       turn = a;

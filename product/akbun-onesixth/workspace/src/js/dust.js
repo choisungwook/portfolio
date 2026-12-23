@@ -21,7 +21,7 @@ export class Dust {
     this.alive = 0;
     this.prints = new Float32Array(PRINTS * 8);
     this.printed = 0;
-    this.changed = true;
+    this.version = 1; // a renderer compares this with what it has drawn
     this.motes = new Float32Array(MOTES * 4);
     this.home = Float32Array.from({ length: MOTES * 3 }, () => this.r() * 60);
     this.flown = vec();
@@ -57,7 +57,7 @@ export class Dust {
     this.prints.set(p, o);
     this.prints[o + 3] = 1;
     this.prints.set(j.head, o + 4);
-    this.changed = true;
+    this.version++;
   }
 
   update(j, dt) {
@@ -93,7 +93,7 @@ export class Dust {
     this.grains.fill(0);
     this.prints.fill(0);
     this.printed = 0;
-    this.changed = true;
+    this.version++;
     set(this.flown, 0, 0, 0);
   }
 }

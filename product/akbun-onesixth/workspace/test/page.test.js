@@ -48,6 +48,24 @@ test('the hints lead the whole way round', () => {
   for (const key of ['push', 'fall', 'flag', 'run', 'beat', 'good', 'light', 'hold', 'let', 'back', 'after']) assert.ok(said.includes(key), `${key} is missing from ${said}`);
 });
 
+test('no hint nags: the way ahead silences one, and time the others', () => {
+  const guide = new Guide(), seen = {};
+  play(330, {
+    how: (j, h) => {
+      Object.assign(h, { push: 1, turn: 0, tip: 0, jump: false, run: j.mode === 'moon' ? 1 : 0 });
+      seen.hand = h;
+    },
+    each: (t, cam, j) => {
+      const key = guide.say(j, seen.hand, 1 / 60);
+      seen[key] = (seen[key] ?? 0) + 1 / 60;
+      if (t < 30) seen.early = seen.turn;
+    },
+  });
+  assert.ok(seen.early < 6 && seen.turn < 10.1, `turn for ${seen.early} s with the Moon ahead, ${seen.turn} s in all`);
+  assert.ok(seen.beat > 5 && seen.beat < 26, `beat for ${seen.beat} s`);
+  assert.ok(seen.light > 5 && seen.light < 15, `light for ${seen.light} s`);
+});
+
 test('the formula is on the screen while the Moon pulls you in, and gone once you run', () => {
   const guide = new Guide();
   let falling = 0;
@@ -92,6 +110,8 @@ test('one finger steers, another pushes, and lifting them ends it', () => {
   f.up(2);
   f.press(3);
   assert.ok(f.pushing);
+  f.rest();
+  assert.ok(f.run === 0 && f.turn === 0, 'a drag from the fall does not start a run');
   f.up(3);
   f.up(1);
   assert.ok(!f.pushing && f.run === 0);

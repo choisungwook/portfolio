@@ -8,6 +8,8 @@ const f = (x) => (Number.isInteger(x) ? `${x}.0` : String(x));
 const HEAD = `#version 300 es
 precision highp float;
 precision highp int;
+precision highp sampler2D;
+precision highp samplerCube;
 precision highp sampler2DShadow;
 precision highp sampler2DArray;
 #define R ${f(R)}
@@ -70,7 +72,7 @@ void main() {
   float h = dot(d, axis), along = dot(d, normalize(vec3(0.7, 0.1, 0.67)));
   float dust = noise(d * 5.0) * 0.6 + noise(d * 11.0 + 3.0) * 0.4;
   float b = exp(-h * h * 26.0) * (0.45 + 0.55 * smoothstep(-0.6, 1.0, along));
-  b *= 1.0 - 0.75 * exp(-pow(h * 13.0 + dust * 1.3, 2.0));
+  float lane = h * 13.0 + dust * 1.3; b *= 1.0 - 0.75 * exp(-lane * lane);
   vec3 c = mix(vec3(0.0030, 0.0036, 0.0055), vec3(0.0068, 0.0058, 0.0052), smoothstep(-0.2, 0.9, along)) * b * (0.8 + 0.5 * dust);
   color = out_(c + vec3(0.00018, 0.0002, 0.0003), 1.0);
 }`];
@@ -161,7 +163,7 @@ void main() {
   // No air, so no blue and no haze: only what a visor does to a point of light.
   float a = atan(vAt.y, vAt.x), g = 0.0021 / (d * d + 0.0016) * (1.0 - smoothstep(0.2, 0.75, d));
   float ray = pow(abs(cos(a * 3.0 + 0.4)), 90.0) * exp(-d * 7.0) * 0.55 + pow(abs(cos(a * 3.0 + 1.1)), 200.0) * exp(-d * 11.0) * 0.4;
-  float ring = exp(-pow((d - 0.62) * 34.0, 2.0)) * 0.010;
+  float off = (d - 0.62) * 34.0, ring = exp(-off * off) * 0.010;
   vec3 c = vec3(1.0, 0.95, 0.86) * (g + ray) + vec3(0.7, 0.85, 1.0) * ring;
   color = vec4((1.0 - exp(-c * 1.3)) * uGlow + grain() / 255.0, 1.0);
 }`];
@@ -182,7 +184,7 @@ void craters(vec3 d, float freq, uint seed, float deep, float share) {
     q *= freq / l; float rad = 0.13 + 0.32 * r.w / share, far = length(p - q) / rad;
     if (far >= 2.0) continue;
     // Slope of a bowl with a raised rim, and brighter dust thrown out of the young ones.
-    float s = far < 1.0 ? 1.7 * far * smoothstep(1.05, 0.72, far) - 1.0 * smoothstep(0.75, 0.95, far) * smoothstep(1.02, 0.95, far) : -0.42 * (2.0 - far) * (2.0 - far);
+    float s = far < 1.0 ? 1.7 * far * (1.0 - smoothstep(0.72, 1.05, far)) - 1.0 * smoothstep(0.75, 0.95, far) * (1.0 - smoothstep(0.95, 1.02, far)) : -0.42 * (2.0 - far) * (2.0 - far);
     if (far < 1.0) lean *= smoothstep(0.86, 1.0, far); // a new crater wipes out what was there
     lean += (p - q) / (far * rad + 1e-4) * s * deep;
     if (r.x > 0.86) bright += 0.16 * exp(-far * 1.6);
@@ -374,7 +376,7 @@ uniform mat4 uShadeAt; void main() { gl_Position = uShadeAt * vec4((uPole * vec4
 
 const blade = [`${HEAD}
 layout(location = 0) in vec4 aAt; uniform mat4 uProj, uTurn; uniform vec3 uEye; out float vK;
-void main() { vec3 p = aAt.xyz - uEye; vK = aAt.w * smoothstep(260.0, 150.0, length(p)); gl_Position = uProj * vec4(mat3(uTurn) * p, 1.0); }`, `${HEAD}
+void main() { vec3 p = aAt.xyz - uEye; vK = aAt.w * (1.0 - smoothstep(150.0, 260.0, length(p))); gl_Position = uProj * vec4(mat3(uTurn) * p, 1.0); }`, `${HEAD}
 in float vK; out vec4 color; void main() { color = vec4(0.004, 0.005, 0.008, 0.93 * smoothstep(0.0, 0.4, vK)); }`];
 
 const print = [`${HEAD}
@@ -387,7 +389,7 @@ void main() {
 }`, `${HEAD}
 in vec2 vAt; in float vK; out vec4 color;
 void main() {
-  vec2 p = vAt; float w = mix(0.82, 0.62, smoothstep(0.3, -0.5, p.y)) ; float d = length(vec2(p.x / w, max(0.0, abs(p.y) - 0.45) / 0.5));
+  vec2 p = vAt; float w = mix(0.82, 0.62, (1.0 - smoothstep(-0.5, 0.3, p.y))) ; float d = length(vec2(p.x / w, max(0.0, abs(p.y) - 0.45) / 0.5));
   if (d > 1.0 || vK <= 0.0) discard;
   float bar = smoothstep(-0.2, 0.2, sin(p.y * 24.0)); color = vec4(vec3(0.02), vK * (0.38 + 0.34 * bar) * (1.0 - smoothstep(0.8, 1.0, d)));
 }`];

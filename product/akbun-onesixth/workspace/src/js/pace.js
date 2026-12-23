@@ -15,18 +15,30 @@ export class Pace {
     this.slow = 0;
     this.quick = 0;
     this.patience = 600; // quick frames in a row before more dots are tried
+    this.mean = 1 / 60;
+    this.began = 0; // the mean when the picture began to shrink
+    this.steps = 0;
+    this.moot = false; // fewer dots did not help: the device holds frames back by itself
   }
   /** One frame that took `raw` seconds. */
   frame(raw) {
     this.slow = raw > 0.0215 ? this.slow + 1 : Math.max(0, this.slow - 0.6);
     this.quick = raw < 0.0175 ? this.quick + 1 : 0;
-    if (this.slow > 30 && this.scale > 0.5) {
-      this.scale *= 0.86;
+    this.mean += (raw - this.mean) * 0.08;
+    if (this.slow > 30 && this.scale > 0.5 && !this.moot) {
+      if (!this.steps) this.began = this.mean;
+      if (this.steps === 3 && this.mean > this.began * 0.92) {
+        this.scale = 1;
+        this.moot = true;
+      } else {
+        this.scale *= 0.86;
+        this.steps++;
+      }
       this.slow = this.quick = 0;
       this.patience *= 2; // so a slow device does not go up and down for ever
     } else if (this.quick > this.patience && this.scale < 1) {
       this.scale = Math.min(1, this.scale * 1.08);
-      this.quick = 0;
+      this.quick = this.steps = 0;
     }
     return this.scale;
   }
