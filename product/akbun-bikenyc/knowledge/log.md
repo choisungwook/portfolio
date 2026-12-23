@@ -4,6 +4,7 @@ concept를 추가·수정·삭제할 때마다 오늘 날짜 섹션을 맨 위�
 
 ## 2026-12-23
 
+* **Creation**: [Keep Safari from copying the city's index buffers](decisions/2026-12-memory-on-phones.md). The page took 12.6 GB in Safari and iPhones closed it.
 * **Creation**: [Deploy as static files on Cloudflare](decisions/2026-12-static-files-on-cloudflare.md). No build and no server code, so visits do not count against the daily request limit.
 * **Update**: [Pace frames by a fence and stop when too slow](decisions/2026-12-pace-frames-by-fence.md). An even beat on fast displays, and no judging of a page without focus.
 * **Update**: [Make the street feel lived in with low sun and wear](decisions/2026-12-late-sun-and-wear.md). Car engines became a smooth, quiet hum, because firing pulses sounded like a tractor.

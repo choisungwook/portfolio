@@ -6,7 +6,7 @@ import { rgb, WATERS, inWater, parkDrive, FLOOR } from './plan.js';
 import { rng, lerp, clamp, TAU } from './math.js';
 
 export const KERB = 0.15;
-const WALL_STRIDE = 36;
+const WALL_STRIDE = 36, PART = 2e5; // bytes in a corner of a wall, and corners sent to the card at a time
 
 for (const l of LANDS) if (area(l.poly) < 0) l.poly.reverse(); // the triangulator expects positive area
 
@@ -59,7 +59,7 @@ function rooftop(w, b, r) {
     const [x, z] = spot(), base = y + 2.6, tip = round(x, z, 1.95, 8);
     w.prism(square(x, z, 1.7, 1.7, turn), y, base, [0.13, 0.12, 0.12], 0, P, false, flat);
     w.prism(round(x, z, 1.75, 8), base, base + 3.5, [0.3 + r() * 0.12, 0.22, 0.16], b.seed, P, false, flat);
-    const n = w.v; for (const p of tip) w.vert(p.x, base + 3.4, p.z, 0, 1, 0, 0, [0.2, 0.19, 0.18], 0, P, 4, 0, 0);
+    const n = w.v; for (const p of tip) w.vert(p.x, base + 3.4, p.z, 0, 1, 0, 0, [0.26, 0.24, 0.22], 0, P, 4, 0, 0);
     w.vert(x, base + 4.6, z, 1, 1, 0, 0, [0.26, 0.24, 0.22], 0, P, 4, 0, 0); for (let i = 0; i < 8; i++) w.tri(n + i, n + ((i + 1) % 8), n + 8);
   }
 }
@@ -88,16 +88,16 @@ function farBuildings() {
 }
 
 /**
- * All walls and roofs in one buffer, in map cells. Each cell lists its buildings first and its
- * rooftop clutter after them, so that the clutter can be left out beyond a few hundred metres.
+ * All walls and roofs, in map cells. Each cell lists its buildings first and its rooftop clutter after
+ * them, so that the clutter can be left out beyond a few hundred metres. The cells are handed over in
+ * parts that share one piece of memory, because a phone closes a page that holds the whole city twice.
  */
-export function buildWalls(city) {
+export function* buildWalls(city, size = PART) {
   const cell = 420, buckets = new Map(), far = farBuildings();
   const put = (x, z, item) => { const k = `${Math.floor(x / cell)},${Math.floor(z / cell)}`; if (buckets.has(k)) buckets.get(k).push(item); else buckets.set(k, [item]); };
-  let cap = far.length * 20 + 900000;
-  for (const b of city.buildings) { put(b.poly[0].x, b.poly[0].z, b); for (const t of b.tiers) cap += t.poly.length * 5; }
+  for (const b of city.buildings) put(b.poly[0].x, b.poly[0].z, b);
   for (const f of far) put(f.poly[0].x, f.poly[0].z, f);
-  const w = new Walls(cap), chunks = [];
+  const w = new Walls(size * 1.25), part = () => ({ bytes: new Uint8Array(w.buf, 0, w.v * WALL_STRIDE), index: w.idx.subarray(0, w.i), chunks }); let chunks = [];
   for (const list of buckets.values()) {
     const start = w.i, box = [Infinity, -3, Infinity, -Infinity, 0, -Infinity];
     for (const b of list) {
@@ -109,8 +109,9 @@ export function buildWalls(city) {
     const plain = w.i - start;
     for (const b of list) if (b.tiers?.length && !b.landmark) rooftop(w, b, rng(b.seed * 7919 + Math.round(b.poly[0].x)));
     chunks.push({ start, plain, count: w.i - start, box });
+    if (w.v > size) { yield part(); w.v = w.i = 0; chunks = []; }
   }
-  return { bytes: new Uint8Array(w.buf, 0, w.v * WALL_STRIDE), index: w.idx.subarray(0, w.i), chunks, vertices: w.v, far: far.length };
+  if (w.i) yield part();
 }
 
 export function uploadWalls(gl, { bytes, index, chunks }) {

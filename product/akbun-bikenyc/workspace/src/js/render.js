@@ -117,15 +117,18 @@ export class Renderer {
 
   /** Whole cells of buildings; rooftop clutter only where it can be made out. */
   walls(S, planes, clutter) {
-    const gl = this.gl, e = S.eye; gl.bindVertexArray(S.walls.vao);
+    const gl = this.gl, e = S.eye;
     let start = -1, end = 0;
     const flush = () => { if (start >= 0) { gl.drawElements(gl.TRIANGLES, end - start, gl.UNSIGNED_INT, start * 4); this.stats.draws++; this.stats.tris += (end - start) / 3; } start = -1; };
-    for (const c of S.walls.chunks) if (seen(planes, c.box, e, 1e9) && !(clutter && this.behind(c, S))) {
-      if (c.start !== end) flush();
-      if (start < 0) start = c.start;
-      end = c.start + (clutter && seen(planes, c.box, e, clutter) ? c.count : c.plain);
+    for (const { vao, chunks } of S.walls) {
+      gl.bindVertexArray(vao);
+      for (const c of chunks) if (seen(planes, c.box, e, 1e9) && !(clutter && this.behind(c, S))) {
+        if (c.start !== end) flush();
+        if (start < 0) start = c.start;
+        end = c.start + (clutter && seen(planes, c.box, e, clutter) ? c.count : c.plain);
+      }
+      flush();
     }
-    flush();
   }
   /** Opaque things other than buildings. depth: which shadow map is being filled, or -1. */
   solids(S, prog, planes, depth) {

@@ -10,7 +10,7 @@ const CELL = 320, KINDS = 3;
 export class Scene {
   constructor(gl, city) {
     this.gl = gl; this.city = city;
-    this.walls = uploadWalls(gl, buildWalls(city));
+    this.walls = []; for (const part of buildWalls(city)) this.walls.push(uploadWalls(gl, part));
     this.statics = []; this.waters = [];
     const ground = buildGround(city), add = (cells, opts) => { for (const { b, box } of cells.list()) this.statics.push({ mesh: uploadMesh(gl, b), box, ...opts }); };
     this.statics.push({ mesh: uploadMesh(gl, ground.plane), box: [-1e5, -5, -1e5, 1e5, 1, 1e5], flat: 2 });

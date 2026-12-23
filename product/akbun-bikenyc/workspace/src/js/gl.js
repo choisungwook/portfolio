@@ -6,6 +6,10 @@ export function createGL(canvas) {
   gl.packed = !!gl.getExtension('EXT_color_buffer_float');
   if (!gl.packed && !gl.getExtension('EXT_color_buffer_half_float')) return null;
   gl.getExtension('OES_texture_float_linear');
+  // Safari draws with Metal, which takes flat values from the first corner of a triangle and WebGL from the last. To hide that, it
+  // copies the index buffer from the first index drawn to the end, once for every place a draw starts at: gigabytes for this city.
+  // The corners of our triangles hold the same flat values, save where skin meets cloth, so the first will do.
+  const first = gl.getExtension('WEBGL_provoking_vertex'); if (first) first.provokingVertexWEBGL(first.FIRST_VERTEX_CONVENTION_WEBGL);
   gl.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
   return gl;
 }

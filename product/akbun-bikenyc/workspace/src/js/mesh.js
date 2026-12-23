@@ -186,7 +186,7 @@ export function sculpt(b, parts, lo, hi, step) {
     b.color(near.color, near.mat);
     id[at(i, j, k)] = b.vert(...p, ...g, near.uv ? near.uv[0] : 0, near.uv ? near.uv[1] : 0);
   }
-  const face = (a, q, c, d, flip) => { if (a < 0 || q < 0 || c < 0 || d < 0) return; if (flip) { b.tri(a, c, q); b.tri(a, d, c); } else { b.tri(a, q, c); b.tri(a, c, d); } };
+  const face = (a, q, c, d, flip) => { if (a < 0 || q < 0 || c < 0 || d < 0) return; if (flip) { b.tri(q, a, c); b.tri(c, a, d); } else { b.tri(c, a, q); b.tri(d, a, c); } }; // the first corner gives the material
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
     const v = val[at(i, j, k)] < 0;
     if (v !== val[at(i + 1, j, k)] < 0) face(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], !v);

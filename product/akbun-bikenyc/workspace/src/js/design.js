@@ -35,7 +35,7 @@ function show(spec) {
 }
 function draw() {
   R.resize(canvas.clientWidth, canvas.clientHeight); const cp = Math.cos(S.pitch), fwd = [Math.sin(S.yaw) * cp, Math.sin(S.pitch), Math.cos(S.yaw) * cp], eye = S.mid.map((v, i) => v - fwd[i] * S.far); eye[1] = Math.max(eye[1], KERB + 0.12);
-  R.frame({ eye, fwd, up: [0, 1, 0], fov: 0.72, near: 0.05, far: 4000, time: 1, altitude: 2, walls: { vao: null, chunks: [] }, statics: street, things: S.things, people: S.people, rel: [], leaves: S.leaves, waters: [], lamps: [[S.mid[0] - 3, 6, S.mid[2] - 2, 26]] });
+  R.frame({ eye, fwd, up: [0, 1, 0], fov: 0.72, near: 0.05, far: 4000, time: 1, altitude: 2, walls: [], statics: street, things: S.things, people: S.people, rel: [], leaves: S.leaves, waters: [], lamps: [[S.mid[0] - 3, 6, S.mid[2] - 2, 26]] });
 }
 let queued = 0; const redraw = () => { queued ||= requestAnimationFrame(() => { queued = 0; draw(); }); }; // only when something changed
 
