@@ -37,8 +37,8 @@ export class UI {
     const g = this.mini, R = 150, scale = 0.62, { nodes, edges } = this.city, reach = 260;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 300, 300); g.save(); g.beginPath(); g.arc(R, R, R - 2, 0, 7); g.clip(); g.fillStyle = '#26303a'; g.fillRect(0, 0, 300, 300);
     g.translate(R, R); g.rotate(-r.yaw); g.scale(scale, scale); g.translate(-r.x, -r.z);
-    g.beginPath(); this.city.shore.forEach((p) => g.lineTo(p.x, p.z)); g.closePath(); g.fillStyle = '#3a4550'; g.fill();
-    for (const b of new Set(this.city.blockGrid.near(r.x, r.z, reach))) if (b.park) { g.beginPath(); b.curb.forEach((p) => g.lineTo(p.x, p.z)); g.closePath(); g.fillStyle = '#4c7a4a'; g.fill(); }
+    g.beginPath(); for (const p of this.city.shore) g.lineTo(p.x, p.z); g.closePath(); g.fillStyle = '#3a4550'; g.fill();
+    for (const b of new Set(this.city.blockGrid.near(r.x, r.z, reach))) if (b.park) { g.beginPath(); for (const p of b.curb) g.lineTo(p.x, p.z); g.closePath(); g.fillStyle = '#4c7a4a'; g.fill(); }
     g.strokeStyle = '#d6dde3'; g.lineCap = 'round';
     for (const e of new Set(this.city.edgeGrid.near(r.x, r.z, reach))) { g.lineWidth = e.w * 0.8; g.beginPath(); g.moveTo(nodes[e.a].x, nodes[e.a].z); g.lineTo(nodes[e.b].x, nodes[e.b].z); g.stroke(); }
     if (r.deck) { const s = r.deck; g.lineWidth = 14; g.beginPath(); g.moveTo(s.p.x, s.p.z); g.lineTo(s.p.x + s.dx * s.len, s.p.z + s.dz * s.len); g.stroke(); }
@@ -53,7 +53,7 @@ export class UI {
   /** Put the labels where `project` says. Labels that would cover an earlier one are left out. */
   placePins(project, spots, me) {
     const used = []; const put = (b, at) => { const p = project(at), w = b.offsetWidth || 90, clash = !p || used.some((u) => Math.abs(u.x - p.x) < (u.w + w) / 2 + 4 && Math.abs(u.y - p.y) < 32); b.style.visibility = clash ? 'hidden' : 'visible'; if (!clash) { used.push({ ...p, w }); b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -46px)`; } };
-    put(this.me, me); this.pins.forEach((b, i) => put(b, spots[i]));
+    put(this.me, me); this.pins.forEach((b, i) => { put(b, spots[i]); });
   }
 
   menu(open) {

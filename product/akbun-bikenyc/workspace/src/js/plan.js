@@ -177,7 +177,7 @@ function pickStyle(mix, r) {
   let sum = 0;
   for (const [, w] of mix) sum += w;
   let k = r() * sum;
-  for (const [s, w] of mix) if ((k -= w) <= 0) return s;
+  for (const [s, w] of mix) { k -= w; if (k <= 0) return s; }
   return mix[0][0];
 }
 
@@ -328,7 +328,7 @@ export function parkDrive() {
 
 function growTrees(blocks, net) {
   const out = [], drive = parkDrive();
-  const plant = (x, z, h, r, park, b) => { if (b) (b.trees ||= []).push(out.length / 6); out.push(x, z, h, r() * 6.283, r(), park ? 1 : 0); };
+  const plant = (x, z, h, r, park, b) => { if (b) { b.trees ||= []; b.trees.push(out.length / 6); } out.push(x, z, h, r() * 6.283, r(), park ? 1 : 0); };
   const met = { x: -72, z: -S(82) };
   for (const b of blocks) {
     const c = centroid(b.curb), r = rng(hash2(c.x, c.z) ^ 0x5bd1);
@@ -407,7 +407,7 @@ export function buildCity() {
     const k = bounds(b.poly);
     b.box = k;
     solid.add(b, k.x0 - 1, k.z0 - 1, k.x1 + 1, k.z1 + 1);
-    if (b.block >= 0) (blocks[b.block].buildings ||= []).push(b);
+    if (b.block >= 0) { const k = blocks[b.block]; k.buildings ||= []; k.buildings.push(b); }
   });
   const blockGrid = new Grid(120), edgeGrid = new Grid(120);
   for (const b of blocks) blockGrid.add(b, b.box.x0, b.box.z0, b.box.x1, b.box.z1);

@@ -6,8 +6,6 @@ tags: [design-system, testing]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T05:37:55Z }
 ---
 
-# Run the page on the design system
-
 ## 결정
 
 `workspace/src/design/` holds the look as rules in plain language, JSON and JSONL. `tokens.json` is not a copy of the values in the code. It is where the code gets them. A test fails when a rule names a token or function that no longer exists, or when a part breaks a rule.

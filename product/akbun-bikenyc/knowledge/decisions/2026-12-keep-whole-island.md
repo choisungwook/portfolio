@@ -6,8 +6,6 @@ tags: [performance, data]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T03:40:00Z }
 ---
 
-# Keep the whole island
-
 ## 결정
 
 The map covers all of Manhattan. Loading was shortened elsewhere: a shorter opening flight, shaders compiled while the city is built, and a faster model builder.

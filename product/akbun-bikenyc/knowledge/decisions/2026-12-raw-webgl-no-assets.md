@@ -6,8 +6,6 @@ tags: [webgl, dependencies]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T05:37:55Z }
 ---
 
-# Raw WebGL 2, no libraries and no asset files
-
 ## 결정
 
 The renderer, models, textures and sounds are written in this workspace. There is no package to install, no build step and no downloaded map or model.

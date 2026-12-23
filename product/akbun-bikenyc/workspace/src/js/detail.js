@@ -223,8 +223,8 @@ function wires(bars, p, q) {
   }
 }
 const ORANGE = C.workOrange, PALE = C.workPale;
-function barrel(b, x, z) { [[0.31, 0.3, ORANGE], [0.29, 0.285, PALE], [0.285, 0.275, ORANGE], [0.275, 0.265, PALE], [0.262, 0.25, ORANGE]].forEach(([p, q, c], i) => b.color(c, M.PAINT).lathe(x, 0.05 + i * 0.185, z, [[p, 0], [q, 0.185]], 12)); b.color(C.rubber, M.RUBBER).lathe(x, 0, z, [[0.38, 0], [0.36, 0.06], [0.3, 0.07]], 12); b.color(ORANGE, M.PAINT).lathe(x, 0.975, z, [[0.25, 0], [0.2, 0.03], [0, 0.04]], 12).box(x, 1.05, z, 0.16, 0.1, 0.04); }
-function cone(b, x, z) { b.color(C.rubber, M.RUBBER).box(x, 0.02, z, 0.36, 0.04, 0.36); [[0.14, 0.1, 0, ORANGE, 0.24], [0.1, 0.075, 0.24, PALE, 0.15], [0.075, 0.03, 0.39, ORANGE, 0.3]].forEach(([p, q, y, c, h]) => b.color(c, M.PAINT).lathe(x, 0.04 + y, z, [[p, 0], [q, h]], 9)); }
+function barrel(b, x, z) { [[0.31, 0.3, ORANGE], [0.29, 0.285, PALE], [0.285, 0.275, ORANGE], [0.275, 0.265, PALE], [0.262, 0.25, ORANGE]].forEach(([p, q, c], i) => { b.color(c, M.PAINT).lathe(x, 0.05 + i * 0.185, z, [[p, 0], [q, 0.185]], 12); }); b.color(C.rubber, M.RUBBER).lathe(x, 0, z, [[0.38, 0], [0.36, 0.06], [0.3, 0.07]], 12); b.color(ORANGE, M.PAINT).lathe(x, 0.975, z, [[0.25, 0], [0.2, 0.03], [0, 0.04]], 12).box(x, 1.05, z, 0.16, 0.1, 0.04); }
+function cone(b, x, z) { b.color(C.rubber, M.RUBBER).box(x, 0.02, z, 0.36, 0.04, 0.36); [[0.14, 0.1, 0, ORANGE, 0.24], [0.1, 0.075, 0.24, PALE, 0.15], [0.075, 0.03, 0.39, ORANGE, 0.3]].forEach(([p, q, y, c, h]) => { b.color(c, M.PAINT).lathe(x, 0.04 + y, z, [[p, 0], [q, h]], 9); }); }
 /** A plastic barrier, two metres of it, along the frame F. */
 function barrier(b, F, s, o) {
   for (const [y, h, c] of [[0.24, 0.16, ORANGE], [0.52, 0.1, ORANGE], [0.95, 0.2, PALE]]) { b.color(c, M.PAINT); F.box(s, o, y, 1.95, 0.07, h); }
@@ -354,7 +354,7 @@ export function* buildBlock(city, block, docks, names) {
       else if (big && r() < 0.2) { const a = F.at(6.4, 1.4, 0); steamStack(b, a); out.steam.push([a[0], 2.86, a[2], 8]); }
     }
     if (!road.ring) {
-      litter(fine, F, r); if (road.w >= 9 && F.len > 40 && r() < 0.42) roadworks(b, F, dig = r.range(12, F.len - 24), r);
+      litter(fine, F, r); if (road.w >= 9 && F.len > 40 && r() < 0.42) { dig = r.range(12, F.len - 24); roadworks(b, F, dig, r); }
       for (let s = r.range(8, 22); s < F.len - 7; s += r.range(14, 26)) { const k = r(); if (k < 0.34) bin(b, bars, F.at(s, -0.75, KERB), r); else if (k < 0.55) boxes(b, F, s, r); else if (k < 0.72) { const a = F.at(s, 0.35, 0); cone(b, a[0], a[2]); } else if (k < 0.86) { for (const e of [0, 1.3, 2.6]) bollard(b, F.at(s + e, -0.4, KERB)); } else diamond(b, F, s, -0.5); }
       if (shops) for (let s = 16; s < F.len - 9; s += 18) parkingMeter(b, F, s);
       if (!big && F.len > 40 && hash2(p.x, p.z) % 2 === 0) { // one side of a narrow street in two

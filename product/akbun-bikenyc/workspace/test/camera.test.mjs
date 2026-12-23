@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { BikeView, flight } from '../src/js/view.js';
 import { wrapAngle } from '../src/js/math.js';
 
-const view = Object.create(BikeView.prototype), near = (a, b, e = 1e-6) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < e, `${a} is not ${b}`));
+const view = Object.create(BikeView.prototype), near = (a, b, e = 1e-6) => a.forEach((v, i) => { assert.ok(Math.abs(v - b[i]) < e, `${a} is not ${b}`); });
 const street = (yaw) => view.pose([100, 1.6, -500], yaw, -0.3, 0, 1.1), map = (x, z) => view.pose([x, 2300, z + 2300 * 1.0951], 0, -0.74, 0, 0.9);
 
 test('a flight starts in the street and ends over the map', () => {

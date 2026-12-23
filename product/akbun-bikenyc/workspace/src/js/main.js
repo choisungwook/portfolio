@@ -167,7 +167,7 @@ async function start() {
   function frame(dt) {
     tick++;
     if (!S.paused && S.mode !== 'photo') for (let left = dt; left > 1e-4; left -= 1 / 60) world(Math.min(left, 1 / 60));
-    R.resize(innerWidth, innerHeight); const c = S.cam = camera(dt), high = c.eye[1] - ride.y * (1 - S.up), mph = Math.round(Math.abs(ride.v) * MPH), first = Math.hypot(...sub3(c.eye, bike.head(ride))) < 0.55; // too close to show the head
+    R.resize(innerWidth, innerHeight); const c = camera(dt), high = c.eye[1] - ride.y * (1 - S.up), mph = Math.round(Math.abs(ride.v) * MPH), first = Math.hypot(...sub3(c.eye, bike.head(ride))) < 0.55; S.cam = c; // too close to show the head
     detail.update([ride.x, 1.6, ride.z], R.q.detail); ui.speed(mph); R.gauge.set(mph, ride.effort);
     detail.fill(c.eye, () => traffic.fillCars(c.eye)); traffic.fillPeople();
     if (tick % 10 === 1) lamps = R.light.night > 0.02 ? detail.lamps.map((l) => [Math.hypot(l[0] - ride.x, l[2] - ride.z), l]).sort((a, b) => a[0] - b[0]).slice(0, 12).map(([, l]) => [...l, 16]) : [];

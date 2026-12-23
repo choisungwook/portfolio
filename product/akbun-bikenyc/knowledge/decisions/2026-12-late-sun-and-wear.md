@@ -6,8 +6,6 @@ tags: [graphics, look, performance]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T06:33:53Z }
 ---
 
-# Make the street feel lived in with low sun and wear
-
 ## 결정
 
 - The ride starts just after three in the afternoon. The sun is low and warm, shade is cooler, and haze glows towards the sun.

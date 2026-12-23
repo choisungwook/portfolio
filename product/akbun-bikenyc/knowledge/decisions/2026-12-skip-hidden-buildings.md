@@ -6,8 +6,6 @@ tags: [webgl, performance]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T12:00:00Z }
 ---
 
-# Skip hidden buildings by asking the graphics card
-
 ## 결정
 
 Each chunk of the city is drawn only if its box was visible in an earlier frame. The time this frees goes into detail near the street. The triangle limit in the budget test stays where it was, and counts the city without skipping.

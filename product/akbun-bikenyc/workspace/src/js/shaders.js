@@ -7,7 +7,7 @@ import T from '../design/tokens.json' with { type: 'json' };
 const G = T.ground, X = T.materials, W = T.clothes, K = T.finish, E = K.exposure;
 const fl = (n) => (Number.isInteger(n) ? `${n}.` : String(n)), vec = (c) => `vec3(${c.map(fl).join(', ')})`;
 /** The colour for a random number v from 0 to 1, by the share of people who wear it. */
-const shares = (v, list) => { let sum = 0; return list.map((w, i) => (i < list.length - 1 ? `${v} < ${fl(+(sum += w.share).toFixed(3))} ? ${vec(w.color)} : ` : vec(w.color))).join(''); };
+const shares = (v, list) => { let sum = 0; return list.map((w, i) => { sum += w.share; return i < list.length - 1 ? `${v} < ${fl(+sum.toFixed(3))} ? ${vec(w.color)} : ` : vec(w.color); }).join(''); };
 const skin = (k) => `f0 = ${fl(X[k].reflect)}; rough = ${fl(X[k].rough)};`;
 
 const HEAD = `#version 300 es

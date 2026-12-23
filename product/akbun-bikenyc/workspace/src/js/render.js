@@ -42,7 +42,7 @@ export const compile = (gl) => Object.fromEntries(Object.entries({
 export class Renderer {
   constructor(gl, quality = 'Standard', programs = compile(gl)) {
     this.gl = gl;
-    for (const k in programs) { const o = this[k] = finish(gl, programs[k]); gl.useProgram(o.p); for (const n in UNIT) if (o.u[n]) gl.uniform1i(o.u[n], UNIT[n]); }
+    for (const k in programs) { const o = finish(gl, programs[k]); this[k] = o; gl.useProgram(o.p); for (const n in UNIT) if (o.u[n]) gl.uniform1i(o.u[n], UNIT[n]); }
     const bind = (unit, t, kind = gl.TEXTURE_2D) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(kind, t); };
     this.bind = bind;
     gl.activeTexture(gl.TEXTURE15); // uploads never disturb the units in use
@@ -171,7 +171,7 @@ export class Renderer {
       if (o.wait) { if (!gl.getQueryParameter(o.query, gl.QUERY_RESULT_AVAILABLE)) return; o.hid = o.wait === this.scenes && !gl.getQueryParameter(o.query, gl.QUERY_RESULT); o.wait = 0; }
       if ((i + this.turn) % (o.hid ? 2 : 8)) return;
       const b = o.box; gl.uniform3f(u.uLo, b[0] - e[0] - 2, b[1] - e[1] - 2, b[2] - e[2] - 2); gl.uniform3f(u.uHi, b[3] - e[0] + 2, b[4] - e[1] + 2, b[5] - e[2] + 2);
-      gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, o.query ||= gl.createQuery()); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 14); gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); o.wait = this.scenes;
+      o.query ||= gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, o.query); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 14); gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); o.wait = this.scenes;
     });
     gl.colorMask(true, true, true, true); gl.depthMask(true);
   }

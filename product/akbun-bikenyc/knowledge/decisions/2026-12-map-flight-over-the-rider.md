@@ -6,8 +6,6 @@ tags: [camera, ui]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T06:29:49Z }
 ---
 
-# Fly to the map straight over the rider
-
 ## 결정
 
 One number, `S.up`, says how far the camera is between the street and the map. The map opens with the rider in the middle. The camera looks almost straight down while it is between the buildings.

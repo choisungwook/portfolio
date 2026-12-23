@@ -10,8 +10,6 @@ sources:
     title: Cloudflare Workers static assets, billing and limitations
 ---
 
-# Deploy as static files on Cloudflare
-
 ## 결정
 
 `workspace/wrangler.json` uploads `workspace/src` as static assets. There is no build, no Worker script and no release workflow. Features that need a server, such as a ranking, are left out.

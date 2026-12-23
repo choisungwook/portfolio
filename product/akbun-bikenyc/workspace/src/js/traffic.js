@@ -38,7 +38,7 @@ export class Traffic {
       opts.push([e, dir, straight > 0.8 ? 5 : 1]);
     }
     if (!opts.length) return null;
-    let k = this.r() * opts.reduce((s, o) => s + o[2], 0); const [e, dir] = opts.find((o) => (k -= o[2]) <= 0) || opts[0];
+    let k = this.r() * opts.reduce((s, o) => s + o[2], 0); const [e, dir] = opts.find((o) => { k -= o[2]; return k <= 0; }) || opts[0];
     return this.lane(e, dir, car.side);
   }
   spawnCar(eye, first) {
@@ -56,7 +56,7 @@ export class Traffic {
     if (!c.turn) {
       const left = L.len - c.s, end = left - c.len / 2 + 1.5;
       if (hasSignal(this.city, L.b) && signalAt(L.b.x, L.b.z, Math.abs(L.edge.dz) > 0.7, time) !== 'go' && end > -1.5) gap = Math.min(gap, Math.max(0, end));
-      if (left < 14) goal = Math.min(goal, c.then && c.then.hx * L.hx + c.then.hz * L.hz > 0.8 ? 9 : 4.5);
+      if (left < 14) goal = Math.min(goal, c.after && c.after.hx * L.hx + c.after.hz * L.hz > 0.8 ? 9 : 4.5);
     } else goal = Math.min(goal, c.turn.sharp ? 4.5 : 9);
     const fx = Math.sin(c.yaw), fz = -Math.cos(c.yaw), see = (x, z, size, wide) => { const dx = x - c.x, dz = z - c.z, along = dx * fx + dz * fz; if (along > 0 && along < 32 && Math.abs(dx * -fz + dz * fx) < wide) { gap = Math.min(gap, Math.max(0, along - c.len / 2 - size)); return true; } return false; };
     for (const o of this.cars) if (o !== c && fx * Math.sin(o.yaw) - fz * Math.cos(o.yaw) > -0.4) see(o.x, o.z, o.len / 2 + 1.4, 1.5);
@@ -68,13 +68,13 @@ export class Traffic {
     if (c.turn) {
       const T = c.turn, t = clamp(c.s / T.len), u = 1 - t; c.x = u * u * T.p[0] + 2 * u * t * T.m[0] + t * t * T.q[0]; c.z = u * u * T.p[1] + 2 * u * t * T.m[1] + t * t * T.q[1];
       const dx = u * (T.m[0] - T.p[0]) + t * (T.q[0] - T.m[0]), dz = u * (T.m[1] - T.p[1]) + t * (T.q[1] - T.m[1]); c.yaw = Math.atan2(dx, -dz);
-      if (t >= 1) { c.s = 0; c.lane = T.to; c.turn = null; c.then = null; }
+      if (t >= 1) { c.s = 0; c.lane = T.to; c.turn = null; c.after = null; }
       return true;
     }
-    if (!c.then) { c.then = this.next(c); if (!c.then) return false; }
+    if (!c.after) { c.after = this.next(c); if (!c.after) return false; }
     const t = clamp(c.s / L.len); c.x = lerp(L.p[0], L.q[0], t); c.z = lerp(L.p[1], L.q[1], t); c.yaw += wrapAngle(Math.atan2(L.hx, -L.hz) - c.yaw) * Math.min(1, dt * 6);
     if (c.s >= L.len) {
-      const N = c.then, det = L.hx * N.hz - L.hz * N.hx, sharp = Math.abs(det) > 0.35, ex = N.p[0] - L.q[0], ez = N.p[1] - L.q[1];
+      const N = c.after, det = L.hx * N.hz - L.hz * N.hx, sharp = Math.abs(det) > 0.35, ex = N.p[0] - L.q[0], ez = N.p[1] - L.q[1];
       const k = sharp ? (ex * N.hz - ez * N.hx) / det : 0, m = sharp ? [L.q[0] + L.hx * k, L.q[1] + L.hz * k] : [(L.q[0] + N.p[0]) / 2, (L.q[1] + N.p[1]) / 2];
       c.turn = { p: L.q, q: N.p, m, to: N, sharp, len: Math.max(1, (Math.hypot(ex, ez) + Math.hypot(m[0] - L.q[0], m[1] - L.q[1]) + Math.hypot(N.p[0] - m[0], N.p[1] - m[1])) / 2) }; c.s = 0;
     }

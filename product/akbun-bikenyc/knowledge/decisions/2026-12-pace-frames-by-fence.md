@@ -6,8 +6,6 @@ tags: [webgl, safety]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T06:45:41Z }
 ---
 
-# Pace frames by a fence and stop when too slow
-
 ## 결정
 
 A new frame starts only after the fence of the last one has passed, and every frame stays on screen for the same number of refreshes, about 60 a second even on a 120 Hz display. Slow frames lower the resolution, then the quality, and a card that is too slow at Low ends the ride. A test runs the renderer on a stub context and caps the triangles per view.

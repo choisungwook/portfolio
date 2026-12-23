@@ -171,7 +171,7 @@ export function sculpt(b, parts, lo, hi, step) {
   const e = step * 0.5;
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let sx = 0, sy = 0, sz = 0, n = 0, below = 0;
-    for (let c = 0; c < 8; c++) if ((v[c] = val[at(i + (c & 1), j + ((c >> 1) & 1), k + (c >> 2))]) < 0) below++;
+    for (let c = 0; c < 8; c++) { v[c] = val[at(i + (c & 1), j + ((c >> 1) & 1), k + (c >> 2))]; if (v[c] < 0) below++; }
     if (below === 0 || below === 8) continue;
     for (let a = 0; a < 8; a++) for (const bit of [1, 2, 4]) {
       const q = a | bit;
