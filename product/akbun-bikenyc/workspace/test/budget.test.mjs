@@ -11,6 +11,7 @@ import { Detail } from '../src/js/detail.js';
 import { Traffic } from '../src/js/traffic.js';
 import { Ride } from '../src/js/ride.js';
 import { BikeView } from '../src/js/view.js';
+import { NamePlates } from '../src/js/textures.js';
 import T from '../src/design/tokens.json' with { type: 'json' };
 
 const LIMIT = T.budget.streetTriangles, city = buildCity(), R = new Renderer(gl, 'Standard'), scene = new Scene(gl, city), detail = new Detail(gl, city, R.names), traffic = new Traffic(gl, city, detail), ride = new Ride(city), view = new BikeView(gl);
@@ -50,4 +51,11 @@ test('a block built in small steps is the same block, and a ride never waits for
   detail.update([eye[0], 100, eye[2]], 0); detail.update(eye, 90, 1e9); const whole = sizes(detail);
   detail.update([eye[0], 100, eye[2]], 0); let calls = 0; do { detail.update(eye, 90, 0.01); calls++; } while ((detail.waiting || detail.job) && calls < 1e5);
   assert.deepEqual(sizes(detail), whole); assert.ok(calls > whole.length * 3, `${calls} steps for ${whole.length} blocks`);
+});
+
+test('no two streets in use share a name plate, though the city has more names than plates', () => {
+  const plates = new NamePlates(gl), all = [...new Set(city.roads.map((r) => r.name))], at = (n) => plates.uv(n).join();
+  assert.ok(all.length > 204);
+  for (let i = 0; i < all.length; i++) { at('Broadway'); at(all[i]); const last = [...new Set([all[0], ...all.slice(Math.max(0, i - 150), i + 1), 'Broadway'])].slice(1); assert.equal(new Set(last.map(at)).size, last.length, all[i]); }
+  assert.equal(at(all[0]), at(all[0])); const owners = new Map([...plates.map].map(([n, i]) => [i, n])); assert.equal(owners.size, plates.map.size, 'a plate has two owners');
 });

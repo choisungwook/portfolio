@@ -112,6 +112,7 @@ export function adTexture(gl) {
 }
 export const adUV = (i) => { const u = (i % 4) / 4, v = 1 - ((i >> 2) + 1) / 2; return [u + 0.001, v + 0.002, u + 0.249, v + 0.498]; };
 
+const PLATES = 204; // four across, 51 down
 /** Street name plates, drawn the first time a street is seen. */
 export class NamePlates {
   constructor(gl) {
@@ -122,12 +123,14 @@ export class NamePlates {
   uv(name) {
     let i = this.map.get(name);
     if (i === undefined) {
-      i = this.map.size % 204; this.map.set(name, i);
+      i = this.map.size;
+      if (i >= PLATES) { const [old, slot] = this.map.entries().next().value; this.map.delete(old); i = slot; } // the city has more names: take the plate unused for longest
       const x = (i % 4) * 256, y = Math.floor(i / 4) * 40, g = this.g;
       g.fillStyle = '#0c5a37'; g.fillRect(x, y, 256, 40); g.strokeStyle = '#e9f2ec'; g.lineWidth = 2; g.strokeRect(x + 3, y + 3, 250, 34);
       g.fillStyle = '#fff'; g.font = '700 25px "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, x + 128, y + 21, 238);
       this.dirty = true;
-    }
+    } else this.map.delete(name);
+    this.map.set(name, i); // the map runs from the longest unused to the latest
     const u = (i % 4) / 4, v = 1 - ((Math.floor(i / 4) + 1) * 40) / 2048;
     return [u + 0.001, v + 0.0005, u + 0.249, v + 0.019];
   }
