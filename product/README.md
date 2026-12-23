@@ -6,6 +6,7 @@
 
 | 디렉터리 | 설명 |
 |---|---|
+| [akbun-downwhale](./akbun-downwhale/) | 고래 옷을 입고 구름 위 봉우리에서 해질녘 항구까지 스노보드로 내려오며, 점프 중 보드를 잡고 회전하는 3D 웹 게임. 키보드·터치·카메라로 조종하고 iPhone Safari에서도 동작하도록 라이브러리 없이 WebGL2로 만들었다 |
 | [akbun-bikenyc](./akbun-bikenyc/) | 맨해튼 전체를 외부 라이브러리와 에셋 없이 WebGL 2 코드로만 만들어, 자전거를 타고 다리와 거리, 도시 지도, 사진 모드를 즐기는 웹 페이지 |
 | [akbun-aws-emulator-console](./akbun-aws-emulator-console/) | AWS Emulator의 EC2·VPC·S3·RDS·DynamoDB·Lambda·SQS·SNS·IAM 등 12개 서비스 리소스를 AWS 콘솔 형태로 보고 바꾸는 로컬 전용 Tauri 데스크톱·웹 콘솔 |
 | [akbun-launcher](./akbun-launcher/) | 단축키 하나로 앱·파일·폴더 검색, 클립보드 히스토리, 스니펫, 창 배치, 계산, 웹 검색을 하는 macOS·Windows·Linux 공용 Tauri 키보드 런처 |

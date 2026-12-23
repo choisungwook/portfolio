@@ -1,0 +1,65 @@
+# Architecture
+
+One page, plain ES modules, WebGL2 and Web Audio used directly.
+
+## Modules
+
+| File | Job | Needs a browser |
+|---|---|---|
+| `js/mountain.js` | The height function, its baked grid, places, ramps, and where trees, rocks, houses and pylons stand | no |
+| `js/ride.js` | The board: carving, jumps, holds, landings, bumps, coming to rest | no |
+| `js/tricks.js` | The grabs: hand, place on the board, pose, key, and the name of a trick | no |
+| `js/camera.js`, `js/spring.js` | The views, the way from one to the next, and the curtain before a cut | no |
+| `js/picture.js` | The renderer's life: made, taken away by the browser, made again | no |
+| `js/quality.js` | Quality levels, and `Guard`, which remembers a page that did not survive | no |
+| `js/body.js` | `Stance` reads a stance from 64 by 48 pictures; `Body` owns the camera | only `Body` |
+| `js/light.js` | Sun, sky, haze and exposure for a place on the way down | no |
+| `js/meshes.js` | All shapes and textures; `skin()` wraps distance fields in a smooth skin with bone weights | no |
+| `js/rider.js` | The rider in the whale suit: mesh and pose. Also the penguin and the gull | no |
+| `js/shaders.js` | All GLSL. `AIR` (sky, haze, cloud) and `LIT` (shadows, lamps) are shared by every surface | no |
+| `js/gl.js`, `js/render.js` | WebGL helpers, and the passes of one frame | yes |
+| `js/snow.js` | Tracks in the snow and flying powder | no |
+| `js/sound.js` | Wind, snow, landings, bell and the generated music | yes |
+| `js/fingers.js` | Which finger steers, which one holds the board, and what counts as a tap | no |
+| `js/pace.js` | Resolution from the time frames take | no |
+| `js/ui.js`, `js/main.js` | Words and icons, and the loop with the states | yes |
+
+## Coordinates
+
+`s` is metres down the mountain and world `z = -s`. `x` is across. `centre(s)` is the middle of the run and `halfWidth(s)` how wide it is. The way travelled is `yaw`, 0 toward `-z` and positive to the right.
+
+## States
+
+`title` → `ride` → `arrived` → `lift` → `ride`. `R` goes from `ride` back to `title`. The ways that teleport (to the lift, between its shots, back to the top) go through `Curtain`, which changes the place only while the picture is fully white. `advance(dt)` in `main.js` is one step of the world and `render()` draws it. The physics runs in fixed steps of 1/120 s.
+
+The light follows the place and not the clock: `lightAt(s, eyeHeight)` interpolates six settings between the peak and the harbour.
+
+## Camera
+
+Every view is a goal of eight numbers about the rider: angle, distance, height, the point looked at, lens and roll. `Camera.update()` notices a change of view by its name, keeps the difference and its speed, and lets it die away. A new view therefore needs no transition of its own. Do not move the eye anywhere else; the hand-held shake in `main.js` is added last and is the only exception.
+
+## A hold on the board
+
+`Ride` decides whether a hold counts and `Rider.pose()` draws it. The knees pull the board up to the rider, the board tilts by the numbers in `GRABS`, and the arm is solved to reach the place `at`. After changing those numbers run `test/tricks.test.js`, which measures the gap between hand and board.
+
+## Phones
+
+`LEVELS` in `quality.js` sets dots, samples, shadow size and terrain for four levels. A phone starts at the second. Three things lower it:
+
+- `Pace` takes dots away while frames are slow, unless the screen itself runs at a steady thirty.
+- A lost WebGL context is built again in place, one level lower, and the ride goes on. The page is never loaded again by itself. Four losses in two minutes end with a message; losses while the page is out of sight do not count.
+- `Guard` notes in `localStorage` that the page is in front. When the next page finds that note, the last one was ended by the browser, and it starts one level lower. The level is forgotten after a week. If the last level failed too, the page waits for a tap before it tries again.
+
+`Renderer.rest()` gives the frame's pictures back when the page goes to the background.
+
+## One frame
+
+1. Sort trees into near, far and unseen, and hang the chairs on the rope.
+2. Two shadow maps: 11 m around the rider and 95 m ahead of the camera.
+3. The mountain's own shadow over the whole map, only when the sun has moved.
+4. Tracks, drawn from above into a 52 m square that follows the camera.
+5. The sky and the volumetric cloud, at half size.
+6. The scene with multisampling: rider, things, terrain in nested grids, the ring of far mountains, then the sky behind it, cables, powder and snowfall.
+7. Resolve, bloom, rays, tone curve.
+
+Terrain vertices and `Mountain.height()` read the same grid through the same cubic B-spline, so the board rides exactly on what is drawn.

@@ -1,0 +1,25 @@
+# Feature map
+
+What a user can see and act on, by the name this wiki uses for it. Selectors are from `workspace/src/index.html`.
+
+| Name | Selector | What it does |
+|---|---|---|
+| View | `#view` | The picture. Click or tap starts, goes up again or skips the lift. The first finger steers, a tap jumps, a finger held in the air grabs the board |
+| Waiting screen | `#wait` | Progress while the mountain is made or the picture is made again, and the reason when it cannot be drawn |
+| Title | `#title` | The name and the two ways to start. Any key starts too |
+| Start button | `#start` | Starts with keys or touch |
+| Camera button | `#by-body` | Asks for the camera and starts when you stand in view |
+| Sound button | `#sound` | Music off, all sound off, everything on |
+| Help | `#help-open`, `#help` | All keys, touch and camera moves |
+| Word | `#word` | Short lessons, the name of a trick, and questions |
+| Place | `#place` | The name of the place just reached |
+| Mirror | `#mirror` | Your outline while the camera is on, and what it waits for |
+| Camera off | `#camera-off` | Turns the camera off; the ride goes on with keys or touch |
+
+## Tricks
+
+Indy, melon, method, nose grab and tail grab, alone or with a spin of 180 degrees and more. A clean one shows its name and the whale blows a fountain. The best of the ride is named at the harbour.
+
+## Places
+
+Blowhole Peak, Sharkfin Edge, The Narrows, Whitecap Field, Halfway Buoy, Kelpwood, Harbour Lights. They are in `PLACES` in `workspace/src/js/mountain.js`. A penguin slides along through Whitecap Field and a gull crosses where Kelpwood begins.
