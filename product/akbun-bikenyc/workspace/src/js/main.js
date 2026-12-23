@@ -194,7 +194,7 @@ async function start() {
     if (dead) return; requestAnimationFrame(loop); const due = pace.due(now);
     if (pace.fence) { if (gl.clientWaitSync(pace.fence, 0, 0) === gl.TIMEOUT_EXPIRED) return; gl.deleteSync(pace.fence); pace.fence = null; }
     if (!due) return;
-    if (pace.last && (document.hasFocus() || now - pace.last > 700)) measure(now - pace.last); if (dead) return; // browsers slow down a page that nobody is using, which says nothing about the card
+    if (pace.last && document.hasFocus()) measure(now - pace.last); if (dead) return; // browsers slow down a page that nobody is using, which says nothing about the card
     const dt = clamp((now - pace.last) / 1000, 0, 0.1); pace.last = now;
     frame(dt); pace.n = (pace.n || 0) + 1; pace.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
   }
@@ -206,7 +206,7 @@ async function start() {
     look() { frame(0); const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, all = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, all); return picture(all); },
     /** Compare every starting place with design/pictures.jsonl. Open the page with ?still at 1280 by 720 first. */
     async audit() {
-      const now = [], was = (await (await fetch('design/pictures.jsonl')).text()).trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)); R.hour(T.time.startHour);
+      const now = [], was = (await (await fetch('design/pictures.jsonl')).text()).trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)); R.hour(T.time.startHour); save.set.view = 'bars'; S.move = null; // the record was made over the handlebars
       for (const [i, p] of PLACES.entries()) { goPlace(i); detail.update([ride.x, 1.6, ride.z], R.q.detail, 1e9); this.step(2); ride.v = 5; for (let k = 0; k < 3; k++) this.draw(); now.push({ place: p.hood, ...this.look() }); }
       return { wrong: now.flatMap((n) => differs(n, was.find((w) => w.place === n.place) ?? { missing: 0 }, T.picture.room).map((t) => `${n.place}: ${t}`)), lines: now.map((n) => JSON.stringify(n)).join('\n') };
     },

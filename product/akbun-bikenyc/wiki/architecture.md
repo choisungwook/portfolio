@@ -24,7 +24,7 @@ Plain ES modules in `workspace/src/js`, loaded by one page. Nothing runs on a se
 | `parts.js`, `check.js`, `design.js` | Every part by name, the checker of the design rules, and the page `design.html` |
 | `main.js` | Start-up, input, the frame loop, saving |
 
-`city.js`, `plan.js`, `world.js`, `geo.js`, `ride.js` and `finds.js` touch neither the DOM nor WebGL.
+`city.js`, `plan.js`, `geo.js`, `ride.js` and `finds.js` touch neither the DOM nor WebGL. In `world.js` only `uploadWalls` uses WebGL.
 
 ## Coordinates
 
@@ -44,7 +44,7 @@ Random choices use a seeded generator, so the city is the same on every visit.
 
 ## Starting up
 
-`start` in `main.js` hands every shader to the driver first, builds the city and models while the driver compiles, and makes the renderer last. The short flight down to the street follows; any key or click skips it. `window.app.log` holds the milliseconds of each step.
+`start` in `main.js` hands every shader to the driver first, builds the city and models while the driver compiles, and makes the renderer last. The short flight down to the street follows; any key or click hands over the controls at once, while the camera is still coming down. `window.app.log` holds the milliseconds of each step.
 
 `sculpt` in `mesh.js` skips blocks of space that hold no surface and leaves distant parts out of the rest. It gives the same mesh as sampling every point.
 
@@ -85,7 +85,7 @@ Positions are sent relative to the eye, because 32-bit floats jitter at the far 
 
 `loop` in `main.js` places a fence after each frame and starts the next one only when it has passed. `pace.js` measures the display and keeps each frame on screen for the same number of refreshes, about 60 frames a second: one refresh at 60 Hz, two at 120 Hz.
 
-`push` judges 120 frames at a time. When more than a tenth are late, the resolution drops in steps of 12% to about 60%, and comes back after half a minute without late frames. If a lower resolution does not help, as on a 30 Hz display, it is given back. Above 38 ms the quality steps down from High to Standard to Low for this visit; the saved setting stays. Five frames in a row over 700 ms at Low stop the ride. The flight and a page without focus do not count. `QUALITY` in `render.js` also caps the number of pixels, so that a large window costs no more than a full HD one.
+`push` judges 120 frames at a time. When more than a tenth are late, the resolution drops in steps of 12% to about 60%, and comes back after half a minute without late frames. If a lower resolution does not help, as on a 30 Hz display, it is given back. Above 38 ms the quality steps down from High to Standard to Low for this visit; the saved setting stays. Five frames in a row over 700 ms at Low stop the ride. A page without focus is not judged. During the flight only the frames over 700 ms count. `QUALITY` in `render.js` also caps the number of pixels: about full HD in Standard, half of that in Low and twice in High.
 
 `buildBlock` in `detail.js` is a generator. `update` runs it for 2.5 ms a frame, because a whole block takes up to 30 ms and would stop the ride for a moment.
 

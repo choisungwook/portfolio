@@ -51,7 +51,7 @@ Do not raise the limits in `budget.test.mjs` to make it pass.
 
 ## Deploy
 
-Cloudflare uploads `workspace/src` as static files on every push to master. There is no build, no server code and no GitHub Actions release job. `workspace/wrangler.json` names the project and the folder.
+Cloudflare uploads `workspace/src` as static files on every push to master that changes the workspace. There is no build, no server code and no GitHub Actions release job. `workspace/wrangler.json` names the project and the folder.
 
 First time setup, once:
 

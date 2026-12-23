@@ -46,6 +46,8 @@ test('tokens that depend on each other agree', () => {
   const css = read('style.css').replace(/\s/g, ''); for (const [k, v] of Object.entries(T.ui)) if (k !== 'about') assert.ok(css.includes(v.replace(/\s/g, '')), `style.css does not use ui.${k}`);
 });
 
+test('the eye is a rider\'s: at head height, looking slightly down', () => { const { height, pitch } = T.lens.bars; assert.ok(height > 1.4 && height < 1.85 && pitch < -0.1 && pitch > -0.5, `${height} m, ${pitch}`); });
+
 test('the ride starts under a low sun', () => { const { el } = daylight(T.time.startHour); assert.ok(el > 12 && el < 35, `the sun stands at ${el} degrees`); });
 
 test('the pictures on record keep the light rules', () => {

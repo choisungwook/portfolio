@@ -1,7 +1,8 @@
 // Keeps the ride smooth: an even beat, then a little less resolution, then a simpler picture, and at last a full stop.
 import { lerp } from './math.js';
+import T from '../design/tokens.json' with { type: 'json' };
 
-const FRAME = 16.7, WINDOW = 120; // the time a frame may take, and how many frames are judged together
+const FRAME = 1000 / T.budget.framesPerSecond, WINDOW = 120; // the time a frame may take, and how many frames are judged together
 
 export class Pace {
   constructor() { this.ms = 16; this.slow = 0; this.last = 0; this.fence = null; this.gaps = []; this.period = FRAME; this.uneven = 0; this.reset(); }
