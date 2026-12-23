@@ -16,3 +16,4 @@ concept를 추가할 때마다 `* [제목](파일명.md) - 한 문장 요약.` �
 * [Run the page on the design system](2026-12-design-system-runs-the-page.md) - Colours, light and limits live in one JSON file that the page imports, and a test ties every rule to code.
 * [Fly to the map straight over the rider](2026-12-map-flight-over-the-rider.md) - The flight between street and map keeps the rider in the middle and grows the distance by a steady factor.
 * [Deploy as static files on Cloudflare](2026-12-static-files-on-cloudflare.md) - The source folder is uploaded as it is, with no build and no server code.
+* [Keep Safari from copying the city's index buffers](2026-12-memory-on-phones.md) - Flat values come from the first corner and walls are uploaded in parts, so that a phone can hold the page.

@@ -38,7 +38,7 @@ Plain ES modules in `workspace/src/js`, loaded by one page. Nothing runs on a se
 1. `buildNetwork` joins roads where they cross and clips them to the shore.
 2. Blocks are the faces between roads, pulled in by the road width.
 3. Blocks are cut into lots, and each lot gets a height and style from its neighbourhood.
-4. `buildWalls` writes all walls into one vertex buffer in chunks, which are culled by their boxes.
+4. `buildWalls` writes the walls in chunks, which are culled by their boxes. About fifty thousand walls at a time go to the card as one part, from memory that the next part uses again.
 
 Random choices use a seeded generator, so the city is the same on every visit.
 

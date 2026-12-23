@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { gl } from './stub-gl.mjs';
 import { buildCity, crossing, facing } from '../src/js/plan.js';
 import { PLACES } from '../src/js/city.js';
+import { createGL } from '../src/js/gl.js';
 import { Renderer } from '../src/js/render.js';
 import { Scene } from '../src/js/scene.js';
 import { Detail } from '../src/js/detail.js';
@@ -33,6 +34,20 @@ test('every starting place stays inside the triangle budget', () => {
       assert.ok(tris < LIMIT, `${p.hood}: ${tris}`);
     }
   }
+});
+
+test('flat values come from the first corner, without which Safari copies the index buffers', () => {
+  let said = 0; createGL({ getContext: () => ({ getExtension: () => ({ FIRST_VERTEX_CONVENTION_WEBGL: 7, provokingVertexWEBGL(v) { said = v; } }) }) }); assert.equal(said, 7);
+});
+
+test('the city goes to the card in small pieces, and the corners of a triangle agree on every flat value', () => {
+  let stride = 0, bytes = null, largest = 0, triangles = 0, bad = 0; const FLAT = { 28: [[15, 16]], 36: [[20, 34]] }; // where the flat values stand: the material of a mesh; heights, colour, style and direction of a wall
+  const card = new Proxy({ canvas: {}, ARRAY_BUFFER: 1, ELEMENT_ARRAY_BUFFER: 2 }, { get: (t, k) => t[k] ?? (k === 'vertexAttribPointer' ? (_i, _n, _t, _norm, s) => { stride = s; } : k === 'bufferData' ? (kind, d) => {
+    largest = Math.max(largest, d.byteLength); if (kind === 1) { bytes = d; return; }
+    for (let i = 0; i < d.length; i += 3) { triangles++; for (const [from, to] of FLAT[stride]) for (let o = from; o < to; o++) if (bytes[d[i] * stride + o] !== bytes[d[i + 2] * stride + o]) { bad++; break; } }
+  } : gl[k]) });
+  const scene = new Scene(card, city), near = new Detail(card, city, R.names), n = city.nodes[Math.floor(city.nodes.length / 2)]; near.update([n.x, 1.6, n.z], 90, 1e9);
+  assert.ok(triangles > 2e6 && scene.walls.length > 10, `${triangles} triangles, ${scene.walls.length} parts`); assert.equal(bad, 0); assert.ok(largest < 16e6, `${largest} bytes at once`);
 });
 
 test('the map view stays inside the budget too', () => {
