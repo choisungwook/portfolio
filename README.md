@@ -199,6 +199,7 @@
 - [OS와 관계없이 단축키 하나로 앱·파일 검색, 클립보드 히스토리, 스니펫, 창 배치를 하는 키보드 런처 (akbun-launcher)](./product/akbun-launcher/) (26.12.3)
 - [로컬 AWS Emulator를 AWS 콘솔처럼 다루는 데스크톱·웹 콘솔 (akbun-aws-emulator-console)](./product/akbun-aws-emulator-console/) (26.12.4)
 - [코드만으로 만든 맨해튼을 자전거로 달리는 WebGL 웹 페이지 (akbun-bikenyc)](./product/akbun-bikenyc/) (26.12.23)
+- [홀로 우주를 떠다니다 달에 내려 6분의 1 중력으로 달리고 다시 떠나는 3D 웹 게임 (akbun-onesixth)](./product/akbun-onesixth/) (26.12.24)
 
 ## Dockerfile
 

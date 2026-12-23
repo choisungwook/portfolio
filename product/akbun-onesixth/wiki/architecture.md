@@ -1,0 +1,45 @@
+# Architecture
+
+One page, plain ES modules, WebGL2 and Web Audio used directly.
+
+## Modules
+
+| File | Job | Needs a browser |
+|---|---|---|
+| `js/journey.js` | The traveller: drifting, falling, running, leaving. All physics | no |
+| `js/ground.js` | Heights of the Moon around the site, stones, sunlight, and the maps for the card | no |
+| `js/camera.js` | Where the picture is taken from; every wish is eased | no |
+| `js/guide.js` | Which hint helps now, and how much of the gravity lesson shows | no |
+| `js/suit.js` | The suit's mesh, bones and poses, and the swing of the flag | no |
+| `js/sky.js`, `js/dust.js` | The four worlds that cannot be reached; dust, motes and footprints | no |
+| `js/shapes.js` | Meshes made from numbers | no |
+| `js/shaders.js` | All GLSL. `PLACE` colours the Moon for the globe and for the ground alike | no |
+| `js/gl.js`, `js/render.js`, `js/flag.js` | WebGL helpers, the passes of one frame, the cloth of the flag | yes |
+| `js/hud.js`, `js/words.js` | Pointer, formula and hints as HTML; the words in two languages | only `hud.js` |
+| `js/fingers.js`, `js/pace.js` | Touch, and the size of the picture | no |
+| `js/sound.js`, `js/main.js` | Breath and boots; the loop, keys and buttons | yes |
+
+## Scale
+
+The centre of the Moon is the origin and one unit is a metre. Our Moon has a radius of 1800 m, 965 times smaller than the real one, with the real 1.62 m/s² on its ground. `REAL` turns lengths back, so that the numbers beside the formula are real kilometres and real accelerations: g = GM/r² gives the same g in both.
+
+The landing site lies toward +Y. `u` and `v` are metres along the ground from there (`toPlane`, `toSphere`). Relief exists within 1280 m of the site, and the globe beyond is smooth.
+
+## States
+
+`drift` → `fall` → `moon` → `launch` → `drift`. `Journey.step()` moves the world by 1/120 s.
+
+- `drift`: no friction. Thrust also turns the way you fly toward where you look.
+- `fall`: begins at 2.3 radii when moving inward. The suit brakes and leads to the site from any side.
+- `moon`: ballistic between strides. A push within 0.3 s before touchdown, or while the boots are down, counts as in time and raises `flow`, which sets speed and height.
+- `launch`: from the ring, after a full crouch. 112 m/s, where 76 is enough to escape.
+
+## One frame
+
+1. The shadow of the traveller and the flag, 1024 by 1024. Shadows of craters and stones are worked out once, because the Sun does not move.
+2. Sky, stars, the disc of the Sun and the four worlds, without depth.
+3. The Moon: a globe from afar, or nested grids around the camera below 2400 m. Relief grows from nothing on the way down, so the change does not show.
+4. Stones, lamps, suit, flag.
+5. Additive lines and light: footprints, landing mark, column of light, shells of equal pull, dust, glare.
+
+Everything is drawn straight to the screen. Nothing is kept aside for blur or glow.

@@ -122,6 +122,17 @@
         "product/akbun-bikenyc/workspace/src"
       ],
       "port": 4391
+    },
+    {
+      "name": "akbun-onesixth",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "product/akbun-onesixth/workspace",
+        "run",
+        "dev"
+      ],
+      "port": 4320
     }
   ]
 }

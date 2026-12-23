@@ -1,7 +1,16 @@
 {
   "repoBase": "https://github.com/choisungwook/portfolio/tree/master/product",
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "products": [
+    {
+      "id": "akbun-onesixth",
+      "name": "akbun-onesixth",
+      "description": "우주를 홀로 떠다니다 달의 중력에 붙잡혀 내려앉고, 6분의 1 중력으로 달려 VICTORY 깃발을 꽂은 뒤 큰 점프로 다시 떠나는 3D 웹 게임. 라이브러리와 에셋 없이 WebGL2로 만들었다",
+      "kind": "web",
+      "tags": ["webgl2", "game", "javascript"],
+      "site": "https://onesixth.akbun.com",
+      "released": "2026-12-24"
+    },
     {
       "id": "akbun-bikenyc",
       "name": "akbun-bikenyc",

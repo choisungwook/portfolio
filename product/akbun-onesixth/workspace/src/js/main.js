@@ -1,0 +1,383 @@
+// One traveller, one Moon, and the loop between them.
+
+import { Camera } from './camera.js';
+import { Dust } from './dust.js';
+import { Fingers } from './fingers.js';
+import { context } from './gl.js';
+import { RING, Ground, R, toSphere } from './ground.js';
+import { Guide } from './guide.js';
+import { Hud } from './hud.js';
+import { Journey, STEP, hands } from './journey.js';
+import { clamp, len, scale, set, smooth, vec } from './math.js';
+import { Pace, size } from './pace.js';
+import { Renderer } from './render.js';
+import { Longing } from './sky.js';
+import { Sound } from './sound.js';
+import { Suit } from './suit.js';
+import { pick, spell } from './words.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const canvas = $('view');
+const phone = matchMedia('(pointer: coarse)').matches;
+const lang = params.get('lang') ?? navigator.language;
+const words = pick(lang);
+
+const ground = new Ground();
+const dust = new Dust(ground);
+const suit = new Suit();
+const longing = new Longing();
+const sound = new Sound();
+const pace = new Pace();
+const fingers = new Fingers();
+const hand = hands();
+const held = new Set();
+const j = new Journey(ground, on);
+let cam = new Camera(j);
+let guide = new Guide();
+const hud = new Hud(words, phone);
+
+let renderer = null;
+let title = true;
+let clock = 0;
+let left = 0; // time not yet stepped
+let last = 0;
+let running = 0;
+let fence = null;
+let wave = 0, waving = 0; // the flag in the ground
+let mouse = null;
+let touched = false;
+let feet = 0;
+
+const scene = { j, cam, suit, dust, longing, lesson: guide.lesson, width: 1, height: 1, clock: 0, wave: 0, byFlag: false };
+const heard = { thrust: 0, near: 0, effort: 0, alone: 0 };
+const shown = { j, cam, lens: null, lesson: guide.lesson, title: true, shells: [] };
+
+// ---- what happens ------------------------------------------------------------
+
+function on(what, x) {
+  if (what === 'touch') {
+    sound.thud(x);
+    dust.kick(j.pos, j.vel, x);
+    const still = len(j.vel) < 1;
+    dust.print(j, feet++ % 2 ? 1 : -1);
+    if (still) dust.print(j, feet++ % 2 ? 1 : -1);
+    suit.jolt(x * 0.35);
+  } else if (what === 'leave') {
+    dust.kick(j.pos, j.vel, x * 0.6);
+  } else if (what === 'landed') {
+    sound.tone([98, 146.8, 220], 0.028, 7);
+  } else if (what === 'planted') {
+    waving = 5;
+    wave = 0.4;
+    dust.kick(j.pos, vec(), 0.6);
+    sound.tone([196, 246.9, 293.7, 392], 0.026, 6);
+  } else if (what === 'taken') {
+    suit.jolt(3);
+  } else if (what === 'beat') {
+    sound.tone([293.7 * (1 + x * 0.5)], 0.014, 1.1);
+  } else if (what === 'launch') {
+    dust.kick(j.pos, vec(), 6);
+    dust.kick(j.pos, vec(), 4);
+    sound.tone([65.4, 98, 130.8, 196], 0.04, 9);
+  }
+}
+
+function begin() {
+  if (!title || !renderer?.ready) return;
+  title = cam.title = shown.title = false;
+  sound.start();
+  j.since = 0;
+  $('title').classList.add('off');
+  document.body.classList.add('out');
+  canvas.focus({ preventScroll: true });
+}
+
+function again() {
+  j.start();
+  dust.clear();
+  guide = new Guide();
+  cam = new Camera(j);
+  scene.cam = shown.cam = cam;
+  scene.lesson = shown.lesson = guide.lesson;
+  cam.title = title;
+  wave = waving = 0;
+  dim();
+}
+/** The one cut there is, so the screen goes dark for it. */
+function dim() {
+  const d = $('dark');
+  d.classList.add('now');
+  d.getBoundingClientRect();
+  d.classList.remove('now');
+}
+
+/** For looking at one place: near, moon or ring. */
+function skip(to) {
+  if (to === 'near') scale(j.pos, j.fwd, -3 * R), scale(j.vel, j.fwd, 120);
+  if (to === 'moon' || to === 'ring') {
+    const [u, v] = to === 'ring' ? [RING.u - 22, RING.v + 32] : [0, 0];
+    toSphere(j.pos, u, v, R + ground.height(u, v) + 6);
+    set(j.vel, 0, 0, 0);
+    j.hold();
+    set(j.head, RING.u, 0, RING.v);
+    scale(j.head, j.head, 1 / len(j.head));
+  }
+  j.axes();
+  j.measure();
+  guide.pushed = guide.turned = 9;
+  for (let i = 0; i < 400; i++) {
+    cam.update(1 / 60, true);
+    suit.pose(j, 1 / 60);
+  }
+}
+
+// ---- hands ---------------------------------------------------------------------
+
+const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyW: 'go', Space: 'jump', Enter: 'jump', KeyS: 'slow', ShiftLeft: 'slow' };
+
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || $('about').open || e.code === 'Tab' || e.code === 'Escape') return;
+  const onButton = e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter');
+  if (onButton) return;
+  if (KEYS[e.code]) e.preventDefault();
+  if (e.repeat) return;
+  if (title) return begin();
+  sound.wake();
+  if (KEYS[e.code]) held.add(KEYS[e.code]);
+  else if (e.code === 'KeyF') hand.plant = true;
+  else if (e.code === 'KeyM') hear(!sound.on);
+  else if (e.code === 'KeyR') again();
+});
+addEventListener('keyup', (e) => held.delete(KEYS[e.code]));
+addEventListener('blur', letGo);
+function letGo() {
+  held.clear();
+  fingers.clear();
+  mouse = null;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.focus({ preventScroll: true });
+  if (title) return begin();
+  canvas.setPointerCapture?.(e.pointerId);
+  if (e.pointerType === 'mouse') mouse = [e.clientX, e.clientY];
+  else fingers.down(e.pointerId, e.clientX, e.clientY);
+});
+canvas.addEventListener('pointermove', (e) => {
+  let by = null;
+  if (e.pointerType !== 'mouse') by = j.mode === 'moon' ? (fingers.move(e.pointerId, e.clientX, e.clientY), null) : fingers.move(e.pointerId, e.clientX, e.clientY);
+  else if (mouse) {
+    by = [e.clientX - mouse[0], e.clientY - mouse[1]];
+    mouse = [e.clientX, e.clientY];
+  }
+  if (!by) return;
+  const k = 2.4 / Math.min(innerWidth, innerHeight);
+  hand.turned -= by[0] * k;
+  hand.tipped -= by[1] * k;
+});
+const lifted = (e) => {
+  fingers.up(e.pointerId);
+  if (e.pointerType === 'mouse') mouse = null;
+  if (!title) sound.wake(); // Safari counts a finger going up as a touch, not one going down
+};
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, lifted);
+$('push').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  $('push').setPointerCapture?.(e.pointerId);
+  if (title) begin();
+  else fingers.press(e.pointerId);
+});
+$('flag').addEventListener('click', () => (hand.plant = true));
+for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, (e) => e.preventDefault());
+
+function reach() {
+  const ground = j.mode === 'moon', h = held, turnBy = (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0), jump = h.has('jump') || fingers.pushing;
+  hand.turn = clamp(turnBy + (ground ? fingers.turn : 0), -1, 1);
+  hand.tip = ground ? 0 : (h.has('up') ? 1 : 0) - (h.has('down') ? 1 : 0);
+  hand.jump = jump;
+  hand.push = jump || h.has('go') ? 1 : 0;
+  hand.brake = h.has('slow') ? 1 : 0;
+  hand.run = ground ? Math.max(h.has('up') || h.has('go') ? 1 : 0, fingers.run) : 0;
+  touched = Boolean(hand.turn || hand.tip || hand.push || hand.brake || hand.turned || hand.tipped || fingers.first || mouse);
+}
+
+// ---- buttons ---------------------------------------------------------------------
+
+function hear(yes) {
+  sound.set(yes);
+  $('sound').setAttribute('aria-pressed', String(yes));
+}
+$('sound').addEventListener('click', () => {
+  hear(!sound.on);
+  canvas.focus({ preventScroll: true });
+});
+$('about-open').addEventListener('click', () => {
+  letGo();
+  $('about').showModal();
+});
+$('about').addEventListener('close', () => canvas.focus({ preventScroll: true }));
+
+function write() {
+  document.documentElement.lang = words === pick('ko') ? 'ko' : 'en';
+  for (const el of document.querySelectorAll('[data-say]')) el.innerHTML = spell(words[el.dataset.say], phone);
+  for (const el of document.querySelectorAll('[data-label]')) el.setAttribute('aria-label', words[el.dataset.label]);
+  $('keys').innerHTML = words.keys.split('|').map((k) => `<li>${spell(k, false)}</li>`).join('');
+}
+
+// ---- the loop ----------------------------------------------------------------------
+
+/** Moves everything on by dt seconds. */
+function advance(dt) {
+  clock += dt;
+  scene.clock = clock;
+  reach();
+  if (title) {
+    hand.push = hand.turn = hand.tip = hand.turned = hand.tipped = 0;
+    hand.jump = hand.plant = false;
+  }
+  const key = title ? '' : guide.say(j, hand, dt);
+  left = Math.min(left + dt, 0.1);
+  while (left >= STEP) {
+    j.step(hand);
+    left -= STEP;
+  }
+  guide.teach(j, dt);
+  suit.reach = longing.update(j, dt);
+  cam.update(dt, touched || title);
+  suit.pose(j, dt);
+  dust.update(j, dt);
+  waving += (-wave * 9 - waving * 0.16) * dt;
+  wave += waving * dt;
+  scene.wave = wave * 0.55;
+  scene.byFlag = j.flag.planted && Math.hypot(j.u - j.flag.u, j.v - j.flag.v) < 12;
+  hud.say(key, dt);
+  shown.lens = renderer.lens;
+  shown.shells = renderer.shells;
+  hud.update(dt, shown);
+  const can = j.mode === 'moon' && (!j.flag.planted ? !j.air && j.ring > RING.r + 1 : j.byFlag);
+  if (can !== $('flag').classList.contains('on')) $('flag').classList.toggle('on', can);
+  heard.thrust = Math.max(j.thrust, j.mode === 'launch' ? 1 - smooth(0.5, 3, j.since) : 0);
+  heard.near = smooth(5 * R, R, j.r);
+  heard.effort = clamp(j.mode === 'moon' ? len(j.vel) / 9 : j.thrust * 0.4);
+  heard.alone = smooth(6, 40, cam.idle);
+  sound.update(dt, heard);
+}
+
+function resize() {
+  const [w, h] = size(canvas.clientWidth, canvas.clientHeight, devicePixelRatio, phone, pace.scale);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  scene.width = w;
+  scene.height = h;
+}
+
+function loop(now) {
+  if (!running) return;
+  requestAnimationFrame(loop);
+  const { gl } = renderer;
+  // Never more than one picture waiting for the card.
+  if (fence) {
+    const s = gl.clientWaitSync(fence, 0, 0);
+    if (s === gl.TIMEOUT_EXPIRED) return;
+    gl.deleteSync(fence);
+    fence = null;
+  }
+  const raw = last ? (now - last) / 1000 : 1 / 60;
+  last = now;
+  if (raw < 0.25 && document.hasFocus()) pace.frame(raw);
+  advance(clamp(raw, 0.001, 0.05));
+  resize();
+  renderer.frame(scene, Math.min(raw, 0.05));
+  fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+}
+function go() {
+  if (running || !renderer?.ready || document.hidden) return;
+  running = 1;
+  last = 0;
+  requestAnimationFrame(loop);
+}
+function stop() {
+  running = 0;
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stop();
+    letGo();
+    sound.hush();
+  } else {
+    if (!title) sound.wake();
+    go();
+  }
+});
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault(); // or it would never come back
+  stop();
+  fence = null;
+  if (renderer) renderer.ready = false;
+  $('wait').classList.remove('off');
+  $('wait').querySelector('p').textContent = words.gone;
+});
+canvas.addEventListener('webglcontextrestored', () => build());
+
+const breathe = () => new Promise((ok) => setTimeout(ok, document.hidden ? 0 : 8));
+async function build() {
+  const gl = context(canvas);
+  if (!gl) return fail(words.sorry);
+  try {
+    const r = new Renderer(gl, ground);
+    renderer = r;
+    for (const done of r.make()) {
+      $('wait').style.setProperty('--done', done);
+      await breathe();
+      if (gl.isContextLost()) return;
+    }
+    r.ready = true;
+    resize();
+    $('wait').classList.add('off');
+    $('title').hidden = false;
+    go();
+  } catch (e) {
+    console.error(e);
+    fail(String(e.message ?? e).slice(0, 300));
+  }
+}
+function fail(text) {
+  $('wait').classList.remove('off');
+  $('wait').querySelector('p').textContent = text;
+}
+
+write();
+hear(true);
+document.body.classList.toggle('touch', phone);
+if (params.has('at')) {
+  skip(params.get('at'));
+  title = cam.title = shown.title = false;
+  $('title').classList.add('off');
+  document.body.classList.add('out');
+}
+build();
+
+/** For the console and for checks: moves the world without waiting for the screen. */
+window.onesixth = {
+  j, suit, dust, held, hand, pace, skip,
+  get cam() { return cam; },
+  get renderer() { return renderer; },
+  get playing() { return running === 1; },
+  pause: stop,
+  play: go,
+  begin,
+  run(seconds, each) {
+    stop();
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      each?.(t);
+      advance(1 / 60);
+    }
+    resize();
+    renderer.frame(scene, 1 / 60);
+    return j.mode;
+  },
+};

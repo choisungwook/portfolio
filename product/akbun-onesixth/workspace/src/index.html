@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>One Sixth</title>
+<meta name="description" content="Drift alone through space, let the Moon take hold of you, run on it at a sixth of your weight, and leap off again.">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Space"></canvas>
+<div id="edge" aria-hidden="true"></div>
+
+<div id="shells" aria-hidden="true"></div>
+<div id="halo" aria-hidden="true"></div>
+<div id="way" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M6 4l10 8-10 8"/></svg></i><p><b></b><span></span></p></div>
+
+<section id="law" aria-hidden="true">
+  <div class="row big"><var>g</var><s>=</s><span class="over"><span><var>G</var><var>M</var></span><span><var>r</var><sup>2</sup></span></span></div>
+  <div class="row"><s>=</s><span class="over"><span>4.90 × 10<sup>12</sup></span><span>( <em id="law-r"></em> km )<sup>2</sup></span></span></div>
+  <div class="row live"><s>=</s><em id="law-g"></em><small>m/s<sup>2</sup></small></div>
+  <div class="row"><svg id="law-curve" viewBox="-6 -6 164 78"></svg></div>
+  <p id="law-note" data-say="law"></p>
+</section>
+
+<p id="line" aria-live="polite"></p>
+
+<main id="title" hidden>
+  <h1 data-say="title"></h1>
+  <p data-say="under"></p>
+  <p class="begin" data-say="begin"></p>
+</main>
+
+<button id="sound" class="corner" data-label="sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500z"/><path class="waves" d="M15.500 9a4.200 4.200 0 010 6M18 6.500a7.800 7.800 0 010 11"/></svg></button>
+<button id="about-open" class="corner" data-say="about"></button>
+<button id="flag" data-label="flag"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 4.500h12l-3 4 3 4H6"/></svg></button>
+<button id="push" data-label="push"><i></i></button>
+
+<dialog id="about">
+  <h2 data-say="title"></h2>
+  <p data-say="aboutText"></p>
+  <ul id="keys"></ul>
+  <form method="dialog"><button data-say="close"></button></form>
+</dialog>
+<div id="dark"></div>
+<div id="wait" role="status"><i></i><p data-say="wait"></p></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
