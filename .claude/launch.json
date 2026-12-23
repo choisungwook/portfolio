@@ -110,6 +110,18 @@
         "cd product/akbun-aws-emulator-console/workspace && export EMULATOR_HOME=${TMPDIR:-/tmp}/akbun-mock-emulator && (node test/mock-emulator.mjs &) && node server.mjs"
       ],
       "port": 4597
+    },
+    {
+      "name": "akbun-bikenyc",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4391",
+        "--directory",
+        "product/akbun-bikenyc/workspace/src"
+      ],
+      "port": 4391
     }
   ]
 }

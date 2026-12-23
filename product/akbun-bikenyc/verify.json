@@ -1,0 +1,12 @@
+{
+  "cwd": "workspace",
+  "node": "24",
+  "setup": [],
+  "steps": [
+    {
+      "name": "tests",
+      "layer": "test",
+      "run": "npm test"
+    }
+  ]
+}

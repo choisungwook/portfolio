@@ -1,0 +1,10 @@
+{
+  "name": "akbun-bikenyc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 4391 --directory src",
+    "test": "node --test test/*.test.mjs"
+  }
+}

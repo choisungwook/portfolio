@@ -1,7 +1,16 @@
 {
   "repoBase": "https://github.com/choisungwook/portfolio/tree/master/product",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "products": [
+    {
+      "id": "akbun-bikenyc",
+      "name": "akbun-bikenyc",
+      "description": "맨해튼 전체를 외부 라이브러리와 에셋 없이 WebGL 2 코드로만 만들어, 자전거를 타고 다리와 거리, 도시 지도, 사진 모드를 즐기는 웹 페이지",
+      "kind": "web",
+      "tags": ["webgl", "javascript", "3d"],
+      "site": "https://bikenyc.akbun.com",
+      "released": "2026-12-23"
+    },
     {
       "id": "akbun-aws-emulator-console",
       "name": "akbun-aws-emulator-console",

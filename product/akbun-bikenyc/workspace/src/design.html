@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system of the ride</title>
+<style>
+  :root { --sun: #f7c948; --ink: #10151b; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: #fff; font: 15px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  body { display: grid; grid-template: 1fr / 216px minmax(0, 1fr) 340px; }
+  nav, aside { overflow: auto; padding: 18px 14px; }
+  h1 { font-size: 19px; line-height: 1.2; margin: 4px 8px 14px; } h2 { font-size: 15px; margin: 20px 8px 6px; } aside h2 { margin-left: 0; }
+  nav button { display: block; width: 100%; padding: 6px 8px; font: inherit; text-align: left; color: #fff; background: none; border: 0; border-radius: 6px; cursor: pointer; }
+  nav button:hover { background: #fff1; } nav button[aria-current=true] { background: var(--sun); color: var(--ink); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
+  main { position: relative; overflow: auto; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #hour { position: absolute; left: 20px; bottom: 18px; padding: 8px 16px; background: #10151bcc; border-radius: 999px; display: flex; gap: 10px; align-items: center; }
+  input { accent-color: var(--sun); }
+  #sheet { padding: 24px 28px 60px; } #sheet h2 { margin-left: 0; font-size: 18px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; } .swatches div { width: 104px; font-size: 12px; } .swatches i { display: block; height: 56px; border-radius: 6px; margin-bottom: 4px; }
+  article { max-width: 72ch; padding: 10px 0; border-top: 1px solid #fff2; } article p { margin: 2px 0; } article small { opacity: .72; }
+  dl { display: grid; grid-template-columns: 82px 1fr; gap: 5px 10px; margin: 0; } dt { opacity: .72; } dd { margin: 0; }
+  #fit { margin: 14px 0; padding: 9px 12px; border-radius: 8px; background: #2c5b3c; } #fit.bad { background: #8a2f22; }
+  @media (max-width: 860px) { body { grid-template: 46px 58vh auto / 1fr; overflow: auto; } nav { display: flex; padding: 6px; } nav h1, nav h2 { display: none; } nav button { width: auto; white-space: nowrap; } }
+</style>
+<body>
+<nav aria-label="Design system"><h1>Design system of the ride</h1></nav>
+<main><canvas id="view" aria-label="The part, on the street"></canvas>
+<label id="hour">Hour <input type="range" min="0" max="23.9" step="0.1"><output></output></label><div id="sheet" hidden></div></main>
+<aside id="about" aria-live="polite"></aside>
+<script type="module" src="js/design.js"></script>
+</body>
+</html>
