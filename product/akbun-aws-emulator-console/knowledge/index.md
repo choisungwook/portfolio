@@ -9,14 +9,7 @@ Knowledge bundle of akbun-aws-emulator-console. It follows Open Knowledge Format
 ## Directories
 
 * [decisions/](decisions/index.md) - decisions and their reasons
-* [playbooks/](playbooks/index.md) - repeated procedures
-* [topics/](topics/index.md) - domain insights
-* [references/](references/index.md) - copies of source material
-
-## Reading
-
-Read this file before changing the workspace, then any concept the change touches. Fix or delete a concept that no longer matches what you know.
 
 ## Writing
 
-Concepts follow `.claude/rules/knowledge.md` at the repository root. Changes are logged in [log.md](log.md).
+Concepts follow `.claude/rules/knowledge.md` at the repository root.

@@ -11,8 +11,7 @@ hprof-oom-analyzer 프로젝트의 지식 번들이다. Open Knowledge Format(OK
 * [decisions/](decisions/index.md) - 이 프로젝트에서 내린 의사결정과 그 이유 (ADR)
 * [playbooks/](playbooks/index.md) - 반복되는 작업 절차
 * [topics/](topics/index.md) - hprof 분석 도메인 통찰
-* [references/](references/index.md) - 외부 자료의 저장소 내 사본
 
 ## 작성 규칙
 
-변경 이력은 [log.md](log.md)에 남긴다. agent 작업 진입점은 [../AGENTS.md](../AGENTS.md)다.
+agent 작업 진입점은 [../AGENTS.md](../AGENTS.md)다.

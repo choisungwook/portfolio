@@ -1,5 +1,7 @@
 # One click opens every file, and Command E turns it into an editor
 
+> Colouring by the core is superseded by [Rendering is delegated without LSP](../knowledge/decisions/2026-08-rendering-is-delegated-without-lsp.md). The click and Command E still stand.
+
 ## Context
 
 The file pane listed a whole repository and opened two suffixes of it. A double click on a markdown file gave a tab; a click on anything else did nothing at all. In a repository that is nine names in ten doing nothing, which makes the pane a list rather than a browser.

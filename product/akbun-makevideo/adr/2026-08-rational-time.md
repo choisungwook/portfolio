@@ -16,6 +16,6 @@ A frame index and a time are the same number once the unit is the frame. That is
 
 Storing the rate as a decimal would have thrown all of that away at the first save, which is why it is two integers and why `Rate::nearest` exists: a file that says `29.97` meant 30000/1001, so it is read as the ratio rather than believed as a decimal.
 
-The two implementations — Rust and JavaScript — are the cost. It is the same cost the model itself already pays, for the same reason ([the editing model lives in the page](./2026-08-timeline-model-in-the-page.md)), and the two sides run the same tests over the same eight rates: 23.976, 24, 25, 29.97, 30, 50, 59.94, 60. A frame that lands one out only does it on particular pairs of rates, which is not something anybody finds by hand.
+The two implementations — Rust and JavaScript — are the cost. A drag still draws itself in the page ([the editing model lives in Rust](./2026-08-edit-model-in-rust.md)), and the two sides run the same tests over the same eight rates: 23.976, 24, 25, 29.97, 30, 50, 59.94, 60. A frame that lands one out only does it on particular pairs of rates, which is not something anybody finds by hand.
 
 What this does not do is drop frame timecode. The clock reads `h:mm:ss:ff` and counts thirty frames to the second on 29.97, so it runs a little behind the wall clock over an hour. That is what non drop timecode has always been, and it is a display question rather than a model one — the model underneath is exact either way.

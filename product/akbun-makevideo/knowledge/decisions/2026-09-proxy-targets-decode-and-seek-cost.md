@@ -3,7 +3,7 @@ type: Decision
 title: 프록시는 해상도뿐 아니라 decode와 seek 비용을 줄인다
 description: 코덱과 키프레임 간격을 해상도와 함께 판정하고 프록시에 짧은 GOP를 강제한 결정.
 tags: [makevideo, proxy, playback, ffmpeg]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-08T05:00:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 ---
 
 ## 결정
@@ -13,7 +13,8 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-08T05:00:00Z }
 * ffprobe 판정은 UI 실행 스레드 밖에서 최대 4개씩 병렬 수행
 * 프록시 해상도는 확대 없이 최대 장변 1920px로 제한
 * 프록시 키프레임은 0.5초 간격으로 강제
-* manifest 정책 버전이 다르면 기존 프록시 재생성
+* 프로젝트의 `proxies/`에 원본 경로, 수정 시각, 정책 버전을 manifest로 저장하고 하나라도 다르면 재생성
+* 재생용 프로젝트 복사본만 프록시를 쓰고 export는 원본 사용. 프록시가 준비되기 전에는 원본으로 재생
 * 하드웨어 가속이 확인된 장치에서는 원본도 `-hwaccel`로 디코드하고, CPU 디코드일 때만 decoder thread를 2개로 제한
 * 하드웨어 인코더가 있으면 프록시 2개를 동시에 만들고, CPU 경로는 1개 유지
 * 타임라인에서 먼저 쓰이는 asset부터 생성

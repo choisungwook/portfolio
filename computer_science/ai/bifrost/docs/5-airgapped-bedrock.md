@@ -11,7 +11,7 @@ LiteLLM track에서 NAT도 없는 폐쇄망에 gateway를 올리고 Bedrock을 �
 - ecr.api·ecr.dkr — 컨테이너 이미지 pull
 - bedrock-runtime — LLM 호출
 
-그래서 폐쇄망 환경 구축은 옆 LiteLLM 워크스페이스의 setup 문서 [../../litellm/docs/6-setup.md](../../litellm/docs/6-setup.md)를 그대로 따른다. VPC·endpoint·EC2·IAM은 동일하다. 이 문서는 그 위에서 달라지는 두 가지, 즉 EC2에 올리는 이미지와 config만 다룬다.
+그래서 폐쇄망 환경 구축은 옆 LiteLLM 워크스페이스의 setup 문서 [../../litellm/docs/9-setup.md](../../litellm/docs/9-setup.md)를 그대로 따른다. VPC·endpoint·EC2·IAM은 동일하다. 이 문서는 그 위에서 달라지는 두 가지, 즉 EC2에 올리는 이미지와 config만 다룬다.
 
 ## Bifrost 이미지를 폐쇄망 안으로
 
@@ -79,4 +79,4 @@ cd ../../litellm/terraform && terraform destroy
 
 - [Bifrost AWS Bedrock provider](https://www.getmaxim.ai/bifrost/guides/providers/bedrock)
 - [Bifrost GitHub (maximhq/bifrost)](https://github.com/maximhq/bifrost)
-- LiteLLM track 폐쇄망 setup: [../../litellm/docs/6-setup.md](../../litellm/docs/6-setup.md)
+- LiteLLM track 폐쇄망 setup: [../../litellm/docs/9-setup.md](../../litellm/docs/9-setup.md)

@@ -30,7 +30,7 @@ One JSON object, identical on both sides (serde mirrors it in Rust):
 } ] } ] }
 ```
 
-`background` belongs to the slide rather than to a page-sized shape, so the one control that changes it cannot touch a shape and the background cannot be selected or dragged ([ADR](../adr/2026-08-background-is-a-slide-field.md)). A slide with no `background` is white, which is what a deck saved before the field existed deserializes to.
+`background` belongs to the slide rather than to a page-sized shape, so the one control that changes it cannot touch a shape and the background cannot be selected or dragged ([decision](../knowledge/decisions/2026-11-inspector-follows-selection.md)). A slide with no `background` is white, which is what a deck saved before the field existed deserializes to.
 
 `notes` is plain text, one paragraph per line, and is omitted from the JSON when empty. It is written as a notes page only for slides that have notes, so a deck without notes produces the same package as before the field existed ([decision](../knowledge/decisions/2026-09-speaker-notes-are-notes-pages.md)).
 
@@ -174,7 +174,7 @@ The two slide chips ask for a diagram style, which is a layout and a palette cho
 
 `parseSlidePatch` returns a reason, not just null. A rejected answer buys exactly one retry, which repeats the request with that reason attached; a second failure shows the reason to the user instead of "the slide response was invalid". Sending the same prompt again without the reason buys the same answer.
 
-See [the AI integration ADR](../adr/2026-08-codex-app-server-ai.md).
+See [the AI session decision](../knowledge/decisions/2026-08-ai-sessions-are-app-owned.md).
 
 ## Text editing
 

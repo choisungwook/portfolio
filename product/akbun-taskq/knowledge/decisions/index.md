@@ -1,7 +1,5 @@
 # Decisions
 
-작업 중 내린 의사결정을 "결정 - 이유" 구조로 기록한다. 파일명은 `YYYY-MM-<주제>.md` 형식을 사용한다.
-
 ## 목록
 
 * [The macOS desktop app is a Tauri window around the released executable](2026-11-desktop-app-shell.md) - The app starts the bundled taskq through the login shell and shows its page; it has no updater of its own.

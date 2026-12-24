@@ -1,7 +1,5 @@
 # Decisions
 
-작업 중 내린 의사결정을 "결정 - 이유" 구조로 기록한다. 파일명은 `YYYY-MM-<주제>.md` 형식을 사용한다.
-
 ## 목록
 
 * [Write everything in TypeScript on Node and release a bun-compiled binary](2026-11-typescript-node-bun-stack.md) - One language for the CLI, agent, MCP server and page; Go and Rust were rejected.

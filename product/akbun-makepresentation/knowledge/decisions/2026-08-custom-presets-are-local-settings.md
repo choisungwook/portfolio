@@ -3,13 +3,13 @@ type: Decision
 title: 사용자 프리셋은 로컬 설정으로 저장
 description: 사용자 도형 프리셋을 문서가 아닌 장치별 설정으로 관리.
 tags: [desktop, editor, presets, storage]
-generated: { by: claude-code/unknown, at: 2026-08-16T00:00:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 ---
 
 ## 결정
 
 - 단일 선택 도형을 우클릭 메뉴에서 원점 기준 좌표로 정규화해 즉시 저장.
-- 사용자 프리셋과 가이드라인 설정을 앱 데이터 디렉터리의 settings.json에 저장.
+- 사용자 프리셋과 가이드라인 설정을 앱 데이터의 `profiles/<profile-id>/settings.json`에 저장.
 - settings.json이 없으면 기존 localStorage 프리셋을 한 번 이전.
 - 설정창에서는 프리셋 삭제만 제공하고 OK에서 삭제를 반영.
 - 이미지는 저장 용량과 문서 데이터 혼입을 막기 위해 사용자 프리셋에서 제외.

@@ -1,7 +1,5 @@
 # Decisions
 
-작업 중 내린 의사결정을 "결정 - 이유" 구조로 기록한다. 파일명은 `YYYY-MM-<주제>.md` 형식을 사용한다.
-
 ## 목록
 
 * [provider가 받은 요청은 tap으로 확인한다](2026-12-provider-tap.md) - LiteLLM이 전달한 내용과 prefix cache 재사용량을 LiteLLM 밖에서 측정한다.

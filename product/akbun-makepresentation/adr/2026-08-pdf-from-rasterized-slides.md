@@ -2,7 +2,7 @@
 
 ## Decision
 
-For pdf export the page renders each slide to a 1920x1080 canvas and hands JPEG bytes over; the deck crate writes the PDF objects by hand with the JPEGs embedded via DCTDecode. No PDF library on either side.
+For pdf export the page renders each slide to a canvas 1.5 times the deck size, capped at 4096 px, and hands JPEG bytes over; the deck crate writes the PDF objects by hand with the JPEGs embedded via DCTDecode. No PDF library on either side.
 
 ## Reason
 

@@ -12,7 +12,7 @@ Put the decision in a pure function over two frame numbers and test every bounda
 
 Isolate making a view, placing it and hiding it in a platform directory of its own, and put the view over the webview rather than under it, hidden whenever the page draws over the stage.
 
-Keep the media element preview as a setting and fall back to it automatically when the native engine cannot start, with the reason shown.
+Fall back to the media element preview automatically when the native engine cannot start, with the reason shown.
 
 Judge the result by the numbers a headless harness reports and by nothing else.
 

@@ -1,5 +1,7 @@
 # Rust core with a native AppKit shell
 
+> The link boundary is superseded by [The core is a daemon with two clients](../knowledge/decisions/2026-11-core-is-a-daemon-with-two-clients.md). Rust for the core and AppKit for the window still stand.
+
 ## Decision
 
 The model, the sessions and the protocol are a Rust crate. The window is an AppKit executable that links it. The repository's default stack for a desktop app is a webview framework, and this product does not use it.

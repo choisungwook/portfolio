@@ -18,7 +18,7 @@ Replacing the terminal engine moves a coordinate calculation and nothing else. T
 
 Refusing everything but http and https is the point rather than a detail. A terminal prints `file://`, `ssh://` and `x-man-page://` in ordinary output, and handing any of them to the system opener launches something the click never asked for.
 
-A plain click is what opens the menu, so a click that dragged is left as a selection and a click while a full screen program is reading the mouse is left to that program. What remains is the gesture a person makes at a link.
+A plain click is what opens the menu, so a click that dragged is left as a selection and a click while a full screen program is reading the mouse is left to that program only when View > Mouse Reporting is on ([Selection beats mouse reporting](./2026-09-selection-beats-mouse-reporting.md)). What remains is the gesture a person makes at a link.
 
 ## Alternatives considered
 

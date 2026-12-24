@@ -1,6 +1,6 @@
 # The editing model lives in Rust, and every edit is a command
 
-Replaces [the editing model lives in JavaScript](./2026-08-timeline-model-in-the-page.md).
+Replaces an earlier decision to keep the editing model in JavaScript.
 
 ## Decision
 

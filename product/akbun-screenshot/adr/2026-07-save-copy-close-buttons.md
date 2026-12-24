@@ -1,8 +1,8 @@
-# Three explicit preview buttons instead of an automatic clipboard copy
+# Explicit preview buttons instead of an automatic clipboard copy
 
 ## Decision
 
-The preview carries Save, Copy and Close, and each one dismisses it. Save writes the png into the save directory. Copy puts the image on the clipboard. Close keeps nothing. Capture itself no longer touches the clipboard.
+The preview carries Save, Copy, Edit and Close, and each one dismisses it. Save writes the png into the save directory. Copy puts the image on the clipboard. Close keeps nothing. Capture itself no longer touches the clipboard.
 
 ## Reason
 

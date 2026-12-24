@@ -3,17 +3,13 @@ type: Decision
 title: steamdeal 영상 타임라인을 makevideo로 만들 때 필요한 기능을 채운다
 description: 기존 편집 도구로 만들던 Steam 할인 영상 타임라인을 MCP/CLI로 옮기며 오디오 트랙 8개, 글자 길이 자막 배경, 이미지 항목 렌더, PostScript 글꼴 이름, AI 트랙 음소거를 추가하고 나머지 차이를 기록한다.
 tags: [makevideo, mcp, cli, subtitle, audio, steamdeal]
-generated: { by: claude-code/unknown, at: 2026-12-22T00:00:00Z }
-sources:
-  - id: adr-audio-tracks-caption-box
-    resource: "../../adr/2026-12-audio-tracks-and-fitted-caption-box.md"
-    title: Eight audio tracks, fitted caption box, AI track mute
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 ---
 
 ## 결정
 
 * 오디오 트랙 한도 8개. 비디오·자막 트랙은 4개 유지
-* 텍스트 스타일 `background {color, paddingX, paddingY, radius}`. 줄마다 글자 폭 + 여백만큼 상자를 그림. 색의 알파 바이트가 불투명도
+* 텍스트 스타일 `background {color, paddingX, paddingY, radius}`. 줄마다 글자 폭 + 여백만큼 상자를 그림. 색의 알파 바이트가 불투명도. 이웃한 줄의 상자는 겹치지 않고 변을 공유하며, 글자를 여백만큼 안쪽에 두어 첫 줄 상자가 잘리지 않음
 * `setTrackFlags`(음소거·숨김)를 AI 편집 허용 목록에 추가
 * `image` 시각 항목을 영상 오버레이와 같은 배치로 렌더. 전에는 모델에만 있고 그려지지 않았음
 * 글꼴 이름이 family와 맞지 않으면 PostScript 이름으로 찾음. `Pretendard-ExtraBold`로 굵기 선택
@@ -30,7 +26,10 @@ sources:
 
 * steamdeal 영상은 VO, 음악, 효과음, 전환음, 음소거한 게임 소리로 오디오 트랙 5개를 씀. 4개 한도에서는 효과음이 버려짐
 * 기존 도구는 자막 트랙 스타일을 스크립트로 정할 수 없어 사람이 배경을 켰음. makevideo는 `setSubtitleStyle` 한 번으로 글꼴과 배경을 정함
-* 게임 소리는 Content ID 위험 때문에 음소거 상태로 넘김. AI 경로에서 음소거가 막혀 있었음
+* 게임 소리는 Content ID 위험 때문에 음소거 상태로 넘김. AI 경로에서 음소거가 막혀 있었음. 음소거는 되돌릴 수 있어 트랙 삭제와 달리 허용함
+* 트랙 4개 한도는 video decoder 때문에 정한 값이고, 오디오 트랙은 화면을 디코드하지 않음
+* 렌더된 줄의 폭은 compositor만 알기 때문에 자막 상자를 이미지로 굽지 않고 compositor가 그림
+* 글꼴 굵기 필드를 새로 만들면 inspector, canvas preview, 파일 형식을 모두 고쳐야 해서 PostScript 이름으로 해결함
 
 ## 남은 차이
 

@@ -1,0 +1,16 @@
+# ripgrep 검색에서만 빼는 파일. git 추적과 GitHub 링크에는 영향이 없다.
+# 사람이 고치지 않는 생성물이거나 한 줄이 수만 자라, 한 번 걸리면 agent의 검색 결과를 덮는다.
+# 이 파일들까지 찾으려면 rg --no-ignore를 쓴다.
+*.min.js
+/aws/bedrock/knowledge-base-s3-vectors/arch.drawio
+/aws/cloudwatch_alarm_and_slack/arch.drawio
+package-lock.json
+uv.lock
+poetry.lock
+Cargo.lock
+/unused/etc/tensorbaord/minst.ipynb
+/mlops/feature-store/notebooks/00_explore_iris_data.ipynb
+/mlops/feature-store/notebooks/01_not_use_feature_store.ipynb
+/language/python/json/example.json
+/computer_science/linux_namespace/strace_log.txt
+/computer_science/linux_namespace/trace_unshare/strace_log.txt

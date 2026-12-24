@@ -1,7 +1,5 @@
 # Decisions
 
-작업 중 내린 의사결정을 "결정 - 이유" 구조로 기록한다. 파일명은 `YYYY-MM-<주제>.md` 형식을 사용한다.
-
 ## 목록
 
 * [GitOps 저장소를 새로 만들지 않고 이 저장소의 workspace를 Argo CD가 읽는다](2026-10-gitops-in-portfolio-repo.md) - 플래닝의 별도 저장소 대신 portfolio master와 manifests/argocd.

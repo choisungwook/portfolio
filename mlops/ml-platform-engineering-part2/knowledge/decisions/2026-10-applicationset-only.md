@@ -3,12 +3,12 @@ type: Decision
 title: Argo CD Application은 app-of-apps 없이 ApplicationSet으로만 만든다
 description: 구성요소 Application이 경로와 namespace만 달라 list generator 템플릿 하나로 묶었다
 tags: [argocd, applicationset, gitops]
-generated: { by: claude-code/unknown, at: 2026-10-31T00:00:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 ---
 
 ## 결정
 
-- `platform-applicationset.yaml`(list generator)이 구성요소 6개의 Application을, `mlflow-preview-applicationset.yaml`(pullRequest generator)이 PR 미리보기를 만든다.
+- `platform-applicationset.yaml`(list generator)이 구성요소 5개의 Application을, `kubeflow-applicationset.yaml`(list generator)이 Kubeflow 배포판 구성요소의 Application을, `mlflow-preview-applicationset.yaml`(pullRequest generator)이 PR 미리보기를 만든다.
 - root Application(app-of-apps)과 Application 파일 6개는 지웠다. sync-wave도 쓰지 않는다.
 
 ## 이유

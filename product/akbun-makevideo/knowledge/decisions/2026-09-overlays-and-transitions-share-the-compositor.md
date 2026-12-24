@@ -3,7 +3,7 @@ type: Decision
 title: PIP와 디졸브는 기존 compositor placement로 합성한다
 description: PIP는 VisualItem, 디졸브는 clip 경계 객체로 저장하고 둘 다 FrameSource placement로 변환한다.
 tags: [makevideo, pip, transition, compositor]
-generated: { by: claude-code/unknown, at: 2026-09-05T00:00:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 ---
 
 # PIP와 디졸브는 기존 compositor placement로 합성한다
@@ -11,8 +11,9 @@ generated: { by: claude-code/unknown, at: 2026-09-05T00:00:00Z }
 ## 결정
 
 * PIP는 `VisualItem.VideoOverlay`로 저장함
-* crop은 해상도와 독립적인 정규화 좌표로 저장함
-* 디졸브는 인접한 두 clip을 가리키는 별도 경계 객체로 저장함
+* crop은 해상도와 독립적인 정규화 좌표로, 모서리 반경과 테두리는 project pixel로 저장함
+* PIP 소리는 켰을 때만 오디오 배치 경로에 들어감
+* 디졸브는 인접한 두 clip을 가리키는 별도 경계 객체로 저장함. 길이는 두 clip 안에 들어가야 하고, 앞 clip의 마지막 구간이 전환 구간임
 * 디졸브 구간에만 incoming decoder placement를 추가함
 * incoming source handle이 부족하면 첫 프레임을 유지함
 * preview와 export는 같은 placement와 opacity 계산을 사용함

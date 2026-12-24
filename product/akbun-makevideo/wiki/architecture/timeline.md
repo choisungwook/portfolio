@@ -1,6 +1,6 @@
 # The timeline model
 
-The model lives in Rust, in `src-tauri/crates/edit`. The page sends a command and redraws from the state that comes back; it does not change the project itself. See [the edit model in Rust](../../adr/2026-08-edit-model-in-rust.md) for why it moved there, and [the record it replaces](../../adr/2026-08-timeline-model-in-the-page.md) for what it used to be.
+The model lives in Rust, in `src-tauri/crates/edit`. The page sends a command and redraws from the state that comes back; it does not change the project itself. See [the edit model in Rust](../../adr/2026-08-edit-model-in-rust.md) for why it moved there.
 
 ## The three pieces of the crate
 

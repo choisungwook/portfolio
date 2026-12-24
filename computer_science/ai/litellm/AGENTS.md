@@ -30,21 +30,16 @@ LiteLLM을 전혀 모르는 사람을 위한 3시간 학습 가이드와 실습 
 - `clients/` — Track A client 연동 예제(python-client.py, codex-config.toml). 기존 설정을 건드리지 않게 격리해 gateway에 붙인다
 - `terraform/` — 폐쇄망 인프라(Bifrost 워크스페이스와 공용): 완전 폐쇄 private subnet + VPC endpoint 7종 + EC2(AL2023 arm64 t4g.medium) + ECR + Bedrock IAM
 
-## ADR (결정 - 이유)
+## ADR
 
-세부는 adr/의 각 파일에 있다.
+걸리는 결정이 있으면 그 파일을 읽는다. 내용을 여기에 옮겨 적지 않는다.
 
-- 결정: 실습을 로컬 docker compose와 폐쇄망 Terraform 두 트랙으로 나눈다. gateway 기능 실습은 로컬에서, 폐쇄망 조건 재현은 AWS에서 한다. / 이유: 기능 실습에 인프라 비용이 필요 없고, 두 트랙의 대비가 gateway의 핵심 가치를 보여준다. → [adr/2026-07-two-track-litellm-lab.md](adr/2026-07-two-track-litellm-lab.md)
-- 결정: 폐쇄망 트랙의 LLM은 GPT·Gemini 대신 Bedrock을 쓴다. / 이유: SaaS API는 인터넷이 필요하고, VPC endpoint로 내부 도달 가능한 LLM은 Bedrock이 사실상 유일하다. → [adr/2026-07-two-track-litellm-lab.md](adr/2026-07-two-track-litellm-lab.md)
-- 결정: private subnet은 NAT도 없는 완전 폐쇄로 만들고 ssm·ssmmessages·ec2messages·s3·ecr.api·ecr.dkr·bedrock-runtime endpoint만 둔다. EC2는 AL2023 arm64 표준 AMI(t4g.medium). / 이유: 엔터프라이즈 폐쇄망 조건을 깨지 않기 위해서고, AL2023은 dnf 저장소가 S3 기반이라 S3 gateway endpoint만으로 패키지 설치가 되어 전용 AMI 없이 실습이 성립한다. → [adr/2026-07-closed-private-subnet-design.md](adr/2026-07-closed-private-subnet-design.md)
-
-- 결정: Track A 핸즈온을 curl 검증에서 team/user·web UI·client(python·Codex) 연동까지 확장하고, 신규 3편을 Track A에 삽입하며 Track B를 재번호한다(5·6·7-setup/airgapped → 6·9·10). / 이유: A4 1장 제한으로 검증이 curl-ping에 머물러 gateway 통제가 실제 client·팀 운영으로 이어지지 못했다. client는 기존 설정을 건드리지 않게 격리한다. → [adr/2026-07-expand-track-a-handson.md](adr/2026-07-expand-track-a-handson.md)
-
-- 결정: 실습 환경을 `install/` 두 종에서 `scenarios/` 아래 시나리오별 디렉터리로 바꾸고, compose `name:`과 host port를 시나리오마다 다르게 둔다. / 이유: 시나리오가 셋으로 늘면서 host port 4000과 디렉터리 이름에서 파생되는 project 이름이 겹쳐 서로의 볼륨과 포트를 건드렸다. → [adr/2026-09-scenario-per-directory.md](adr/2026-09-scenario-per-directory.md)
-- 결정: bedrock-cost 시나리오는 가격표를 이미지 내장본으로 고정하고 재시도를 끄며 `global.` inference profile을 쓴다. / 이유: 단가와 호출 수가 실행 시점에 따라 흔들리면 두 장부를 비교할 수 없다. → [adr/2026-09-bedrock-cost-lab-fixtures.md](adr/2026-09-bedrock-cost-lab-fixtures.md)
-
-- 결정: bedrock-cost의 두 장부를 Prometheus 한 곳에서 질의한다. LiteLLM은 자기 `/metrics`, Bedrock은 cloudwatch-exporter다. Grafana는 두지 않는다. / 이유: 두 장부가 한곳에 있어야 캐시 token을 빼는 질의로 131배 차이를 닫을 수 있고, 확인할 질의가 여섯 개뿐이라 대시보드는 값을 하지 못한다. → [adr/2026-09-observe-two-ledgers-in-prometheus.md](adr/2026-09-observe-two-ledgers-in-prometheus.md)
-
+- [폐쇄망 트랙은 NAT 없는 private subnet과 VPC endpoint, AL2023 표준 AMI로 구성한다](adr/2026-07-closed-private-subnet-design.md)
+- [Track A 핸즈온을 team/user·web UI·client 연동까지 확장한다](adr/2026-07-expand-track-a-handson.md)
+- [LiteLLM 실습 환경을 로컬 docker compose와 폐쇄망 Terraform 두 트랙으로 나눈다](adr/2026-07-two-track-litellm-lab.md)
+- [bedrock-cost 시나리오의 단가와 호출 수를 고정한다](adr/2026-09-bedrock-cost-lab-fixtures.md)
+- [두 장부를 Prometheus 한 곳에서 질의한다](adr/2026-09-observe-two-ledgers-in-prometheus.md)
+- [실습 환경을 시나리오별 디렉터리로 나눈다](adr/2026-09-scenario-per-directory.md)
 - Bifrost 추가와 인프라 재사용 결정은 형제 워크스페이스의 [../bifrost/adr/2026-07-add-bifrost-track.md](../bifrost/adr/2026-07-add-bifrost-track.md)에 있다.
 
 ## agent가 알아야 할 제약
@@ -63,5 +58,5 @@ LiteLLM을 전혀 모르는 사람을 위한 3시간 학습 가이드와 실습 
 ## 수정 시 주의
 
 - 구현이 plan과 달라지면 plan.md를 고치지 말고 이 파일의 구조·제약 절과 adr/를 갱신한다. plan.md는 당시 계획의 기록으로 남긴다.
-- 새 의사결정은 adr/에 OKF Decision 형식으로 추가하고 이 파일의 ADR 절에 한 줄 요약을 더한다.
+- 새 의사결정은 adr/에 OKF Decision 형식으로 추가하고 이 파일의 ADR 절에 링크를 더한다.
 - PR 직전에 knowledge/ 승격 후보를 검토한다. 후보 목록은 plan.md 마지막 절에 있다.

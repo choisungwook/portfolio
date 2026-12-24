@@ -1,5 +1,7 @@
 # Agent status comes from a screen and a process list
 
+> Finished is now cleared per tab ([Agent status is judged per shell](./2026-09-agent-status-is-judged-per-shell.md)), and the daemon does the judging ([The core is a daemon with two clients](../knowledge/decisions/2026-11-core-is-a-daemon-with-two-clients.md)). The two layers still stand.
+
 ## Context
 
 A workspace runs a CLI coding agent in a terminal tab. The question the sidebar has to answer is whether it is working, waiting for an answer, or finished, and the only place that is written down is the terminal itself.
