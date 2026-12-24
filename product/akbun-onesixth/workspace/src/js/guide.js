@@ -21,8 +21,9 @@ export class Guide {
   /** Returns the name of the sentence, or ''. */
   say(j, hand, dt) {
     const key = this.choose(j, hand, dt);
-    if (key in LONG && (this.spent[key] += dt) > LONG[key]) return '';
-    return key;
+    if (!(key in LONG)) return key;
+    this.spent[key] += dt;
+    return this.spent[key] > LONG[key] ? '' : key;
   }
 
   choose(j, hand, dt) {

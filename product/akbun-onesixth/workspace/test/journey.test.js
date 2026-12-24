@@ -69,7 +69,9 @@ test('from every side, at any speed, the Moon takes hold and sets you down softl
     j.axes();
     j.measure();
     let hit = 0, t = 0;
-    j.on = (what, x) => what === 'landed' && (hit = x);
+    j.on = (what, x) => {
+      if (what === 'landed') hit = x;
+    };
     for (const h = hands(); j.mode !== 'moon' && t < 150; t += STEP) j.step(h);
     assert.equal(j.mode, 'moon', `case ${k} never landed: ${j.mode} at ${Math.round(j.alt)} m`);
     assert.ok(hit < 6, `case ${k} hit the ground at ${hit.toFixed(1)} m/s`);

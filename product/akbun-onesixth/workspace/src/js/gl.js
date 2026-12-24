@@ -77,8 +77,9 @@ export function texture(gl, internal, w, h, opt) {
   if (opt.layers) gl.texStorage3D(target, levels, internal, w, h, opt.layers);
   else gl.texStorage2D(target, levels, internal, w, h);
   if (opt.data) {
-    if (opt.layers) opt.data.forEach((d, i) => gl.texSubImage3D(target, 0, 0, 0, i, w, h, 1, opt.format, opt.type, d));
-    else gl.texSubImage2D(target, 0, 0, 0, w, h, opt.format, opt.type, opt.data);
+    if (opt.layers) {
+      for (let i = 0; i < opt.data.length; i++) gl.texSubImage3D(target, 0, 0, 0, i, w, h, 1, opt.format, opt.type, opt.data[i]);
+    } else gl.texSubImage2D(target, 0, 0, 0, w, h, opt.format, opt.type, opt.data);
   }
   const mag = opt.near ? gl.NEAREST : gl.LINEAR, wrap = opt.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
   gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, mag);

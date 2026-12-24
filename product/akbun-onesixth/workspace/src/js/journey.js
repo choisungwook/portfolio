@@ -18,7 +18,7 @@ export const gravity = (r) => GM / (r * r);
 /** What the hands ask for. `jump` is held down or not; `turned` and `tipped` are radians from a drag. */
 export const hands = () => ({ turn: 0, tip: 0, push: 0, brake: 0, run: 0, jump: false, plant: false, turned: 0, tipped: 0 });
 
-const A = vec(), B = vec(), C = vec(), F = vec(), U = vec(), P = vec(), Q = [0, 0, 0, 1], uv = [0, 0], tilt = vec();
+const A = vec(), B = vec(), C = vec(), F = vec(), U = vec(), P = vec(), Q = [0, 0, 0, 1], uv = [0, 0];
 const SITE_UP = [0, 1, 0];
 
 export class Journey {

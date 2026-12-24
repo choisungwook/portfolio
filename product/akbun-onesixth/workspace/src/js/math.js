@@ -12,7 +12,12 @@ export const smooth = (a, b, x) => {
 export const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 
 export const vec = (x = 0, y = 0, z = 0) => [x, y, z];
-export const set = (o, x, y, z) => ((o[0] = x), (o[1] = y), (o[2] = z), o);
+export const set = (o, x, y, z) => {
+  o[0] = x;
+  o[1] = y;
+  o[2] = z;
+  return o;
+};
 export const copy = (o, a) => set(o, a[0], a[1], a[2]);
 export const add = (o, a, b) => set(o, a[0] + b[0], a[1] + b[1], a[2] + b[2]);
 export const sub = (o, a, b) => set(o, a[0] - b[0], a[1] - b[1], a[2] - b[2]);

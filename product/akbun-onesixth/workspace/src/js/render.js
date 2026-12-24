@@ -4,7 +4,7 @@
 import { N, R, RING, SUN, T, TILES, tileForCard, toPlane, toSphere } from './ground.js';
 import { Program, draw, finishMips, mesh, texture } from './gl.js';
 import { GM } from './journey.js';
-import { TAU, clamp, cross, dot, ease, facing, len, mad, mat, norm, perspective, scale, set, smooth, square, sub, vec, viewOf } from './math.js';
+import { TAU, clamp, cross, dot, ease, facing, len, mad, mat, norm, perspective, scale, smooth, square, sub, vec, viewOf } from './math.js';
 import { GRAINS, MOTES, PRINTS } from './dust.js';
 import { FACES, WORLDS } from './sky.js';
 import { HALF, LEVELS, SHADERS } from './shaders.js';
@@ -129,7 +129,7 @@ export class Renderer {
 
   /** s: { j, cam, suit, dust, longing, lesson, width, height, clock } */
   frame(s, dt) {
-    const { gl, bag, p } = this, { j, cam, suit, dust } = s, eye = cam.eye;
+    const { gl, bag, p } = this, { j, cam, suit } = s, eye = cam.eye;
     const aspect = s.width / s.height, fov = cam.angle(aspect), high = len(eye) - R;
     const surface = high < 2400 && eye[1] > 0.5 * len(eye);
     perspective(this.proj, fov, aspect, surface ? 0.25 : 0.4, surface ? 9000 : 400);
@@ -212,7 +212,7 @@ export class Renderer {
   }
 
   shadow(s) {
-    const { gl, bag } = this, { j, cam, suit } = s;
+    const { gl, bag } = this, { j, cam } = s;
     bag.uShadeOn = j.alt < 40 || j.mode === 'drift' ? 1 : 0;
     if (!bag.uShadeOn) return;
     // A box along the light, wide enough for the flag; the ground behind it lies in the same box.

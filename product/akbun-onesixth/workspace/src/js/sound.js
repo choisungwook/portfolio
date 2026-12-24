@@ -13,7 +13,8 @@ export class Sound {
     if (this.ctx) return this.wake();
     const C = window.AudioContext ?? window.webkitAudioContext;
     if (!C) return;
-    const c = (this.ctx = new C());
+    const c = new C();
+    this.ctx = c;
     this.out = c.createGain();
     this.out.gain.value = 0;
     this.out.connect(c.destination);
@@ -63,7 +64,7 @@ export class Sound {
 
   /** near: 0 far out, 1 on the ground. effort: how hard the body works. */
   update(dt, { thrust, near, effort, alone }) {
-    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (this.ctx?.state !== 'running') return;
     const t = this.ctx.currentTime, to = (p, x, k = 0.12) => p.setTargetAtTime(x, t, k);
     this.breath = (this.breath + dt * lerp(0.19, 0.42, effort)) % 1;
     const b = this.breath, inn = Math.max(0, Math.sin((b / 0.42) * Math.PI)) * (b < 0.42), out = Math.max(0, Math.sin(((b - 0.48) / 0.46) * Math.PI)) * (b > 0.48 && b < 0.94);
@@ -71,7 +72,9 @@ export class Sound {
     to(this.air.g.gain, (inn * 0.8 + out) * loud, 0.06);
     to(this.air.f.frequency, inn ? 1250 : 620, 0.1);
     to(this.low.g.gain, thrust * 0.34, 0.18);
-    this.deep.forEach((d, i) => to(d.g.gain, near * [0.045, 0.02, 0.012][i] * (0.7 + 0.3 * Math.sin(t * (0.13 + i * 0.07))), 1.2));
+    this.deep.forEach((d, i) => {
+      to(d.g.gain, near * [0.045, 0.02, 0.012][i] * (0.7 + 0.3 * Math.sin(t * (0.13 + i * 0.07))), 1.2);
+    });
   }
 
   /** Boots on the ground, heard through the legs. */

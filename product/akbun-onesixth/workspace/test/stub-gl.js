@@ -24,9 +24,17 @@ export function card() {
     createBuffer: () => (books.made++, {}),
     getProgramParameter: (_, k) => (k === code('ACTIVE_UNIFORMS') ? 0 : true),
     getShaderInfoLog: () => '', getProgramInfoLog: () => '',
-    texStorage2D: (target, levels, f, w, h) => (books.made++, (books.textures += mips(levels, w * h * BYTES[back.get(f)]) * (target === code('TEXTURE_CUBE_MAP') ? 6 : 1))),
-    texStorage3D: (_, levels, f, w, h, d) => (books.made++, (books.textures += mips(levels, w * h * d * BYTES[back.get(f)]))),
-    bindBuffer: (_, b) => (bound = b),
+    texStorage2D: (target, levels, f, w, h) => {
+      books.made++;
+      books.textures += mips(levels, w * h * BYTES[back.get(f)]) * (target === code('TEXTURE_CUBE_MAP') ? 6 : 1);
+    },
+    texStorage3D: (_, levels, f, w, h, d) => {
+      books.made++;
+      books.textures += mips(levels, w * h * d * BYTES[back.get(f)]);
+    },
+    bindBuffer: (_, b) => {
+      bound = b;
+    },
     bufferData: (_, data) => {
       books.made++;
       books.buffers += data.byteLength;
