@@ -42,7 +42,7 @@ The landing site lies toward +Y. `u` and `v` are metres along the ground from th
 
 ## Motion
 
-`POSES` holds rows of 18 numbers: the trunk, both hands from the shoulders, both feet from the hips. `moment()` mixes the rows for what the journey is doing, and says how quickly to get there. `Suit.pose()` eases toward the mix, the trunk first and the limbs after it where nothing is stood on, and solves knees and elbows.
+`POSES` holds rows of 18 numbers: the trunk, both hands from the shoulders, both feet from the hips. `moment()` mixes the rows for what the journey is doing, and says how quickly to get there. On the way down they go from `fall` through `glide` to `brace`, and `absorb` takes the blow. `Suit.pose()` eases toward the mix, the trunk first and the limbs after it where nothing is stood on, and solves knees and elbows.
 
 The flag's staff has a frame of its own (`Suit.carry()`): on the back, in the hands, or on the way between. The hands are drawn to two grips on it. `Journey.work` counts the seconds: struck at `STRIKE`, let go at `LET_GO`. Work begins only when the boots are down and the body stands, and the hands' other wishes wait, so that the staff in the hands and the one in the ground stand in the same place at the strike, when the renderer changes from one to the other.
 
@@ -51,6 +51,10 @@ A push shows in four ways: the traveller moves off ahead of the camera, the angl
 ## Narration
 
 `Narrator` speaks each of `LINES` once in a journey, when its moment is there and the last line is at least 4 seconds over. A moment that has passed is let go; the flag and the run may come in either order. `Sound.learn()` fetches the recordings one after another once the title shows, so that they never hold back the start, and keeps them packed. It asks again for what is missing when the page comes back into view or the journey starts again. `Sound.speak()` unpacks one line at a time and lowers the breath and the push meanwhile. Without the recordings the words still show.
+
+## Sound that comes back
+
+Safari on an iPhone may leave the sound of a page dead after a visit to another app, while its state says `running`. `Sound.back()` therefore stops and starts it, tries once more after a quarter of a second and once more at the next touch. If its clock stands after a second, `Sound.touch()` closes it and opens a new one. Switching the sound on again always opens a new one, because silence with a running clock cannot be seen from the page.
 
 ## One frame
 

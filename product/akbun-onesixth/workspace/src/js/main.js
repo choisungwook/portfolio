@@ -71,6 +71,8 @@ function on(what, x) {
     dust.kick(j.pos, j.vel, x * 0.6);
   } else if (what === 'landed') {
     fingers.rest();
+    dust.burst(j.pos, 0.6);
+    cam.blow(0.7);
     sound.tone([98, 146.8, 220], 0.028, 7);
   } else if (what === 'planted') {
     waving = 7;
@@ -158,7 +160,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat && !title) return;
   if (title) begin(); // and the key that begins counts, or holding it on would do nothing
   if (title) return;
-  sound.wake();
+  sound.touch();
   if (KEYS[e.code]) held.add(KEYS[e.code]);
   else if (e.code === 'KeyF') hand.plant = true;
   else if (e.code === 'KeyM') hear(!sound.on);
@@ -194,9 +196,10 @@ canvas.addEventListener('pointermove', (e) => {
 const lifted = (e) => {
   fingers.up(e.pointerId);
   if (e.pointerType === 'mouse') mouse = null;
-  if (!title) sound.wake(); // Safari counts a finger going up as a touch, not one going down
+  if (!title) sound.touch(); // Safari counts a finger going up as a touch, not one going down
 };
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, lifted);
+addEventListener('touchend', () => !title && sound.touch());
 $('push').addEventListener('pointerdown', (e) => {
   e.preventDefault();
   $('push').setPointerCapture?.(e.pointerId);
@@ -287,7 +290,7 @@ function advance(dt) {
     j.step(hand);
     left -= STEP;
   }
-  guide.teach(j, dt);
+  if (!title) guide.teach(j, dt);
   suit.reach = longing.update(j, dt);
   cam.update(dt, touched || title);
   suit.pose(j, dt);
@@ -352,12 +355,19 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stop();
     letGo();
-    sound.hush();
+    sound.sleep();
   } else {
-    if (!title) sound.wake();
+    if (!title) sound.back();
     go();
     if (renderer?.ready) learn();
   }
+});
+// A page kept whole and shown again, and a window that comes to the front without having been hidden.
+addEventListener('pageshow', (e) => {
+  if (e.persisted && !title) sound.back();
+});
+addEventListener('focus', () => {
+  if (!title && !document.hidden && sound.ctx?.state !== 'running') sound.back();
 });
 canvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault(); // or it would never come back

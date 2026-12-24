@@ -50,6 +50,32 @@ test('leaving the Moon, the arms are thrown open and never fold as if in prayer'
   assert.ok(highest > 1.75, `both hands go over the head, not only to ${highest.toFixed(2)} m`);
 });
 
+test('coming down, the hands stay below the shoulders, and the knees take the blow slowly', () => {
+  const suit = new Suit(), hips = {};
+  let low = 9;
+  play(200, {
+    how: (j, h) => {
+      pilot(j, h);
+      if (j.mode === 'moon') Object.assign(h, { plant: false, run: 0, turn: 0, jump: false });
+    },
+    each: (_t, _, j) => {
+      suit.pose(j, 1 / 60);
+      const from = (p, up) => dot(p, up);
+      if (j.mode === 'fall' && j.since > 4) {
+        const shoulder = from(carried(suit.list[1], [0, 1.43, 0]), j.up);
+        for (const w of wrists(suit)) assert.ok(from(w, j.up) < shoulder + 0.04, `a hand ${(from(w, j.up) - shoulder).toFixed(2)} m over the shoulders at ${j.alt.toFixed(0)} m`);
+      }
+      if (j.mode !== 'moon') return true;
+      const hip = from(carried(suit.list[0], [0, 0.92, 0]), j.pos.map((x) => x / len(j.pos)));
+      low = Math.min(low, hip);
+      for (const at of [0.5, 1.2, 2.6]) if (j.since < at) hips[at] = hip;
+      return j.since < 3;
+    },
+  });
+  assert.ok(low < 0.64, `the hips sink to ${low.toFixed(2)} m only`);
+  assert.ok(hips[0.5] < 0.68 && hips[1.2] < 0.86 && hips[2.6] > 0.88, JSON.stringify(hips));
+});
+
 test('both hands hold the staff over the head and bring it down to the place of the flag', () => {
   const suit = new Suit(), j = new Journey(ground), heights = {};
   play(200, {

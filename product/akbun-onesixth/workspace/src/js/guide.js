@@ -60,13 +60,10 @@ export class Guide {
   /** How much of the drawn lesson shows: everything eased, so it writes itself and fades. */
   teach(j, dt) {
     const l = this.lesson, near = nearness(j.r);
-    let show = 0;
-    if (j.mode === 'drift') show = near;
-    else if (j.mode === 'fall') show = 1;
-    else if (j.mode === 'launch') show = 1 - smooth(14, 22, j.since);
-    else show = j.since < 9 ? 1 : 0;
+    // The law is there from the first second, because the pull is. Only on the ground it makes room for the running.
+    const show = j.mode === 'moon' && j.since >= 9 ? 0 : 1;
     l.law += (show - l.law) * ease(1.1, dt);
-    const rings = j.mode === 'moon' ? 0 : show;
+    const rings = j.mode === 'drift' ? near : j.mode === 'fall' ? 1 : j.mode === 'launch' ? 1 - smooth(14, 22, j.since) : 0;
     l.rings += (rings - l.rings) * ease(1.1, dt);
     if (l.law < 0.02 && !show) l.draw = 0;
     else if (show > 0.05) l.draw = clamp(l.draw + dt / 5);

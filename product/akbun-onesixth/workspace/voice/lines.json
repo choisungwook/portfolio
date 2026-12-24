@@ -3,6 +3,7 @@
   "voice": "A mature British female documentary narrator in her fifties. Low alto, calm, velvety voice, close to the microphone, unhurried, natural soft breath.",
   "lines": {
     "open": { "seed": 7, "text": "There is no sound out here. There never was.", "mood": "Very quiet and lonely, almost a whisper, the pitch falling slowly at the end of each sentence." },
+    "law": { "seed": 11, "text": "That formula is gravity. Faint, out here. But never zero.", "mood": "Gentle and clear, like explaining something large to someone small at night, a pause after gravity, the last words low and certain." },
     "worlds": { "seed": 11, "text": "They look close enough to touch. They are not.", "mood": "Full of longing, soft and slow, the second sentence flat and resigned after a pause." },
     "caught": { "seed": 7, "text": "And then... something notices you.", "mood": "Hushed at first, a long pause, then rising tension and awe, the pitch lifting on the word something." },
     "closer": { "seed": 11, "text": "The closer you get, the harder it pulls.", "mood": "Low and tense, gathering weight, the pitch sinking on the last word." },

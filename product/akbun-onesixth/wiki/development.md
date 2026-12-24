@@ -22,6 +22,7 @@ python3 .github/scripts/verify.py product/akbun-onesixth
 | `budget.test.js` | The page needs more memory, triangles or dots than a phone can bear, or a frame makes buffers |
 | `narrator.test.js` | A line comes at the wrong time or over another, or script, recordings and words on the screen differ |
 | `poses.test.js` | A hand jumps, the hands fold on leaving, the staff leaves the hands, a push is not felt, or the suit costs too much to make |
+| `sound.test.js` | The sound does not come back after another app, in any of the ways Safari is known to lose it |
 | `page.test.js` | A hint, an id or a translation is missing, the formula does not show, or a module is not preloaded |
 
 `test/pilot.js` plays the whole loop by itself. Nothing in node compiles GLSL, so open the page after changing `shaders.js`; a failed program names itself on the waiting screen.
@@ -30,14 +31,14 @@ python3 .github/scripts/verify.py product/akbun-onesixth
 
 `voice/lines.json` holds the voice, and for each line the words, the mood and the seed. Recording needs a Mac with Apple silicon, about 7 GB of free memory, `ffmpeg` and [uv](https://docs.astral.sh/uv/). The model (3 GB) is fetched the first time.
 
-Record two lines again; without names, all ten:
+Record two lines again; without names, all of them:
 
 ```bash
 cd product/akbun-onesixth/workspace/voice
 uv run --no-project --python 3.12 --with mlx-audio==0.6.13 --with soundfile --with numpy python speak.py open run
 ```
 
-Change the words in `src/js/words.js` and the length in `src/js/narrator.js` too; the tests compare them. The model invents the voice anew for every line, so listen to all ten in a row afterwards. Another seed gives another reading.
+Change the words in `src/js/words.js` and the length in `src/js/narrator.js` too; the tests compare them. The model invents the voice anew for every line, so listen to all of them in a row afterwards. Another seed gives another reading.
 
 ## The pose sheet
 
@@ -104,4 +105,4 @@ cd product/akbun-onesixth/workspace && npx wrangler@4 deploy --dry-run
 
 ### Cost
 
-The page runs in the visitor's browser. Cloudflare only sends the files, about 70 KB compressed for the page and 330 KB for the voice on a first visit, and little afterwards. Requests for static files are free and unlimited on the free plan. Adding a Worker script would change that, because its requests count against a daily limit.
+The page runs in the visitor's browser. Cloudflare only sends the files, about 70 KB compressed for the page and 390 KB for the voice on a first visit, and little afterwards. Requests for static files are free and unlimited on the free plan. Adding a Worker script would change that, because its requests count against a daily limit.

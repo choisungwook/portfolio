@@ -3,7 +3,7 @@
 
 import { R, toPlane, toSphere } from './ground.js';
 import { G } from './journey.js';
-import { cross, len, mad, norm, rng, scale, set, vec } from './math.js';
+import { cross, len, mad, norm, rng, scale, set, smooth, vec } from './math.js';
 
 export const GRAINS = 900;
 export const MOTES = 420;
@@ -59,19 +59,19 @@ export class Dust {
    * The ground where the flag goes in: a low ring that runs out fast, and a crown that stands up and takes
    * seconds to come down. Nothing hangs in a cloud, because there is no air to hold it.
    */
-  burst(at) {
+  burst(at, much = 1) {
     norm(n, at);
     cross(a, n, [0.3, 0.2, 0.9]);
     norm(a, a);
     cross(b, n, a);
-    for (let i = 0; i < 720; i++) {
+    for (let i = 0; i < 720 * much; i++) {
       const k = this.next, w = this.r() * Math.PI * 2, crown = i % 5 < 2, c = Math.cos(w), s = Math.sin(w);
       const out = crown ? 0.25 + 0.75 * this.r() : 1.1 + 2.3 * this.r(), rise = crown ? 1.3 + 2.1 * this.r() ** 2 : 0.25 + 0.75 * this.r(), from = 0.04 + 0.14 * this.r();
       this.next = (k + 1) % GRAINS;
       for (let q = 0; q < 3; q++) {
         const side = a[q] * c + b[q] * s;
         this.grains[k * 4 + q] = at[q] + n[q] * 0.03 + side * from;
-        this.vel[k * 3 + q] = side * out + n[q] * rise;
+        this.vel[k * 3 + q] = side * out * (0.4 + 0.6 * much) + n[q] * rise * much;
       }
       this.grains[k * 4 + 3] = i % 2 ? 0.5 + 0.5 * this.r() : CLOD + 0.3 + 0.4 * this.r();
       this.floor[k] = len(at) - 0.03;
@@ -123,7 +123,7 @@ export class Dust {
     }
   }
 
-  /** Two thin jets behind the pack while it pushes. */
+  /** Two thin jets from the pack: behind while it pushes, and downward while it brakes the fall. */
   jet(j, suit, dt) {
     this.gas = 0;
     for (let k = 0; k < PUFFS; k++) {
@@ -134,14 +134,17 @@ export class Dust {
       for (let q = 0; q < 3; q++) this.puffs[o + q] += this.blown[o + q] * dt;
       this.gas++;
     }
-    this.due = j.mode === 'drift' && j.thrust > 0.08 ? this.due + dt * 170 * j.thrust : 0;
+    const falling = j.mode === 'fall', hard = falling ? 0.75 * smooth(1300, 700, j.alt) * smooth(0.5, 4, j.alt) : j.mode === 'drift' ? j.thrust : 0;
+    this.due = hard > 0.08 ? this.due + dt * 170 * hard : 0;
     const m = suit.list[1]; // the bone that carries the pack
     cross(a, j.fwd, j.up);
+    if (falling) norm(b, j.pos);
+    else for (let q = 0; q < 3; q++) b[q] = j.fwd[q];
     for (; this.due >= 1; this.due--) {
       const o = (this.puff++ % PUFFS) * 4, side = this.puff % 2 ? 0.1 : -0.1, fast = 3.2 + 2.4 * this.r(), wide = 0.8;
       for (let q = 0; q < 3; q++) {
         this.puffs[o + q] = m[q] * side + m[4 + q] * 1.1 + m[8 + q] * -0.3 + m[12 + q];
-        this.blown[o + q] = -j.fwd[q] * fast + a[q] * (this.r() - 0.5) * wide + j.up[q] * (this.r() - 0.62) * wide;
+        this.blown[o + q] = -b[q] * fast + a[q] * (this.r() - 0.5) * wide + j.up[q] * (this.r() - 0.62) * wide;
       }
       this.puffs[o + 3] = 0.3;
       this.blown[o + 3] = LAST * (0.6 + 0.4 * this.r());
