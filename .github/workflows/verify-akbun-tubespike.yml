@@ -1,0 +1,30 @@
+name: verify-akbun-tubespike
+
+# Cloudflare builds and deploys on push to master, so there is nothing to release here.
+# The tests need no browser, network or API key. The steps live in product/akbun-tubespike/verify.json and run
+# the same way locally: python3 .github/scripts/verify.py product/akbun-tubespike
+on:
+  pull_request:
+    paths:
+      - 'product/akbun-tubespike/**'
+      - '.github/scripts/verify.py'
+      - '.github/scripts/verify_manifest.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: product/akbun-tubespike/workspace/package-lock.json
+
+      - name: Verify
+        run: python3 .github/scripts/verify.py product/akbun-tubespike

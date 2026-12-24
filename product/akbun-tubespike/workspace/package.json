@@ -1,0 +1,20 @@
+{
+  "name": "akbun-tubespike",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build",
+    "dev": "astro build && wrangler dev --port 4325",
+    "demo": "node scripts/demo.js",
+    "check": "astro build && wrangler deploy --dry-run",
+    "deploy": "astro build && wrangler deploy",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

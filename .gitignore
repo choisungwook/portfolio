@@ -120,6 +120,7 @@ migrations
 # python
 venv
 .env
+.dev.vars*
 .venv/
 __pycache__/
 *.pyc

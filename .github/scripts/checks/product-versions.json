@@ -1,5 +1,4 @@
 {
-  "release-akbun-ai-useage.yml": { "auto": "workflow가 최신 tag에서 다음 버전을 계산함" },
   "release-akbun-awsviewer.yml": { "auto": "workflow가 최신 tag에서 다음 버전을 계산함" },
   "deploy-slo.yml": { "unversioned": "S3 배포라 tag와 버전이 없음" },
   "verify-akbun-aimemory.yml": { "unversioned": "테스트만 실행함. 바이너리·dmg release는 release-akbun-aimemory.yml이 맡음" },
@@ -10,6 +9,7 @@
   },
   "verify-akbun-bikenyc.yml": { "unversioned": "테스트만 실행함. 정적 페이지라 release가 없음" },
   "verify-akbun-onesixth.yml": { "unversioned": "테스트만 실행함. 정적 페이지라 release가 없음" },
+  "verify-akbun-tubespike.yml": { "unversioned": "테스트와 빌드만 실행함. 배포는 Cloudflare가 하고 release가 없음" },
   "verify-akbun-downwhale.yml": { "unversioned": "테스트만 실행함. 정적 페이지라 release가 없음" },
   "verify-akbun-taskq.yml": { "unversioned": "테스트만 실행함. 바이너리 release는 release-akbun-taskq.yml이 맡음" },
   "verify-akbun-keychain.yml": { "unversioned": "테스트와 바이너리 빌드 확인만 함. release는 release-akbun-keychain.yml이 맡음" },

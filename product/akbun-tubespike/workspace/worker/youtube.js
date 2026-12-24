@@ -1,0 +1,84 @@
+// The only file that talks to YouTube, through the official Data API v3.
+// `fields` trims every response to what is used, which keeps a run inside the 10 ms of CPU on Workers Free.
+const API = 'https://www.googleapis.com/youtube/v3/';
+const BATCH = 50; // most ids the API takes in one call
+
+const chunk = (list, size) =>
+  Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+
+export function createYoutube({ key, fetch = globalThis.fetch.bind(globalThis) }) {
+  if (!key) throw new Error('YOUTUBE_API_KEY is not set');
+
+  async function get(resource, params) {
+    // The key goes in a header so it never shows up in a logged URL.
+    const response = await fetch(`${API}${resource}?${new URLSearchParams(params)}`, {
+      headers: { 'x-goog-api-key': key },
+    });
+    if (response.ok) return (await response.json()).items ?? [];
+    const body = await response.json().catch(() => null);
+    const reason = body?.error?.errors?.[0]?.reason ?? '';
+    const error = new Error(`${resource}: ${response.status} ${reason}`.trim());
+    error.skippable = response.status === 404 || reason === 'playlistItemsNotAccessible';
+    throw error;
+  }
+
+  return {
+    /** Channel ids behind the most viewed Korean results. Costs 1 of the 100 daily searches. */
+    async searchChannelIds({ query, publishedAfter }) {
+      const items = await get('search', {
+        part: 'snippet',
+        type: 'video',
+        q: query,
+        order: 'viewCount',
+        regionCode: 'KR',
+        relevanceLanguage: 'ko',
+        publishedAfter,
+        maxResults: 50,
+        fields: 'items(snippet/channelId)',
+      });
+      return [...new Set(items.map((item) => item.snippet.channelId))];
+    },
+
+    /** Uploads playlist id of up to 50 channels. */
+    async uploadPlaylists(channelIds) {
+      if (!channelIds.length) return [];
+      const items = await get('channels', {
+        part: 'contentDetails',
+        id: channelIds.join(','),
+        maxResults: 50,
+        fields: 'items(contentDetails/relatedPlaylists/uploads)',
+      });
+      return items.map((item) => item.contentDetails.relatedPlaylists.uploads).filter(Boolean);
+    },
+
+    /** Ids and upload times of the 50 newest videos of one playlist, newest first. */
+    async playlistVideos(playlistId) {
+      try {
+        const items = await get('playlistItems', {
+          part: 'contentDetails',
+          playlistId,
+          maxResults: 50,
+          fields: 'items(contentDetails(videoId,videoPublishedAt))',
+        });
+        return items.map(({ contentDetails }) => ({ id: contentDetails.videoId, publishedAt: contentDetails.videoPublishedAt }));
+      } catch (error) {
+        if (error.skippable) return []; // a channel with no public uploads
+        throw error;
+      }
+    },
+
+    async videos(videoIds) {
+      const pages = await Promise.all(
+        chunk(videoIds, BATCH).map((ids) =>
+          get('videos', {
+            part: 'snippet,contentDetails,statistics',
+            id: ids.join(','),
+            fields:
+              'items(id,snippet(channelId,channelTitle,title,publishedAt,liveBroadcastContent,thumbnails/medium/url),contentDetails/duration,statistics/viewCount)',
+          }),
+        ),
+      );
+      return pages.flat();
+    },
+  };
+}

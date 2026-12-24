@@ -90,7 +90,7 @@ class TargetTest(unittest.TestCase):
       ["product/no-such-product"],
       ["/tmp"],
       ["--changed", "--base", "origin/no-such-ref"],
-      ["product/akbun-wiki", "--step", "no-such-step", "--no-setup"],
+      ["product/akbun-tubespike", "--step", "no-such-step", "--no-setup"],
       [],
     ]
     for arguments in cases:
@@ -99,7 +99,7 @@ class TargetTest(unittest.TestCase):
 
   def test_file_inside_workspace_finds_its_manifest(self) -> None:
     """workspace 안의 경로는 가장 가까운 verify.json의 디렉터리로 간다."""
-    product = verify.REPO_ROOT / "product" / "akbun-wiki"
+    product = verify.REPO_ROOT / "product" / "akbun-tubespike"
     self.assertEqual(verify.manifest_dir_of(product / "workspace"), product)
 
 
