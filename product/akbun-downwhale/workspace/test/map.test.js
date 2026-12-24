@@ -19,16 +19,18 @@ function figure() {
 }
 
 test('the whole run lies on the map, the peak above and the harbour below', () => {
-  let last = -1;
+  let last = -1, cut = 0;
   for (let s = 0; s <= FINISH; s += 10) {
     for (const k of [-1, 0, 1]) {
       const [x, y] = onMap(centre(s) + k * halfWidth(s), s);
       assert.ok(x >= 0 && x <= SIZE[0] && y >= 0 && y <= SIZE[1]);
+      if (x < 3.01 || x > SIZE[0] - 3.01) cut++; // held back at the side of the map
     }
     const [, y] = onMap(centre(s), s);
     assert.ok(y > last);
     last = y;
   }
+  assert.ok(cut < 8, `${cut} places lie beside the map`);
 });
 
 test('what is left goes from 100 to 1 percent, and ends only in the harbour', () => {

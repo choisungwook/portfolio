@@ -21,7 +21,7 @@ What the other tests hold:
 
 - `camera.test.js` films whole rides and fails when the picture jumps, turns too fast, passes through the rider or loses the rider at the side of a phone
 - `tricks.test.js` measures that each grab reaches the board, and what a hold and a late release do
-- `poses.test.js` checks which pose each moment asks for, that the face looks where the ride goes and the hands stay out, low and with the palms down, and plays one jump frame by frame so that no hand or leg snaps
+- `poses.test.js` checks which pose each moment asks for, that no elbow jumps and no arm is wrung between any two poses, that the face looks where the ride goes and the hands stay out, low and with the palms down, and plays one jump frame by frame so that no hand or leg snaps
 - `map.test.js` checks where the little map puts the rider, what it says, and that it hardly ever touches the page
 - `own.test.js` fails when a font, a picture, a sound, a library or an outside address gets into the page
 - `suit.test.js` looks at the rider from outside in every pose: a broad fluke over the head, a round trunk, and no cloth stretched between the limbs

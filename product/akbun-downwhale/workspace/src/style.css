@@ -91,4 +91,4 @@ dialog button { min-height: 44px; padding: 8px 22px; border-radius: 24px; backgr
   #by-body small { font-size: 12px; }
   #map { top: calc(98px + var(--t)); } /* clear of a hint in two lines */
 }
-@media (max-height: 430px) { #map { padding: 5px 7px; } #map svg { height: 92px; } #title p { display: none; } .ways { margin-top: 16px; flex-wrap: nowrap; } #title { width: 46vw; } #mark { width: 230px; } .ways button { min-height: 48px; padding: 6px 20px; white-space: nowrap; } }
+@media (max-height: 430px) { #map { padding: 5px 7px; } #map svg { height: 92px; } body:has(#mirror:not([hidden])) #map { right: calc(var(--edge) * .6 + 134px + var(--r)); } #title p { display: none; } .ways { margin-top: 16px; flex-wrap: nowrap; } #title { width: 46vw; } #mark { width: 230px; } .ways button { min-height: 48px; padding: 6px 20px; white-space: nowrap; } }

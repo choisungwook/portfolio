@@ -198,6 +198,7 @@ export class Rider {
     this.hold = Object.fromEntries(Object.keys(GRABS).map((g) => [g, new Spring(0)]));
     this.wag = [new Bounce(130, 7), new Bounce(150, 8)]; // the fluke: up and down, and sideways
     this.hands = [[0, 0, 0], [0, 0, 0]];
+    this.elbows = [[0, 0, 0], [0, 0, 0]];
     this.hip = [0, 0, 0];
     this.gaze = [0, 0, -1];
     this.bob = 0;
@@ -355,17 +356,23 @@ export class Rider {
         hand = mix3(hand, free, clamp(hold - mine));
         if (mine > 0.001) hand = mix3(hand, mul(edge, 1 / mine), clamp(mine));
       }
-      const elbow = bend(shoulder, hand, UPPER, FORE + 0.08, add(mul(up, -1), add(mul(across, s * 0.7), mul(chestFwd, -0.5))));
+      // Elbows point down and back. Pointing them out as well would put the arm in line with them as it swings
+      // from the ride into a jump, and there an elbow snaps to the other side.
+      const elbow = bend(shoulder, hand, UPPER, FORE + 0.08, add(mul(up, -1), mul(chestFwd, -1.2)));
       const arm = norm(sub(hand, elbow));
+      this.elbows[i] = elbow;
       this.hands[i] = mad(elbow, arm, FORE + 0.08);
-      put(o, shoulder, elbow, chestFwd);
+      // How the arm is turned about itself. Its back is up when it is held out, away from the body when it hangs and
+      // toward the head when it is raised, as if it swung there from the side: so nothing is wrung, and the palm
+      // faces the snow or the body.
+      const backOf = (way) => norm(reject(mad(up, across, -s * dot(way, up)), way));
+      const thumbOf = (way) => mul(cross(way, backOf(way)), s);
+      const thumb = thumbOf(arm);
+      put(o, shoulder, elbow, thumbOf(norm(sub(elbow, shoulder))));
       const wrist = mad(elbow, arm, FORE);
-      put(o + 1, elbow, wrist, chestFwd);
-      // The back of the hand is up when the arm is out and away from the thigh when it hangs, so the palm faces
-      // the snow or the body and never the viewer. The wrist hangs a little, more around the edge of the board.
-      const knuckles = norm(reject(add(up, mul(across, s * 0.6)), arm));
-      const thumb = mul(cross(arm, knuckles), s);
-      put(15 + i, wrist, add(wrist, mad(arm, knuckles, -0.7 * lerp(curl, 0.6, clamp(mine + k.sit)) * (1 - k.arms))), thumb);
+      put(o + 1, elbow, wrist, thumb);
+      // The wrist hangs a little, and bends more around the edge of the board.
+      put(15 + i, wrist, add(wrist, mad(arm, backOf(arm), -0.7 * lerp(curl, 0.6, clamp(mine + k.sit)) * (1 - k.arms))), thumb);
 
       const socket = add(mad(hip, up, -0.012), mul(hipSide, s * 0.085));
       let ankle = add(mad(feet[i], deck, 0.115), mul(toe, -0.02));
