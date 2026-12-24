@@ -9,7 +9,9 @@ What the page is made of and where it comes from, for commercial use. This is a 
 | Icons | Drawn in `js/ui.js` and `icon.svg` | None |
 | Character, suit, goggles, board | Shapes and colours in `js/rider.js` and `js/meshes.js`, made for this game. The hood takes the plump bean shape and the dot eyes of akbun's whale mascot | None |
 | Poses | Numbers in `js/poses.js`, no motion capture | None |
-| Mountain, trees, houses, animals, textures | Computed in `js/mountain.js` and `js/meshes.js` | None |
+| Mountain, trees, houses, textures | Computed in `js/mountain.js` and `js/meshes.js` | None |
+| Penguin and gull | Shapes in `js/rider.js` | None |
+| Light, sky, cloud and tone curve | Formulas in `js/shaders.js` and `js/light.js`. The tone curve is our own, with five numbers fitted to the look we wanted | None |
 | Music and sounds | Computed in `js/sound.js`, no recording or sample | None |
 | Code | Written for this product, under the MIT licence of this repository | None |
 | Libraries | None | None |

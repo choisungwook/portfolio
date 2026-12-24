@@ -611,7 +611,7 @@ async function show() {
   }
   if (!now) {
     advance(1 / 60);
-    // For looking at one place without riding there: ?s=2700
+    // For looking at one place without riding there: ?s=1100
     if (params.has('s')) jumpTo(Number(params.get('s')));
     then = performance.now();
     requestAnimationFrame(tick);

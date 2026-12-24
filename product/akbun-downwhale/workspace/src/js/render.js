@@ -206,7 +206,8 @@ export class Renderer {
       }
     set(this.m.piste, poles);
     const strings = [];
-    for (const [x, s, yaw] of [[21, 34, 0.75], [30, 25, 0.2], [-24, 492, 0.3], [-24, 1226, 0]]) {
+    for (const [off, s, yaw] of [[21, 34, 0.75], [30, 25, 0.2], [24, 500, 0.3], [-24, 1226, 0]]) {
+      const x = centre(s) + off;
       const ends = [[x, s], [x + Math.cos(yaw) * 13, s + Math.sin(yaw) * 13]].map(([a, b]) => mountain.height(a, -b));
       inst(strings, x, Math.min(...ends) + 0.1, -s, 1, yawQuat(yaw));
     }

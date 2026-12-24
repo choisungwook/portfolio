@@ -104,17 +104,17 @@ export class Ride {
     let vs = dot(this.vel, side);
     const slip = vs * (1 - Math.exp(-(4.6 - input.brake * 2.6) * dt));
     vs -= slip;
-    vf += Math.abs(slip) * 0.5; // an edge that holds keeps most of the speed
+    vf += Math.abs(slip) * 0.65; // an edge that holds keeps most of the speed
     vf -= G * f[1] * dt;
     vs -= G * side[1] * dt * 0.35;
     const drag = 0.0052 - 0.002 * this.crouch * (input.tuck > 0 ? 1 : 0) + 0.0022 * Math.abs(this.lean);
     vf -= (0.22 + drag * vf * Math.abs(vf)) * dt;
     this.still = drift(s);
     if (vf > 33) vf -= (vf - 33) * 0.7 * dt; // past this it is only a blur
-    if (vf > EASY) vf -= (vf - EASY) * 1.3 * this.still * dt;
+    if (vf > EASY) vf -= (vf - EASY) * 2.4 * this.still * dt;
     if (input.brake < 0.1 && s < FINISH - 30) {
       if (vf < 4) vf += 2.4 * dt; // a push with the foot
-      else if (s < FINISH - 150) vf += 4.5 * clamp(1 - vf / 24) * dt; // turning a lot must not make it a long way
+      else if (s < FINISH - 150) vf += 6 * clamp(1 - vf / 25) * dt; // turning a lot must not make it a long way
     }
     if (input.brake > 0) vf -= Math.min(Math.max(vf, 0), input.brake * 9 * dt);
     if (s > FINISH - 125) {
@@ -216,7 +216,12 @@ export class Ride {
       this.wobble = 1;
     }
     if (late) this.wobble = Math.max(this.wobble, 0.6);
-    if (this.speed > 1) this.yaw = Math.atan2(this.vel[0], -this.vel[2]);
+    if (this.speed > 1) {
+      // The way travelled is the new way at once; the board gets there with a skid, by what `hold` lets go.
+      const was = this.yaw;
+      this.yaw = Math.atan2(this.vel[0], -this.vel[2]);
+      this.spin += wrapAngle(was - this.yaw);
+    }
     this.crouch = Math.max(this.crouch, clamp(hit / 7));
     const trick = { halfTurns: Math.abs(turns), grab, worth: trickWorth(Math.abs(turns), grab, held) };
     if (clean && trick.worth > (this.best?.worth ?? 0)) this.best = trick;
@@ -243,7 +248,9 @@ export class Ride {
       this.bumpWait = 0.7;
       const hard = -into;
       this.vel = mul(this.vel, clamp(1 - hard / 45, 0.55, 1));
-      this.yaw += clamp(wrapAngle(Math.atan2(n[0], -n[2]) - this.yaw), -0.5, 0.5);
+      const turn = clamp(wrapAngle(Math.atan2(n[0], -n[2]) - this.yaw), -0.5, 0.5);
+      this.yaw += turn;
+      this.spin -= turn; // as at a landing, the board comes round after
       if (hard > 2) {
         this.wobble = 1;
         this.on('bump', hard);
@@ -255,7 +262,7 @@ export class Ride {
   hold(dt) {
     if (!this.grounded) return;
     const to = Math.round(this.spin / Math.PI) * Math.PI;
-    this.spin += (to - this.spin) * ease(9, dt);
+    this.spin += (to - this.spin) * ease(6.5, dt);
     if (Math.abs(to - this.spin) < 0.002) this.spin = wrapAngle(to);
   }
 }

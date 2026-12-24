@@ -43,7 +43,7 @@ npm test
 | `R` | | | Back to the peak |
 | `M` | Sound button | | Music off, then all sound off |
 
-Let go of the board before landing, or the landing gets shaky. With no input at all the board still finds its way to the harbour, in a little under a minute and a half.
+Let go of the board before landing, or the landing gets shaky. With no input at all the board still finds its way to the harbour, in about 82 seconds.
 
 ## Deployment
 

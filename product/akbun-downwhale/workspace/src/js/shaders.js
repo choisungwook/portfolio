@@ -450,7 +450,7 @@ void main() {
     } else if (uEye.y < top && uEye.y > bot) t1 = 9000.;
     if (t1 > t0 && t0 < 15000.) {
       vec3 sum = vec3(0.);
-      float grain = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584))));
+      float grain = texture(uNoise, gl_FragCoord.xy / 512.).a;
       float dt = clamp((t1 - t0) / 26., 9., 26. + t0 * .045);
       float t = t0 + dt * grain;
       for (int i = 0; i < 28; i++) {
@@ -493,7 +493,7 @@ void main() {
   vec3 col = sky.rgb + uSunCol * smoothstep(.99975, .9999, dot(rd, uSun)) * 9. * sky.a * step(-.02, uSun.y);
   if (uNight > .3 && rd.y > .02) {
     vec3 g = floor(rd * 230.);
-    float r = fract(sin(dot(g, vec3(12.99, 78.23, 37.72))) * 43758.55);
+    float r = fract(sin(dot(g, vec3(17.3, 61.7, 41.9))) * 9173.31);
     float on = step(.9968, r) * smoothstep(.5, .1, length(fract(rd * 230.) - .5));
     col += on * (uNight - .3) * smoothstep(.06, .4, rd.y) * (.6 + .4 * sin(uTime * 2. + r * 900.)) * 1.3 * sky.a;
   }
@@ -603,15 +603,12 @@ uniform sampler2D uTex, uBloom;
 uniform vec3 uSunAt;            // on the screen, and how much of it is seen
 uniform float uExposure, uFade, uTime, uAspect;
 out vec4 oCol;
-vec3 film(vec3 x) {             // a soft shoulder, and colours that pale as they burn
-  x = mat3(.842, .042, .042, .078, .878, .078, .080, .080, .880) * x;
-  x = clamp((log2(max(x, 1e-6)) + 12.47393) / 16.5, 0., 1.);
-  vec3 y = x * x, z = y * y;
-  x = 15.5 * z * y - 40.14 * z * x + 31.96 * z - 6.868 * y * x + .4298 * y + .1191 * x - .00232;
-  x = pow(max(x, 0.), vec3(1.16)) * 1.03;               // a little more bite
-  float l = dot(x, vec3(.2126, .7152, .0722));
-  x = l + (x - l) * 1.42;
-  return mat3(1.197, -.053, -.053, -.098, 1.152, -.098, -.099, -.099, 1.151) * x;
+const vec3 SEEN = vec3(.2126, .7152, .0722); // how bright each colour looks
+vec3 film(vec3 x) {             // colours pale as they burn, and light bends softly toward white
+  x = mix(x, vec3(dot(x, SEEN)), .13);
+  x = pow(max(x, 0.), vec3(.766));
+  x = 1.069 * x / (x + .364);
+  return mix(vec3(dot(x, SEEN)), x, 1.603);
 }
 void main() {
   vec3 c = texture(uTex, vUV).rgb;
@@ -619,7 +616,7 @@ void main() {
   if (uSunAt.z > 0.) {          // rays: the glow, drawn out from the sun
     vec3 ray = vec3(0.);
     vec2 step_ = (uSunAt.xy - vUV) / 22.;
-    vec2 at = vUV + step_ * fract(sin(dot(gl_FragCoord.xy, vec2(12.9, 78.2))) * 43758.5);
+    vec2 at = vUV + step_ * fract(sin(dot(gl_FragCoord.xy, vec2(17.3, 61.7))) * 9173.31);
     float w = 1.;
     for (int i = 0; i < 20; i++) { ray += texture(uBloom, at).rgb * w; at += step_; w *= .93; }
     bloom += ray / 20. * uSunAt.z * .8;
@@ -629,6 +626,6 @@ void main() {
   c *= 1. - dot(q, q) * .34;
   c = pow(max(film(c), 0.), vec3(2.2));
   c = mix(12.92 * c, 1.055 * pow(max(c, 0.), vec3(1. / 2.4)) - .055, step(.0031308, c));
-  c += (fract(sin(dot(gl_FragCoord.xy + uTime, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 200.;
+  c += (fract(sin(dot(gl_FragCoord.xy + uTime, vec2(23.1, 71.9))) * 8641.27) - .5) / 200.;
   oCol = vec4(mix(c, vec3(.93, .95, .97), uFade), 1.);
 }`;

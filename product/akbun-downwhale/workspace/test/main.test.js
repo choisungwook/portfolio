@@ -59,11 +59,11 @@ test('a lesson is said once, not again and again', async () => {
   await ready(p);
   p.frames(60);
   p.key('Space');
-  let writes = 0;
+  const said = [];
   let html = '';
-  Object.defineProperty(p.$('word'), 'innerHTML', { get: () => html, set: (v) => { writes++; html = v; } });
+  Object.defineProperty(p.$('word'), 'innerHTML', { get: () => html, set: (v) => { said.push(v); html = v; } });
   p.frames(60 * 9);
-  assert.ok(writes >= 1 && writes <= 2, `${writes} times`);
+  assert.ok(said.length >= 1 && said.length === new Set(said).size, said.join(' | '));
 });
 
 test('a jump is asked for at the ramp and in deep snow, confirmed when it comes, and then left alone for a while', async () => {

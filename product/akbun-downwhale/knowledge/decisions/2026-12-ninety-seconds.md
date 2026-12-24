@@ -8,7 +8,7 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T07:00:00Z }
 
 ## 결정
 
-The run is 1510 m long instead of 3770 m, with all seven places kept. Nobody at the board takes about 84 s, and half of forty random riders took less than 96 s. Two terraces of deep snow slow the board to about 10 m/s for some eight seconds each.
+The run is 1510 m long instead of 3770 m, with all seven places kept. With nobody at the board a ride takes 82 s. Forty riders with the random input of `ride.test.js` took 82 to 117 s, half of them less than 97 s. Two terraces of deep snow slow the board to between 9 and 12 m/s, for about seven and eight seconds.
 
 ## 이유
 

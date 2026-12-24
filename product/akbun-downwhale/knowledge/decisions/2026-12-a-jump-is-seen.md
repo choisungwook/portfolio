@@ -10,6 +10,8 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T07:00:00Z }
 
 In the air the camera follows only part of the height. Ramps have a gate of two tall poles. The hint to jump comes before every ramp and in deep snow, until a jump was made in the last nine seconds, and a landing says how long the jump was. On the glass a flick up jumps as well as a tap.
 
+After a turn a jump lands across the way travelled. The board keeps its direction then and skids straight, and does not turn in one step.
+
 ## 이유
 
 - A jump always lifted the board about 1.5 m, but the camera rose with it. The rider stayed in the same place of the picture, and only the shadow told that something had happened.

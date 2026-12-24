@@ -43,9 +43,9 @@ In a jump the view stays below: `Chase` follows only part of the height, so the 
 
 ## The course
 
-`FINISH` is 1510 m down. `slope`, `halfWidth`, the walls and `forest` in `mountain.js` are tables over `s`. `KICKERS` are the ramps, each with a gate of two poles at its lip, and `rampAhead()` finds the next one for the hint. `DRIFTS` are two terraces of deep snow, where `Ride` slows the board to a glide of about 10 m/s.
+`FINISH` is 1510 m down. `slope`, `halfWidth`, the walls and `forest` in `mountain.js` are tables over `s`. `KICKERS` are the ramps, each with a gate of two poles at its lip, and `rampAhead()` finds the next one for the hint. `DRIFTS` are two terraces of deep snow, where `Ride` slows the board to a glide of 9 to 12 m/s.
 
-The harbour ends the course, and everything in it is placed by its distance from `FINISH`. When the length changes, also move the penguin, the gull, the smoke and `SHOTS` in `main.js`.
+All places are written as metres from the peak, not from the end. When the length changes, move them together: the tables, the rows of houses, church, fir, lanterns, `LIFT` and the lake in `mountain.js`, the poles and flags in `render.js`, and the penguin, the gull, the smoke and `SHOTS` in `main.js`.
 
 ## Poses
 

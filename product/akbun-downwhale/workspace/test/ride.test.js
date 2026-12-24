@@ -174,5 +174,23 @@ test('in the air the ride knows how soon it lands', () => {
     ride.step({ ...idle, jump: t === 0 });
     if (!said && !ride.grounded && ride.landIn < 0.4) said = t + ride.landIn;
   }
+  assert.ok(said !== null && landed !== null, `never flew or never knew: ${said} ${landed}`);
   assert.ok(Math.abs(landed - said) < 0.15, `said ${said}, was ${landed}`);
+});
+
+test('a landing after a hard turn does not whip the board round', () => {
+  for (const [s, side] of [[80, -1], [80, 1], [930, 1], [600, -1]]) {
+    const ride = new Ride(mountain);
+    ride.reset(s);
+    ride.vel = [0, -5, -18];
+    let last = null, flew = false;
+    for (let t = 0; t < 4; t += STEP) {
+      ride.step({ ...idle, steer: t < 1 ? side : 0, jump: Math.abs(t - 1) < STEP / 2 });
+      flew ||= !ride.grounded && ride.airTime > 0.4;
+      const way = ride.yaw + ride.spin;
+      if (last !== null) assert.ok(Math.abs(Math.sin((way - last) / 2)) * 2 < 0.09, `turned ${(way - last).toFixed(2)} in one step at ${ride.s.toFixed(0)}`);
+      last = way;
+    }
+    assert.ok(flew);
+  }
 });
