@@ -100,3 +100,29 @@ test('a jump, frame by frame: up on long legs, knees drawn up, legs let down, we
 test('the sheet is a handful of numbers', () => {
   assert.ok(JSON.stringify(POSES).length < 3000);
 });
+
+/** Where a joint of the model is now. */
+const joint = (r, bone, p) => [0, 1, 2].map((a) => r.bones[bone][a] * p[0] + r.bones[bone][4 + a] * p[1] + r.bones[bone][8 + a] * p[2] + r.bones[bone][12 + a]);
+
+test('hands balance and do not bless: easy elbows, hands below the shoulders, palms to the snow or the thigh', () => {
+  const moments = {
+    cruise: {}, tuck: { crouch: 1 }, heels: { lean: -1 }, toes: { lean: 1 }, easy: { still: 1, vel: [0, 0, -9] }, top: { stand: 1, vel: [0, 0, 0] },
+    pop: { air: 1, rise: 5.5, landIn: 1 }, float: { air: 1, landIn: 1 }, reach: { air: 1, landIn: 0.05 }, 'tail first': { forward: [0, 0, 1] },
+  };
+  for (const [name, extra] of Object.entries(moments)) {
+    const r = posed(extra, 160);
+    [1, -1].forEach((s, i) => {
+      const k = 3 + i * 5;
+      const [shoulder, elbow] = [joint(r, k, [s * 0.165, 1.345, 0]), joint(r, k, [s * 0.41, 1.25, 0])];
+      const wrist = joint(r, k + 1, [s * 0.63, 1.158, 0]);
+      const open = Math.acos(dot(norm(sub(shoulder, elbow)), norm(sub(wrist, elbow))));
+      assert.ok(open > 1.75, `${name}, hand ${i}: the elbow is folded to ${((open * 180) / Math.PI).toFixed(0)} degrees`);
+      assert.ok(norm(sub(wrist, elbow))[1] < 0.35, `${name}, hand ${i}: the forearm stands up`);
+      assert.ok(r.hands[i][1] < shoulder[1] + 0.02, `${name}, hand ${i}: over the shoulder`);
+      // The palm is modelled looking down, so the back of the hand is the third axis of its bone, up.
+      const back = [r.bones[15 + i][4], r.bones[15 + i][5], r.bones[15 + i][6]];
+      const out = sub(r.hands[i], r.hip);
+      assert.ok(back[1] > -0.2 && dot(back, norm([out[0], 0, out[2]])) > -0.35, `${name}, hand ${i}: the palm is shown`);
+    });
+  }
+});
