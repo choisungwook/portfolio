@@ -58,13 +58,13 @@ After half a turn the tail goes first. `turned` then swaps the hands and turns t
 
 ## One text at a time
 
-`#word` above and `#line` below are never shown together. While the storyteller speaks, `teach()` is silent and a trick is not named; while a trick is named or a question is asked, `Narrator.update()` gets `busy` and waits. A lesson gives way to the storyteller. Each lesson has a few seconds in a visit, counted in `shown`. `main.test.js` rides twice and counts.
+`#word` above and `#line` below are never shown together: `oneText()` in `main.js` shows her words in every frame only while there is no other text, whoever put it there. While the storyteller speaks, `teach()` is silent and a trick is not named; while a trick is named or a question is asked, `Narrator.update()` gets `busy` and waits. A lesson gives way to the storyteller. Each lesson has a few seconds in a visit, counted in `shown`. `main.test.js` rides twice and counts.
 
 A new text goes into `words.js` in all four languages; the tests compare keys, variants and lengths. `index.html` holds only the names of the texts, and the first one, which has to be there before any module is.
 
 ## The storyteller
 
-`LINES` in `narrator.js` holds every line with its moment, its length and its words. `Narrator` picks the first line whose moment is now, says it once in a ride, and is quiet for at least three seconds after it. Nothing is queued. `sound.js` fetches the recordings after the ride has begun, unpacks one at a time and lowers the wind and the music while she speaks. Without sound or connection the words still show.
+`LINES` in `narrator.js` holds every line with its moment and its length; the words are in `words.js`. `Narrator` picks the first line whose moment is now, says it once in a ride, and is quiet for at least three seconds after it. Nothing is queued. `sound.js` fetches the recordings after the ride has begun, unpacks one at a time and lowers the wind and the music while she speaks. Without sound or connection the words still show.
 
 ## A hold on the board
 

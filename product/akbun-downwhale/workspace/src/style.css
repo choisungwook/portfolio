@@ -57,8 +57,8 @@ kbd { display: inline-grid; place-content: center; min-width: 1.7em; height: 1.7
 #langs button:hover { background: #0e2a3814; }
 #langs button[aria-pressed="true"] { background: var(--ink); color: var(--foam); }
 body.riding .corner, body.dark .corner { color: #fff; filter: drop-shadow(0 0 5px #0b2333); }
-body.riding #menu { opacity: 0; pointer-events: none; }
-body.riding #menu button { pointer-events: none; }
+body.riding:not(.home) #menu { opacity: 0; pointer-events: none; }
+body.riding:not(.home) #menu button { pointer-events: none; }
 body.idle.riding #sound { opacity: .35; }
 
 /* Over the ride there is one small map and one text at a time, the rider's hints above and the story below. */
@@ -106,6 +106,11 @@ dialog button { min-height: 44px; padding: 8px 22px; border-radius: 24px; backgr
   .ways button { flex: 1 1 130px; padding: 8px 12px; text-align: center; font-size: 17px; white-space: nowrap; }
   #by-body small { font-size: 12px; }
   #map { top: calc(74px + var(--t)); } /* clear of a hint in two lines */
+  /* Under the menu, where there is one. */
+  body:not(.riding) #word, body.home #word { top: calc(62px + var(--t)); }
+  body.home #map { top: calc(118px + var(--t)); }
+  /* The buttons to start with lie at the bottom. */
+  body:not(.riding) #mirror { top: calc(118px + var(--t)); bottom: auto; }
 }
 @media (max-height: 430px) {
   #title p { display: none; }

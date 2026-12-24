@@ -101,6 +101,23 @@ test('one text at a time, all the way down, and for much of the way none', async
   assert.ok(busy.share < 0.6, `a text for ${(busy.share * 100).toFixed(0)}% of the ride`);
 });
 
+test('no other text joins hers: not the sound button, not a lost camera picture', async () => {
+  const p = await openPage();
+  await ready(p);
+  p.frames(60);
+  p.key('Space');
+  for (let i = 0; i < 600 && !p.game.teller.line; i++) p.frames(1);
+  assert.ok(p.$('line').classList.contains('on'));
+  const both = () => p.$('word').classList.contains('on') && p.$('line').classList.contains('on');
+  p.key('KeyM');
+  p.frames(40, () => assert.ok(!both(), 'the sound button'));
+  assert.ok(p.$('word').classList.contains('on'));
+  p.frames(60);
+  Object.defineProperty(p.game.body, 'gone', { get: () => true });
+  p.frames(60, () => assert.ok(!both(), 'out of view'));
+  assert.ok(p.$('word').classList.contains('on'));
+});
+
 test('a lesson is short, and is not said for ever', async () => {
   const { text } = await read({ seconds: 14 });
   assert.ok(text.filter((v) => v === 'Slide to carve').length <= 2, text.join(' | '));

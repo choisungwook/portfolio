@@ -63,6 +63,7 @@ let since = 0; // seconds in this state
 let clock = 0;
 let left = 0; // time not yet stepped by the ride
 let jumpAsked = false;
+let captioned = ''; // what stands under the camera picture
 let jumpedAt = -1; // when in this ride the last jump was
 let seat = 0;
 let shot = 0;
@@ -83,6 +84,7 @@ const frame = () => ({ wide: innerWidth > innerHeight, calm });
 
 function go(to) {
   state = to;
+  document.body.classList.toggle('home', to === 'arrived'); // there is time for the menu again
   since = 0;
 }
 
@@ -94,12 +96,12 @@ const say = (key, seconds, fill) => words.say(spell(said(key), byBody() ? 2 : co
 
 /** What the storyteller says. The last words stay while they fade. */
 function subtitle(name) {
-  if (name) {
-    $('line').textContent = said(`voice.${name}`);
-    if (words.lesson) words.hush();
-  }
-  $('line').classList.toggle('on', Boolean(name));
+  if (!name) return;
+  $('line').textContent = said(`voice.${name}`);
+  if (words.lesson) words.hush();
 }
+/** In every frame, and nowhere else: her words are seen while nothing else is, whoever has something to say. */
+const oneText = () => $('line').classList.toggle('on', Boolean(teller.line) && !words.now);
 
 /** All that stands on the page, in the language that is chosen. */
 function translate() {
@@ -109,6 +111,8 @@ function translate() {
   $('lang').querySelector('span').textContent = LANGUAGES[lang];
   $('langs').innerHTML = Object.entries(LANGUAGES).map(([k, name]) => `<button lang="${k}" aria-pressed="${k === lang}">${name}</button>`).join('');
   drawSound($('sound'), sound.mode, said(`press.sound${sound.mode}`));
+  if (captioned) caption(captioned);
+  if (teller.line) subtitle(teller.line);
   map.clear();
 }
 
@@ -127,8 +131,22 @@ $('langs').addEventListener('click', (e) => {
   }
   menu(false);
   translate();
-  giveBack(e);
+  if (e.detail) giveBack(e);
+  else $('lang').focus(); // the button that was pressed is gone with the old list
 });
+/** Keys belong to the open list and not to the ride. */
+function menuKey(e) {
+  if (e.code === 'Escape') {
+    menu(false);
+    $('lang').focus();
+  }
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.code];
+  if (!step) return;
+  e.preventDefault();
+  const list = [...$('langs').children];
+  const at = list.indexOf(document.activeElement);
+  list.at(at < 0 ? (step > 0 ? 0 : -1) : (at + step) % list.length).focus();
+}
 document.addEventListener('pointerdown', (e) => {
   if (!$('menu').contains(e.target)) menu(false);
 });
@@ -217,6 +235,7 @@ const HOLDS = Object.fromEntries(Object.entries(GRABS).map(([name, g]) => [g.key
 
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || $('help').open || !picture.ready) return;
+  if (!$('langs').hidden) return menuKey(e);
   if (e.code === 'Tab' || e.code === 'Escape') return;
   if (e.code === 'KeyM') return e.repeat || cycleSound();
   // A button that has the focus keeps its own keys.
@@ -260,7 +279,7 @@ addEventListener('pagehide', () => guard.shown(false));
 addEventListener('pageshow', (e) => e.persisted && guard.shown(true));
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (!picture.ready) return;
+  if (!picture.ready || !$('langs').hidden) return; // the first touch beside the open list only shuts it
   if (state === 'title') return dropIn();
   if (state === 'arrived') return upAgain();
   if (state === 'lift') return since > 0.8 && endLift();
@@ -317,7 +336,10 @@ function onBody(what) {
     say('camera.ended', 4);
   }
 }
-const caption = (key) => ($('mirror').querySelector('figcaption').textContent = said(key));
+function caption(key) {
+  captioned = key;
+  $('mirror').querySelector('figcaption').textContent = said(key);
+}
 
 // After a click the keys belong to the ride again. Whoever came to a button by keyboard stays on it.
 const giveBack = (e) => e.detail > 0 && canvas.focus();
@@ -559,6 +581,7 @@ function advance(dt) {
     Math.sin(clock * 61) * jolt + (Math.sin(clock * 9.1) + Math.sin(clock * 14.7 + 1)) * hand,
     Math.sin(clock * 53) * jolt + (Math.sin(clock * 11.3 + 2) + Math.sin(clock * 17.9)) * hand, 0,
   ]);
+  oneText();
   now = { ...view, fade };
   return now;
 }

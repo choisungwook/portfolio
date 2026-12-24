@@ -71,8 +71,30 @@ test('another language is chosen on the title, holds for the ride and is kept', 
   assert.equal(p.doc.documentElement.lang, 'ja');
   p.frames(60);
   p.key('Space');
-  p.frames(200);
+  for (let i = 0; i < 600 && !p.game.teller.line; i++) p.frames(1);
   assert.equal(p.$('map').querySelector('span').textContent, WORDS.ja.place0);
   assert.match(p.$('map').querySelector('b').textContent, /^残り\d+%$/);
-  assert.equal(p.$('line').textContent || WORDS.ja['voice.start'], WORDS.ja['voice.start']);
+  assert.equal(p.game.teller.line, 'start');
+  assert.equal(p.$('line').textContent, WORDS.ja['voice.start']);
+});
+
+test('the open list of languages has the keys, and the ride does not start by them', async () => {
+  const p = await openPage();
+  await ready(p);
+  p.frames(60);
+  const focused = [];
+  p.$('langs').hidden = true;
+  p.$('langs').children = Object.keys(LANGUAGES).map((lang) => ({ focus() { p.doc.activeElement = this; focused.push(lang); } }));
+  p.$('lang').focus = () => focused.push('button');
+  p.$('lang').fire('click');
+  assert.equal(p.$('langs').hidden, false);
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'Space', 'KeyA']) p.key(key);
+  assert.deepEqual(focused, ['ko', 'en', 'ko', 'zh']);
+  p.$('view').fire('pointerdown', { pointerId: 1, clientX: 5, clientY: 5 });
+  assert.equal(p.game.state, 'title');
+  p.key('Escape');
+  assert.equal(p.$('langs').hidden, true);
+  assert.equal(focused.at(-1), 'button');
+  p.key('Space');
+  assert.equal(p.game.state, 'ride');
 });
