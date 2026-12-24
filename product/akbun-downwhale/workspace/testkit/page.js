@@ -23,7 +23,7 @@ function element(id = '') {
 }
 
 /** Sets up the page and starts main.js in it. `memory` is what localStorage holds. */
-export async function openPage({ hidden = false, memory = {}, query = '' } = {}) {
+export async function openPage({ hidden = false, memory = {}, query = '', audio } = {}) {
   const graphics = card();
   const parts = {};
   const $ = (id) => (parts[id] ??= element(id));
@@ -49,6 +49,7 @@ export async function openPage({ hidden = false, memory = {}, query = '' } = {})
   let t = 1000;
   put('performance', { now: () => t });
   put('window', globalThis);
+  put('AudioContext', audio);
   delete globalThis.downwhale;
   await import(`../src/js/main.js?${Math.random()}`);
 

@@ -20,15 +20,27 @@ export class Sound {
     this.lines = {}; // the voice, still packed: unpacked, all of it would be 7 MB
     this.learning = false;
     this.saying = null;
+    this.kept = null; // the two long sounds that are worked out once
+    this.doubt = false; // the page was away since the last touch
+    this.dead = false; // waking did not help
+    this.since = 0; // the clock of the sound at the last touch that woke it
+    this.asleep = false; // on purpose, because nobody is looking
+    this.waking = false;
   }
 
-  /** Browsers want a touch or a key first. */
+  /** Browsers want a touch or a key first. What is there already is woken by `touched`. */
   start() {
-    if (this.ctx) return this.wake();
+    if (this.ctx) return;
     const C = window.AudioContext ?? window.webkitAudioContext;
     if (!C) return;
     const c = new C();
     this.ctx = c;
+    this.doubt = this.dead = this.asleep = this.waking = false;
+    // A call or another app took the sound away and gives it back.
+    c.onstatechange = () => {
+      if (c === this.ctx && c.state !== 'running' && c.state !== 'closed' && !this.asleep && !this.waking) c.resume().catch(() => {});
+    };
+    if (this.kept?.rate !== c.sampleRate) this.kept = { rate: c.sampleRate, room: this.room(3.8), noise: this.rustle() };
     const squeeze = c.createDynamicsCompressor();
     squeeze.threshold.value = -14;
     squeeze.ratio.value = 4;
@@ -41,19 +53,12 @@ export class Sound {
     this.voice.gain.value = 1.15;
     this.voice.connect(this.out);
     this.hall = c.createConvolver();
-    this.hall.buffer = this.room(3.8);
+    this.hall.buffer = this.kept.room;
     const wet = c.createGain();
     wet.gain.value = 0.5;
     this.hall.connect(wet).connect(this.music);
 
-    const r = rng(1);
-    const noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate);
-    const d = noise.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
-    // Close the loop without a click.
-    const n = 2000;
-    for (let i = 0; i < n; i++) d[d.length - n + i] = lerp(d[d.length - n + i], d[i], i / n);
-    this.noise = noise;
+    this.noise = this.kept.noise;
     this.wind = this.hiss('bandpass', 420, 0.5);
     this.howl = this.hiss('bandpass', 760, 7);
     this.glide = this.hiss('lowpass', 520, 0.3);
@@ -65,14 +70,75 @@ export class Sound {
     this.setMode(this.mode, true);
   }
 
-  /** A finger going down does not count as a touch for the browser; its going up does. */
-  wake() {
-    if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+  /**
+   * Off and on again. After another app was in front, Safari on a phone may say that the sound is running while
+   * nothing is heard, so what it says is not asked. Neither promise is waited for: they may never settle. In a
+   * touch it is resumed at once as well, because what is asked for later may no longer count as part of it.
+   */
+  revive(inTouch) {
+    const c = this.ctx;
+    this.waking = true;
+    const on = () => {
+      if (c !== this.ctx) return;
+      this.waking = false;
+      if (!this.asleep) c.resume().catch(() => {});
+    };
+    const off = c.suspend().catch(() => {});
+    if (inTouch) c.resume().catch(() => {});
+    off.then(on);
+    setTimeout(on, 250);
+  }
+
+  /** The page is seen again. Without a touch this may not be enough, so the next touch does it once more. */
+  back() {
+    this.asleep = false;
+    if (!this.ctx) return;
+    this.doubt = true;
+    this.revive(false);
+  }
+
+  /** A finger went up or a key down, which is when the browser lets sound begin. Not for a finger going down. */
+  touched() {
+    const c = this.ctx;
+    if (!c) return;
+    this.asleep = false;
+    if (this.dead && !this.goes()) return this.renew();
+    this.dead = false;
+    if (this.doubt) this.revive(true);
+    else if (c.state !== 'running') c.resume().catch(() => {});
+    else return;
+    this.since = c.currentTime;
+    // One touch is told as two or three events, and which of them counts differs. All of them are used.
+    setTimeout(() => {
+      if (c === this.ctx) this.doubt = false;
+    }, 400);
+    setTimeout(() => {
+      if (c === this.ctx && !this.asleep) this.dead = !this.goes();
+    }, 1000);
+  }
+
+  /** Whether its clock has moved since the touch. */
+  goes() {
+    return this.ctx.state === 'running' && this.ctx.currentTime > this.since + 0.1;
+  }
+
+  /** A new beginning, for sound that does not come back. Only from a touch. */
+  renew() {
+    const old = this.ctx;
+    this.silence();
+    this.ctx = null;
+    if (old) {
+      old.onstatechange = null;
+      old.close().catch(() => {});
+    }
+    this.start();
+    this.ctx?.resume().catch(() => {});
   }
 
   /** Nobody is looking: without this the wind would blow on at its last strength. */
   hush() {
-    if (this.ctx?.state === 'running') this.ctx.suspend().catch(() => {});
+    this.asleep = true;
+    this.ctx?.suspend().catch(() => {});
   }
 
   /**
@@ -116,7 +182,11 @@ export class Sound {
   silence() {
     const s = this.saying;
     this.saying = null;
-    if (s?.buffer) s.stop();
+    try {
+      if (s?.buffer) s.stop();
+    } catch {
+      // It had not begun yet.
+    }
   }
 
   room(seconds) {
@@ -133,6 +203,19 @@ export class Sound {
       }
     }
     return b;
+  }
+
+  /** Three seconds of noise that close on themselves. */
+  rustle() {
+    const c = this.ctx;
+    const r = rng(1);
+    const noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
+    // Close the loop without a click.
+    const n = 2000;
+    for (let i = 0; i < n; i++) d[d.length - n + i] = lerp(d[d.length - n + i], d[i], i / n);
+    return noise;
   }
 
   hiss(type, freq, q) {
