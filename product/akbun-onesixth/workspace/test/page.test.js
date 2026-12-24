@@ -77,7 +77,7 @@ test('the hints lead the whole way round', () => {
       return !(j.launches && j.mode === 'drift' && j.since > 10);
     },
   });
-  for (const key of ['push', 'fall', 'flag', 'run', 'beat', 'good', 'light', 'hold', 'let', 'back', 'after']) assert.ok(said.includes(key), `${key} is missing from ${said}`);
+  for (const key of ['push', 'flag', 'run', 'beat', 'good', 'light', 'hold', 'let', 'back']) assert.ok(said.includes(key), `${key} is missing from ${said}`);
 });
 
 test('no hint nags: the way ahead silences one, and time the others', () => {

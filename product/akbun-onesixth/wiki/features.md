@@ -8,6 +8,7 @@ What a user can see and act on, by the name this wiki uses for it. Selectors are
 | Waiting screen | `#wait` | Progress while the page is made, and the reason when it cannot be drawn. After 8 seconds without the modules it says that the connection is slow; when a module is missing it asks for a reload |
 | Title | `#title` | The name, one sentence, and how to begin |
 | Hint | `#line` | One sentence at a time, chosen in `guide.js`. Mostly empty |
+| Narration | `#line.voice`, `src/voice/` | Ten spoken lines, each once in a journey, at the moments in `narrator.js`. The words take the place of the hint while they are spoken, except for the hints needed at once. The sound button silences the voice, and the words stay |
 | Pointer | `#way`, `#halo` | Leads to the Moon in space and to the ring on the ground. A circle and the distance while the goal is in view, an arrow at the edge while it is not |
 | Law | `#law` | g = GM/r² with the numbers of this moment and a curve. Writes itself on the way in and fades after landing |
 | Shells | `#shells` | The numbers beside the circles of equal pull around the Moon |

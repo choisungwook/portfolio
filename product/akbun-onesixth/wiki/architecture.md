@@ -10,6 +10,7 @@ One page, plain ES modules, WebGL2 and Web Audio used directly.
 | `js/ground.js` | Heights of the Moon around the site, stones, sunlight, and the maps for the card | no |
 | `js/camera.js` | Where the picture is taken from; every wish is eased | no |
 | `js/guide.js` | Which hint helps now, and how much of the gravity lesson shows | no |
+| `js/narrator.js` | Which line of the narration is spoken when | no |
 | `js/suit.js` | The suit's mesh, bones and poses, and the swing of the flag | no |
 | `js/sky.js`, `js/dust.js` | The four worlds that cannot be reached; dust, motes and footprints | no |
 | `js/shapes.js` | Meshes made from numbers | no |
@@ -37,6 +38,10 @@ The landing site lies toward +Y. `u` and `v` are metres along the ground from th
 - `fall`: begins at 2.3 radii when moving inward. The suit brakes and leads to the site from any side.
 - `moon`: ballistic between strides. A push within 0.3 s before touchdown, or while the boots are down, counts as in time and raises `flow`, which sets speed and height.
 - `launch`: from the ring, after a full crouch. 112 m/s, where 76 is enough to escape.
+
+## Narration
+
+`Narrator` walks through `LINES` in order. A line is spoken when its moment is there and the last one is at least 4 seconds over; a moment that has passed is let go. `Sound.learn()` fetches the recordings one after another once the title shows, so that they never hold back the start, and keeps them packed. `Sound.speak()` unpacks one line at a time and lowers the breath and the push meanwhile. Without the recordings the words still show.
 
 ## One frame
 

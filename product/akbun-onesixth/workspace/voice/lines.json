@@ -1,0 +1,16 @@
+{
+  "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-8bit",
+  "voice": "A mature British female documentary narrator in her fifties. Low alto, calm, velvety voice, close to the microphone, unhurried, natural soft breath.",
+  "lines": {
+    "open": { "seed": 7, "text": "There is no sound out here. There never was.", "mood": "Very quiet and lonely, almost a whisper, the pitch falling slowly at the end of each sentence." },
+    "worlds": { "seed": 11, "text": "They look close enough to touch. They are not.", "mood": "Full of longing, soft and slow, the second sentence flat and resigned after a pause." },
+    "caught": { "seed": 7, "text": "And then... something notices you.", "mood": "Hushed at first, a long pause, then rising tension and awe, the pitch lifting on the word something." },
+    "closer": { "seed": 11, "text": "The closer you get, the harder it pulls.", "mood": "Low and tense, gathering weight, the pitch sinking on the last word." },
+    "landed": { "seed": 11, "text": "Stillness. Four billion years of it. And now, a footprint.", "mood": "Hushed wonder, long pauses between the sentences, the last word tender." },
+    "flag": { "seed": 7, "text": "One word. No country. Just proof that someone came.", "mood": "Deeply moved, holding back tears, swelling with quiet pride, the last words slow and tender." },
+    "run": { "seed": 11, "text": "One-sixth of everything you've ever carried.", "mood": "Lighter and warmer, a smile in the voice, the pitch rising and then settling." },
+    "ring": { "seed": 23, "text": "You could stay. No one would ever know.", "mood": "Intimate and tempting, very quiet, a long pause between the sentences." },
+    "leave": { "seed": 7, "text": "But you were only ever passing through.", "mood": "Wistful and resolved, slowly letting go, the pitch falling to the end." },
+    "after": { "seed": 7, "text": "It keeps your footprints. You keep the silence.", "mood": "Very quiet, at peace, close to a whisper, fading at the end." }
+  }
+}

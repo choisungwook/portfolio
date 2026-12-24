@@ -2,13 +2,16 @@
 
 One Sixth is a walk to the Moon, alone, in the browser. You drift through space with nothing under you, until the Moon takes hold and sets you down. There you run in long bounds at a sixth of your weight, plant your flag, and leave from a ring of lamps with one great leap. Then you drift again.
 
-There is no library, image, font or sound file: every shape, texture and sound is computed by the page. The words are in English and Korean.
+A quiet voice speaks ten short lines on the way, in English, with the words on the screen in English or Korean.
+
+There is no library, image or font: every shape, texture and sound but the voice is computed by the page. The voice was recorded ahead with a speech model.
 
 ## Directory layout
 
 | Directory | Description |
 |---|---|
 | `workspace/src/` | The page: HTML, CSS and plain JavaScript modules, no build step |
+| `workspace/voice/` | The narration script and the program that records it. Not deployed |
 | `workspace/test/` | Tests that run on node without a browser |
 | `wiki/` | Architecture, development notes and the feature map |
 | `knowledge/` | Decision records |

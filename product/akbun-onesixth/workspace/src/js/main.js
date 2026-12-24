@@ -9,6 +9,7 @@ import { Guide } from './guide.js';
 import { Hud } from './hud.js';
 import { Journey, STEP, hands } from './journey.js';
 import { clamp, len, scale, set, smooth, vec } from './math.js';
+import { LINES, Narrator } from './narrator.js';
 import { Pace, size } from './pace.js';
 import { Renderer } from './render.js';
 import { Longing } from './sky.js';
@@ -35,6 +36,7 @@ const held = new Set();
 const j = new Journey(ground, on);
 let cam = new Camera(j);
 let guide = new Guide();
+let narrator = new Narrator((name) => sound.speak(name));
 const hud = new Hud(words, phone);
 
 let renderer = null;
@@ -98,6 +100,8 @@ function again() {
   j.start();
   dust.clear();
   guide = new Guide();
+  sound.silence();
+  narrator = new Narrator((name) => sound.speak(name));
   cam = new Camera(j);
   scene.cam = shown.cam = cam;
   scene.lesson = shown.lesson = guide.lesson;
@@ -237,7 +241,8 @@ function advance(dt) {
     hand.push = hand.turn = hand.tip = hand.turned = hand.tipped = 0;
     hand.jump = hand.plant = false;
   }
-  const key = title ? '' : guide.say(j, hand, dt);
+  const hint = title ? '' : guide.say(j, hand, dt);
+  if (!title) narrator.update(j, dt);
   left = Math.min(left + dt, 0.1);
   while (left >= STEP) {
     j.step(hand);
@@ -252,7 +257,7 @@ function advance(dt) {
   wave += waving * dt;
   scene.wave = wave * 0.55;
   scene.byFlag = j.flag.planted && Math.hypot(j.u - j.flag.u, j.v - j.flag.v) < 12;
-  hud.say(key, dt);
+  hud.say(narrator.over(hint), dt);
   shown.lens = renderer.lens;
   shown.shells = renderer.shells;
   hud.update(dt, shown);
@@ -340,6 +345,7 @@ async function build() {
     $('wait').classList.add('off');
     $('title').hidden = false;
     go();
+    sound.learn(LINES.map((l) => l.name));
   } catch (e) {
     console.error(e);
     fail(String(e.message ?? e).slice(0, 300));
