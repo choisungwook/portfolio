@@ -11,3 +11,4 @@ concept를 추가할 때마다 `* [제목](파일명.md) - 한 문장 요약.` �
 * [Every camera wish is eased more than once](2026-12-eased-camera.md) - States only say what they want; the camera is never set.
 * [The flag carries one word and no emblem](2026-12-one-word-flag.md) - VICTORY alone, so that nobody takes it for the flag of a country.
 * [Deploy as static files on Cloudflare](2026-12-static-files-on-cloudflare.md) - The source folder is uploaded as it is, with no build and no server code.
+* [Loading must survive a bad connection](2026-12-loading-over-a-bad-connection.md) - The page asks for every module at once and explains the wait without needing any other file.

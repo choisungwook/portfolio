@@ -5,7 +5,7 @@ What a user can see and act on, by the name this wiki uses for it. Selectors are
 | Name | Selector | What it does |
 |---|---|---|
 | View | `#view` | The picture. A key, click or tap starts. Dragging turns; on the Moon the first finger is a stick, and a second one pushes |
-| Waiting screen | `#wait` | Progress while the page is made, and the reason when it cannot be drawn |
+| Waiting screen | `#wait` | Progress while the page is made, and the reason when it cannot be drawn. After 8 seconds without the modules it says that the connection is slow; when a module is missing it asks for a reload |
 | Title | `#title` | The name, one sentence, and how to begin |
 | Hint | `#line` | One sentence at a time, chosen in `guide.js`. Mostly empty |
 | Pointer | `#way`, `#halo` | Leads to the Moon in space and to the ring on the ground. A circle and the distance while the goal is in view, an arrow at the edge while it is not |

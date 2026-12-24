@@ -20,7 +20,7 @@ python3 .github/scripts/verify.py product/akbun-onesixth
 | `journey.test.js` | Gravity, landing from any side, strides, ring, launch or random input go wrong |
 | `camera.test.js` | The camera jumps, jerks or touches the ground anywhere in the loop |
 | `budget.test.js` | The page needs more memory, triangles or dots than a phone can bear, or a frame makes buffers |
-| `page.test.js` | A hint, an id or a translation is missing, or the formula does not show |
+| `page.test.js` | A hint, an id or a translation is missing, the formula does not show, or a module is not preloaded |
 
 `test/pilot.js` plays the whole loop by itself. Nothing in node compiles GLSL, so open the page after changing `shaders.js`; a failed program names itself on the waiting screen.
 
@@ -42,6 +42,7 @@ Phones run WebKit, whose memory differs from Chromium's for the same page. Witho
 
 ## Caveats
 
+- A new file in `js/` needs a `modulepreload` line in `index.html`.
 - `HALF` in `shaders.js` and the grid in `render.js` must agree, and `HALF` must be a multiple of 4, or gaps open between the nested grids.
 - `Ground.height()` and `broad()` in the `land` shader compute the same surface twice. Change both.
 - Keep `flat` out of the shaders: Safari may copy index buffers to support it.

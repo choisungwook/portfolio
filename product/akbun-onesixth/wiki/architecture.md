@@ -19,6 +19,10 @@ One page, plain ES modules, WebGL2 and Web Audio used directly.
 | `js/fingers.js`, `js/pace.js` | Touch, and the size of the picture | no |
 | `js/sound.js`, `js/main.js` | Breath and boots; the loop, keys and buttons | yes |
 
+## Loading
+
+`index.html` holds all of the style, the waiting screen with its words, and a short script that changes the words after 8 seconds or when a module is missing. None of it needs another file. Every module is listed as `modulepreload`, so that the browser asks for all of them at once. Once `main.js` runs, it takes over the words and shows how far the picture is.
+
 ## Scale
 
 The centre of the Moon is the origin and one unit is a metre. Our Moon has a radius of 1800 m, 965 times smaller than the real one, with the real 1.62 m/s² on its ground. `REAL` turns lengths back, so that the numbers beside the formula are real kilometres and real accelerations: g = GM/r² gives the same g in both.
