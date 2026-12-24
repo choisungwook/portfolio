@@ -40,7 +40,7 @@ export class Fingers {
 
   /** The finger that steers, if there is one. */
   get steering() {
-    for (const f of this.all.values()) if (!f.flying) return f;
+    return [...this.all.values()].find((f) => !f.flying);
   }
 
   /** Which grab a finger asks for, once it is clear that it is not a tap. */

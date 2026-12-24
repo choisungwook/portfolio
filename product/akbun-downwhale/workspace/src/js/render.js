@@ -165,7 +165,7 @@ export class Renderer {
     this.treeFar = [new Float32Array(5400 * 12), new Float32Array(5400 * 12)];
     const rocks = [[], [], []];
     for (const r of things.rocks) inst(rocks[r.kind], r.x, r.y, r.z, r.size * (0.8 + r.tall * 0.25), yawQuat(r.yaw), [0.92, 0.94, 1]);
-    rocks.forEach((l, i) => set(this.m.rock[i], l));
+    rocks.forEach((l, i) => void set(this.m.rock[i], l));
     const houses = [[], [], []];
     const lights = [];
     for (const h of things.village.houses) {
@@ -174,7 +174,7 @@ export class Renderer {
       // The square side of a house throws light on the snow before it.
       lights.push([h.x - Math.sign(h.x - centre(-h.z)) * 7.6 * h.size, h.y + 2.4, h.z, 1.5]);
     }
-    houses.forEach((l, i) => set(this.m.house[i], l));
+    houses.forEach((l, i) => void set(this.m.house[i], l));
     const { church, fir } = things.village;
     const single = (m, x, y, z, size, yaw) => {
       const a = [];
@@ -259,7 +259,7 @@ export class Renderer {
     for (const t of this.targets ?? []) {
       gl.deleteFramebuffer(t.fbo);
       t.tex && gl.deleteTexture(t.tex);
-      t.buffers?.forEach((b) => gl.deleteRenderbuffer(b));
+      t.buffers?.forEach((b) => void gl.deleteRenderbuffer(b));
     }
     this.targets = [];
     this.size = [0, 0];
@@ -421,7 +421,7 @@ export class Renderer {
 
   scenery() {
     const gl = this.gl, m = this.m;
-    for (const k of ['spruce', 'spruceFar', 'rock', 'house']) m[k].forEach((x) => G.draw(gl, x));
+    for (const k of ['spruce', 'spruceFar', 'rock', 'house']) m[k].forEach((x) => void G.draw(gl, x));
     for (const k of ['church', 'fir', 'lantern', 'piste', 'flags', 'pylon', 'chair', 'station']) G.draw(gl, m[k]);
   }
 
@@ -511,7 +511,7 @@ export class Renderer {
       this.skins(this.programs.skinDepth, v);
       this.programs.thingsDepth.use({ uViewProj: vp });
       if (i) this.scenery(v);
-      else for (const k of ['spruce', 'rock', 'lantern', 'piste', 'flags', 'chair', 'pylon']) [this.m[k]].flat().forEach((m) => G.draw(gl, m));
+      else for (const k of ['spruce', 'rock', 'lantern', 'piste', 'flags', 'chair', 'pylon']) [this.m[k]].flat().forEach((m) => void G.draw(gl, m));
     }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     return mats;
@@ -567,7 +567,7 @@ export class Renderer {
       .slice(0, S.LIGHTS);
     const out = new Float32Array(S.LIGHTS * 4);
     // Fade by rank and distance, so that a lamp never switches on in view.
-    list.forEach(([l, q], i) => out.set([l[0], l[1], l[2], l[3] * smooth(72, 38, Math.sqrt(q)) * (i > S.LIGHTS - 3 ? 0.6 : 1)], i * 4));
+    list.forEach(([l, q], i) => void out.set([l[0], l[1], l[2], l[3] * smooth(72, 38, Math.sqrt(q)) * (i > S.LIGHTS - 3 ? 0.6 : 1)], i * 4));
     return out;
   }
 

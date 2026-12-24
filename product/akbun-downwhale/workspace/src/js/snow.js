@@ -63,7 +63,7 @@ export class Tracks {
       [b[0], b[1], -1, b[4]], [now[2], now[3], 1, deep], [now[0], now[1], -1, deep],
     ];
     const o = (this.fixed + this.next * 6) * 4;
-    q.forEach((p, i) => this.data.set(p, o + i * 4));
+    q.forEach((p, i) => void this.data.set(p, o + i * 4));
     this.next = (this.next + 1) % CUTS;
     this.used = Math.min(CUTS, this.used + 1);
   }
@@ -115,7 +115,8 @@ export class Puffs {
     const d = this.data;
     let n = 0;
     for (const p of this.p) {
-      if ((p.t += dt) >= p.life) continue;
+      p.t += dt;
+      if (p.t >= p.life) continue;
       const { pos, vel } = p;
       vel[0] = vel[0] * drag + 0.5 * dt;
       vel[1] = vel[1] * drag + (p.rise - 4.2) * dt;

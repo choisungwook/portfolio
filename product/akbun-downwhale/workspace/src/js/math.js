@@ -102,7 +102,7 @@ export function ridge2(x, y, octaves) {
   let w = 1;
   for (let i = 0; i < octaves; i++) {
     let n = 1 - Math.abs(noise2(x, y));
-    n *= n * w;
+    n = n * n * w;
     w = clamp(n * 1.8);
     s += n * a;
     x = x * 2.07 + 31.1;

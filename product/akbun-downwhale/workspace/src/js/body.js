@@ -194,7 +194,10 @@ export function measure(mask) {
   }
   const at = (part) => {
     let c = 0;
-    for (let y = 0; y < H; y++) if ((c += rows[y][0]) >= total * part) return y;
+    for (let y = 0; y < H; y++) {
+        c += rows[y][0];
+        if (c >= total * part) return y;
+      }
     return H - 1;
   };
   const top = at(0.012), bottom = at(0.99);
@@ -255,7 +258,7 @@ export class Body {
     this.small = c.getContext('2d', { willReadFrequently: true });
     this.stance.forget();
     this.live = true;
-    this.then = performance.now();
+    this.last = performance.now();
     this.seen = -1;
   }
 
@@ -263,7 +266,7 @@ export class Body {
     if (!this.live) return;
     if (this.video.readyState < 2 || this.video.currentTime === this.seen) {
       // The picture stands still, as after a call: the last lean must not steer on.
-      const still = (now - this.then) / 1000;
+      const still = (now - this.last) / 1000;
       if (still > 0.6) {
         this.stance.rest();
         this.stance.lost = Math.max(this.stance.lost, still);
@@ -271,8 +274,8 @@ export class Body {
       return;
     }
     this.seen = this.video.currentTime;
-    const dt = clamp((now - this.then) / 1000, 0.001, 0.2);
-    this.then = now;
+    const dt = clamp((now - this.last) / 1000, 0.001, 0.2);
+    this.last = now;
     this.small.drawImage(this.video, 0, 0, W, H);
     const was = this.stance.stage;
     this.stance.see(this.small.getImageData(0, 0, W, H).data, dt);
@@ -297,7 +300,7 @@ export class Body {
   }
 
   close() {
-    this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream?.getTracks().forEach((t) => void t.stop());
     this.stream = null;
     if (this.video) {
       this.video.srcObject = null;

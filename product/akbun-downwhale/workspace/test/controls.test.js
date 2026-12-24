@@ -71,7 +71,7 @@ test('a camera that cannot play is let go, and asking twice opens it once', asyn
 test('a picture from the camera that stands still lets go of the steering', () => {
   const b = new Body(() => {});
   let played = 0;
-  Object.assign(b, { live: true, then: 1000, seen: 3, video: { readyState: 4, currentTime: 3, paused: true, play: async () => void played++ } });
+  Object.assign(b, { live: true, last: 1000, seen: 3, video: { readyState: 4, currentTime: 3, paused: true, play: async () => void played++ } });
   b.stance.stage = 'ride';
   b.stance.out.steer = 1;
   b.update(1300);

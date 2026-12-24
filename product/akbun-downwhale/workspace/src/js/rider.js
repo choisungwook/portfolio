@@ -347,7 +347,7 @@ export class Rider {
       const mid = add(mad(hip, at.up, -0.575 + 0.02 * Math.sin(t * 1.3)), mul(toe, 0.42 + 0.05 * Math.sin(t * 1.1)));
       this.bones[13].set(basis(f, at.up, toe, mid));
     }
-    this.bones.forEach((m, i) => this.flat.set(m, i * 16));
+    this.bones.forEach((m, i) => void this.flat.set(m, i * 16));
 
     this.origin = at.pos;
     this.hip = hip;
@@ -419,7 +419,7 @@ export function penguinPose(flat, pos, dir, up, t, speed) {
     body, multiply(body, rotX(-0.12 + Math.sin(t * 2.3) * 0.1, PENGUIN[1][0])),
     multiply(body, rotZ(0.18 + flap, PENGUIN[2][0])), multiply(body, rotZ(-0.18 - flap, PENGUIN[3][0])),
     multiply(body, rotX(Math.sin(t * 13 + 1) * 0.3 * go, PENGUIN[4][0])),
-  ].forEach((m, i) => flat.set(m, i * 16));
+  ].forEach((m, i) => void flat.set(m, i * 16));
 }
 export function gullPose(flat, pos, dir, t, flap) {
   const z = norm(dir);
@@ -427,5 +427,5 @@ export function gullPose(flat, pos, dir, t, flap) {
   const at = basis(x, cross(z, x), z, pos);
   for (let i = 0; i < 12; i++) if (i % 4 < 3) at[i] *= 1.5;
   const a = Math.sin(t * 6) * 0.55 * flap + 0.14;
-  [at, multiply(at, rotZ(a, GULL_BONES[1][0])), multiply(at, rotZ(-a, GULL_BONES[2][0]))].forEach((m, i) => flat.set(m, i * 16));
+  [at, multiply(at, rotZ(a, GULL_BONES[1][0])), multiply(at, rotZ(-a, GULL_BONES[2][0]))].forEach((m, i) => void flat.set(m, i * 16));
 }

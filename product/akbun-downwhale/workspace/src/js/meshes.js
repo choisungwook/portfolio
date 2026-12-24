@@ -417,7 +417,7 @@ function join(a, b) {
   vertices.set(b.vertices, a.vertices.length);
   const indices = new Uint32Array(a.indices.length + b.indices.length);
   indices.set(a.indices);
-  b.indices.forEach((i, k) => (indices[a.indices.length + k] = i + n));
+  for (let k = 0; k < b.indices.length; k++) indices[a.indices.length + k] = b.indices[k] + n;
   return { vertices, indices };
 }
 

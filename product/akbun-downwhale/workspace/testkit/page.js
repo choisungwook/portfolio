@@ -11,8 +11,11 @@ function element(id = '') {
     id, hidden: false, innerHTML: '', textContent: '', open: false, clientWidth: 390, clientHeight: 844, tagName: 'DIV',
     style: { setProperty() {} },
     classList: { add: (n) => names.add(n), remove: (n) => names.delete(n), toggle: (n, on) => (on ? names.add(n) : names.delete(n)), contains: (n) => names.has(n) },
-    addEventListener: (what, f) => (heard[what] ??= []).push(f),
-    fire: (what, e = {}) => (heard[what] ?? []).forEach((f) => f({ preventDefault() {}, detail: 1, ...e })),
+    addEventListener: (what, f) => {
+      heard[what] ??= [];
+      heard[what].push(f);
+    },
+    fire: (what, e = {}) => (heard[what] ?? []).forEach((f) => void f({ preventDefault() {}, detail: 1, ...e })),
     querySelector: (q) => (inner[q] ??= element(q)),
     append() {}, focus() {}, setAttribute() {}, setPointerCapture() {}, showModal() {},
   };

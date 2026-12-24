@@ -24,7 +24,8 @@ export class Sound {
     if (this.ctx) return this.wake();
     const C = window.AudioContext ?? window.webkitAudioContext;
     if (!C) return;
-    const c = (this.ctx = new C());
+    const c = new C();
+    this.ctx = c;
     const squeeze = c.createDynamicsCompressor();
     squeeze.threshold.value = -14;
     squeeze.ratio.value = 4;

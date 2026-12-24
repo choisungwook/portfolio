@@ -62,7 +62,8 @@ export class Ride {
     // Wedged between trees: for a moment nothing is in the way, and the board looks for the run.
     this.help = Math.max(0, this.help - dt);
     if (input.brake > 0.1 || Math.abs(this.s - this.mark.s) > 3) this.mark = { s: this.s, t: 0 };
-    else if ((this.mark.t += dt) > 2.2) {
+    else this.mark.t += dt;
+    if (this.mark.t > 2.2) {
       this.mark.t = 0;
       this.help = 2.2;
     }
