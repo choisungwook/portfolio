@@ -6,14 +6,15 @@
 import { clamp, fbm2, lerp, noise2, ridge2, rng, smooth } from './math.js';
 
 export const FINISH = 1510;
+/** Where each named place begins. The names are `place0` and on in words.js. */
 export const PLACES = [
-  { name: 'Blowhole Peak', s: 0 },
-  { name: 'Sharkfin Edge', s: 245 },
-  { name: 'The Narrows', s: 405 },
-  { name: 'Whitecap Field', s: 605 },
-  { name: 'Halfway Buoy', s: 835 },
-  { name: 'Kelpwood', s: 965 },
-  { name: 'Harbour Lights', s: 1200 },
+  { s: 0 }, // Blowhole Peak
+  { s: 245 }, // Sharkfin Edge
+  { s: 405 }, // The Narrows
+  { s: 605 }, // Whitecap Field
+  { s: 835 }, // Halfway Buoy
+  { s: 965 }, // Kelpwood
+  { s: 1200 }, // Harbour Lights
 ];
 
 /** Terraces of deep snow between the fast parts: the board sinks in, and there is time to look around. */

@@ -1,6 +1,6 @@
-// The little map in the corner: the run from above, the line ridden so far, and how much of it is left.
+// The little map in the corner: the run from above, the line ridden so far, where that is, and how much is left.
 
-import { DRIFTS, FINISH, KICKERS, centre, halfWidth } from './mountain.js';
+import { DRIFTS, FINISH, KICKERS, PLACES, centre, halfWidth } from './mountain.js';
 import { clamp } from './math.js';
 
 export const SIZE = [60, 150];
@@ -14,11 +14,14 @@ export function onMap(x, s) {
 }
 const dots = (list) => list.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
 
-/** What the two lines say. There is always something left until the board stands in the harbour. */
-export function progress(s, arrived) {
-  const down = Math.floor(clamp(s, 0, FINISH) / 10) * 10;
-  if (arrived) return [`${down} m down`, 'Finished!'];
-  return [`${down} m down`, `${clamp(Math.ceil((1 - s / FINISH) * 100), 1, 100)}% left`];
+/** How much of the way is left, in per cent. There is always something left until the board stands in the harbour. */
+export const left = (s, arrived) => (arrived ? 0 : clamp(Math.ceil((1 - s / FINISH) * 100), 1, 100));
+
+/** Which of the places this is. */
+export function placeAt(s) {
+  let k = PLACES.length - 1;
+  while (k > 0 && s < PLACES[k].s) k--;
+  return k;
 }
 
 function band(from, to) {
@@ -29,8 +32,10 @@ function band(from, to) {
 }
 
 export class RunMap {
-  constructor(el) {
+  /** say(key, number) gives the words. */
+  constructor(el, say) {
     this.el = el;
+    this.say = say;
     const ramps = KICKERS.map(([s, k, l]) => onMap(centre(s + l) + k * halfWidth(s + l), s + l));
     const [px, py] = onMap(0, 0), [hx, hy] = onMap(0, FINISH);
     el.querySelector('svg').innerHTML = `<polygon class="run" points="${band(0, FINISH)}"/>`
@@ -40,13 +45,14 @@ export class RunMap {
       + '<polyline class="line"/><circle class="me" r="4.2"/>';
     this.line = el.querySelector('.line');
     this.me = el.querySelector('.me');
-    this.words = [el.querySelector('.down'), el.querySelector('.left')];
-    this.said = ['', ''];
+    this.rest = el.querySelector('b');
+    this.name = el.querySelector('span');
     this.clear();
   }
 
-  /** A new ride. */
+  /** A new ride, or a new language. */
   clear() {
+    this.percent = this.place = -1;
     this.points = [];
     this.next = 0;
     this.at = null;
@@ -70,10 +76,14 @@ export class RunMap {
       this.points.push(p);
       this.line.setAttribute('points', dots(this.points));
     }
-    progress(s, arrived).forEach((text, i) => {
-      if (text === this.said[i]) return;
-      this.said[i] = text;
-      this.words[i].textContent = text;
-    });
+    const percent = left(s, arrived), place = placeAt(s);
+    if (percent !== this.percent) {
+      this.percent = percent;
+      this.rest.textContent = percent ? this.say('left', percent) : this.say('done');
+    }
+    if (place !== this.place) {
+      this.place = place;
+      this.name.textContent = this.say(`place${place}`);
+    }
   }
 }

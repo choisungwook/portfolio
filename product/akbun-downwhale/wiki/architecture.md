@@ -23,7 +23,8 @@ One page, plain ES modules, WebGL2 and Web Audio used directly.
 | `js/sound.js` | Wind, snow, landings, bell and the generated music | yes |
 | `js/fingers.js` | Which finger steers, which one holds the board, and what counts as a tap | no |
 | `js/pace.js` | Resolution from the time frames take | no |
-| `js/map.js` | The little map: the run, the line ridden, metres down and per cent left | no |
+| `js/map.js` | The little map: the run, the line ridden, the place and the per cent left | no |
+| `js/words.js` | Everything the page says, in four languages, and how a text becomes HTML for keys, fingers or the body | no |
 | `js/narrator.js` | The storyteller: twelve lines, when each is said, and the silence between | no |
 | `js/ui.js`, `js/main.js` | Words and icons, and the loop with the states | yes |
 
@@ -55,9 +56,15 @@ All places are written as metres from the peak, not from the end. When the lengt
 
 After half a turn the tail goes first. `turned` then swaps the hands and turns the face, so the rider looks down the run either way.
 
+## One text at a time
+
+`#word` above and `#line` below are never shown together: `oneText()` in `main.js` shows her words in every frame only while there is no other text, whoever put it there. While the storyteller speaks, `teach()` is silent and a trick is not named; while a trick is named or a question is asked, `Narrator.update()` gets `busy` and waits. A lesson gives way to the storyteller. Each lesson has a few seconds in a visit, counted in `shown`. `main.test.js` rides twice and counts.
+
+A new text goes into `words.js` in all four languages; the tests compare keys, variants and lengths. `index.html` holds only the names of the texts, and the first one, which has to be there before any module is.
+
 ## The storyteller
 
-`LINES` in `narrator.js` holds every line with its moment, its length and its words. `Narrator` picks the first line whose moment is now, says it once in a ride, and is quiet for at least three seconds after it. Nothing is queued. `sound.js` fetches the recordings after the ride has begun, unpacks one at a time and lowers the wind and the music while she speaks. Without sound or connection the words still show.
+`LINES` in `narrator.js` holds every line with its moment and its length; the words are in `words.js`. `Narrator` picks the first line whose moment is now, says it once in a ride, and is quiet for at least three seconds after it. Nothing is queued. `sound.js` fetches the recordings after the ride has begun, unpacks one at a time and lowers the wind and the music while she speaks. Without sound or connection the words still show.
 
 ## A hold on the board
 

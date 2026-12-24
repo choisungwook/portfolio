@@ -23,6 +23,8 @@ What the other tests hold:
 - `tricks.test.js` measures that each grab reaches the board, and what a hold and a late release do
 - `poses.test.js` checks which pose each moment asks for, that no elbow jumps and no arm is wrung between any two poses, that the face looks where the ride goes and the hands stay out, low and with the palms down, and plays one jump frame by frame so that no hand or leg snaps
 - `map.test.js` checks where the little map puts the rider, what it says, and that it hardly ever touches the page
+- `main.test.js` also counts the texts on the screen: never two at once, and none for over 40% of a ride
+- `words.test.js` compares the four languages and fails when the page asks for a text that is missing
 - `narrator.test.js` compares script, recordings, lengths and words, and listens to a whole ride for the order of the story
 - `own.test.js` fails when a font, a picture, a sound, a library or an outside address gets into the page
 - `suit.test.js` looks at the rider from outside in every pose: a broad fluke over the head, a round trunk, and no cloth stretched between the limbs
@@ -35,6 +37,8 @@ Focus, sound and the look of things have no test, so try them in a browser.
 ## Look at one place
 
 `?s=1100` starts the ride 1100 m down. In the console, `downwhale` moves the world without waiting for the screen, which also works in a hidden window.
+
+`?lang=ja` shows the page in one language, and is not remembered.
 
 `?level=2` shows the picture of one quality level, 0 to 3, and is not remembered.
 
@@ -68,7 +72,7 @@ cd product/akbun-downwhale/workspace/voice
 uv run --no-project --python 3.12 --with mlx-audio==0.6.13 --with soundfile --with numpy python speak.py start home
 ```
 
-Change the words and the length in `src/js/narrator.js` too; the tests compare them. The model invents the voice anew for every line, so listen to all of them in a row afterwards. Another seed gives another reading.
+Change the words in `src/js/words.js`, in all languages, and the length in `src/js/narrator.js` too; the tests compare them. The model invents the voice anew for every line, so listen to all of them in a row afterwards. Another seed gives another reading.
 
 ## Caveats
 

@@ -13,9 +13,9 @@ export function drawMark(svg) {
 const NOTE = '<path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6.2" cy="18" r="2.8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="16" r="2.8" fill="none" stroke="currentColor" stroke-width="2"/>';
 const WAVE = '<path d="M3 9.5v5h4l5 4v-13l-5 4zM15.5 9a4.5 4.5 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
 const CUT = '<path d="M3 9.5v5h4l5 4v-13l-5 4zM16 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-export function drawSound(button, mode) {
+export function drawSound(button, mode, label) {
   button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${[CUT, WAVE, NOTE][mode]}</svg>`;
-  button.setAttribute('aria-label', ['Silent. Press for all sound.', 'Voice and wind, no music. Press for silence.', 'Music, voice and wind. Press for no music.'][mode]);
+  button.setAttribute('aria-label', label);
 }
 
 /** One line at a time, near the top. */

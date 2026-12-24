@@ -17,6 +17,7 @@ function element(id = '') {
     },
     fire: (what, e = {}) => (heard[what] ?? []).forEach((f) => void f({ preventDefault() {}, detail: 1, ...e })),
     querySelector: (q) => (inner[q] ??= element(q)),
+    contains: () => false, querySelectorAll: () => [], children: [],
     append() {}, focus() {}, setAttribute() {}, setPointerCapture() {}, showModal() {},
   };
 }
@@ -27,9 +28,10 @@ export async function openPage({ hidden = false, memory = {}, query = '' } = {})
   const parts = {};
   const $ = (id) => (parts[id] ??= element(id));
   $('view').getContext = () => graphics.gl;
+  $('langs').hidden = true; // as in index.html
   const win = element('window');
   const doc = Object.assign(element('document'), {
-    hidden, body: element('body'), activeElement: null, getElementById: $, hasFocus: () => true,
+    hidden, body: element('body'), documentElement: { lang: 'en' }, activeElement: null, getElementById: $, hasFocus: () => true,
   });
   const waiting = [];
   const kept = new Map(Object.entries(memory));

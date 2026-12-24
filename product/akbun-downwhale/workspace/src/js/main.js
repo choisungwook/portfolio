@@ -5,7 +5,7 @@ import { Camera, Chase, Curtain, homeGoal, liftGoal, titleGoal } from './camera.
 import { Fingers } from './fingers.js';
 import { lightAt } from './light.js';
 import { RunMap } from './map.js';
-import { FINISH, GRID, LIFT, Mountain, PLACES, centre, furnish, rampAhead } from './mountain.js';
+import { FINISH, GRID, LIFT, Mountain, centre, furnish, rampAhead } from './mountain.js';
 import { add, clamp, cross, ease, lerp, mad, mix3, mul, norm, reject, smooth, sub } from './math.js';
 import { LINES, Narrator } from './narrator.js';
 import { Pace } from './pace.js';
@@ -18,6 +18,7 @@ import { Puffs, Tracks } from './snow.js';
 import { Sound } from './sound.js';
 import { GRABS, trickName } from './tricks.js';
 import { Words, drawMark, drawSound } from './ui.js';
+import { LANGUAGES, WORDS, pick, spell } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -35,8 +36,7 @@ const store = (() => {
 const mountain = new Mountain();
 const sound = new Sound();
 const words = new Words($('word'));
-const place = new Words($('place'));
-const map = new RunMap($('map'));
+const map = new RunMap($('map'), (key, n) => said(key).replace('$', n));
 const rider = new Rider();
 const tracks = new Tracks();
 const puffs = new Puffs();
@@ -48,14 +48,14 @@ const camera = new Camera(mountain);
 const chase = new Chase();
 const curtain = new Curtain();
 const guard = new Guard(store);
-const korean = (navigator.languages?.[0] ?? navigator.language ?? '').startsWith('ko');
-const teller = new Narrator((name) => sound.speak(name), subtitle, korean);
+const teller = new Narrator((name) => sound.speak(name), subtitle);
 const learnVoice = () => sound.learn(LINES.map((l) => l.name));
 const happened = { jump: -99, trick: -99, bump: -99 }; // when, on the clock
 const moment = { ago: {} }; // what the storyteller sees, the same object in every frame
 const flatPenguin = new Float32Array(256);
 const flatGull = new Float32Array(256);
 
+let lang = pick(document.documentElement.lang); // chosen in index.html, before any module was here
 let things;
 let ride;
 let state = 'title'; // title, ride, arrived, lift
@@ -63,16 +63,17 @@ let since = 0; // seconds in this state
 let clock = 0;
 let left = 0; // time not yet stepped by the ride
 let jumpAsked = false;
+let captioned = ''; // what stands under the camera picture
 let jumpedAt = -1; // when in this ride the last jump was
 let seat = 0;
 let shot = 0;
 let skip = null; // what to do at the next closed curtain instead of going on with the lift
-let placeAt = -1;
 let shake = 0;
 let spout = 0; // seconds the blowhole still blows
 let breath = 0;
 let now = null;
-const learnt = { turn: 0, jump: 0, spin: 0, tuck: 0, grab: 0 };
+const learnt = { turn: 0, jump: 0, grab: 0 };
+const shown = { ramp: 0, carve: 0, jump: 0, grab: 0 }; // seconds that each lesson has been on the screen
 const penguin = { s: 0, d: 0, speed: 0, pos: null, dir: null };
 
 const picture = new Picture({ make: build, guard, hidden: () => document.hidden, now: () => performance.now() / 1000 });
@@ -83,18 +84,72 @@ const frame = () => ({ wide: innerWidth > innerHeight, calm });
 
 function go(to) {
   state = to;
+  document.body.classList.toggle('home', to === 'arrived'); // there is time for the menu again
   since = 0;
 }
 
-/** What the storyteller says, in words. The last ones stay while they fade. */
-function subtitle(text) {
-  const el = $('line');
-  if (text) {
-    el.lang = korean ? 'ko' : 'en';
-    el.textContent = text;
-  }
-  el.classList.toggle('on', Boolean(text));
+// ---- words. At most one text at a time lies over the ride: who has to read two reads none. --------------------
+
+const said = (key) => WORDS[lang][key];
+const byBody = () => body.live && body.stance.stage === 'ride';
+const say = (key, seconds, fill) => words.say(spell(said(key), byBody() ? 2 : coarse ? 1 : 0, fill), seconds);
+
+/** What the storyteller says. The last words stay while they fade. */
+function subtitle(name) {
+  if (!name) return;
+  $('line').textContent = said(`voice.${name}`);
+  if (words.lesson) words.hush();
 }
+/** In every frame, and nowhere else: her words are seen while nothing else is, whoever has something to say. */
+const oneText = () => $('line').classList.toggle('on', Boolean(teller.line) && !words.now);
+
+/** All that stands on the page, in the language that is chosen. */
+function translate() {
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll('[data-say]')) el.innerHTML = spell(said(el.dataset.say), coarse ? 1 : 0);
+  for (const el of document.querySelectorAll('[data-label]')) el.setAttribute('aria-label', said(el.dataset.label));
+  $('lang').querySelector('span').textContent = LANGUAGES[lang];
+  $('langs').innerHTML = Object.entries(LANGUAGES).map(([k, name]) => `<button lang="${k}" aria-pressed="${k === lang}">${name}</button>`).join('');
+  drawSound($('sound'), sound.mode, said(`press.sound${sound.mode}`));
+  if (captioned) caption(captioned);
+  if (teller.line) subtitle(teller.line);
+  map.clear();
+}
+
+function menu(open) {
+  $('langs').hidden = !open;
+  $('lang').setAttribute('aria-expanded', String(open));
+}
+$('lang').addEventListener('click', () => menu($('langs').hidden));
+$('langs').addEventListener('click', (e) => {
+  if (!e.target.lang) return;
+  lang = pick(e.target.lang);
+  try {
+    store?.setItem('downwhale.lang', lang);
+  } catch {
+    // It is only for the next visit.
+  }
+  menu(false);
+  translate();
+  if (e.detail) giveBack(e);
+  else $('lang').focus(); // the button that was pressed is gone with the old list
+});
+/** Keys belong to the open list and not to the ride. */
+function menuKey(e) {
+  if (e.code === 'Escape') {
+    menu(false);
+    $('lang').focus();
+  }
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.code];
+  if (!step) return;
+  e.preventDefault();
+  const list = [...$('langs').children];
+  const at = list.indexOf(document.activeElement);
+  list.at(at < 0 ? (step > 0 ? 0 : -1) : (at + step) % list.length).focus();
+}
+document.addEventListener('pointerdown', (e) => {
+  if (!$('menu').contains(e.target)) menu(false);
+});
 
 /** Everything back at the peak. The picture jumps, so only behind the curtain. */
 function atTop() {
@@ -111,9 +166,7 @@ function atTop() {
   tracks.clear();
   tracks.prints(prints());
   map.clear();
-  placeAt = -1;
   words.hush();
-  place.hush();
 }
 
 function toTitle() {
@@ -139,6 +192,7 @@ function dropIn() {
   sound.start();
   learnVoice(); // now and not before: the first picture does not wait for it
   go('ride');
+  menu(false);
   $('title').classList.add('off');
   document.body.classList.add('riding');
   canvas.focus();
@@ -181,6 +235,7 @@ const HOLDS = Object.fromEntries(Object.entries(GRABS).map(([name, g]) => [g.key
 
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || $('help').open || !picture.ready) return;
+  if (!$('langs').hidden) return menuKey(e);
   if (e.code === 'Tab' || e.code === 'Escape') return;
   if (e.code === 'KeyM') return e.repeat || cycleSound();
   // A button that has the focus keeps its own keys.
@@ -224,7 +279,7 @@ addEventListener('pagehide', () => guard.shown(false));
 addEventListener('pageshow', (e) => e.persisted && guard.shown(true));
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (!picture.ready) return;
+  if (!picture.ready || !$('langs').hidden) return; // the first touch beside the open list only shuts it
   if (state === 'title') return dropIn();
   if (state === 'arrived') return upAgain();
   if (state === 'lift') return since > 0.8 && endLift();
@@ -270,18 +325,21 @@ function onBody(what) {
     else if (state === 'arrived') upAgain();
     else if (state === 'lift' && since > 1) endLift();
   }
-  if (what === 'find') caption('Now stand sideways in view');
+  if (what === 'find') caption('camera.find');
   if (what === 'ride') {
-    caption('Got you');
+    caption('camera.found');
     dropIn();
-    setTimeout(() => body.live && caption('Camera steering is on'), 2500);
+    setTimeout(() => body.live && caption('camera.on'), 2500);
   }
   if (what === 'ended') {
     cameraOff();
-    words.say('Camera stopped. You can still use keys or touch.', 4);
+    say('camera.ended', 4);
   }
 }
-const caption = (t) => ($('mirror').querySelector('figcaption').textContent = t);
+function caption(key) {
+  captioned = key;
+  $('mirror').querySelector('figcaption').textContent = said(key);
+}
 
 // After a click the keys belong to the ride again. Whoever came to a button by keyboard stays on it.
 const giveBack = (e) => e.detail > 0 && canvas.focus();
@@ -294,14 +352,14 @@ $('by-body').addEventListener('click', async (e) => {
   sound.start();
   giveBack(e);
   if (body.live) return body.stance.stage === 'ride' ? dropIn() : undefined;
-  words.say('Opening camera', 8);
+  say('camera.opening', 8);
   try {
     await body.open($('mirror'));
     words.hush();
     $('mirror').hidden = false;
-    caption('Step out of view for a moment');
+    caption('camera.leave');
   } catch {
-    words.say('No camera found. You can still use keys or touch.', 5);
+    say('camera.none', 5);
     canvas.focus();
   }
 });
@@ -312,6 +370,7 @@ $('camera-off').addEventListener('click', () => {
 });
 $('help-open').addEventListener('click', (e) => {
   $('help').showModal();
+  $('help').scrollTop = 0; // the button at its end has the focus, and would pull it down
   $('help').addEventListener('close', () => giveBack(e), { once: true });
 });
 $('sound').addEventListener('click', (e) => {
@@ -321,8 +380,8 @@ $('sound').addEventListener('click', (e) => {
 function cycleSound() {
   sound.start();
   sound.setMode((sound.mode + 2) % 3);
-  drawSound($('sound'), sound.mode);
-  words.say(['Silent', 'Voice and wind, no music', 'Music, voice and wind'][sound.mode], 1.4);
+  drawSound($('sound'), sound.mode, said(`press.sound${sound.mode}`));
+  say(`sound${sound.mode}`, 1.4);
 }
 
 let moved = 0;
@@ -335,7 +394,7 @@ function onRide(what, how, more) {
     sound.jump();
     puffs.burst(ride.pos, ride.vel, ride.normal, 36, 1.7);
     jumpedAt = since;
-    if (++learnt.jump < 3) words.say('Jump!', 0.6);
+    if (++learnt.jump < 3 && !teller.line) say('jumped', 0.6);
   }
   if (what === 'land') {
     fingers.land();
@@ -346,15 +405,11 @@ function onRide(what, how, more) {
       puffs.burst(ride.pos, ride.vel, ride.normal, Math.round(clamp(how * 9, 8, 90)), 1 + how * 0.35);
       shake = Math.max(shake, clamp(how / 14));
     }
-    if (more.halfTurns) learnt.spin++;
     if (more.grab) learnt.grab++;
     const name = more.air > 0.35 && trickName(more.halfTurns, more.grab);
-    const jumped = jumpedAt >= 0 && since - jumpedAt < more.air + 0.2;
     if (more.air > 0.5) happened[name && more.clean ? 'trick' : 'jump'] = clock;
-    if (name) {
-      words.say(more.clean ? name : `${name}, almost`, 1.7);
-      if (more.clean) spout = 0.7;
-    } else if (jumped && more.air > 0.6) words.say(`${more.air.toFixed(1)} s in the air`, 1.4);
+    if (name && !teller.line) more.clean ? words.say(name, 1.1) : say('almost', 1.1, name);
+    if (name && more.clean) spout = 0.7;
   }
   if (what === 'bump') {
     sound.bump(how);
@@ -368,41 +423,31 @@ function onRide(what, how, more) {
   }
 }
 
-/** Short lessons, each until it is learnt. A jump is asked for again and again: at the ramps and in deep snow. */
-function teach(i) {
-  const withBody = body.live && body.stance.stage === 'ride';
-  const say = (keys, touch, stance, seconds = 0.5) => {
-    words.say(withBody ? stance : coarse ? touch : keys, seconds);
+/**
+ * Short lessons. Each is for a few seconds only, and none while the storyteller speaks or a trick is named. The
+ * ramps ask for a jump until there were three, or until it is clear that nobody wants one.
+ */
+function teach(i, dt) {
+  if (Math.abs(i.steer) > 0.4 && ride.grounded) learnt.turn += dt;
+  if (body.gone) return say('away', 0.4);
+  if (teller.line || (words.now && !words.lesson)) return;
+  const lesson = (key, seconds = 0.3) => {
+    say(key, seconds);
     words.lesson = true;
+    if (key in shown) shown[key] += dt;
   };
-  if (Math.abs(i.steer) > 0.4 && ride.grounded) learnt.turn += 1 / 60;
-  if (i.tuck > 0.5 && ride.grounded) learnt.tuck += 1 / 60;
-  if (body.gone) return words.say('You stepped out of view', 0.4);
-  if (words.now && !words.lesson) return; // a trick is being named
   const t = since;
   const lately = jumpedAt >= 0 && t - jumpedAt < 9;
   const lip = rampAhead(ride.pos[0], ride.s) / Math.max(ride.speed, 6); // seconds to the next ramp
-  if (ride.grounded && lip > 0.1 && lip < 1.9 && !lately) say('Ramp! <kbd>↑</kbd> to jump', 'Ramp! Tap to jump', 'Ramp! Arms up to jump');
-  else if (!ride.grounded && ride.airTime > 0.25 && !learnt.grab && learnt.jump > 1) say('Hold <kbd>Z</kbd><kbd>X</kbd><kbd>S</kbd>', 'Press and hold', 'Crouch!', 0.7);
-  else if (t > 2 && t < 7 && learnt.turn < 1.1) say('<kbd>←</kbd><kbd>→</kbd> carve', 'Slide to carve', 'Lean sideways to carve');
-  else if (t > 5.5 && t < 40 && !learnt.jump) say('<kbd>↑</kbd> jump', 'Tap to jump', 'Arms up to jump');
-  else if (ride.still > 0.3 && !lately) say('Try a jump <kbd>↑</kbd>', 'Tap to try a jump', 'Arms up to try a jump');
-  else if (t > 14 && t < 50 && learnt.jump && !learnt.grab) say('Hold <kbd>Z</kbd><kbd>X</kbd><kbd>S</kbd> in the air to grab', 'Press and hold in the air to grab', 'Crouch in the air to grab');
-  else if (t > 24 && t < 56 && learnt.grab && !learnt.spin) say('Steer in the air to spin', 'Slide in the air to spin', 'Lean in the air to spin');
-  else if (t > 44 && t < 54 && learnt.tuck < 0.5) say('<kbd>↓</kbd> get low, go faster', 'Slide down to get low', 'Get low to go faster');
+  if (ride.grounded && lip > 0.1 && lip < 1.9 && !lately && learnt.jump < 3 && shown.ramp < 5) lesson('ramp');
+  else if (t > 1 && t < 12 && learnt.turn < 0.8 && shown.carve < 3) lesson('carve');
+  else if (ride.still > 0.3 && !lately && learnt.jump < 3 && shown.jump < 3) lesson('jump');
+  else if (ride.still > 0.3 && learnt.jump > 1 && !learnt.grab && shown.grab < 4) lesson('grab');
 }
 
 function tell(dt) {
   for (const k in happened) moment.ago[k] = clock - happened[k];
-  teller.update(Object.assign(moment, { state, since, s: ride.s, still: ride.still, penguin: Boolean(penguin.pos) && penguin.speed > 4 }), dt);
-}
-
-function places() {
-  let k = 0;
-  while (k < PLACES.length - 1 && ride.s >= PLACES[k + 1].s) k++;
-  if (k === placeAt || since < 1.5) return;
-  placeAt = k;
-  place.say(PLACES[k].name, 3.4);
+  teller.update(Object.assign(moment, { state, since, s: ride.s, still: ride.still, penguin: Boolean(penguin.pos) && penguin.speed > 4 }), dt, Boolean(words.now) && !words.lesson);
 }
 
 function company(dt) {
@@ -486,8 +531,7 @@ function advance(dt) {
       if (state !== 'ride') break;
     }
     if (first && jump) jumpAsked = true; // no step fitted into this frame
-    teach(i);
-    places();
+    teach(i, dt);
     if ((ride.grounded || ride.airTime < 0.09) && ride.speed > 0.4) { // a hop over a ripple leaves no gap
       const slide = Math.abs(Math.sin(ride.spin)) * 0.7;
       const edge = Math.abs(ride.lean);
@@ -498,9 +542,10 @@ function advance(dt) {
     } else tracks.lift();
   }
   if (state === 'arrived') {
-    if (since > 2 && since < 60) {
-      const best = ride.best && since < 6 ? `Best of the ride: ${trickName(ride.best.halfTurns, ride.best.grab)}` : null;
-      words.say(best ?? (body.live ? 'Arms up for another ride' : coarse ? 'Tap for another ride' : 'Any key for another ride'), 0.5);
+    if (since > 2 && since < 60 && !teller.line) {
+      if (ride.best && since < 7) say('best', 0.3, trickName(ride.best.halfTurns, ride.best.grab));
+      else say('again', 0.3);
+      words.lesson = true;
     }
     if (since > 60) upAgain();
   }
@@ -536,6 +581,7 @@ function advance(dt) {
     Math.sin(clock * 61) * jolt + (Math.sin(clock * 9.1) + Math.sin(clock * 14.7 + 1)) * hand,
     Math.sin(clock * 53) * jolt + (Math.sin(clock * 11.3 + 2) + Math.sin(clock * 17.9)) * hand, 0,
   ]);
+  oneText();
   now = { ...view, fade };
   return now;
 }
@@ -561,7 +607,10 @@ function lift(dt) {
         since = shot * SHOT;
       });
   }
-  if (since > 1.2 && since < 6.5) words.say(body.live ? 'Sit back, or arms up to skip' : coarse ? 'Sit back, or tap to skip' : 'Sit back, or <kbd>space</kbd> to skip', 0.5);
+  if (since > 4.5 && since < 9 && !teller.line) {
+    say('lift', 0.3);
+    words.lesson = true;
+  }
   const speed = 4.2;
   seat = Math.max(0, seat - (dt * speed) / LIFT.step);
   const { renderer } = picture;
@@ -605,7 +654,6 @@ function tick(t) {
   advance(dt);
   render();
   words.update(t);
-  place.update(t);
   document.body.classList.toggle('idle', t - moved > 2500);
   // A window out of sight is held back by the browser, which says nothing about this computer.
   if (raw < (document.hasFocus() ? 1 : 0.1)) picture.renderer.scale = pace.frame(raw);
@@ -652,7 +700,7 @@ async function show() {
     then = performance.now();
     requestAnimationFrame(tick);
   }
-  $('sound').hidden = $('help-open').hidden = false;
+  $('sound').hidden = $('menu').hidden = false;
   $('wait').classList.add('off');
   if (!document.hidden) sound.wake();
 }
@@ -665,9 +713,9 @@ canvas.addEventListener('webglcontextlost', (e) => {
   letGo();
   sound.hush();
   wait.bar(0.6);
-  wait.say('One moment, bringing the picture back');
+  wait.say(said('lost'));
   $('wait').classList.remove('off');
-  if (picture.hopeless) wait.stop('This device keeps losing the picture. Close other tabs and reopen this page.');
+  if (picture.hopeless) wait.stop(said('hopeless'));
 });
 canvas.addEventListener('webglcontextrestored', () => {
   picture.back();
@@ -675,20 +723,21 @@ canvas.addEventListener('webglcontextrestored', () => {
 });
 function fail(e) {
   console.error(e);
-  wait.stop(`${e.message.split('\n')[0]} Downwhale needs a browser with WebGL2.`);
+  wait.stop(`${said('sorry')} (${e.message.split('\n')[0]})`);
 }
 
 async function begin() {
   drawMark($('mark'));
-  drawSound($('sound'), sound.mode);
+  document.body.classList.toggle('touch', coarse);
+  translate();
   guard.open(firstLevel({ coarse, width: innerWidth, height: innerHeight }), !document.hidden);
   if (guard.tired) {
-    wait.say('The browser closed this page last time, even on the lowest graphics. Close other tabs, then tap to try again.');
+    wait.say(said('tired'));
     await new Promise((r) => {
       addEventListener('pointerup', r, { once: true });
       addEventListener('keydown', r, { once: true });
     });
-    wait.say('Piling up the snow');
+    wait.say(said('wait'));
   }
   await breathe();
   while (!mountain.bake(120)) {

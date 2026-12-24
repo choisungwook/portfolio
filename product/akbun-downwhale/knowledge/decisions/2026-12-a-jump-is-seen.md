@@ -3,12 +3,12 @@ type: Decision
 title: A jump must be seen, not only happen
 description: The view stays below, the ramps are marked and the hint comes back.
 tags: [camera, onboarding]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T07:00:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T08:00:00Z }
 ---
 
 ## 결정
 
-In the air the camera follows only part of the height. Ramps have a gate of two tall poles. The hint to jump comes before every ramp and in deep snow, until a jump was made in the last nine seconds, and a landing says how long the jump was. On the glass a flick up jumps as well as a tap.
+In the air the camera follows only part of the height. Ramps have a gate of two tall poles. The hint to jump comes at the ramps and in deep snow, for a few seconds in all, until there were three jumps. On the glass a flick up jumps as well as a tap.
 
 After a turn a jump lands across the way travelled. The board keeps its direction then and skids straight, and does not turn in one step.
 

@@ -26,7 +26,7 @@ test('no font, no data from elsewhere, no address but the names of standards', (
 
 test('modules come from here', () => {
   for (const f of files.filter((name) => extname(name) === '.js'))
-    for (const [, from] of readFileSync(f, 'utf8').matchAll(/(?:^|\n)\s*(?:import|export)[^'"\n]*['"]([^'"]+)['"]/g)) assert.match(from, /^\.\/[a-z]+\.js$/, `${f}: ${from}`);
+    for (const [, from] of readFileSync(f, 'utf8').matchAll(/(?:^|\n)\s*(?:(?:import|export)[^'"\n]*\bfrom|import)\s*['"]([^'"]+)['"]/g)) assert.match(from, /^\.\/[a-z]+\.js$/, `${f}: ${from}`);
 });
 
 test('letters are drawn with what the device has', () => {
