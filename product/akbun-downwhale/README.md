@@ -1,6 +1,6 @@
 # akbun-downwhale
 
-Somebody in a whale suit rides a snowboard down one whole mountain, in the browser: from Blowhole Peak above the clouds in the afternoon to the lights of the harbour at dusk. Carve, pop off the snow, grab the board and spin. Steer with the keys, by touch, or by leaning in front of a camera. A chairlift takes you up again.
+Somebody in a whale suit rides a snowboard down one whole mountain, in the browser: from Blowhole Peak above the clouds in the afternoon to the lights of the harbour at dusk. A ride takes about a minute and a half. Carve, jump off the ramps, grab the board and spin, and glide through deep snow in between. Steer with the keys, by touch, or by leaning in front of a camera. A chairlift takes you up again.
 
 There is no library, image, font, sound file or machine learning model in here. Every shape, texture, sound and the reading of the camera is computed by the page.
 
@@ -33,7 +33,7 @@ npm test
 | Key | Touch | Body | What it does |
 |---|---|---|---|
 | `←` `→` or `A` `D` | Slide a finger sideways | Lean | Carve, and spin in the air |
-| `space`, `↑`, `W` or `enter` | Tap | Both arms up | Pop off the snow |
+| `space`, `↑`, `W` or `enter` | Tap or flick up | Both arms up | Jump |
 | `Z` in the air | Press and hold | Crouch | Indy: back hand, toe edge |
 | `X` in the air | Hold and slide left | | Melon: front hand, heel edge |
 | `S` in the air | Hold and slide right | | Method: the board pulled up behind |
@@ -43,11 +43,15 @@ npm test
 | `R` | | | Back to the peak |
 | `M` | Sound button | | Music off, then all sound off |
 
-Let go of the board before landing, or the landing gets shaky. With no input at all the board still finds its way to the harbour, in about three and a half minutes.
+Let go of the board before landing, or the landing gets shaky. With no input at all the board still finds its way to the harbour, in about 82 seconds.
 
 ## Deployment
 
 Cloudflare serves `workspace/src` as static files, with no build and no server code. The steps for setting that up, including the build watch paths that keep other products from triggering it, are in [wiki/development.md](./wiki/development.md).
+
+## Rights
+
+No font, image, recording or library from elsewhere is sent with the page. [wiki/rights.md](./wiki/rights.md) lists where every part comes from.
 
 ## Requirements
 

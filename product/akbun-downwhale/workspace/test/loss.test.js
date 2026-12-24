@@ -49,5 +49,5 @@ test('a phone that keeps taking it from a page in front is told so, and nothing 
   }
   await new Promise((r) => setTimeout(r, 50));
   assert.ok(p.waiting && !p.game.picture.ready);
-  assert.match(p.$('wait').querySelector('p').textContent, /keeps taking/);
+  assert.match(p.$('wait').querySelector('p').textContent, /keeps losing/);
 });

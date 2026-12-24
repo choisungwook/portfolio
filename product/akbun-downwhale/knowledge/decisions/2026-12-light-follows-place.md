@@ -14,4 +14,4 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T18:30:00Z }
 
 A slow rider and a fast one both have to arrive at dusk, with the windows lit. A clock would tie the picture to the length of the ride, and stopping on the slope would bring the night.
 
-It also makes every place reproducible: jumping to 2700 m always gives the same picture, which is how the look is checked. The lift can run through the day backwards for free.
+It also makes every place reproducible: jumping to 1100 m always gives the same picture, which is how the look is checked. The lift can run through the day backwards for free.

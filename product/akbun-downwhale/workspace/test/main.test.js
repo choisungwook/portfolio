@@ -25,7 +25,7 @@ test('title, ride, harbour, lift and ride again: every jump in place is covered'
   p.key('Space');
   assert.equal(p.game.state, 'ride');
   watch(p, 240);
-  p.game.jumpTo(3640);
+  p.game.jumpTo(1380);
   p.frames(1);
   watch(p, 60 * 28);
   assert.equal(p.game.state, 'arrived');
@@ -44,7 +44,7 @@ test('a wish to leave the lift is kept while the curtain closes for its next pla
   await ready(p);
   p.frames(60);
   p.key('Space');
-  p.game.jumpTo(3640);
+  p.game.jumpTo(1380);
   p.frames(60 * 28);
   p.key('Space');
   p.frames(60);
@@ -59,9 +59,31 @@ test('a lesson is said once, not again and again', async () => {
   await ready(p);
   p.frames(60);
   p.key('Space');
-  let writes = 0;
+  const said = [];
   let html = '';
-  Object.defineProperty(p.$('word'), 'innerHTML', { get: () => html, set: (v) => { writes++; html = v; } });
+  Object.defineProperty(p.$('word'), 'innerHTML', { get: () => html, set: (v) => { said.push(v); html = v; } });
   p.frames(60 * 9);
-  assert.ok(writes >= 1 && writes <= 2, `${writes} times`);
+  assert.ok(said.length >= 1 && said.length === new Set(said).size, said.join(' | '));
+});
+
+test('a jump is asked for at the ramp and in deep snow, confirmed when it comes, and then left alone for a while', async () => {
+  const p = await openPage();
+  await ready(p);
+  p.frames(60);
+  p.key('Space');
+  const said = [];
+  let html = '';
+  Object.defineProperty(p.$('word'), 'innerHTML', { get: () => html, set: (v) => { html = v; said.push([Math.round(p.game.ride.s), v]); } });
+  p.frames(60 * 14, () => {
+    if (p.game.ride.s > 172 && !p.game.learnt.jump) p.game.jump();
+  });
+  const text = said.map(([, v]) => v);
+  const ramp = text.findIndex((v) => v.startsWith('Ramp!'));
+  assert.ok(ramp >= 0, text.join(' | '));
+  assert.ok(text.indexOf('Jump!') > ramp);
+  assert.ok(text.some((v) => /^\d\.\d s in the air$/.test(v)));
+  said.length = 0;
+  p.game.jumpTo(480);
+  p.frames(60 * 6);
+  assert.ok(said.some(([s, v]) => s > 495 && /try a jump/i.test(v)), said.join(' | '));
 });

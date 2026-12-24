@@ -43,7 +43,7 @@ test('the rider keeps in one piece, whatever the ride asks', () => {
   for (const extra of [{}, { lean: 1 }, { lean: -1, crouch: 1 }, { air: 1, crouch: 1 }, { stand: 1 }, { sit: 1 }, { cheer: 1, wobble: 1 }, { load: 3, crouch: 1 }])
     for (let i = 0; i < 90; i++) {
       r.pose({ lean: 0, crouch: 0, air: 0, ...at, ...extra }, 1 / 60);
-      for (const m of r.bones.slice(0, 15)) {
+      for (const m of r.bones) {
         assert.ok(m.every(Number.isFinite), JSON.stringify(extra));
         for (const c of [0, 4, 8]) assert.ok(Math.abs(Math.hypot(m[c], m[c + 1], m[c + 2]) - 1) < 1e-3);
       }

@@ -83,13 +83,18 @@ export class Camera {
   }
 }
 
-/** Behind the board: nearer the snow and further back as it goes faster, round to the side for a grab. */
+/**
+ * Behind the board: nearer the snow and further back as it goes faster, round to the side for a grab and in deep
+ * snow. In a jump it stays below, or the rider would hang in the same place of the picture and not seem to rise.
+ */
 export class Chase {
   constructor() {
     this.heading = new Spring(0, true);
     this.back = new Spring(4.6);
     this.air = new Spring(0);
     this.grab = new Spring(0);
+    this.below = new Spring(0);
+    this.still = new Spring(0);
     this.drop = new Spring(0);
     this.roll = new Spring(0);
     this.fov = new Spring(0.98);
@@ -99,7 +104,7 @@ export class Chase {
   /** The way the board points, at once. Only behind a closed curtain. */
   reset(yaw) {
     this.heading.set(yaw);
-    for (const s of [this.air, this.grab, this.drop, this.roll]) s.set(0);
+    for (const s of [this.air, this.grab, this.below, this.still, this.drop, this.roll]) s.set(0);
     this.back.set(4.6);
     this.fov.set(0.98);
     this.dip.x = this.dip.v = 0;
@@ -118,15 +123,18 @@ export class Chase {
     const air = this.air.to(!ride.grounded && ride.airTime > 0.1 ? 1 : 0, 5, dt);
     const grab = this.grab.to(ride.grab ? 1 : 0, 5, dt);
     const p = ride.pos;
+    const high = ride.grounded ? 0 : Math.max(0, p[1] - mountain.height(p[0], p[2]));
+    const below = this.below.to(2.6 * (1 - Math.exp(-high * 0.45)), 5, dt);
+    const still = this.still.to(ride.still, 1.6, dt);
     const ahead = mountain.height(p[0] + f[0] * 16, p[2] + f[2] * 16) - p[1];
     const drop = this.drop.to(clamp(ahead * 0.5, -6, 1), 3.4, dt);
     const dip = this.dip.update(dt) * (calm ? 0.3 : 1);
-    const l = add(mad([0, 0, 0], f, 0.8 + 8.2 * (1 - grab) ** 2), [0, 1.3 + drop * (1 - air * 0.35 - grab * 0.4) + dip * 0.6, 0]);
+    const l = add(mad([0, 0, 0], f, 0.8 + 8.2 * (1 - grab) ** 2 * (1 - 0.88 * still)), [0, 1.3 + drop * (1 - air * 0.35 - grab * 0.4) + dip * 0.6 - below * 0.6, 0]);
     return {
       name: 'ride', settle: 1.9,
-      ang: -yaw + grab * (wide ? 0.62 : 0.4), // a phone held upright shows little to the side
-      dist: this.back.to(lerp(4.4, 6.2, quick), 3, dt) + air * 0.9 - grab * 0.9,
-      h: lerp(2.2, 2.6, quick) - air * 0.25 - grab * 0.55 + dip,
+      ang: -yaw + grab * (wide ? 0.62 : 0.4) + still * (1 - grab) * (wide ? 0.7 : 0.4), // a phone held upright shows little to the side
+      dist: this.back.to(lerp(4.4, 6.2, quick), 3, dt) + air * 0.9 - grab * 0.9 + still * 0.5,
+      h: lerp(2.2, 2.6, quick) - air * 0.25 - grab * 0.55 - still * 0.7 - below + dip,
       lx: l[0], ly: l[1], lz: l[2],
       fov: this.fov.to(lerp(0.96, 1.2, clamp((v - 8) / 24)) * (wide ? 1 : 1.12), 3.4, dt),
       roll: this.roll.to(calm ? 0 : ride.lean * 0.085 * clamp(v / 14), 5, dt),

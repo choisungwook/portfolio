@@ -5,18 +5,22 @@
 
 import { clamp, fbm2, lerp, noise2, ridge2, rng, smooth } from './math.js';
 
-export const FINISH = 3770;
+export const FINISH = 1510;
 export const PLACES = [
   { name: 'Blowhole Peak', s: 0 },
-  { name: 'Sharkfin Edge', s: 480 },
-  { name: 'The Narrows', s: 1080 },
-  { name: 'Whitecap Field', s: 1560 },
-  { name: 'Halfway Buoy', s: 2270 },
-  { name: 'Kelpwood', s: 2540 },
-  { name: 'Harbour Lights', s: 3400 },
+  { name: 'Sharkfin Edge', s: 245 },
+  { name: 'The Narrows', s: 405 },
+  { name: 'Whitecap Field', s: 605 },
+  { name: 'Halfway Buoy', s: 835 },
+  { name: 'Kelpwood', s: 965 },
+  { name: 'Harbour Lights', s: 1200 },
 ];
 
-export const GRID = { cell: 2, x0: -720, s0: -440, nx: 721, ns: 2401 };
+/** Terraces of deep snow between the fast parts: the board sinks in, and there is time to look around. */
+export const DRIFTS = [[497, 580], [827, 913]];
+export const drift = (s) => DRIFTS.reduce((most, [a, b]) => Math.max(most, smooth(a, a + 30, s) * (1 - smooth(b - 14, b, s))), 0);
+
+export const GRID = { cell: 2, x0: -720, s0: -440, nx: 721, ns: 1271 };
 const LOW = -260; // the ground nobody sees, under the clouds and past the edges
 
 /** Smooth interpolation through [s, value] rows. */
@@ -35,33 +39,33 @@ function track(rows) {
 }
 
 const slope = track([
-  [0, 0.06], [16, 0.2], [48, 0.36], [300, 0.33], [450, 0.24], [600, 0.35], [900, 0.32],
-  [1040, 0.4], [1130, 0.56], [1270, 0.5], [1380, 0.17], [1470, 0.12], [1570, 0.31],
-  [1900, 0.34], [2200, 0.26], [2310, 0.17], [2430, 0.2], [2530, 0.36], [3000, 0.33],
-  [3300, 0.27], [3450, 0.17], [3600, 0.1], [3700, 0.03], [3750, 0],
+  [0, 0.06], [16, 0.2], [48, 0.36], [175, 0.35], [236, 0.27], [298, 0.36], [375, 0.37],
+  [445, 0.46], [484, 0.38], [522, 0.17], [563, 0.17], [605, 0.33],
+  [753, 0.36], [810, 0.3], [848, 0.16], [896, 0.18], [948, 0.36], [1106, 0.35],
+  [1176, 0.29], [1250, 0.2], [1350, 0.1], [1440, 0.03], [1490, 0],
 ]);
 /** Half the width of the open run. */
 export const halfWidth = track([
-  [0, 26], [450, 32], [1000, 25], [1120, 16], [1350, 21], [1540, 58], [2150, 66], [2320, 44],
-  [2550, 25], [3300, 26], [3480, 27], [3700, 36], [3950, 170],
+  [0, 26], [236, 32], [375, 25], [422, 16], [497, 22], [601, 52], [778, 58], [852, 42],
+  [965, 25], [1161, 26], [1230, 27], [1440, 36], [1690, 170],
 ]);
 const leftWall = track([
-  [-120, 0], [40, 45], [250, 95], [450, 150], [1000, 175], [1120, 135], [1350, 120], [1560, 85], [2200, 100],
-  [2550, 130], [3300, 140], [3560, 110], [3900, 90], [4300, 150],
+  [-120, 0], [40, 45], [184, 95], [268, 150], [375, 175], [422, 135], [505, 120], [605, 85], [802, 100],
+  [965, 130], [1161, 140], [1300, 110], [1640, 90], [2040, 150],
 ]);
 const rightWall = track([
-  [900, 0], [1090, 110], [1350, 115], [1560, 75], [2200, 90], [2550, 120], [3300, 130],
-  [3560, 105], [3900, 90], [4300, 150],
+  [329, 0], [413, 110], [505, 115], [605, 75], [802, 90], [965, 120], [1161, 130],
+  [1300, 105], [1640, 90], [2040, 150],
 ]);
-const leftDrop = track([[-160, 1], [30, 0.25], [200, 0]]);
-const rightDrop = track([[880, 1], [1070, 0]]);
+const leftDrop = track([[-160, 1], [30, 0.25], [184, 0]]);
+const rightDrop = track([[321, 1], [405, 0]]);
 export const forest = track([
-  [1400, 0], [1560, 0.12], [2100, 0.35], [2300, 0.5], [2540, 1], [3340, 1], [3480, 0.45], [3900, 0.6],
+  [513, 0], [605, 0.12], [778, 0.35], [844, 0.5], [965, 1], [1161, 1], [1230, 0.45], [1640, 0.6],
 ]);
 
 /** Middle of the run, across. */
 export function centre(s) {
-  const k = smooth(40, 420, s) * (1 - smooth(3350, 3640, s));
+  const k = smooth(40, 280, s) * (1 - smooth(1150, 1390, s));
   return k * (74 * Math.sin(s / 268) + 34 * Math.sin(s / 121 + 1.3));
 }
 export const courseYaw = (s) => Math.atan((centre(s + 4) - centre(s - 4)) / 8);
@@ -69,7 +73,7 @@ export const courseYaw = (s) => Math.atan((centre(s + 4) - centre(s - 4)) / 8);
 // Height of the run itself, integrated once from the slope.
 const BASE_STEP = 2;
 const baseTable = (() => {
-  const n = 4400 / BASE_STEP;
+  const n = 2150 / BASE_STEP;
   const t = new Float64Array(n + 1);
   t[n] = 34;
   for (let i = n - 1; i >= 0; i--) t[i] = t[i + 1] + slope((i + 0.5) * BASE_STEP) * BASE_STEP;
@@ -82,25 +86,32 @@ export function runHeight(s) {
   return lerp(baseTable[i], baseTable[i + 1], f - i);
 }
 /** The sea of cloud lies where the col is. */
-export const CLOUD_TOP = runHeight(1240);
+export const CLOUD_TOP = runHeight(455);
 
 /** Ramps to jump from: place along, place across (in half widths), length, height, half width. */
 export const KICKERS = [
-  [330, 0.1, 17, 1.9, 7], [640, -0.35, 18, 2.2, 7], [880, 0.3, 18, 2.3, 7], [1640, 0, 20, 2.6, 9],
-  [1840, -0.25, 22, 3, 10], [2050, 0.25, 22, 3, 10], [2330, 0, 18, 2.4, 9], [2450, 0.15, 18, 2.4, 8],
-  [2720, -0.2, 17, 2.1, 7], [2980, 0.25, 17, 2.1, 7], [3210, 0, 17, 2.1, 7],
+  [162, 0.05, 17, 1.9, 8], [302, -0.15, 18, 2.2, 8], [642, 0, 20, 2.2, 10], [745, -0.15, 22, 2.5, 11],
+  [946, 0, 18, 2.4, 9], [1062, 0, 17, 2.2, 8], [1156, 0, 17, 2, 8],
 ];
+/** The next ramp ahead of a place that the way `x` leads to, and how far its lip is. */
+export function rampAhead(x, s) {
+  for (const [ks, kd, kl, , kw] of KICKERS) {
+    const left = ks + kl - s;
+    if (left > 0 && left < 70 && Math.abs(x - centre(ks + kl) - kd * halfWidth(ks + kl)) < kw + left * 0.5) return left;
+  }
+  return Infinity;
+}
 
 /** Lone peaks and fins: s, x, radius, height, sharpness. */
 const PEAKS = [
   [330, -300, 105, 112, 1.35], [430, -235, 62, 84, 1.5], [240, -380, 170, 95, 1.2],
-  [620, -330, 150, 150, 1.3], [185, 88, 58, 58, 0.95], [250, 118, 66, 74, 1.1], [345, 175, 60, 78, 1.35], [150, 210, 60, 60, 1.3],
-  [560, 170, 80, 105, 1.4], [780, 190, 90, 120, 1.4],
+  [470, -330, 150, 150, 1.3], [185, 88, 58, 58, 0.95], [250, 118, 66, 74, 1.1], [345, 175, 60, 78, 1.35], [150, 210, 60, 60, 1.3],
+  [400, 190, 80, 105, 1.4], [540, 200, 90, 120, 1.4],
 ];
 
 /** Height of the ground at a place, before it is baked. */
 export function groundHeight(x, s) {
-  const c = centre(clamp(s, 0, 4000));
+  const c = centre(clamp(s, 0, 1750));
   const d = x - c;
   const w = halfWidth(s);
   const a = Math.abs(d);
@@ -114,10 +125,10 @@ export function groundHeight(x, s) {
   if (s < 70) y -= (d * d) / 130 * (1 - smooth(14, 70, s));
 
   // Wind-packed swells, and rollers in the meadow.
-  const calm = smooth(-10, 60, s) * (1 - smooth(3480, 3640, s));
+  const calm = smooth(-10, 60, s) * (1 - smooth(1220, 1380, s));
   y += calm * (noise2(x / 46, s / 58) * 1.0 + noise2(x / 17, s / 23) * 0.22);
-  const roll = smooth(1590, 1700, s) * (1 - smooth(2140, 2240, s));
-  if (roll > 0) y += roll * 1.0 * Math.sin(s / 9.5 + noise2(x / 60, s / 90) * 1.6);
+  const roll = smooth(613, 662, s) * (1 - smooth(761, 802, s));
+  if (roll > 0) y += roll * 0.65 * Math.sin(s / 9.5 + noise2(x / 60, s / 90) * 1.6);
   // The run is a shallow trough: it brings you back to the middle.
   y += calm * smooth(0.35, 1.05, a / w) * 1.7;
 
@@ -161,8 +172,8 @@ export function groundHeight(x, s) {
   }
 
   // The lake past the village, and the world's edge.
-  if (s > 3800) y = lerp(y, 33, smooth(3835, 3880, s) * (1 - smooth(90, 160, a)) * (1 - smooth(4150, 4260, s)));
-  const edge = smooth(560, 715, Math.abs(x)) + smooth(-190, -430, s) + smooth(4290, 4355, s);
+  if (s > 1540) y = lerp(y, 33, smooth(1575, 1620, s) * (1 - smooth(90, 160, a)) * (1 - smooth(1890, 2000, s)));
+  const edge = smooth(560, 715, Math.abs(x)) + smooth(-190, -430, s) + smooth(2030, 2095, s);
   return Math.max(LOW, lerp(y, LOW, clamp(edge)));
 }
 
@@ -239,7 +250,7 @@ export class Mountain {
 
 /** Where the lift runs: beside the run, on the left, clear of it all the way. */
 export const liftX = (s) => centre(s) - halfWidth(s) - 15;
-export const LIFT = { bottom: 3640, top: 130, step: 90 };
+export const LIFT = { bottom: 1390, top: 130, step: 90 };
 
 /** Everything that stands on the mountain. Also registers what can be bumped into. */
 export function furnish(mtn) {
@@ -248,17 +259,17 @@ export function furnish(mtn) {
   const rocks = [];
   const gone = (x, s) => {
     if (Math.abs(x - liftX(s)) < 7) return true;
-    return s > 3470 && s < 3880 && Math.abs(x - centre(s)) < 118;
+    return s > 1210 && s < 1620 && Math.abs(x - centre(s)) < 118;
   };
 
-  for (let tries = 0; tries < 34000 && trees.length < 5200; tries++) {
-    const s = 1430 + r() * 2700;
+  for (let tries = 0; tries < 18000 && trees.length < 3000; tries++) {
+    const s = 522 + r() * 1350;
     const w = halfWidth(s);
     const side = r() < 0.5 ? -1 : 1;
     const u = r() ** 1.9 * 240 - 4;
     if (r() > forest(s) * (u < 0 ? 0.12 : 1)) continue;
     const x = centre(s) + side * (w + u);
-    if (gone(x, s) || (s > 3830 && Math.abs(x) < 165)) continue;
+    if (gone(x, s) || (s > 1570 && Math.abs(x) < 165)) continue;
     const n = mtn.normal(x, -s);
     if (n[1] < 0.72 || noise2(x / 45, s / 45) < -0.25) continue;
     const size = 5 + r() * 6.5 + (u > 20 ? r() * 4 : 0);
@@ -276,18 +287,18 @@ export function furnish(mtn) {
     [44, 33, 5.4], [50, 39, 4.6], [40, 41, 3.8], [57, 45, 6], [37, 30, 1.7], [48, 28.5, 1.4], [62, 51, 5],
     [34, 36, 1.5], [53, 32, 1.9], [66, 40, 2.2],
   ]) rock(x, s, size);
-  for (let i = 0; i < 520; i++) {
-    const s = 90 + r() * 1500;
+  for (let i = 0; i < 220; i++) {
+    const s = 90 + r() * 530;
     const w = halfWidth(s);
     const side = r() < 0.5 ? -1 : 1;
     const u = 1 + r() ** 2 * 80;
     const x = centre(s) + side * (w + u);
     if (Math.abs(x - liftX(s)) < 7) continue;
-    rock(x, s, 0.5 + r() ** 2 * (s > 1050 && s < 1450 ? 5 : 3.4));
+    rock(x, s, 0.5 + r() ** 2 * (s > 390 && s < 540 ? 5 : 3.4));
   }
   // A few in the run itself, to steer around.
   for (const [s, k, size] of [
-    [742, 0.45, 1.5], [968, -0.5, 1.6], [1175, 0.55, 1.4], [1300, -0.55, 1.5], [1742, 0.42, 1.7], [1960, -0.4, 1.6],
+    [275, 0.6, 1.5], [363, -0.55, 1.6], [426, 0.6, 1.3], [687, 0.45, 1.7], [782, 0.42, 1.6],
   ]) rock(centre(s) + k * halfWidth(s), s, size);
 
   const pylons = [];
@@ -298,9 +309,9 @@ export function furnish(mtn) {
     mtn.addObstacle(x, -s, 0.6, 12);
   }
   const lanterns = [];
-  for (let s = 2480, i = 0; s < 3790; s += s < 3440 ? 46 : 27, i++) {
+  for (let s = 930, i = 0; s < 1530; s += s < 1180 ? 40 : 27, i++) {
     const side = i % 2 ? 1 : -1;
-    const x = centre(s) + side * Math.min(halfWidth(s) - 3, s < 3440 ? 21 : 12.5);
+    const x = centre(s) + side * Math.min(halfWidth(s) - 3, s < 1180 ? 21 : 12.5);
     lanterns.push({ x, y: mtn.height(x, -s), z: -s, side });
     mtn.addObstacle(x, -s, 0.15, 2.5);
   }
@@ -320,20 +331,20 @@ function village(mtn) {
     }
   };
   const rows = [
-    [3500, 30], [3526, 27], [3552, 25], [3580, 24], [3608, 24], [3636, 24], [3664, 25], [3692, 28], [3722, 32], [3754, 38],
+    [1240, 30], [1266, 27], [1292, 25], [1320, 24], [1348, 24], [1376, 24], [1404, 25], [1432, 28], [1462, 32], [1494, 38],
   ];
   rows.forEach(([s, d], i) => {
     for (const side of [-1, 1]) {
       const x = centre(s) + side * (d + r() * 5);
-      if (side < 0 && Math.abs(x - liftX(s)) < 9 && s < 3660) continue;
+      if (side < 0 && Math.abs(x - liftX(s)) < 9 && s < 1410) continue;
       put(x, s + r() * 8, side * (Math.PI / 2) + (r() - 0.5) * 0.35, i % 3, 0.92 + r() * 0.25);
       if (r() < 0.8) put(centre(s) + side * (d + 24 + r() * 14), s + r() * 14, side * 1.5 + (r() - 0.5), (i + 1) % 3, 0.9 + r() * 0.3);
     }
   });
-  const church = { x: 24, z: -3822, yaw: 0.35 };
+  const church = { x: 24, z: -1562, yaw: 0.35 };
   church.y = mtn.height(church.x, church.z) - 0.3;
   mtn.addObstacle(church.x, church.z, 9, 20);
-  const fir = { x: -9, z: -3799, size: 13 };
+  const fir = { x: -9, z: -1539, size: 13 };
   fir.y = mtn.height(fir.x, fir.z) - 0.2;
   mtn.addObstacle(fir.x, fir.z, 2.4, 13);
   return { houses, church, fir };

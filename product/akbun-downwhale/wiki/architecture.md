@@ -7,7 +7,8 @@ One page, plain ES modules, WebGL2 and Web Audio used directly.
 | File | Job | Needs a browser |
 |---|---|---|
 | `js/mountain.js` | The height function, its baked grid, places, ramps, and where trees, rocks, houses and pylons stand | no |
-| `js/ride.js` | The board: carving, jumps, holds, landings, bumps, coming to rest | no |
+| `js/ride.js` | The board: carving, deep snow, jumps, holds, landings, bumps, coming to rest | no |
+| `js/poses.js` | The pose sheet: how the rider stands at each moment, as numbers, and which pose a moment asks for | no |
 | `js/tricks.js` | The grabs: hand, place on the board, pose, key, and the name of a trick | no |
 | `js/camera.js`, `js/spring.js` | The views, the way from one to the next, and the curtain before a cut | no |
 | `js/picture.js` | The renderer's life: made, taken away by the browser, made again | no |
@@ -37,6 +38,20 @@ The light follows the place and not the clock: `lightAt(s, eyeHeight)` interpola
 ## Camera
 
 Every view is a goal of eight numbers about the rider: angle, distance, height, the point looked at, lens and roll. `Camera.update()` notices a change of view by its name, keeps the difference and its speed, and lets it die away. A new view therefore needs no transition of its own. Do not move the eye anywhere else; the hand-held shake in `main.js` is added last and is the only exception.
+
+In a jump the view stays below: `Chase` follows only part of the height, so the rider rises in the picture. In deep snow it goes round to the side.
+
+## The course
+
+`FINISH` is 1510 m down. `slope`, `halfWidth`, the walls and `forest` in `mountain.js` are tables over `s`. `KICKERS` are the ramps, each with a gate of two poles at its lip, and `rampAhead()` finds the next one for the hint. `DRIFTS` are two terraces of deep snow, where `Ride` slows the board to a glide of 9 to 12 m/s.
+
+All places are written as metres from the peak, not from the end. When the length changes, move them together: the tables, the rows of houses, church, fir, lanterns, `LIFT` and the lake in `mountain.js`, the poles and flags in `render.js`, and the penguin, the gull, the smoke and `SHOTS` in `main.js`.
+
+## Poses
+
+`moment()` turns what the ride is doing into shares of the poses in `POSES`, and the shares always make one whole. `Rider.pose()` mixes the rows, lets every number follow on a spring, and solves arms and legs to reach them. `Ride` tells it how quickly the board leaves the snow (`rise`) and in how many seconds it is back (`landIn`), which is what makes a jump go from pushing off through drawing the knees up to reaching for the snow.
+
+After half a turn the tail goes first. `turned` then swaps the hands and turns the face, so the rider looks down the run either way.
 
 ## A hold on the board
 

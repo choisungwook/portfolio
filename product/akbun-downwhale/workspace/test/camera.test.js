@@ -14,8 +14,10 @@ furnish(mountain);
 function film({ frame = { wide: true, calm: false }, dt = 1 / 60, from = 2.5, seconds = 40, steer = () => ({}), cutOften = false }) {
   const camera = new Camera(mountain);
   const chase = new Chase();
+  let knocked = 0;
   const ride = new Ride(mountain, (what, how, more) => {
     if (what === 'land') chase.thump(how + more.air * 2);
+    if (what === 'bump') knocked = 1; // against a tree the rider stops dead, and the picture comes after
   });
   ride.reset(from);
   if (from > 10) ride.vel = [0, -4, -16];
@@ -46,7 +48,8 @@ function film({ frame = { wide: true, calm: false }, dt = 1 / 60, from = 2.5, se
     // How far beside the middle of the picture the rider is.
     const flat = Math.hypot(now.way[0], now.way[2]) * Math.hypot(now.at[0], now.at[2]);
     worst.side = Math.max(worst.side, Math.abs(Math.asin((now.way[0] * now.at[2] - now.way[2] * now.at[0]) / flat)));
-    if (last) {
+    knocked -= dt;
+    if (last && knocked <= 0) {
       const move = sub(now.at, last.at).map((x) => x / dt);
       worst.step = Math.max(worst.step, len(move) * dt);
       if (last.move) worst.jerk = Math.max(worst.jerk, len(sub(move, last.move)));
@@ -91,12 +94,14 @@ test('on a phone held upright the rider stays in the picture, whatever happens',
   const half = Math.atan(Math.tan(0.96 * 1.12 / 2) * (390 / 844)); // the narrowest the lens gets
   const start = film({ frame, seconds: 14 }).worst.side;
   assert.ok(start < half * 0.8, `${start.toFixed(2)} of ${half.toFixed(2)}`);
+  const glide = film({ frame, from: 470, seconds: 12 }).worst.side; // in deep snow it looks from the side
+  assert.ok(glide < half * 0.8, `deep snow: ${glide.toFixed(2)} of ${half.toFixed(2)}`);
   for (const grab of ['indy', 'method']) {
     let asked = false;
     const { worst } = film({
-      frame, from: 1814, seconds: 7,
+      frame, from: 722, seconds: 7,
       steer(t, ride) {
-        const jump = !asked && ride.s > 1850;
+        const jump = !asked && ride.s > 758;
         asked ||= jump;
         return { steer: Math.sin(t * 2), jump, grab: ride.grounded ? null : grab };
       },
@@ -147,3 +152,25 @@ test('a spring ends where it should, at any frame rate, and takes the short way 
   assert.ok(a.x < -3 || a.x > 3, `went the long way: ${a.x}`);
 });
 
+
+test('in a jump the rider rises in the picture, and does not only fly along in the middle of it', () => {
+  for (const wide of [true, false]) {
+    const camera = new Camera(mountain), chase = new Chase(), ride = new Ride(mountain);
+    ride.reset(80);
+    ride.vel = [0, -6, -19];
+    chase.reset(ride.yaw);
+    let before = 0, most = -9, after = 0;
+    for (let i = 0; i < 260; i++) {
+      for (let k = 0; k < 2; k++) ride.step({ steer: 0, tuck: 0, brake: 0, grab: null, jump: i === 90 && k === 0 });
+      const v = camera.update(chase.goal(ride, mountain, { wide, calm: false }, 1 / 60), ride.pos, ride.vel, 1 / 60);
+      const look = norm(sub(v.look, v.eye)), at = norm(sub(ride.pos, v.eye));
+      const up = Math.asin(at[1]) - Math.asin(look[1]); // of the board over the middle of the picture
+      assert.ok(up + 0.36 < v.fov / 2, 'the head leaves the picture');
+      if (i === 89) before = up;
+      if (i > 90 && !ride.grounded) most = Math.max(most, up);
+      after = up;
+    }
+    assert.ok(most - before > 0.1 * camera.at.fov, `rose by ${(most - before).toFixed(2)}`);
+    assert.ok(Math.abs(after - before) < 0.12, 'and comes back');
+  }
+});
