@@ -6,13 +6,14 @@ const BATCH = 50; // most ids the API takes in one call
 const chunk = (list, size) =>
   Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 
-export function createYoutube({ key, fetch = globalThis.fetch.bind(globalThis) }) {
+export function createYoutube({ key, referer, fetch = globalThis.fetch.bind(globalThis) }) {
   if (!key) throw new Error('YOUTUBE_API_KEY is not set');
 
   async function get(resource, params) {
     // The key goes in a header so it never shows up in a logged URL.
+    // The referer is a second secret: the key is restricted to it, so a leaked key alone is refused.
     const response = await fetch(`${API}${resource}?${new URLSearchParams(params)}`, {
-      headers: { 'x-goog-api-key': key },
+      headers: { 'x-goog-api-key': key, ...(referer && { referer }) },
     });
     if (response.ok) return (await response.json()).items ?? [];
     const body = await response.json().catch(() => null);

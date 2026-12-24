@@ -23,8 +23,8 @@ Run these in `workspace/`:
 What to know about the key:
 
 - Google documents no expiry for it. It works until it is deleted, or until YouTube revokes it, which can happen when a project is unused for 90 days in a row. The cron keeps it in use.
-- An IP restriction is not practical, because a Worker has no fixed outgoing address. The API restriction is what limits the damage of a leak: the key can only read public YouTube data and use up the free quota.
-- If it may have leaked, create a new key, replace the secret in Cloudflare, then delete the old key.
+- An IP restriction is not practical, because a Worker has no fixed outgoing address. The API restriction, a lowered daily quota and a secret referer limit the damage of a leak instead. [deployment.md](./deployment.md) step 4 sets them up.
+- If it may have leaked, create a new key, replace the secret in Cloudflare, put the restrictions of step 4 on the new key, then delete the old one. Restrictions belong to a key and do not carry over.
 
 ## Get approval for the ratio
 

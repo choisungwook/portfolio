@@ -42,6 +42,16 @@ test('a field that stopped updating or left the list is dropped', () => {
   assert.deepEqual(Object.keys(updateBoard(board, fresh, [], NOW).categories), [fresh]);
 });
 
+test('the secret referer is sent only when it is set', async () => {
+  let headers;
+  const fetch = async (_, init) => {
+    headers = init.headers;
+    return Response.json({ items: [] });
+  };
+  await createYoutube({ key: 'k', referer: 'https://x.example/', fetch }).videos(['a']);
+  assert.equal(headers.referer, 'https://x.example/');
+});
+
 test('the key travels in a header, a missing playlist is skipped and other errors stop the run', async () => {
   let seen;
   const answer = (status, reason = 'quotaExceeded') =>
@@ -57,6 +67,7 @@ test('the key travels in a header, a missing playlist is skipped and other error
   await assert.rejects(answer(403).playlistVideos('p'), /403 quotaExceeded/);
   assert.ok(!seen.url.includes('secret'));
   assert.equal(seen.init.headers['x-goog-api-key'], 'secret');
+  assert.ok(!('referer' in seen.init.headers));
   assert.throws(() => createYoutube({ key: '' }), /YOUTUBE_API_KEY/);
 });
 

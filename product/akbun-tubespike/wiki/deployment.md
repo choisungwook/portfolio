@@ -68,11 +68,27 @@ In Settings, Variables and Secrets, choose Add, set the type to **Secret**, name
 - Use Secret, not Text. A Secret cannot be read back. Text stays readable, and the next deploy deletes it.
 - Do not use "Build variables and secrets". The Worker cannot read those.
 
-### 4. Limit requests
+### 4. Restrict the key
+
+Three limits, so that a leaked key does little harm. All of them are in the Google Cloud console.
+
+1. API restrictions on the key: YouTube Data API v3 only.
+2. Quotas of the YouTube Data API v3: Search Queries per day `60`, Queries per day `3000`. The Worker uses about 48 and 2,100. The quota is shared by the whole Google Cloud project.
+3. Application restrictions on the key: Websites, with one made-up address that works as a second secret. The Worker has no fixed IP address, so the IP restriction does not fit, and the real domain is public, so anyone could send it.
+
+Set up the third in this order, or collection stops in between:
+
+1. Make an address nobody can guess, for example `https://<32 random characters>.akbun.com/`. Create no DNS record for it, and write it in no file.
+2. Save it as the Secret `YOUTUBE_REFERER` of the Worker, in the same place as the key. `wrangler secret put` takes the name on the command line and asks for the value afterwards. A value typed as the name is visible to everyone who can open the Worker.
+3. Wait for one successful run.
+4. In the key, choose Websites and add the address followed by `*`.
+5. Wait for the next run. If it fails with 403 and the reason in the logs is not `quotaExceeded`, set Application restrictions back to None.
+
+### 5. Limit requests
 
 In the Security rules of the `akbun.com` domain, add a rate limiting rule per IP address for `tubespike.akbun.com`.
 
-### 5. Check it
+### 6. Check it
 
 1. The site opens. An empty list is normal at first.
 2. Within about an hour, Settings, Trigger Events, View events shows a successful cron run. A new cron can take 15 minutes to start and 30 minutes to appear there.
@@ -87,6 +103,8 @@ In the Security rules of the `akbun.com` domain, add a rate limiting rule per IP
 | Build fails on the name | The Worker name and `name` in `wrangler.json` differ |
 | Build cannot find `wrangler.json` | Root directory is not `product/akbun-tubespike/workspace` |
 | `YOUTUBE_API_KEY is not set` in the logs | Step 3 is missing, or the key was added as a build variable |
+| `403 quotaExceeded` in the logs | The daily quota is used up. It resets at midnight Pacific time |
+| Another `403` after restricting the key | `YOUTUBE_REFERER` differs from the address in the key, or was never saved |
 | The list stopped updating | Workers Logs. The page keeps the last data for up to 7 days |
 
 `npm run deploy` from a laptop also works later, for an urgent fix. The last deployment wins, so merge the same code to `master`, or the next merge replaces it.
