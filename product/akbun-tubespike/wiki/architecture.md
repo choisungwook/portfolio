@@ -36,7 +36,7 @@ A test fails when a source file passes 1,000 lines.
 1. Search the field's words for the most viewed Korean results. Only the channel ids are used.
 2. Take 20 of those channels, then the channels that spiked in the last run, up to 30.
 3. List each channel's 50 newest uploads and read the view counts of 20: at most 10 from the last 3 days, the rest older, so a channel that posts all day still has a usual.
-4. Compare each video with the median of the channel's other uploads in the same format, leaving out uploads younger than 3 days.
+4. Compare each video with the median of the channel's other uploads in the same format, leaving out uploads younger than 3 days. Keep videos with Korean in the title, at most 12 per period and format.
 5. Replace this field in the board and drop fields older than 7 days.
 
 A run makes at most 44 requests; Workers Free allows 50. A failed run writes nothing, so the page keeps the previous data.

@@ -54,7 +54,7 @@ Cloudflare uploads `workspace/src` as static files on every push to master that 
 
 First time setup, once:
 
-1. Deploy from this folder with `npx wrangler@4 deploy`. This creates the Worker and, from `routes` in `wrangler.json`, the domain `onesixth.akbun.com` with its DNS record and certificate. `workers.dev` and preview addresses are turned off there too.
+1. From the repository root, run `cd product/akbun-onesixth/workspace && npx wrangler@4 deploy`. This creates the Worker and, from `routes` in `wrangler.json`, the domain `onesixth.akbun.com` with its DNS record and certificate. `workers.dev` and preview addresses are turned off there too.
 2. Open `https://onesixth.akbun.com` on a phone and fly to the Moon once.
 3. Cloudflare dashboard, Workers & Pages, `akbun-onesixth`, Settings, Builds, Connect. Pick GitHub and `choisungwook/portfolio`.
 4. Fill in the build settings:

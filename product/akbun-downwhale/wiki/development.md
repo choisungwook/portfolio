@@ -59,7 +59,7 @@ Cloudflare uploads `workspace/src` as static files on every push to master that 
 
 First time setup, once:
 
-1. Deploy from this folder with `npx wrangler@4 deploy`. This creates the Worker and, from `routes` in `wrangler.json`, the domain `downwhale.akbun.com` with its DNS record and certificate. `workers.dev` and preview addresses are turned off there too.
+1. From the repository root, run `cd product/akbun-downwhale/workspace && npx wrangler@4 deploy`. This creates the Worker and, from `routes` in `wrangler.json`, the domain `downwhale.akbun.com` with its DNS record and certificate. `workers.dev` and preview addresses are turned off there too.
 2. Open `https://downwhale.akbun.com`, ride once, and check that "Steer by camera" asks for the camera. Do the same once on an iPhone.
 3. Cloudflare dashboard, Workers & Pages, `akbun-downwhale`, Settings, Builds, Connect. Pick GitHub and `choisungwook/portfolio`.
 4. Fill in the build settings:
