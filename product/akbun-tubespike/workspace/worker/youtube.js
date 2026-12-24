@@ -21,7 +21,7 @@ export function createYoutube({ key, referer, fetch = globalThis.fetch.bind(glob
     const body = await response.json().catch(() => null);
     const reason = body?.error?.errors?.[0]?.reason ?? '';
     const error = new Error(`${resource}: ${response.status} ${reason}`.trim());
-    error.skippable = response.status === 404 || reason === 'playlistItemsNotAccessible';
+    error.skippable = response.status === 404 || ['playlistItemsNotAccessible', 'commentsDisabled'].includes(reason);
     throw error;
   }
 
@@ -70,6 +70,23 @@ export function createYoutube({ key, referer, fetch = globalThis.fetch.bind(glob
         return items.map(({ contentDetails }) => ({ id: contentDetails.videoId, publishedAt: contentDetails.videoPublishedAt }));
       } catch (error) {
         if (error.skippable) return []; // a channel with no public uploads
+        throw error;
+      }
+    },
+
+    /** Text of the 50 newest comments of one video. */
+    async comments(videoId) {
+      try {
+        const items = await get('commentThreads', {
+          part: 'snippet',
+          videoId,
+          textFormat: 'plainText',
+          maxResults: 50,
+          fields: 'items(snippet/topLevelComment/snippet/textDisplay)',
+        });
+        return items.map((item) => item.snippet.topLevelComment.snippet.textDisplay);
+      } catch (error) {
+        if (error.skippable) return []; // comments are off, or the video is gone
         throw error;
       }
     },

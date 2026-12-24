@@ -1,5 +1,5 @@
 // Decides what counts as a spike. Pure functions: change the rules here and nowhere else.
-import { FORMATS, PERIODS, isWithin, ratioOf } from '../src/lib/board.js';
+import { FORMATS, PERIODS, isWithin, koreanViews, ratioOf } from '../src/lib/board.js';
 
 export const RULES = {
   minRatio: 2, // at least twice the channel's usual views
@@ -18,6 +18,16 @@ export function isKoreanTitle(title) {
   const count = (text) => text.match(/[가-힣]/g)?.length ?? 0;
   const written = count(title.replace(/#\s*[^\s#]*/g, ' '));
   return written >= 2 && written * 10 >= count(title);
+}
+
+/**
+ * Share of comments written in Korean, from 0 to 1. It stands in for the share of views from Korea, which YouTube
+ * shows only to the owner. Emoji-only comments count as not Korean: videos that spread abroad get mostly those.
+ * The added 1 leaves a video without comments at its full views and never lowers one to zero.
+ */
+export function koreanShare(comments) {
+  const korean = comments.filter((text) => /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(text)).length;
+  return (korean + 1) / (comments.length + 1);
 }
 
 export function median(numbers) {
@@ -66,15 +76,21 @@ export function baselineOf(video, uploads, now) {
   return views.length >= RULES.minSamples ? median(views) : null;
 }
 
-/** Spiking videos among every channel's uploads, keeping the best few for each filter. */
+const isSpike = (video) => koreanViews(video) >= RULES.minViews && ratioOf(video) >= RULES.minRatio;
+
+/** Spiking videos among every channel's uploads, by total views. */
 export function findSpikes(videos, now) {
   const longest = Math.max(...PERIODS.map((period) => period.days));
   const byChannel = Map.groupBy(videos, (video) => video.channelId);
-  const spikes = videos
+  return videos
     .filter((video) => video.views >= RULES.minViews && isWithin(video, longest, now) && isKoreanTitle(video.title))
     .map((video) => ({ ...video, baseline: baselineOf(video, byChannel.get(video.channelId), now) }))
-    .filter((video) => video.baseline > 0 && ratioOf(video) >= RULES.minRatio)
-    .sort((a, b) => ratioOf(b) - ratioOf(a));
+    .filter((video) => video.baseline > 0 && isSpike(video));
+}
+
+/** The best few for each filter, by views from Korea where they are known. */
+export function keepBest(videos, now) {
+  const spikes = videos.filter(isSpike).sort((a, b) => ratioOf(b) - ratioOf(a));
 
   // A day-old video rarely beats a month-old one, so each period keeps its own top list.
   const kept = new Set();
