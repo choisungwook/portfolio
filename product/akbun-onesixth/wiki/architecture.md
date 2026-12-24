@@ -21,7 +21,7 @@ One page, plain ES modules, WebGL2 and Web Audio used directly.
 
 ## Loading
 
-`index.html` holds the waiting screen, its style and its words, and a short script that changes the words after 8 seconds or when a file is missing. None of it needs another file. Every module is listed as `modulepreload`, so that the browser asks for all of them at once, and `style.css` is linked after the waiting screen, so that it cannot hold it back. Once `main.js` runs, it takes over the words and shows how far the picture is.
+`index.html` holds all of the style, the waiting screen with its words, and a short script that changes the words after 8 seconds or when a module is missing. None of it needs another file. Every module is listed as `modulepreload`, so that the browser asks for all of them at once. Once `main.js` runs, it takes over the words and shows how far the picture is.
 
 ## Scale
 

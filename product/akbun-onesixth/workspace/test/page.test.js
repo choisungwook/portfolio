@@ -31,11 +31,10 @@ test('every module is asked for at once, not one after another', () => {
 });
 
 test('the page says something before any other file is here', () => {
-  const [head, rest] = page.split('<link rel="stylesheet" href="style.css">');
-  assert.ok(rest, 'the style sheet is not linked');
-  assert.match(head, /<style>[\s\S]*#wait \{[\s\S]*<\/style>[\s\S]*<div id="wait"/);
-  assert.match(rest, /<script type="module" src="js\/main.js" onerror="lost\(\)">/);
-  const script = head.match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.doesNotMatch(page, /rel="stylesheet"/, 'a style sheet that comes late or never leaves the page in pieces');
+  assert.match(page, /<style>[\s\S]*#wait \{[\s\S]*<\/style>[\s\S]*<div id="wait"[\s\S]*<script>[\s\S]*<script type="module" src="js\/main.js" onerror="lost\(\)">/);
+  assert.match(readFileSync(new URL('../src/js/main.js', import.meta.url), 'utf8'), /^window\.onesixth = /m, 'the sign that the page has started');
+  const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
   for (const lang of ['en', 'ko']) {
     const p = { textContent: '' }, timers = [], cleared = [];
     const window = { document: { querySelector: () => p }, location: { search: `?lang=${lang}` }, navigator: { language: 'fr' }, URLSearchParams, setTimeout: (f, ms) => timers.push([f, ms]), clearTimeout: (id) => cleared.push(id) };
