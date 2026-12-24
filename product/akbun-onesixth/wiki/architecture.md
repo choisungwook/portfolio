@@ -41,7 +41,7 @@ The landing site lies toward +Y. `u` and `v` are metres along the ground from th
 
 ## Narration
 
-`Narrator` walks through `LINES` in order. A line is spoken when its moment is there and the last one is at least 4 seconds over; a moment that has passed is let go. `Sound.learn()` fetches the recordings one after another once the title shows, so that they never hold back the start, and keeps them packed. `Sound.speak()` unpacks one line at a time and lowers the breath and the push meanwhile. Without the recordings the words still show.
+`Narrator` speaks each of `LINES` once in a journey, when its moment is there and the last line is at least 4 seconds over. A moment that has passed is let go; the flag and the run may come in either order. `Sound.learn()` fetches the recordings one after another once the title shows, so that they never hold back the start, and keeps them packed. It asks again for what is missing when the page comes back into view or the journey starts again. `Sound.speak()` unpacks one line at a time and lowers the breath and the push meanwhile. Without the recordings the words still show.
 
 ## One frame
 

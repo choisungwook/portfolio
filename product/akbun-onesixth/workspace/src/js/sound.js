@@ -7,6 +7,7 @@ export class Sound {
     this.on = true;
     this.ctx = null;
     this.lines = {}; // the voice, still packed: unpacked, all of it would be 10 MB
+    this.learning = false;
     this.saying = null;
     this.hushed = 0; // 0..1, how far the rest steps back for the voice
   }
@@ -84,17 +85,23 @@ export class Sound {
     });
   }
 
-  /** Fetches the recordings one after another. A line that does not arrive is only read, not heard. */
+  /**
+   * Fetches the recordings that are not here yet, one after another. A line that does not arrive is only read,
+   * not heard. Ask again after a connection was lost.
+   */
   async learn(names) {
+    if (this.learning) return;
+    this.learning = true;
     for (const name of names) {
       if (this.lines[name]) continue;
       try {
         const r = await fetch(`voice/${name}.mp3`);
         if (r.ok) this.lines[name] = await r.arrayBuffer();
       } catch {
-        return; // no connection: leave it
+        break; // no connection: leave it for now
       }
     }
+    this.learning = false;
   }
   async speak(name) {
     const c = this.ctx, packed = this.lines[name];

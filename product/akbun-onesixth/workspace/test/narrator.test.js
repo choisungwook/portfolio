@@ -27,7 +27,7 @@ function listen(seconds, opt = {}) {
       const hint = guide.say(j, hand, 1 / 60);
       n.update(j, 1 / 60);
       const shown = n.over(hint);
-      if (hint === 'hold' || hint === 'let') assert.equal(shown, hint, 'the way to leave must not wait for the voice');
+      if (['hold', 'let', 'edge'].includes(hint)) assert.equal(shown, hint, 'this hint must not wait for the voice');
       return opt.until?.(j) !== true;
     },
   });
@@ -52,6 +52,31 @@ test('a traveller who never plants the flag hears nothing about it', () => {
   assert.ok(heard.includes('run') && heard.includes('ring') && heard.includes('leave'));
 });
 
+test('the flag has its line, however late it is planted', () => {
+  const heard = listen(300, { how: (j, h) => {
+    pilot(j, h);
+    h.plant = j.strides > 7 && !j.flag.planted;
+  } }).map((h) => h.name);
+  assert.ok(heard.indexOf('flag') > heard.indexOf('run') && heard.includes('run'), heard.join());
+  assert.equal(new Set(heard).size, heard.length);
+});
+
+test('the words stand in for a hint, but not for one that is needed at once', () => {
+  const n = new Narrator();
+  assert.equal(n.over('push'), 'push');
+  n.line = 'open';
+  assert.equal(n.over('push'), 'voice.open');
+  assert.equal(n.over(''), 'voice.open');
+  for (const hint of ['hold', 'let', 'edge']) assert.equal(n.over(hint), hint);
+});
+
+test('the page moves the voice on, shows its words and fetches it', () => {
+  const main = readFileSync(file('../src/js/main.js'), 'utf8');
+  assert.match(main, /narrator\.update\(j, dt\)/);
+  assert.match(main, /hud\.say\(narrator\.over\(hint\), dt\)/);
+  assert.equal(main.match(/^ +(if \(renderer\?\.ready\) )?learn\(\);$/gm)?.length, 3, 'at the start, on coming back and on starting again');
+});
+
 test('each line has a recording of its length, and the words on the screen are the words spoken', () => {
   const script = JSON.parse(readFileSync(file('../voice/lines.json'), 'utf8')).lines;
   assert.deepEqual(Object.keys(script), names);
@@ -69,11 +94,13 @@ test('each line has a recording of its length, and the words on the screen are t
 
 /** As much of Web Audio as the voice needs. */
 function speaker() {
-  const s = new Sound(), started = [], stopped = [];
+  const s = new Sound(), started = [], stopped = [], out = {};
+  s.voice = out;
   s.ctx = {
     state: 'running',
     createBufferSource: () => {
-      const n = { connect() {}, start: () => started.push(n.buffer), stop: () => stopped.push(n.buffer) };
+      let to = null;
+      const n = { connect: (x) => { to = x; }, start: () => started.push(to === out && n.buffer), stop: () => stopped.push(n.buffer) };
       return n;
     },
     decodeAudioData: async (b) => {
@@ -112,6 +139,8 @@ test('recordings are fetched one after another, and a lost connection ends it qu
     assert.deepEqual([asked.length, Object.keys(s.lines)], [3, ['a']]);
     await s.learn(['a']);
     assert.equal(asked.length, 3, 'what is here is not fetched again');
+    await Promise.all([s.learn(['a', 'b', 'c']), s.learn(['a', 'b', 'c'])]);
+    assert.deepEqual([asked.length, Object.keys(s.lines)], [5, ['a', 'b', 'c']], 'what was lost is asked for once more, and only once');
   } finally {
     globalThis.fetch = before;
   }

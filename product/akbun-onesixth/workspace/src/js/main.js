@@ -37,6 +37,7 @@ const j = new Journey(ground, on);
 let cam = new Camera(j);
 let guide = new Guide();
 let narrator = new Narrator((name) => sound.speak(name));
+const learn = () => sound.learn(LINES.map((l) => l.name));
 const hud = new Hud(words, phone);
 
 let renderer = null;
@@ -101,6 +102,7 @@ function again() {
   dust.clear();
   guide = new Guide();
   sound.silence();
+  learn();
   narrator = new Narrator((name) => sound.speak(name));
   cam = new Camera(j);
   scene.cam = shown.cam = cam;
@@ -316,6 +318,7 @@ document.addEventListener('visibilitychange', () => {
   } else {
     if (!title) sound.wake();
     go();
+    if (renderer?.ready) learn();
   }
 });
 canvas.addEventListener('webglcontextlost', (e) => {
@@ -345,7 +348,7 @@ async function build() {
     $('wait').classList.add('off');
     $('title').hidden = false;
     go();
-    sound.learn(LINES.map((l) => l.name));
+    learn();
   } catch (e) {
     console.error(e);
     fail(String(e.message ?? e).slice(0, 300));

@@ -1,4 +1,4 @@
-// The voice: ten lines for the whole way, each once, in order, and silence between them.
+// The voice: ten lines for the whole way, each once, and silence between them.
 
 import { RING } from './ground.js';
 
@@ -25,7 +25,7 @@ const URGENT = new Set(['let', 'hold', 'edge']);
 export class Narrator {
   constructor(speak = () => {}) {
     this.speak = speak;
-    this.next = 0;
+    this.said = new Set();
     this.line = ''; // what is being said
     this.left = 0;
     this.quiet = 0;
@@ -40,14 +40,12 @@ export class Narrator {
     }
     this.quiet -= dt;
     if (this.quiet > 0) return;
-    for (let i = this.next; i < LINES.length; i++) {
-      if (!LINES[i].when(j)) continue;
-      this.next = i + 1; // what was missed is not made up for
-      this.line = LINES[i].name;
-      this.left = LINES[i].secs;
-      this.speak(this.line);
-      return;
-    }
+    const l = LINES.find(({ name, when }) => !this.said.has(name) && when(j));
+    if (!l) return;
+    this.said.add(l.name);
+    this.line = l.name;
+    this.left = l.secs;
+    this.speak(l.name);
   }
 
   /** One sentence on the screen at a time: the line being said, or else the hint. */
