@@ -2,7 +2,7 @@
 
 ## 2026-12-24
 
-* **Creation**: [A page that failed on a phone never fails the same way twice](decisions/2026-12-survive-on-phones.md), [the camera walks round the rider](decisions/2026-12-camera-walks-round.md).
+* **Creation**: [A page that failed on a phone never fails the same way twice](decisions/2026-12-survive-on-phones.md), [the camera walks round the rider](decisions/2026-12-camera-walks-round.md), [the whale is the hood](decisions/2026-12-whale-on-the-head.md).
 * **Update**: [Everything is computed in the page](decisions/2026-12-no-dependency.md), [light follows the place](decisions/2026-12-light-follows-place.md). Names and reasons follow the current game.
 
 ## 2026-12-23

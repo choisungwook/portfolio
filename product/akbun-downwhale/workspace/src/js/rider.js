@@ -1,17 +1,19 @@
 // The rider: a body made once, then posed anew every frame from where the board is.
 
 import { add, basis, clamp, cross, dot, ease, len, lerp, mad, mix3, mul, multiply, norm, reject, rigidInverse, smooth, sub } from './math.js';
-import { Builder, skin } from './meshes.js';
+import { VERTEX_BYTES } from './gl.js';
+import { Builder, hex, skin } from './meshes.js';
 import { Bounce, Spring } from './spring.js';
 import { GRABS } from './tricks.js';
 
-// The pose the body is modelled in: facing +z, the left foot toward +x, which is the way we go.
+// The pose the body is modelled in: facing +z, the left foot toward +x, which is the way we go. Arms and
+// legs stand well apart: modelled close together, the cloth between them would stretch like a web.
 const J = {
   hip: [0, 0.93, 0], waist: [0, 1.1, 0], neck: [0, 1.4, 0], crown: [0, 1.66, 0.01],
 };
 const SIDE = [1, -1].map((s) => ({
-  shoulder: [s * 0.165, 1.345, 0], elbow: [s * 0.335, 1.145, 0], wrist: [s * 0.485, 0.96, 0], hand: [s * 0.535, 0.9, 0],
-  socket: [s * 0.085, 0.92, 0], knee: [s * 0.11, 0.51, 0.015], ankle: [s * 0.13, 0.1, 0], toe: [s * 0.13, 0.04, 0.16],
+  shoulder: [s * 0.165, 1.345, 0], elbow: [s * 0.41, 1.25, 0], wrist: [s * 0.63, 1.158, 0], hand: [s * 0.702, 1.128, 0],
+  socket: [s * 0.085, 0.92, 0], knee: [s * 0.19, 0.513, 0.015], ankle: [s * 0.265, 0.1, 0], toe: [s * 0.265, 0.04, 0.16],
 }));
 const UPPER = len(sub(SIDE[0].elbow, SIDE[0].shoulder));
 const FORE = len(sub(SIDE[0].wrist, SIDE[0].elbow));
@@ -24,27 +26,61 @@ const BIND = [
   [J.hip, J.waist], [J.waist, J.neck], [J.neck, J.crown],
   ...SIDE.flatMap((s) => [[s.shoulder, s.elbow], [s.elbow, s.hand], [s.socket, s.knee], [s.knee, s.ankle], [s.ankle, s.toe]]),
   [[0, 9, 0], [0, 9.1, 0]], // the board, which has a mesh of its own
-  [[0, 0.96, -0.13], [0, 1.09, -0.37]], // the fluke
+  [[0, 1.82, -0.3], [0, 1.82, -0.6]], // the fluke, modelled lying flat and held up by the pose
 ];
 
-const BACK = 0x4d6880, BELLY = 0xf6f3ea, DEEP = 0x344a5e, DOT = 0x14181d, CORAL = 0xff6b4a, SKIN = 0xd9a07c, LENS = 0x2fc6b4;
+// For hanging the skin only: the hips reach down between the legs, so that the cloth there stays when the thighs swing.
+const HANG = [[[0, 0.75, -0.02], J.waist], ...BIND.slice(1)];
 
-/** Somebody in a whale: a round grey back, a white belly, two dots for eyes, fins for hands and a fluke behind. */
-export function riderMesh() {
-  const cloth = [0, 0, 0.04, 0.12];
+const BACK = 0x6f8a9e, BELLY = 0xf6f3ea, DEEP = 0x46607a, DOT = 0x14181d, CORAL = 0xff6b4a, SKIN = 0xd9a07c, LENS = 0x2fc6b4;
+
+const cloth = [0, 0, 0.04, 0.12];
+
+/** The hood is a whole little whale lying on the head: a plump bean, white below, with a broad fluke held up behind. */
+function hoodMesh() {
   const shapes = [
-    { a: [0, 1.0, 0.02], e: [0.272, 0.235, 0.232], color: BACK, bones: [0, 1], blend: 0.14, soft: 0.08, aux: cloth },
+    { a: [0, 1.79, -0.05], e: [0.262, 0.205, 0.33], color: BACK, bones: [2], soft: 0.05, aux: cloth },
+    { a: [0, 1.6, -0.08], e: [0.195, 0.17, 0.165], color: BACK, bones: [2], soft: 0.08, aux: cloth },
+    // The body runs out into the tail without a neck in it.
+    { a: [0, 1.8, -0.2], b: [0, 1.82, -0.52], r: [0.17, 0.066], color: BACK, bones: [2, 14], blend: 0.16, soft: 0.08, aux: cloth },
+    ...[1, -1].flatMap((s) => [
+      { a: [s * 0.09, 1.825, -0.585], e: [0.115, 0.034, 0.082], color: BACK, bones: [14], soft: 0.05, aux: cloth },
+      { a: [s * 0.2, 1.84, -0.635], e: [0.108, 0.026, 0.066], color: BACK, bones: [14], soft: 0.05, aux: cloth },
+      { a: [s * 0.265, 1.7, -0.03], e: [0.055, 0.032, 0.062], color: BACK, bones: [2], soft: 0.03, aux: cloth },
+      { a: [s * 0.315, 1.665, -0.05], e: [0.045, 0.026, 0.05], color: BACK, bones: [2], soft: 0.05, aux: cloth },
+    ]),
+  ];
+  // White below, seen from the front and the sides. The line is drawn soft, or the grid would show in it.
+  const back = hex(BACK), belly = hex(BELLY);
+  const pattern = (p, s) => {
+    if (s.bones[0] !== 2 || s.e?.[0] < 0.1) return null;
+    const w = smooth(1.728, 1.7, p[1]) * smooth(1.585, 1.61, p[1]) * smooth(-0.3, -0.16, p[2]);
+    return [...mix3(back, belly, w).map(Math.round), 0];
+  };
+  return skin(shapes, BIND, [[-0.38, 1.38, -0.76], [0.38, 2.04, 0.32]], 0.0138, pattern);
+}
+
+/** Two skins on the same bones, drawn as one. */
+function joined(a, b) {
+  const vertices = new Uint8Array(a.vertices.length + b.vertices.length);
+  vertices.set(a.vertices);
+  vertices.set(b.vertices, a.vertices.length);
+  const indices = new a.indices.constructor(a.indices.length + b.indices.length);
+  indices.set(a.indices);
+  indices.set(b.indices.map((i) => i + a.vertices.length / VERTEX_BYTES), a.indices.length);
+  return { vertices, indices };
+}
+
+/** Somebody in a whale suit: white in front, fins for hands, and a whale for a hood. Nothing sticks out below the head. */
+export function riderMesh() {
+  const shapes = [
+    { a: [0, 1.0, 0.02], e: [0.272, 0.235, 0.232], color: BACK, bones: [0, 1, 5, 10], blend: 0.14, soft: 0.08, aux: cloth },
     { a: [0, 1.225, 0.01], e: [0.25, 0.205, 0.195], color: BACK, bones: [1, 0], blend: 0.14, soft: 0.08, aux: cloth },
     { a: [0, 1.38, 0], b: [0, 1.48, 0.0], r: [0.13, 0.13], color: BACK, bones: [1, 2], soft: 0.06, aux: cloth },
-    // The head is the whale's: a broad brow over the face, and a white jaw below it.
-    { a: [0, 1.63, -0.035], e: [0.208, 0.182, 0.2], color: BACK, bones: [2], soft: 0.04, aux: cloth },
-    { a: [0, 1.692, 0.085], e: [0.178, 0.082, 0.142], color: BACK, bones: [2], soft: 0.05, aux: cloth },
-    { a: [0, 1.482, 0.075], e: [0.142, 0.05, 0.122], color: BELLY, bones: [2], soft: 0.03, over: 0.004, aux: cloth },
-    { a: [0, 1.575, 0.088], e: [0.098, 0.082, 0.072], color: SKIN, bones: [2], soft: 0.012 },
-    // The fluke, held up behind.
-    { a: [0, 0.96, -0.13], b: [0, 1.0, -0.3], r: [0.082, 0.04], color: BACK, bones: [14, 0], blend: 0.05, soft: 0.05, aux: cloth },
-    { a: [0, 1.0, -0.3], b: [0, 1.09, -0.37], r: [0.04, 0.032], color: BACK, bones: [14], soft: 0.04, aux: cloth },
-    ...[1, -1].map((s) => ({ a: [s * 0.105, 1.125, -0.4], e: [0.135, 0.034, 0.058], color: DEEP, bones: [14], soft: 0.03, aux: cloth })),
+    // The head, for the hood to sit on, and a white collar under the face.
+    { a: [0, 1.57, -0.05], e: [0.17, 0.15, 0.145], color: BACK, bones: [2], soft: 0.04, aux: cloth },
+    { a: [0, 1.468, 0.055], e: [0.15, 0.046, 0.115], color: BELLY, bones: [2], soft: 0.03, over: 0.004, aux: cloth },
+    { a: [0, 1.572, 0.062], e: [0.138, 0.1, 0.1], color: SKIN, bones: [2], soft: 0.012 },
   ];
   SIDE.forEach((s, i) => {
     const k = 3 + i * 5;
@@ -54,7 +90,7 @@ export function riderMesh() {
       { a: s.elbow, b: s.wrist, r: [0.078, 0.066], color: BACK, bones: [k + 1, k], blend: 0.05, soft: 0.035, aux: cloth },
       { a: s.hand, e: [0.062, 0.078, 0.045], color: DEEP, bones: [k + 1], soft: 0.02, aux: cloth },
       { a: [s.hand[0] + w * 0.02, s.hand[1] - 0.07, 0], e: [0.034, 0.05, 0.028], color: DEEP, bones: [k + 1], soft: 0.03, aux: cloth },
-      { a: s.socket, b: s.knee, r: [0.128, 0.114], color: BACK, bones: [k + 2, 0, k + 3], blend: 0.07, soft: 0.05, aux: cloth },
+      { a: s.socket, b: s.knee, r: [0.128, 0.114], color: BACK, bones: [k + 2, 0, k + 3], blend: 0.14, soft: 0.05, aux: cloth },
       { a: s.knee, b: [s.ankle[0], 0.16, 0], r: [0.112, 0.114], color: BACK, bones: [k + 3, k + 2], blend: 0.06, soft: 0.035, aux: cloth },
       { a: [s.ankle[0], 0.1, 0], b: [s.ankle[0], 0.05, 0.02], r: [0.068, 0.064], color: CORAL, bones: [k + 4], soft: 0.02 },
       { a: [s.ankle[0], 0.045, 0.05], e: [0.058, 0.05, 0.125], color: CORAL, bones: [k + 4], soft: 0.03 },
@@ -69,7 +105,7 @@ export function riderMesh() {
     const groove = Math.abs(((p[0] / 0.044 + 50.5) % 1) - 0.5);
     return groove < 0.17 && p[1] < 1.34 ? [196, 200, 201, 0] : [246, 243, 234, 0];
   };
-  return skin(shapes, BIND, [[-0.64, -0.03, -0.46], [0.64, 1.86, 0.29]], 0.0138, pattern);
+  return joined(skin(shapes, HANG, [[-0.82, -0.03, -0.3], [0.82, 1.76, 0.29]], 0.0138, pattern), hoodMesh());
 }
 
 /** What must be sharp and would blur in a skin: eyes, goggles, the line of the mouth. All of it on the head. */
@@ -78,9 +114,9 @@ export function trimMesh() {
   const ball = (x, y, z, r) => b.ball(x, y, z, r, 1.15, 14);
   for (const s of [1, -1]) {
     b.paint(DOT, { gloss: 1 });
-    ball(s * 0.158, 1.7, 0.138, 0.027);
+    ball(s * 0.196, 1.79, 0.145, 0.031);
     b.paint(0xffffff, { gloss: 0.3 });
-    ball(s * 0.164 - 0.006, 1.712, 0.16, 0.0075);
+    ball(s * 0.206, 1.803, 0.168, 0.0085);
   }
   // Goggles: a bowed glass in a frame, and the strap that goes under the hood.
   const bow = (u, v, out) => {
@@ -109,11 +145,11 @@ export function trimMesh() {
   pane(0.84, 0.034, 0.016, LENS, 1);
   b.paint(0xc98f6c);
   b.ball(0, 1.545, 0.172, 0.014, 1.1, 10);
-  // The whale smiles along the edge of its brow.
+  // The whale smiles where its white begins.
   b.paint(DEEP);
   const smile = Array.from({ length: 15 }, (_, i) => {
     const a = (i / 14 - 0.5) * 2.5;
-    return [Math.sin(a) * 0.186, 1.648 + 0.02 * Math.abs(i / 7 - 1) ** 3, 0.062 + Math.cos(a) * 0.15];
+    return [Math.sin(a) * 0.243, 1.712 + 0.03 * Math.abs(i / 7 - 1) ** 3, -0.05 + Math.cos(a) * 0.306];
   });
   b.tube(smile, 0.0055, 6);
   return b.done();
@@ -240,20 +276,19 @@ export class Rider {
     put(1, waist, neck, across);
     put(2, neck, crown, headSide);
 
-    // The fluke swings against every push.
+    // The fluke stands up behind the head and swings against every push.
+    const headFront = cross(headSide, headUp);
     const dv = sub(at.vel, this.lastVel);
     this.lastVel = [...at.vel];
-    const hipUp = norm(sub(waist, hip));
-    const hipAcross = norm(reject(f, hipUp));
-    const hipFront = cross(hipAcross, hipUp);
     if (len(dv) < 8) {
-      this.wag[0].hit(-dot(dv, hipUp) * 0.9);
-      this.wag[1].hit(-dot(dv, hipAcross) * 0.35);
+      this.wag[0].hit(-dot(dv, headUp) * 0.9);
+      this.wag[1].hit(-dot(dv, headSide) * 0.35);
     }
-    const lift = clamp(this.wag[0].update(dt) + 0.05 * Math.sin(t * (2 + speed * 0.3)) * ride, -0.2, 0.25);
-    const sway = clamp(this.wag[1].update(dt) + 0.03 * Math.sin(t * 1.3), -0.2, 0.2);
-    const stem = mad(mad(hip, hipUp, 0.03), hipFront, -0.13);
-    put(14, stem, add(mad(mad(stem, hipUp, 0.13 + lift), hipFront, -0.24), mul(hipAcross, sway)), hipAcross);
+    const lift = 0.85 + clamp(this.wag[0].update(dt) * 2 + 0.12 * Math.sin(t * (2 + speed * 0.3)) * ride, -0.4, 0.4);
+    const sway = clamp(this.wag[1].update(dt) + 0.05 * Math.sin(t * 1.3), -0.3, 0.3);
+    const [root] = BIND[14];
+    const stem = mad(mad(neck, headUp, root[1] - J.neck[1]), headFront, root[2]);
+    put(14, stem, add(mad(mad(stem, headUp, Math.sin(lift)), headFront, -Math.cos(lift)), mul(headSide, sway)), headSide);
 
     const gustArm = Math.sin(t * 2.1) * 0.03 * ride + shake * Math.sin(t * 13) * 0.2;
     [0, 1].forEach((i) => {
@@ -266,7 +301,7 @@ export class Rider {
       const out = add(shoulder, add(mul(across, s * (0.34 + 0.05 * Math.abs(k.lean))), add(mul(chestFwd, 0.2 - crouch * 0.04), mul(up, -0.22 + gustArm * s - inner * 0.2 + Math.abs(k.lean) * 0.12))));
       const wide = add(shoulder, add(mul(across, s * 0.43), add(mul(up, 0.06 + 0.1 * Math.sin(t * 5 + i * 2)), mul(chestFwd, 0.08))));
       const lap = add(mad(hip, up, 0.12), add(mul(chestFwd, 0.3), mul(across, s * 0.13)));
-      const high = add(shoulder, add(mul(up, 0.45), mul(across, s * 0.16)));
+      const high = add(shoulder, add(mul(up, 0.42), mul(across, s * 0.27)));
       let hand = mix3(rest, out, ride);
       // At the top one hand goes to the goggles now and then.
       const peek = i ? smooth(0.55, 0.85, Math.sin(t * 0.32 + 0.4)) * k.stand : 0;
@@ -316,7 +351,7 @@ export class Rider {
 
     this.origin = at.pos;
     this.hip = hip;
-    this.spout = mad(neck, headUp, 0.42);
+    this.spout = mad(neck, headUp, 0.6);
     this.mouth = mad(mad(neck, headUp, 0.13), gaze, 0.2);
     this.board = { at: board, nose, deck, toe };
     return this;

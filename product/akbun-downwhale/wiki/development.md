@@ -21,6 +21,7 @@ What the other tests hold:
 
 - `camera.test.js` films whole rides and fails when the picture jumps, turns too fast, passes through the rider or loses the rider at the side of a phone
 - `tricks.test.js` measures that each grab reaches the board, and what a hold and a late release do
+- `suit.test.js` looks at the rider from outside in every pose: a broad fluke over the head, a round trunk, and no cloth stretched between the limbs
 - `quality.test.js` counts the bytes sent to a make-believe graphics card, and replays pages that were ended, power saving and turned phones
 - `main.test.js`, `loss.test.js` and `start.test.js` run `main.js` in a make-believe page from `testkit/`: the whole evening, the picture lost at any moment, and starting after a failure
 - `controls.test.js` covers fingers, resolution and the camera's opening and standing still

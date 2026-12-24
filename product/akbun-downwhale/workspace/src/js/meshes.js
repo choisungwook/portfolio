@@ -3,7 +3,7 @@
 import { TAU, add, clamp, cross, dot, len, lerp, mad, mul, noise2, noise3, norm, rng, sub } from './math.js';
 import { VERTEX_BYTES } from './gl.js';
 
-const hex = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+export const hex = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
 
 export class Builder {
   constructor() {

@@ -15,7 +15,7 @@ One page, plain ES modules, WebGL2 and Web Audio used directly.
 | `js/body.js` | `Stance` reads a stance from 64 by 48 pictures; `Body` owns the camera | only `Body` |
 | `js/light.js` | Sun, sky, haze and exposure for a place on the way down | no |
 | `js/meshes.js` | All shapes and textures; `skin()` wraps distance fields in a smooth skin with bone weights | no |
-| `js/rider.js` | The rider in the whale suit: mesh and pose. Also the penguin and the gull | no |
+| `js/rider.js` | The rider in the whale suit with a whale for a hood: mesh and pose. Also the penguin and the gull | no |
 | `js/shaders.js` | All GLSL. `AIR` (sky, haze, cloud) and `LIT` (shadows, lamps) are shared by every surface | no |
 | `js/gl.js`, `js/render.js` | WebGL helpers, and the passes of one frame | yes |
 | `js/snow.js` | Tracks in the snow and flying powder | no |
