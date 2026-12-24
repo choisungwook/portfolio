@@ -19,6 +19,7 @@
 <link rel="modulepreload" href="js/journey.js">
 <link rel="modulepreload" href="js/main.js">
 <link rel="modulepreload" href="js/math.js">
+<link rel="modulepreload" href="js/narrator.js">
 <link rel="modulepreload" href="js/pace.js">
 <link rel="modulepreload" href="js/render.js">
 <link rel="modulepreload" href="js/shaders.js">
@@ -64,6 +65,8 @@ kbd { font: inherit; font-size: .86em; display: inline-block; min-width: 1.5em; 
 
 #line { position: fixed; left: 50%; bottom: calc(var(--bottom) + 9vh); transform: translate(-50%, 6px); margin: 0; width: max-content; max-width: min(34em, calc(100vw - 48px)); text-align: center; font-size: clamp(16px, 2.2vmin, 20px); line-height: 1.6; pointer-events: none; opacity: 0; transition: opacity .8s, transform .8s; text-shadow: 0 0 14px #000, 0 0 4px #000a; word-break: keep-all; text-wrap: balance; }
 #line.on { opacity: 1; transform: translate(-50%, 0); }
+#line.voice { font-family: "New York", "Iowan Old Style", Palatino, "Times New Roman", "Apple SD Gothic Neo", serif; font-style: italic; color: #cdd8ff; }
+#line.voice:lang(ko) { font-style: normal; }
 
 #shells span { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; font: 13px/1 "New York", "Iowan Old Style", Palatino, "Times New Roman", serif; color: #cdd8ff; text-shadow: 0 0 6px #000; font-variant-numeric: tabular-nums; }
 #halo { position: fixed; left: calc(-1 * var(--r, 50px)); top: calc(-1 * var(--r, 50px)); width: calc(2 * var(--r, 50px)); height: calc(2 * var(--r, 50px)); box-sizing: border-box; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .9s; }

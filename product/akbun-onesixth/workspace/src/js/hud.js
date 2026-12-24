@@ -56,6 +56,7 @@ export class Hud {
         this.said = key;
         this.wait = 0;
         if (key) {
+          this.line.classList.toggle('voice', key.startsWith('voice.'));
           this.line.innerHTML = spell(this.w[key], this.touch);
           this.line.classList.add('on');
         }

@@ -20,9 +20,23 @@ python3 .github/scripts/verify.py product/akbun-onesixth
 | `journey.test.js` | Gravity, landing from any side, strides, ring, launch or random input go wrong |
 | `camera.test.js` | The camera jumps, jerks or touches the ground anywhere in the loop |
 | `budget.test.js` | The page needs more memory, triangles or dots than a phone can bear, or a frame makes buffers |
+| `narrator.test.js` | A line comes at the wrong time or over another, or script, recordings and words on the screen differ |
 | `page.test.js` | A hint, an id or a translation is missing, the formula does not show, or a module is not preloaded |
 
 `test/pilot.js` plays the whole loop by itself. Nothing in node compiles GLSL, so open the page after changing `shaders.js`; a failed program names itself on the waiting screen.
+
+## Record the narration
+
+`voice/lines.json` holds the voice, and for each line the words, the mood and the seed. Recording needs a Mac with Apple silicon, about 7 GB of free memory, `ffmpeg` and [uv](https://docs.astral.sh/uv/). The model (3 GB) is fetched the first time.
+
+Record two lines again; without names, all ten:
+
+```bash
+cd product/akbun-onesixth/workspace/voice
+uv run --no-project --python 3.12 --with mlx-audio==0.6.13 --with soundfile --with numpy python speak.py open run
+```
+
+Change the words in `src/js/words.js` and the length in `src/js/narrator.js` too; the tests compare them. The model invents the voice anew for every line, so listen to all ten in a row afterwards. Another seed gives another reading.
 
 ## Look at one place
 
@@ -77,4 +91,4 @@ cd product/akbun-onesixth/workspace && npx wrangler@4 deploy --dry-run
 
 ### Cost
 
-The page runs in the visitor's browser. Cloudflare only sends the files, about 60 KB compressed on a first visit, and nothing afterwards. Requests for static files are free and unlimited on the free plan. Adding a Worker script would change that, because its requests count against a daily limit.
+The page runs in the visitor's browser. Cloudflare only sends the files, about 70 KB compressed for the page and 330 KB for the voice on a first visit, and little afterwards. Requests for static files are free and unlimited on the free plan. Adding a Worker script would change that, because its requests count against a daily limit.

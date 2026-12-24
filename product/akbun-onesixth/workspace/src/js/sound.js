@@ -1,11 +1,15 @@
 // No air, no sound: only what comes through the suit. Breath, a fan, the boots, and very far away a tone.
 
-import { clamp, lerp, rng } from './math.js';
+import { clamp, ease, lerp, rng } from './math.js';
 
 export class Sound {
   constructor() {
     this.on = true;
     this.ctx = null;
+    this.lines = {}; // the voice, still packed: unpacked, all of it would be 10 MB
+    this.learning = false;
+    this.saying = null;
+    this.hushed = 0; // 0..1, how far the rest steps back for the voice
   }
 
   /** Browsers want a touch or a key first. */
@@ -27,6 +31,9 @@ export class Sound {
     this.low = this.hiss('lowpass', 95, 0.5); // the push, felt more than heard
     this.fan = this.hum(118, 0.0035);
     this.deep = [this.hum(49, 0), this.hum(73.6, 0), this.hum(98.3, 0)]; // the Moon, coming nearer
+    this.voice = c.createGain();
+    this.voice.gain.value = 0.85;
+    this.voice.connect(this.out);
     this.breath = 0;
     this.wake();
   }
@@ -68,13 +75,56 @@ export class Sound {
     const t = this.ctx.currentTime, to = (p, x, k = 0.12) => p.setTargetAtTime(x, t, k);
     this.breath = (this.breath + dt * lerp(0.19, 0.42, effort)) % 1;
     const b = this.breath, inn = Math.max(0, Math.sin((b / 0.42) * Math.PI)) * (b < 0.42), out = Math.max(0, Math.sin(((b - 0.48) / 0.46) * Math.PI)) * (b > 0.48 && b < 0.94);
-    const loud = lerp(0.011, 0.03, effort) * lerp(1, 1.5, alone);
+    this.hushed += ((this.saying ? 1 : 0) - this.hushed) * ease(2.5, dt);
+    const rest = 1 - 0.55 * this.hushed, loud = lerp(0.011, 0.03, effort) * lerp(1, 1.5, alone) * rest;
     to(this.air.g.gain, (inn * 0.8 + out) * loud, 0.06);
     to(this.air.f.frequency, inn ? 1250 : 620, 0.1);
-    to(this.low.g.gain, thrust * 0.34, 0.18);
+    to(this.low.g.gain, thrust * 0.34 * rest, 0.18);
     this.deep.forEach((d, i) => {
       to(d.g.gain, near * [0.045, 0.02, 0.012][i] * (0.7 + 0.3 * Math.sin(t * (0.13 + i * 0.07))), 1.2);
     });
+  }
+
+  /**
+   * Fetches the recordings that are not here yet, one after another. A line that does not arrive is only read,
+   * not heard. Ask again after a connection was lost.
+   */
+  async learn(names) {
+    if (this.learning) return;
+    this.learning = true;
+    for (const name of names) {
+      if (this.lines[name]) continue;
+      try {
+        const r = await fetch(`voice/${name}.mp3`);
+        if (r.ok) this.lines[name] = await r.arrayBuffer();
+      } catch {
+        break; // no connection: leave it for now
+      }
+    }
+    this.learning = false;
+  }
+  async speak(name) {
+    const c = this.ctx, packed = this.lines[name];
+    this.silence();
+    if (c?.state !== 'running' || !packed) return;
+    const s = c.createBufferSource();
+    this.saying = s;
+    s.onended = () => {
+      if (this.saying === s) this.saying = null;
+    };
+    try {
+      s.buffer = await c.decodeAudioData(packed.slice(0)); // it takes the bytes away
+    } catch {
+      return s.onended();
+    }
+    if (this.saying !== s) return; // something else began meanwhile
+    s.connect(this.voice);
+    s.start();
+  }
+  silence() {
+    const s = this.saying;
+    this.saying = null;
+    if (s?.buffer) s.stop();
   }
 
   /** Boots on the ground, heard through the legs. */

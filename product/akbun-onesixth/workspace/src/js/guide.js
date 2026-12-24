@@ -1,7 +1,7 @@
 // Which one sentence helps now, if any. Most of the time none does, and the dark stays empty.
 
 import { RING } from './ground.js';
-import { EDGE, HOLD } from './journey.js';
+import { EDGE } from './journey.js';
 import { clamp, dot, ease, len, smooth } from './math.js';
 import { nearness } from './camera.js';
 
@@ -32,14 +32,13 @@ export class Guide {
       if (hand.push) this.pushed += dt;
       if (hand.turn || hand.tip || hand.turned || hand.tipped) this.turned += dt;
       if (len(j.pos) > EDGE * 0.97) return 'edge';
-      if (j.launches && j.since < 9) return j.since > 2 ? 'after' : '';
       if (j.launches) return '';
       if (this.pushed < 1.4) return j.since > 1.5 ? 'push' : '';
       const ahead = -dot(j.fwd, j.pos) / len(j.pos);
       if (ahead < 0.8 || (this.turned < 0.6 && this.spent.turn < 5)) return 'turn';
       return '';
     }
-    if (j.mode === 'fall') return j.r > HOLD * 0.8 ? 'fall' : '';
+    if (j.mode === 'fall') return '';
     if (j.mode === 'launch') return j.since > 5 && j.since < 11 ? 'back' : '';
     this.on += dt;
     if (j.charge >= 1) return 'let';
