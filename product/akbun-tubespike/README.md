@@ -10,8 +10,8 @@ The name leaves out "YouTube" on purpose: the YouTube branding guidelines forbid
 |---|---|
 | Spike | Views divided by the median views of the channel's other recent uploads. Shown from 2 times and 5,000 views |
 | Period | Uploaded within 1, 2, 3, 7, 14 or 30 days |
-| Field | 14 fields, each with the number of videos it would show |
-| Format | Regular videos and Shorts are compared and listed separately |
+| Field | 15 fields in a menu, each with the number of videos it would show |
+| Format | Regular videos and Shorts are compared separately, and listed together or one at a time |
 | Sort | By spike, by views or newest first |
 | List | One video per row, 7 per page |
 | Sharing | The filters are kept in the URL |

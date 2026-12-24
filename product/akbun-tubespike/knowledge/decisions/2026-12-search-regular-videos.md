@@ -14,4 +14,4 @@ The search asks for videos of 4 to 20 minutes (`videoDuration: medium`). Shorts 
 
 - The first two fields collected without a length had 11 regular videos and 56 Shorts. Results are ordered by views, where Shorts are ahead, and a channel with few regular uploads has no usual to compare with.
 - Searching once per length would double the searches to 96 a day, close to the limit of 100.
-- The cost is that channels that only post Shorts are hardly found.
+- The cost is that channels that only post Shorts, or only videos over 20 minutes, are hardly found.

@@ -36,7 +36,7 @@ export const fakeFetch = (now, calls = []) => async (input) => {
   const params = url.searchParams;
   const ids = (params.get('id') ?? '').split(',');
   const items = {
-    search: () => Array.from({ length: 50 }, (_, i) => ({ snippet: { channelId: `UC${hash(params.get('q'))}x${i}` } })),
+    search: () => Array.from({ length: 50 }, (_, i) => ({ snippet: { channelId: `UC${hash(params.get('q'))}x${i}`, title: '샘플 영상' } })),
     channels: () => ids.map((id) => ({ contentDetails: { relatedPlaylists: { uploads: id.replace('UC', 'UU') } } })),
     playlistItems: () =>
       Array.from({ length: AGES.length }, (_, i) => ({

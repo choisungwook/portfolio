@@ -10,6 +10,16 @@ export const RULES = {
   perFilter: 12, // videos kept for each period and format
 };
 
+/**
+ * Whether a title is written in Korean. Channels abroad fill titles with Korean hashtags to reach more viewers,
+ * so Hangul counts only outside hashtags. A tag cut by a space leaves a scrap, hence the share.
+ */
+export function isKoreanTitle(title) {
+  const count = (text) => text.match(/[가-힣]/g)?.length ?? 0;
+  const written = count(title.replace(/#\s*[^\s#]*/g, ' '));
+  return written >= 2 && written * 10 >= count(title);
+}
+
 export function median(numbers) {
   const sorted = [...numbers].sort((a, b) => a - b);
   const middle = sorted.length >> 1;
@@ -61,7 +71,7 @@ export function findSpikes(videos, now) {
   const longest = Math.max(...PERIODS.map((period) => period.days));
   const byChannel = Map.groupBy(videos, (video) => video.channelId);
   const spikes = videos
-    .filter((video) => video.views >= RULES.minViews && isWithin(video, longest, now) && /[가-힣]/.test(video.title))
+    .filter((video) => video.views >= RULES.minViews && isWithin(video, longest, now) && isKoreanTitle(video.title))
     .map((video) => ({ ...video, baseline: baselineOf(video, byChannel.get(video.channelId), now) }))
     .filter((video) => video.baseline > 0 && ratioOf(video) >= RULES.minRatio)
     .sort((a, b) => ratioOf(b) - ratioOf(a));

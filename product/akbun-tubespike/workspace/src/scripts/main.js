@@ -4,7 +4,7 @@ const PER_PAGE = 7;
 const $ = (id) => document.getElementById(id);
 const form = $('filters');
 const fields = $('fields');
-const wide = matchMedia('(min-width: 801px)');
+const narrow = matchMedia('(max-width: 800px)'); // same width as in global.css
 
 let board = null;
 let page = Math.max(1, Math.floor(Number(new URLSearchParams(location.search).get('page'))) || 1);
@@ -27,8 +27,19 @@ function restoreFilters() {
 
 /** The fields are a side menu on a wide screen and a closed menu on a narrow one. */
 function fitFields() {
-  fields.open = wide.matches;
-  fields.querySelector('summary').tabIndex = wide.matches ? -1 : 0;
+  const summary = fields.querySelector('summary');
+  fields.open = !narrow.matches;
+  summary.tabIndex = narrow.matches ? 0 : -1;
+  summary.ariaHidden = narrow.matches ? null : 'true';
+}
+
+/** Closes the menu after a choice. Arrow keys also choose, but they must not close it at every step. */
+function closeFields(event) {
+  const chosen = event.type === 'keydown' ? event.key === 'Enter' : event.detail > 0;
+  if (!chosen || !narrow.matches || event.target.name !== 'category') return;
+  if (event.type === 'keydown') event.preventDefault(); // or the same Enter opens the menu again
+  fields.open = false;
+  fields.querySelector('summary').focus();
 }
 
 function createCard(video, now) {
@@ -124,19 +135,17 @@ function showField() {
   $('field').textContent = form.querySelector('[name=category]:checked + span').firstChild.data.trim();
 }
 
-form.addEventListener('change', ({ target }) => {
+form.addEventListener('change', () => {
   showField();
-  if (target.name === 'category' && !wide.matches) {
-    fields.open = false;
-    fields.querySelector('summary').focus();
-  }
   page = 1;
   saveUrl();
   if (board) render();
 });
 form.addEventListener('submit', (event) => event.preventDefault());
-fields.querySelector('summary').addEventListener('click', (event) => wide.matches && event.preventDefault());
-wide.addEventListener('change', fitFields);
+fields.querySelector('summary').addEventListener('click', (event) => narrow.matches || event.preventDefault());
+fields.addEventListener('click', closeFields);
+fields.addEventListener('keydown', closeFields);
+narrow.addEventListener('change', fitFields);
 $('retry').addEventListener('click', load);
 
 fitFields();

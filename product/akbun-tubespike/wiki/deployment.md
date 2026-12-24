@@ -92,7 +92,7 @@ In the Security rules of the `akbun.com` domain, add a rate limiting rule per IP
 
 1. The site opens. An empty list is normal at first.
 2. Within about an hour, Settings, Trigger Events, View events shows a successful cron run. A new cron can take 15 minutes to start and 30 minutes to appear there.
-3. One field has videos after the first run, and all 14 after about 7 hours.
+3. One field has videos after the first run, and all 15 after about 7.5 hours.
 4. After the second deployment, Storage still shows one KV namespace for this Worker.
 
 ## When something goes wrong

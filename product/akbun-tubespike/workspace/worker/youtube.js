@@ -1,5 +1,7 @@
 // The only file that talks to YouTube, through the official Data API v3.
 // `fields` trims every response to what is used, which keeps a run inside the 10 ms of CPU on Workers Free.
+import { isKoreanTitle } from './spike.js';
+
 const API = 'https://www.googleapis.com/youtube/v3/';
 const BATCH = 50; // most ids the API takes in one call
 
@@ -39,9 +41,9 @@ export function createYoutube({ key, referer, fetch = globalThis.fetch.bind(glob
         relevanceLanguage: 'ko',
         publishedAfter,
         maxResults: 50,
-        fields: 'items(snippet/channelId)',
+        fields: 'items(snippet(channelId,title))',
       });
-      return [...new Set(items.map((item) => item.snippet.channelId))];
+      return [...new Set(items.filter((item) => isKoreanTitle(item.snippet.title)).map((item) => item.snippet.channelId))];
     },
 
     /** Uploads playlist id of up to 50 channels. */
