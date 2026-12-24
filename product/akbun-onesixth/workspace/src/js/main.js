@@ -29,6 +29,7 @@ const dust = new Dust(ground);
 const suit = new Suit();
 const longing = new Longing();
 const sound = new Sound();
+sound.frail = phone;
 const pace = new Pace();
 const fingers = new Fingers();
 const hand = hands();

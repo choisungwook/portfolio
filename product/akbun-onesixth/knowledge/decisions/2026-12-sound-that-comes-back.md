@@ -15,7 +15,7 @@ sources:
 
 ## 결정
 
-After every return the sound is stopped and started, and once more at the next touch. When its clock stands, the next touch closes it and opens a new one. The sound button opens a new one too.
+After every return to a phone the sound is stopped and started, and once more at the next touch. A computer, which does not lose it, only starts it. When its clock stands, the next touch closes it and opens a new one. After a return the sound button opens a new one too.
 
 ## 이유
 

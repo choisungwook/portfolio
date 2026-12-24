@@ -178,7 +178,7 @@ export class Hud {
     // Out in space at the left, where it hides neither the Moon nor the way; then beside the traveller. Above on a
     // narrow page.
     sub(D, j.pos, cam.eye);
-    const [x, y] = this.project(D, cam, lens, w, h), narrow = w < 700, away = j.mode === 'drift';
+    const [x, y] = this.project(D, cam, lens, w, h), narrow = w < 700 && h > w, away = j.mode === 'drift';
     const tx = narrow ? w * 0.5 - 118 : away ? Math.max(24, w * 0.055) : clamp(x + w * 0.09 + 40, w * 0.52, w - 330), ty = narrow ? Math.max(76, h * 0.13) : away ? Math.max(76, h * 0.14) : clamp(y - h * 0.24, 80, Math.max(80, h - 470));
     const k = this.lx === null ? 1 : ease(1.6, dt);
     this.lx = this.lx === null ? tx : this.lx + (tx - this.lx) * k;

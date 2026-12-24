@@ -54,7 +54,7 @@ A push shows in four ways: the traveller moves off ahead of the camera, the angl
 
 ## Sound that comes back
 
-Safari on an iPhone may leave the sound of a page dead after a visit to another app, while its state says `running`. `Sound.back()` therefore stops and starts it, tries once more after a quarter of a second and once more at the next touch. If its clock stands after a second, `Sound.touch()` closes it and opens a new one. Switching the sound on again always opens a new one, because silence with a running clock cannot be seen from the page.
+Safari on an iPhone may leave the sound of a page dead after a visit to another app, while its state says `running`. On a phone `Sound.back()` therefore stops and starts it, tries once more after a quarter of a second and once more at the next touch; a computer only starts it. If its clock stands after a second, `Sound.touch()` closes it and opens a new one. Switching the sound on again after a return opens a new one, because silence with a running clock cannot be seen from the page.
 
 ## One frame
 

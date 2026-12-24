@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { Sound } from '../src/js/sound.js';
 
 /** A stage with a clock of its own, and AudioContexts that can be broken. */
-function stage(t) {
+function stage(t, frail = true) {
   const made = [], timers = [];
   let now = 0;
   const param = () => ({ value: 0, setTargetAtTime() {}, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} });
@@ -39,6 +39,10 @@ function stage(t) {
       this.calls.push('resume');
       if (this.fault === 'never answers' || this.fault === 'deaf') return new Promise(() => {});
       if (this.fault === 'half') this.fault = '';
+      if (this.fault === 'slow') {
+        timers.push([now + this.slow, () => this.say('running')]);
+        return new Promise(() => {});
+      }
       if (this.fault === 'answers late') {
         this.fault = 'answers the second time';
         return Promise.reject(new Error('interrupted'));
@@ -69,6 +73,7 @@ function stage(t) {
     for (const x of timers.splice(0).sort((a, b) => a[0] - b[0])) x[0] <= now ? x[1]() : timers.push(x);
   };
   const s = new Sound();
+  s.frail = frail;
   s.start();
   wait(5000);
   return { s, made, wait, get now() { return made.at(-1); } };
@@ -151,8 +156,43 @@ test('while the page is hidden nothing wakes it', (t) => {
   assert.equal(st.made.length, 1);
 });
 
-test('switching the sound off and on makes a new one, for a silence that cannot be seen', (t) => {
+test('hidden again while a start is under way, it stays silent', (t) => {
   const st = stage(t);
+  away(st, (c) => Object.assign(c, { fault: 'slow', slow: 60 }));
+  st.wait(20);
+  st.s.sleep();
+  st.wait(1500);
+  assert.equal(st.now.state, 'suspended');
+});
+
+test('a sound that comes back late is not cut off by the next touch', (t) => {
+  const st = stage(t);
+  away(st, (c) => Object.assign(c, { fault: 'slow', slow: 1300 }));
+  st.wait(1100);
+  st.wait(300);
+  st.now.fault = '';
+  st.wait(3000);
+  st.s.touch();
+  assert.equal(st.made.length, 1);
+});
+
+test('on a computer another tab costs nothing: no stop, no second start', (t) => {
+  const st = stage(t, false);
+  away(st, () => {});
+  st.wait(2000);
+  assert.ok(st.now.heard);
+  st.now.calls.length = 0;
+  st.s.touch();
+  assert.deepEqual(st.now.calls, []);
+});
+
+test('switching the sound off and on after coming back makes a new one, for a silence that cannot be seen', (t) => {
+  const st = stage(t);
+  st.s.set(false);
+  st.s.set(true);
+  assert.equal(st.made.length, 1, 'nothing has happened to it, and a line may be speaking');
+  away(st, () => {});
+  st.wait(2000);
   st.now.fault = 'mute';
   st.s.set(false);
   assert.equal(st.made.length, 1);

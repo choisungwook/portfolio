@@ -105,10 +105,10 @@ export function moment(want, j, t, reach) {
   want[HIGH] += 0.004 * Math.sin(t * 1.4);
   want[LOOK] = 0.24 * Math.sin(t * 0.21) * (1 - run);
   // Out of the sky the knees take the blow, and the body takes its time to stand up.
-  const down = j.strides ? 0 : 1 - smooth(0.5, 2.1, j.since);
+  const fresh = j.strides === (j.trodden ?? 0), down = fresh ? 1 - smooth(0.5, 2.1, j.since) : 0;
   mix(want, P.crouch, j.squat * (1 - down));
   mix(want, P.absorb, down * smooth(-0.04, 0.2, j.since));
-  return j.strides ? 10 : 4 + 6 * smooth(1.2, 2.4, j.since); // the arms sink after the boots have met the ground
+  return !fresh ? 10 : 4 + 6 * smooth(1.2, 2.4, j.since); // the arms sink after the boots have met the ground
 }
 
 /** Both hands at work with the flag. */

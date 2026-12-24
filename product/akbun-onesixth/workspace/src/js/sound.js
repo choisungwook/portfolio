@@ -7,6 +7,8 @@ export class Sound {
     this.on = true;
     this.ctx = null;
     this.asleep = this.doubt = this.dead = false; // put to sleep by the page; may be silent; is silent
+    this.frail = false; // a phone, whose sound may break
+    this.shaken = false; // it was stopped by something since it was made
     this.lines = {}; // the voice, still packed: unpacked, all of it would be 10 MB
     this.learning = false;
     this.saying = null;
@@ -18,23 +20,24 @@ export class Sound {
     if (this.ctx) return this.touch();
     this.open();
   }
-  open() {
+  open(fade = 1.5) {
     const C = window.AudioContext ?? window.webkitAudioContext;
     if (!C) return;
     const c = new C();
     this.ctx = c;
     this.saying = null;
-    this.asleep = this.doubt = this.dead = this.stopping = false;
+    this.asleep = this.doubt = this.dead = this.stopping = this.shaken = false;
     c.onstatechange = () => {
+      if (c === this.ctx && this.asleep && c.state === 'running') return this.sleep(); // a start that was still under way
       // Stopped, and not from here: a telephone call and the like. It may come back silent.
       const own = this.stopping && c.state === 'suspended';
       if (own) this.stopping = false;
-      else if (c === this.ctx && !this.asleep && c.state !== 'running') this.doubt = true;
+      else if (c === this.ctx && !this.asleep && c.state !== 'running') this.doubt = this.shaken = true;
     };
     this.out = c.createGain();
     this.out.gain.value = 0;
     this.out.connect(c.destination);
-    this.out.gain.setTargetAtTime(this.on ? 0.9 : 0, c.currentTime, 1.5);
+    this.out.gain.setTargetAtTime(this.on ? 0.9 : 0, c.currentTime, fade);
     if (this.noise?.sampleRate !== c.sampleRate) this.noise = this.murmur(c);
     this.air = this.hiss('bandpass', 900, 0.8);
     this.low = this.hiss('lowpass', 95, 0.5); // the push, felt more than heard
@@ -57,22 +60,23 @@ export class Sound {
   /** Nobody looks: no sound. */
   sleep() {
     this.asleep = true;
-    if (this.ctx?.state === 'running') this.ctx.suspend().catch(() => {});
+    if (this.ctx && this.ctx.state !== 'closed') this.ctx.suspend().catch(() => {});
   }
   /**
    * Back from another app. Safari on an iPhone may say "running" and stay silent, or stay "interrupted", or
    * never answer resume(). So nothing it says is believed: it is stopped and started, now, once more a moment later,
-   * and once more at the next touch. If its clock then still stands, the next touch makes a new one.
+   * and on a phone once more at the next touch. If its clock then still stands, the next touch makes a new one.
    */
   back() {
     if (!this.ctx) return;
     this.asleep = false;
-    this.doubt = true;
+    this.shaken = true;
+    this.doubt = this.frail;
     this.shake();
   }
   shake() {
     const c = this.ctx, from = c.currentTime;
-    if (c.state === 'running') {
+    if (c.state === 'running' && this.frail) {
       this.stopping = true;
       c.suspend().catch(() => {});
     }
@@ -81,32 +85,36 @@ export class Sound {
       if (c === this.ctx && !this.asleep) c.resume().catch(() => {});
     }, 250);
     setTimeout(() => {
-      if (c === this.ctx && !this.asleep && (c.state !== 'running' || c.currentTime <= from)) this.dead = true;
+      if (c === this.ctx && !this.asleep && (c.state !== 'running' || c.currentTime <= from)) {
+        this.dead = true;
+        this.stood = c.currentTime;
+      }
     }, 1000);
   }
   /** A key, or a finger that goes up: only then a browser lets sound begin. */
   touch() {
     const c = this.ctx;
     if (!c || this.asleep) return;
+    if (this.dead && c.state === 'running' && c.currentTime > this.stood) this.dead = false; // only late
     if (this.dead) return this.renew();
     if (this.doubt) {
       this.doubt = false;
       this.shake();
     } else if (c.state !== 'running') c.resume().catch(() => {});
   }
-  renew() {
+  renew(fade) {
     const old = this.ctx;
     this.silence();
     old.onstatechange = null;
     old.close?.()?.catch?.(() => {});
-    this.open();
+    this.open(fade);
   }
   set(on) {
-    // Silence with a clock that runs cannot be seen from here. Someone who switches the sound on again may be
-    // hearing none, so that makes a new one.
-    const again = on && !this.on;
+    // Silence with a clock that runs cannot be seen from here. Someone who comes back and switches the sound on
+    // again may be hearing none, so that makes a new one.
+    const again = on && !this.on && this.shaken;
     this.on = on;
-    if (again && this.ctx) this.renew();
+    if (again && this.ctx) this.renew(0.3);
     else if (this.ctx) this.out.gain.setTargetAtTime(on ? 0.9 : 0, this.ctx.currentTime, 0.15);
   }
 

@@ -76,6 +76,7 @@ export class Journey {
     this.wish = 0; // seconds for which the wish for the flag still counts
     this.slowing = 0;
     this.landings = 0;
+    this.trodden = 0; // strides before the last landing
     this.launches = 0;
     this.mark.on = false;
     this.measure();
@@ -205,6 +206,7 @@ export class Journey {
     norm(A, this.pos);
     const hit = -dot(this.vel, A);
     this.landings++;
+    this.trodden = this.strides;
     this.flow = this.good = 0;
     this.touch(hit);
     this.enter('moon');
