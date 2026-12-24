@@ -75,7 +75,7 @@ test('the page says something before any other file is here', () => {
 
 test('a key held on the title pushes at once, and the menu keeps its hands off the game', () => {
   const main = readFileSync(new URL('../src/js/main.js', import.meta.url), 'utf8');
-  assert.match(main, /if \(e\.repeat && !title\) return;\n {2}if \(title\) begin\(\);[^\n]*\n {2}if \(title\) return;\n {2}sound\.wake\(\);\n {2}if \(KEYS\[e\.code\]\) held\.add/);
+  assert.match(main, /if \(e\.repeat && !title\) return;\n {2}if \(title\) begin\(\);[^\n]*\n {2}if \(title\) return;\n {2}sound\.touch\(\);\n {2}if \(KEYS\[e\.code\]\) held\.add/);
   assert.match(main, /localStorage\.setItem\('onesixth\.lang', lang\)/);
 });
 
@@ -121,12 +121,13 @@ test('no hint nags: the way ahead silences one, and time the others', () => {
   assert.ok(seen.light > 5 && seen.light < 15, `light for ${seen.light} s`);
 });
 
-test('the formula is on the screen while the Moon pulls you in, and gone once you run', () => {
+test('the formula is on the screen from the first seconds, and makes room once you run', () => {
   const guide = new Guide();
   let falling = 0;
   const j = play(160, {
-    each: (t, cam, j) => {
+    each: (t, _, j) => {
       guide.teach(j, 1 / 60);
+      if (t > 6 && j.mode !== 'moon') assert.ok(guide.lesson.law > 0.95 && guide.lesson.draw > 0.99, `hardly there at ${t.toFixed(0)} s`);
       if (j.mode === 'fall' && j.since > 5) falling = guide.lesson.law;
       return !(j.mode === 'moon' && j.since > 14);
     },

@@ -2,7 +2,7 @@
 
 One Sixth is a walk to the Moon, alone, in the browser. You drift through space with nothing under you, until the Moon takes hold and sets you down. There you run in long bounds at a sixth of your weight, plant your flag, and leave from a ring of lamps with one great leap. Then you drift again.
 
-A quiet voice speaks ten short lines on the way, in English, with the words on the screen in Korean, English, Japanese or Chinese.
+A quiet voice speaks eleven short lines on the way, in English, with the words on the screen in Korean, English, Japanese or Chinese.
 
 There is no library, image or font: every shape, texture and sound but the voice is computed by the page. The voice was recorded ahead with a speech model.
 

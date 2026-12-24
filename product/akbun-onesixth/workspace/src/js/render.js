@@ -150,7 +150,8 @@ export class Renderer {
     bag.uGlare = 1;
     norm(A, j.pos);
     bag.uUpward.set(A);
-    bag.uGround = (1 - smooth(20, 700, j.alt)) * smooth(-0.05, 0.2, dot(A, SUN));
+    // The bright ground fills half the sky for a long way up, and lights the back that the Sun does not see.
+    bag.uGround = (1 - 0.4 * smooth(20, 700, j.alt) - 0.6 * smooth(700, 6000, j.alt)) * smooth(-0.05, 0.2, dot(A, SUN));
     bag.uLamp = suit.lamp;
     this.shadow(s);
 
@@ -483,15 +484,16 @@ export class Renderer {
       bag.uDot = dot_ * 7;
       p.streaks.use(bag);
       draw(gl, this.motes);
-      if (dust.gas) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.puffs.vbo);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, dust.puffs);
-        bag.uSolid = 0;
-        bag.uTint = GAS;
-        bag.uDot = dot_ * 44;
-        p.specks.use(bag);
-        draw(gl, this.puffs);
-      }
+    }
+    if (dust.gas) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.puffs.vbo);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, dust.puffs);
+      bag.uFrom.set(sub(B, cam.eye, j.pos));
+      bag.uSolid = 0;
+      bag.uTint = GAS;
+      bag.uDot = dot_ * 44;
+      p.specks.use(bag);
+      draw(gl, this.puffs);
     }
     bag.uDot = dot_;
   }
