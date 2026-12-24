@@ -4,7 +4,7 @@ One Sixth is a walk to the Moon, alone, in the browser. You drift through space 
 
 A quiet voice speaks eleven short lines on the way, in English, with the words on the screen in Korean, English, Japanese or Chinese.
 
-There is no library, image or font: every shape, texture and sound but the voice is computed by the page. The voice was recorded ahead with a speech model.
+There is no library or font, and no image but the one that chat apps show for a link: every shape, texture and sound but the voice is computed by the page. The voice was recorded ahead with a speech model.
 
 ## Directory layout
 
