@@ -22,7 +22,7 @@ The key is entered in the Cloudflare dashboard with the type Secret. There is no
 - The repository is public. A key file that git ignores is one wrong command away from being published, so there is no key file.
 - A Cloudflare Secret cannot be read back after it is saved[^secrets].
 - OAuth is for reading a person's private YouTube data[^oauth]. It needs a client secret and a refresh token, both more powerful than a key that only reads public data. The YouTube Data API does not accept service accounts for this use.
-- The cost is that the first full collection takes 7 hours, and search words can only be judged on the deployed site.
+- The cost is that the first full collection takes about 7 hours, and search words can only be judged on the deployed site.
 
 [^secrets]: Cloudflare Workers secrets
 [^oauth]: YouTube Data API authorization credentials

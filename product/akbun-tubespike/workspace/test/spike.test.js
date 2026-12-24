@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RULES, baselineOf, findSpikes, median, parseDuration, pickUploads, toVideo } from '../worker/spike.js';
+import { RULES, baselineOf, findSpikes, isKoreanTitle, median, parseDuration, pickUploads, toVideo } from '../worker/spike.js';
 
 const NOW = Date.parse('2026-12-24T00:00:00Z');
 const video = (id, views, daysAgo, extra = {}) => ({
@@ -17,6 +17,14 @@ test('median and duration', () => {
   assert.equal(parseDuration('P1DT1S'), 86_401);
   assert.equal(parseDuration('P0D'), 0);
   assert.equal(parseDuration(undefined), 0);
+});
+
+test('Korean hashtags alone do not make a title Korean', () => {
+  assert.ok(isKoreanTitle('삿포로, 겨울과 사랑에 빠지는 8가지 순간'));
+  assert.ok(isKoreanTitle('인간이 가장 잔인한 이유 #shorts #인간관계 #철학 #니체 #그라시안 #쇼펜하우어 #스토리 #인생조언 #성공 #행복 #지혜'));
+  assert.ok(!isKoreanTitle('No hangul'));
+  assert.ok(!isKoreanTitle('Trip #한국여행#서울여행 #한국일상'));
+  assert.ok(!isKoreanTitle('#한국여행#서울여행#한국일상#한국생 활#한국음식#맛집#먹방#케이팝 #한국드라마 #K드라마 #한국브이로그# 브이로그#일상 ##좋아요 #재미있 는영상#인기영상구'));
 });
 
 test('one earlier hit does not raise the usual', () => {

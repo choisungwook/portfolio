@@ -2,12 +2,12 @@
 const DAY = 86_400_000;
 
 export const PERIODS = [
-  { days: 1, label: '하루' },
-  { days: 2, label: '이틀' },
-  { days: 3, label: '3일' },
-  { days: 7, label: '7일' },
-  { days: 14, label: '2주' },
-  { days: 30, label: '한 달' },
+  { days: 1, label: '하루 이내' },
+  { days: 2, label: '이틀 이내' },
+  { days: 3, label: '3일 이내' },
+  { days: 7, label: '7일 이내' },
+  { days: 14, label: '2주 이내' },
+  { days: 30, label: '한 달 이내' },
 ];
 
 export const FORMATS = [
@@ -31,7 +31,7 @@ export const ratioOf = (video) => video.views / video.baseline;
 
 export const isWithin = (video, days, now) => now - Date.parse(video.publishedAt) <= days * DAY;
 
-/** Videos for one set of filters. `category` is a category id or 'all'. */
+/** Videos for one set of filters. `category` and `format` take an id or 'all'. */
 export function selectVideos(board, { category, days, format, sort }, now) {
   const entries = category === 'all' ? Object.values(board.categories) : [board.categories[category]];
   // Oldest field first, so a video found in two fields keeps its newest numbers.
@@ -39,7 +39,7 @@ export function selectVideos(board, { category, days, format, sort }, now) {
   const unique = new Map();
   for (const entry of oldestFirst) {
     for (const video of entry.videos) {
-      if (video.format === format && isWithin(video, days, now)) unique.set(video.id, video);
+      if ((format === 'all' || video.format === format) && isWithin(video, days, now)) unique.set(video.id, video);
     }
   }
   return [...unique.values()].sort(COMPARE[sort]);

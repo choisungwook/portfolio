@@ -1,5 +1,7 @@
 // The only file that talks to YouTube, through the official Data API v3.
 // `fields` trims every response to what is used, which keeps a run inside the 10 ms of CPU on Workers Free.
+import { isKoreanTitle } from './spike.js';
+
 const API = 'https://www.googleapis.com/youtube/v3/';
 const BATCH = 50; // most ids the API takes in one call
 
@@ -24,20 +26,24 @@ export function createYoutube({ key, referer, fetch = globalThis.fetch.bind(glob
   }
 
   return {
-    /** Channel ids behind the most viewed Korean results. Costs 1 of the 100 daily searches. */
+    /**
+     * Channel ids behind the most viewed Korean results of 4 to 20 minutes. Without the length, Shorts
+     * take most places and channels with regular videos are hardly found. Costs 1 of the 100 daily searches.
+     */
     async searchChannelIds({ query, publishedAfter }) {
       const items = await get('search', {
         part: 'snippet',
         type: 'video',
         q: query,
         order: 'viewCount',
+        videoDuration: 'medium',
         regionCode: 'KR',
         relevanceLanguage: 'ko',
         publishedAfter,
         maxResults: 50,
-        fields: 'items(snippet/channelId)',
+        fields: 'items(snippet(channelId,title))',
       });
-      return [...new Set(items.map((item) => item.snippet.channelId))];
+      return [...new Set(items.filter((item) => isKoreanTitle(item.snippet.title)).map((item) => item.snippet.channelId))];
     },
 
     /** Uploads playlist id of up to 50 channels. */
