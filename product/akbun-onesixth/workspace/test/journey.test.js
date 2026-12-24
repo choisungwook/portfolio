@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { R, RING, toPlane, toSphere } from '../src/js/ground.js';
-import { EDGE, ESCAPE, FAST, G, HOLD, Journey, LAUNCH, STEP, gravity, hands } from '../src/js/journey.js';
+import { AHEAD, ASIDE, DONE, GRAB, STRIKE, EDGE, ESCAPE, FAST, G, HOLD, Journey, LAUNCH, STEP, gravity, hands } from '../src/js/journey.js';
 import { dist, dot, len, norm, rng, scale, set, square, facing, vec } from '../src/js/math.js';
 import { ground, play } from './pilot.js';
 
@@ -174,17 +174,86 @@ test('the jump is fast enough never to fall back', () => {
   assert.equal(j.mode, 'drift');
 });
 
-test('the flag goes into the ground, stays, and can be taken back', () => {
-  const j = landed(), h = hands();
+test('the flag is lifted, struck into the ground, stays, and can be taken back', () => {
+  const said = [], j = landed(), h = hands();
+  j.on = (what) => said.push(what);
+  const go = (seconds) => {
+    for (let t = 0; t < seconds; t += STEP) j.step(h);
+  };
   h.plant = true;
   j.step(h);
-  assert.ok(j.flag.planted);
   assert.equal(h.plant, false, 'one press, one flag, however many steps a frame has');
-  for (let i = 0; i < 60; i++) j.step(h);
+  assert.equal(j.flag.planted, false, 'the hands lift it first');
+  const at = [j.u, j.v];
+  h.run = 1;
+  go(STRIKE);
   assert.ok(j.flag.planted);
+  assert.ok(Math.hypot(j.u - at[0], j.v - at[1]) < 0.05, 'the feet stay while the hands work');
+  assert.ok(Math.abs(Math.hypot(j.u - j.flag.u, j.v - j.flag.v) - Math.hypot(AHEAD, ASIDE)) < 0.02);
+  h.run = 0;
+  go(DONE - STRIKE + 0.1);
+  assert.equal(j.work, null);
+  go(1.5);
   h.plant = true;
   j.step(h);
+  assert.ok(j.flag.planted, 'the hands close on it first');
+  go(GRAB);
   assert.equal(j.flag.planted, false);
+  go(1.2);
+  assert.equal(j.work, null);
+  assert.deepEqual(said.filter((w) => ['lift', 'planted', 'taken'].includes(w)), ['lift', 'planted', 'taken']);
+});
+
+test('a second press while the flag is planted does not pull it out again', () => {
+  const j = landed(), h = hands();
+  for (let t = 0; t < 6; t += STEP) {
+    if (t < DONE - 0.1) h.plant = true;
+    j.step(h);
+  }
+  assert.ok(j.flag.planted && !j.work);
+});
+
+test('running, turning or jumping, the flag still goes in right before a body that stands', () => {
+  for (const { run = 1, beat = false, turn = 0, jump = false } of [{}, { beat: true }, { turn: 1 }, { jump: true }, { run: 0, turn: 1, jump: true }]) {
+    const j = landed(), h = hands(), how = JSON.stringify({ run, beat, turn, jump });
+    for (let t = 0; t < 8 || (run && !j.air); t += STEP) {
+      h.run = run;
+      h.jump = beat && j.air && j.mark.t < 0.2;
+      j.step(h);
+    }
+    h.plant = true;
+    for (let t = 0; t < 8 && !j.flag.planted; t += STEP) {
+      Object.assign(h, { run, turn, turned: turn * 0.01, jump: jump && t % 0.3 < 0.15 });
+      j.step(h);
+      if (j.work) assert.ok(!j.air, `off the ground at work: ${how}`);
+    }
+    assert.ok(j.flag.planted, how);
+    assert.ok(Math.abs(Math.hypot(j.u - j.flag.u, j.v - j.flag.v) - Math.hypot(AHEAD, ASIDE)) < 0.06, `${Math.hypot(j.u - j.flag.u, j.v - j.flag.v).toFixed(2)} m away: ${how}`);
+    assert.ok(Math.hypot(...j.head.map((x, i) => x - j.flag.turn[i])) < 0.02, `turned away from it: ${how}`);
+  }
+});
+
+test('leaving ends all work, so that a flag left behind stays there', () => {
+  const j = landed(), h = hands();
+  j.flag.planted = true;
+  j.work = { t: 0, take: true };
+  j.go();
+  assert.equal(j.work, null);
+  play(60, { j, how: () => {}, each: () => j.mode !== 'drift' });
+  assert.ok(j.flag.planted);
+  assert.equal(h.plant, false);
+});
+
+test('far from a planted flag the key does nothing, and does not stop a runner', () => {
+  const j = landed(), h = hands();
+  j.flag.planted = true;
+  j.flag.u = j.u + 50;
+  h.run = 1;
+  for (let t = 0; t < 4; t += STEP) j.step(h);
+  h.plant = true;
+  const from = j.strides;
+  for (let t = 0; t < 6; t += STEP) j.step(h);
+  assert.ok(j.strides > from + 1 && !j.work && j.flag.planted);
 });
 
 test('the whole loop goes round twice', () => {

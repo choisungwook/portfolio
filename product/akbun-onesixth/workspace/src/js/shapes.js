@@ -85,92 +85,135 @@ export class Builder {
 
 // ---- soft bodies: distances wrapped in one smooth skin --------------------------
 
-const ab = vec(), ap = vec();
-const segment = (p, a, b) => {
-  sub(ab, b, a);
-  const t = clamp(dot(sub(ap, p, a), ab) / (dot(ab, ab) || 1));
-  return [len(mad(ap, ap, ab, -t)), t];
-};
-const distance = (p, s) => {
-  if (s.box) {
-    const x = Math.abs(p[0] - s.a[0]) - s.box[0], y = Math.abs(p[1] - s.a[1]) - s.box[1], z = Math.abs(p[2] - s.a[2]) - s.box[2];
-    return Math.hypot(Math.max(x, 0), Math.max(y, 0), Math.max(z, 0)) + Math.min(0, Math.max(x, y, z)) - s.round;
-  }
-  if (s.e) {
-    const x = p[0] - s.a[0], y = p[1] - s.a[1], z = p[2] - s.a[2], [a, b, c] = s.e;
-    const k0 = Math.hypot(x / a, y / b, z / c), k1 = Math.hypot(x / (a * a), y / (b * b), z / (c * c));
-    return k1 > 1e-6 ? (k0 * (k0 - 1)) / k1 : -Math.min(a, b, c);
-  }
-  const [d, t] = segment(p, s.a, s.b);
-  return d - lerp(s.r[0], s.r[1], t) - (s.fold ? s.fold * Math.sin(t * s.folds * TAU) : 0);
-};
-
-/** Wraps shapes in a skin (surface nets) and hangs it on bones, given as [from, to] in the same pose. */
-export function wrap(b, shapes, bones, [lo, hi], cell) {
-  const n = [0, 1, 2].map((k) => Math.ceil((hi[k] - lo[k]) / cell) + 1), sx = n[0], sy = n[0] * n[1];
-  const field = new Float32Array(sy * n[2]), p = vec();
-  const soft = (q) => {
-    let d = 1e3;
-    for (const s of shapes) {
-      const e = distance(q, s), k = s.soft ?? 0.025, h = Math.max(k - Math.abs(d - e), 0) / k;
-      d = Math.min(d, e) - h * h * k * 0.25;
-    }
-    return d;
+/** A shape as plain numbers, all of one kind of object, so that the first run is already quick. */
+const flat = (s) => {
+  const b = s.box ?? s.e ?? sub(vec(), s.b, s.a);
+  return {
+    kind: s.box ? 0 : s.e ? 1 : 2,
+    ax: s.a[0], ay: s.a[1], az: s.a[2], bx: b[0], by: b[1], bz: b[2],
+    r0: s.round ?? s.r?.[0] ?? 0, r1: s.r?.[1] ?? 0, fold: s.fold ?? 0, folds: (s.folds ?? 0) * TAU,
+    soft: s.soft ?? 0.025, over: s.over ?? 0, from: s,
   };
-  for (let z = 0, o = 0; z < n[2]; z++)
-    for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++) field[o++] = soft(set(p, lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell));
-  const map = new Int32Array(field.length).fill(-1), step = [1, sx, sy];
-  for (let z = 0; z < n[2] - 1; z++)
-    for (let y = 0; y < n[1] - 1; y++)
-      for (let x = 0; x < n[0] - 1; x++) {
-        const i = x + y * sx + z * sy, at = [0, 0, 0];
+};
+const along = (x, y, z, bx, by, bz) => clamp((x * bx + y * by + z * bz) / (bx * bx + by * by + bz * bz || 1));
+const root = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
+const distance = (s, px, py, pz) => {
+  const x = px - s.ax, y = py - s.ay, z = pz - s.az, { bx, by, bz } = s;
+  if (s.kind === 0) {
+    const u = Math.abs(x) - bx, v = Math.abs(y) - by, w = Math.abs(z) - bz;
+    return root(Math.max(u, 0), Math.max(v, 0), Math.max(w, 0)) + Math.min(0, Math.max(u, v, w)) - s.r0;
+  }
+  if (s.kind === 1) {
+    const k0 = root(x / bx, y / by, z / bz), k1 = root(x / (bx * bx), y / (by * by), z / (bz * bz));
+    return k1 > 1e-6 ? (k0 * (k0 - 1)) / k1 : -Math.min(bx, by, bz);
+  }
+  const t = along(x, y, z, bx, by, bz);
+  return root(x - bx * t, y - by * t, z - bz * t) - lerp(s.r0, s.r1, t) - (s.fold ? s.fold * Math.sin(t * s.folds) : 0);
+};
+/** The smooth union of some shapes. */
+const union = (list, x, y, z) => {
+  let d = 1e3;
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i], e = distance(s, x, y, z), h = Math.max(s.soft - Math.abs(d - e), 0) / s.soft;
+    d = Math.min(d, e) - h * h * s.soft * 0.25;
+  }
+  return d;
+};
+const BLOCK = 4; // cells along one side of a block
+
+/**
+ * Wraps shapes in a skin (surface nets) and hangs it on bones, given as [from, to] in the same pose. Most of the
+ * box is empty, so it is looked through in blocks, and only blocks that the skin may pass are worked out, each
+ * with the few shapes near it. Returns how many distances that took.
+ */
+export function wrap(b, shapes, bones, [lo, hi], cell) {
+  const n = [0, 1, 2].map((k) => Math.ceil((hi[k] - lo[k]) / cell) + 1), [nx, ny, nz] = n, sx = nx, sy = nx * ny;
+  const field = new Float32Array(sy * nz), all = shapes.map(flat), far = new Float64Array(all.length);
+  const m = n.map((k) => Math.ceil(k / BLOCK)), near = new Array(m[0] * m[1] * m[2]).fill(null);
+  const half = ((BLOCK - 1) / 2) * cell, pad = half * Math.sqrt(3) * 1.5 + 0.03;
+  let looks = 0;
+  for (let bz = 0, at = 0; bz < m[2]; bz++)
+    for (let by = 0; by < m[1]; by++)
+      for (let bx = 0; bx < m[0]; bx++, at++) {
+        const x0 = bx * BLOCK, y0 = by * BLOCK, z0 = bz * BLOCK, x1 = Math.min(nx, x0 + BLOCK), y1 = Math.min(ny, y0 + BLOCK), z1 = Math.min(nz, z0 + BLOCK);
+        let d = 1e3;
+        for (let i = 0; i < all.length; i++) {
+          far[i] = distance(all[i], lo[0] + x0 * cell + half, lo[1] + y0 * cell + half, lo[2] + z0 * cell + half);
+          d = Math.min(d, far[i]);
+        }
+        looks += all.length;
+        const list = Math.abs(d) > pad ? null : all.filter((_, i) => far[i] < d + pad * 2 + 0.05);
+        near[at] = list;
+        for (let z = z0; z < z1; z++)
+          for (let y = y0; y < y1; y++)
+            for (let x = x0; x < x1; x++) field[x + y * sx + z * sy] = list ? union(list, lo[0] + x * cell, lo[1] + y * cell, lo[2] + z * cell) : d;
+        if (list) looks += list.length * (x1 - x0) * (y1 - y0) * (z1 - z0);
+      }
+  const map = new Int32Array(field.length).fill(-1), step = [1, sx, sy], q = vec(), g = vec(), c = vec(), sum3 = vec();
+  for (let z = 0; z < nz - 1; z++)
+    for (let y = 0; y < ny - 1; y++)
+      for (let x = 0; x < nx - 1; x++) {
+        const i = x + y * sx + z * sy;
+        let within = 0;
+        for (let k = 0; k < 8; k++) if (field[i + (k & 1) + ((k >> 1) & 1) * sx + (k >> 2) * sy] < 0) within++;
+        if (within === 0 || within === 8) continue;
         let hits = 0;
+        set(sum3, 0, 0, 0);
         for (let e = 0; e < 12; e++) {
-          const ax = e >> 2, u = (ax + 1) % 3, v = (ax + 2) % 3, c = [0, 0, 0];
+          const ax = e >> 2, u = (ax + 1) % 3, v = (ax + 2) % 3;
+          c[ax] = 0;
           c[u] = e & 1;
           c[v] = (e >> 1) & 1;
           const j = i + c[0] + c[1] * sx + c[2] * sy, f0 = field[j], f1 = field[j + step[ax]];
           if (f0 < 0 === f1 < 0) continue;
           c[ax] = f0 / (f0 - f1);
-          for (let k = 0; k < 3; k++) at[k] += c[k];
+          for (let k = 0; k < 3; k++) sum3[k] += c[k];
           hits++;
         }
-        if (!hits) continue;
-        const q = [lo[0] + (x + at[0] / hits) * cell, lo[1] + (y + at[1] / hits) * cell, lo[2] + (z + at[2] / hits) * cell], g = [0, 0, 0];
-        for (let k = 0; k < 3; k++) {
-          const keep = q[k];
-          q[k] = keep + 0.006;
-          g[k] = soft(q);
-          q[k] = keep - 0.006;
-          g[k] -= soft(q);
-          q[k] = keep;
-        }
-        let best = shapes[0], bd = 1e9;
-        for (const s of shapes) {
-          const d = distance(q, s) - (s.over ?? 0);
-          if (d < bd) [bd, best] = [d, s];
-        }
-        const near = best.bones.map((k) => [k, segment(q, bones[k][0], bones[k][1])[0]]).sort((u, v) => u[1] - v[1]).slice(0, 4);
-        const w = near.map(([, d]) => Math.max(0, 1 - (d - near[0][1]) / (best.blend ?? 0.07)) ** 2), sum = w.reduce((u, v) => u + v, 0);
-        const bytes = w.map((v) => Math.round((v / sum) * 255));
-        bytes[0] += 255 - bytes.reduce((u, v) => u + v, 0);
-        b.paint(best.color, best.aux);
-        map[i] = b.vert(q, g, [0, 1, 2, 3].map((k) => near[k]?.[0] ?? 0), [0, 1, 2, 3].map((k) => bytes[k] ?? 0));
+        set(q, lo[0] + (x + sum3[0] / hits) * cell, lo[1] + (y + sum3[1] / hits) * cell, lo[2] + (z + sum3[2] / hits) * cell);
+        const list = near[Math.floor(x / BLOCK) + (Math.floor(y / BLOCK) + Math.floor(z / BLOCK) * m[1]) * m[0]] ?? all, h = 0.006;
+        g[0] = union(list, q[0] + h, q[1], q[2]) - union(list, q[0] - h, q[1], q[2]);
+        g[1] = union(list, q[0], q[1] + h, q[2]) - union(list, q[0], q[1] - h, q[2]);
+        g[2] = union(list, q[0], q[1], q[2] + h) - union(list, q[0], q[1], q[2] - h);
+        looks += list.length * 7;
+        map[i] = hang(b, q, g, list, bones);
       }
-  for (let z = 1; z < n[2] - 1; z++)
-    for (let y = 1; y < n[1] - 1; y++)
-      for (let x = 1; x < n[0] - 1; x++) {
-        const i = x + y * sx + z * sy;
+  for (let z = 1; z < nz - 1; z++)
+    for (let y = 1; y < ny - 1; y++)
+      for (let x = 1; x < nx - 1; x++) {
+        const i = x + y * sx + z * sy, inside = field[i] < 0;
         for (let ax = 0; ax < 3; ax++) {
-          const inside = field[i] < 0;
           if (inside === field[i + step[ax]] < 0) continue;
-          const u = step[(ax + 1) % 3], v = step[(ax + 2) % 3], q = [map[i], map[i - u], map[i - u - v], map[i - v]];
-          if (q.includes(-1)) continue;
-          if (!inside) q.reverse();
-          b.tri(q[0], q[1], q[2]);
-          b.tri(q[0], q[2], q[3]);
+          const u = step[(ax + 1) % 3], v = step[(ax + 2) % 3], p0 = map[i], p1 = map[i - u], p2 = map[i - u - v], p3 = map[i - v];
+          if (p0 < 0 || p1 < 0 || p2 < 0 || p3 < 0) continue;
+          if (inside) {
+            b.tri(p0, p1, p2);
+            b.tri(p0, p2, p3);
+          } else {
+            b.tri(p3, p2, p1);
+            b.tri(p3, p1, p0);
+          }
         }
       }
+  return looks;
+}
+
+/** One corner of the skin: the colour of the nearest shape, and a share in up to four of its bones. */
+function hang(b, q, g, list, bones) {
+  let best = list[0], bd = 1e9;
+  for (const s of list) {
+    const d = distance(s, q[0], q[1], q[2]) - s.over;
+    if (d < bd) [bd, best] = [d, s];
+  }
+  const { color, aux, bones: own, blend = 0.07 } = best.from;
+  const near = own.map((k) => {
+    const [a, e] = bones[k], x = q[0] - a[0], y = q[1] - a[1], z = q[2] - a[2], bx = e[0] - a[0], by = e[1] - a[1], bz = e[2] - a[2], t = along(x, y, z, bx, by, bz);
+    return [k, root(x - bx * t, y - by * t, z - bz * t)];
+  }).sort((u, v) => u[1] - v[1]).slice(0, 4);
+  const w = near.map(([, d]) => Math.max(0, 1 - (d - near[0][1]) / blend) ** 2), sum = w.reduce((u, v) => u + v, 0);
+  const bytes = w.map((v) => Math.round((v / sum) * 255));
+  bytes[0] += 255 - bytes.reduce((u, v) => u + v, 0);
+  return b.paint(color, aux).vert(q, g, [0, 1, 2, 3].map((k) => near[k]?.[0] ?? 0), [0, 1, 2, 3].map((k) => bytes[k] ?? 0));
 }
 
 // ---- stones ----------------------------------------------------------------------

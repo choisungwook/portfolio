@@ -33,6 +33,7 @@ export class Camera {
     this.rate = new Soft(1);
     this.bob = new Soft(0);
     this.lift = 0;
+    this.shake = [0, 0]; // a blow in the ground: how far, how fast
     this.idle = 0;
     this.title = true;
     this.x = vec();
@@ -55,11 +56,11 @@ export class Camera {
     norm(A, j.pos);
     if (j.mode === 'drift') {
       const alone = smooth(6, 40, this.idle);
-      far = this.title ? 22 : lerp(8, 90, alone);
+      far = this.title ? 22 : lerp(8, 90, alone) + 4.5 * j.thrust; // the push carries the traveller off, ahead of the eye
       high = this.title ? 1 : 0.9;
       side = this.title ? 5 : 0;
       rate = this.title ? 1.2 : lerp(2.4, 0.7, smooth(4, 8, this.idle));
-      fov = 0.86 + 0.08 * j.thrust;
+      fov = 0.86 + 0.18 * j.thrust;
     } else {
       // Below the way ahead by `down` radians.
       let down;
@@ -75,6 +76,12 @@ export class Camera {
         far = lerp(6.4, 9.5, clamp(speed / 9)) - j.charge * 1.4;
         high = 0.55;
         down = 0.17 - j.charge * 0.3;
+        if (j.work) {
+          // Beside the shoulder, so that the back does not hide what the hands do.
+          side = 1.45;
+          far = 6.4;
+          high = 0.8;
+        }
         rate = 2.6;
         bob = clamp(j.alt, 0, 6);
         fov = 0.88 + 0.1 * clamp(speed / 9);
@@ -115,7 +122,13 @@ export class Camera {
     mad(this.eye, this.eye, y, this.high.b);
     mad(this.eye, this.eye, x, this.side.b);
     mad(this.eye, this.eye, A, 1 - this.bob.b * 0.5);
+    this.shake[1] += (-this.shake[0] * 900 - this.shake[1] * 11) * Math.min(dt, 0.02);
+    this.shake[0] += this.shake[1] * Math.min(dt, 0.02);
+    mad(this.eye, this.eye, y, this.shake[0]);
     this.clear(dt);
+  }
+  blow(k) {
+    this.shake[1] -= k;
   }
 
   /** Stays off the ground. The lift rises and sinks softly too, with a hard floor under it. */

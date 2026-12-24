@@ -9,13 +9,14 @@ What a user can see and act on, by the name this wiki uses for it. Selectors are
 | Title | `#title` | The name, one sentence, and how to begin |
 | Hint | `#line` | One sentence at a time, chosen in `guide.js`. Mostly empty |
 | Narration | `#line.voice`, `src/voice/` | Ten spoken lines, each once in a journey, at the moments in `narrator.js`. The words take the place of the hint while they are spoken, except for the hints needed at once. The sound button silences the voice, and the words stay |
-| Pointer | `#way`, `#halo` | Leads to the Moon in space and to the ring on the ground. A circle and the distance while the goal is in view, an arrow at the edge while it is not |
+| Pointer | `#way`, `#halo` | Leads to the Moon in space and to the ring on the ground, in a yellow green that nothing else has. A circle and the distance while the goal is in view, a large arrow at the edge while it is not |
 | Law | `#law` | g = GM/r² with the numbers of this moment and a curve. Writes itself on the way in and fades after landing |
 | Shells | `#shells` | The numbers beside the circles of equal pull around the Moon |
 | Push button | `#push` | Touch only. The same as `space` |
-| Flag button | `#flag` | Touch only. Shows when the flag can be planted or taken back |
+| Flag button | `#flag` | Touch only. Shows when the flag can be planted or taken back. In the middle of a bound it is planted after the landing |
 | Sound button | `#sound` | Sound on and off |
-| About | `#about-open`, `#about` | What this is, and the keys |
+| Language | `#lang`, `#langs` | Korean at first. Korean, English, Japanese or Chinese; the choice is kept for the next visit |
+| How to play | `#how-open`, `#how` | The keys, or the touches on a phone, and what this is |
 
 ## Places
 

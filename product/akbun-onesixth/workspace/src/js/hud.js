@@ -47,6 +47,13 @@ export class Hud {
     s.append(this.dot);
   }
 
+  /** Another language: what is on the screen is said again in it. */
+  translate(words) {
+    this.w = words;
+    this.said = null;
+    this.slow = 0;
+  }
+
   /** One sentence at a time, and a breath between two of them. */
   say(key, dt) {
     if (key !== this.said) {
@@ -114,11 +121,11 @@ export class Hud {
       sub(D, P, cam.eye);
     }
     const [x, y, ahead] = this.project(D, cam, lens, w, h);
-    const inset = 58, ex = w / 2 - inset, ey = h / 2 - inset - 24, dx = x - w / 2, dy = y - h / 2;
+    const inset = 70, ex = w / 2 - inset, ey = h / 2 - inset - 24, dx = x - w / 2, dy = y - h / 2;
     const shown = ahead && Math.abs(dx) < ex && Math.abs(dy) < ey;
     let tx = x, ty = y, turn = Math.PI / 2;
     if (shown) {
-      ty = y + (goal === 'moon' ? Math.min(size + 22, h - 70 - y) : -26);
+      ty = y + (goal === 'moon' ? Math.min(size + 22, h - 70 - y) : -46);
       if (goal === 'ring') turn = Math.PI / 2;
     } else {
       // Behind, the picture is upside down: go round, never through.

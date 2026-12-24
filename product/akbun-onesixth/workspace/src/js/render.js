@@ -5,7 +5,7 @@ import { N, R, RING, SUN, T, TILES, tileForCard, toPlane, toSphere } from './gro
 import { Program, draw, finishMips, mesh, texture } from './gl.js';
 import { GM } from './journey.js';
 import { TAU, clamp, cross, dot, ease, facing, len, mad, mat, norm, perspective, scale, smooth, square, sub, vec, viewOf } from './math.js';
-import { GRAINS, MOTES, PRINTS } from './dust.js';
+import { GRAINS, MOTES, PRINTS, PUFFS } from './dust.js';
 import { FACES, WORLDS } from './sky.js';
 import { HALF, LEVELS, SHADERS } from './shaders.js';
 import { Builder, LAMPS, globe, grid, lamp, lampPlaces, stars, stone, stonePlaces, stoneShadows, strip } from './shapes.js';
@@ -23,7 +23,7 @@ const FACE = [
   [[0, -1, 0], [1, 0, 0], [0, 0, -1]], [[0, 0, 1], [1, 0, 0], [0, -1, 0]], [[0, 0, -1], [-1, 0, 0], [0, -1, 0]],
 ];
 const A = vec(), B = vec(), C = vec(), D = vec(), uv = [0, 0];
-const WARM = new Float32Array([1, 0.74, 0.4]), PALE = new Float32Array([0.62, 0.78, 1]), DUST = new Float32Array([0.5, 0.49, 0.46]);
+const WARM = new Float32Array([1, 0.74, 0.4]), PALE = new Float32Array([0.62, 0.78, 1]), DUST = new Float32Array([0.96, 0.94, 0.88]), GAS = new Float32Array([0.75, 0.9, 1.25]);
 
 export class Renderer {
   /** make() yields between pieces of work, so that a page can show that it is alive. */
@@ -120,8 +120,9 @@ export class Renderer {
     this.strip = mesh(gl, { ...strip(160), attributes: [[0, 2, F, false, 0]], mode: gl.TRIANGLE_STRIP });
     this.tower = mesh(gl, { ...grid(40, 12, TAU / 40, 1 / 12), attributes: [[0, 2, F, false, 0]] });
     this.grains = mesh(gl, { data: new Float32Array(GRAINS * 4), stride: 16, attributes: [[0, 4, F, false, 0]], dynamic: true, mode: gl.POINTS });
-    this.motes = mesh(gl, { data: new Float32Array(MOTES * 4), stride: 16, attributes: [[0, 4, F, false, 0]], dynamic: true, mode: gl.POINTS });
+    this.puffs = mesh(gl, { data: new Float32Array(PUFFS * 4), stride: 16, attributes: [[0, 4, F, false, 0]], dynamic: true, mode: gl.POINTS });
     const foot = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
+    this.motes = mesh(gl, { data: foot, stride: 8, attributes: [[0, 2, F, false, 0]], mode: gl.TRIANGLE_STRIP, instances: { data: new Float32Array(MOTES * 4), stride: 16, attributes: [[1, 4, F, false, 0]], dynamic: true } });
     this.prints = mesh(gl, { data: foot, stride: 8, attributes: [[0, 2, F, false, 0]], mode: gl.TRIANGLE_STRIP, instances: { data: new Float32Array(PRINTS * 8), stride: 32, attributes: [[1, 4, F, false, 0], [2, 4, F, false, 16]], dynamic: true } });
     this.error = gl.getError();
     yield 1;
@@ -472,15 +473,25 @@ export class Renderer {
     }
     const alone = smooth(250, 900, j.alt);
     if (alone > 0) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.motes.vbo);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.motes.inst);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, dust.motes);
       sub(B, cam.eye, j.pos);
       bag.uFrom.set(B);
+      bag.uA.set(dust.trail);
       bag.uTint = PALE;
-      bag.uSolid = 0;
+      bag.uGlow = alone * (1 + 1.6 * j.thrust);
       bag.uDot = dot_ * 7;
-      p.specks.use(bag);
+      p.streaks.use(bag);
       draw(gl, this.motes);
+      if (dust.gas) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.puffs.vbo);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, dust.puffs);
+        bag.uSolid = 0;
+        bag.uTint = GAS;
+        bag.uDot = dot_ * 44;
+        p.specks.use(bag);
+        draw(gl, this.puffs);
+      }
     }
     bag.uDot = dot_;
   }

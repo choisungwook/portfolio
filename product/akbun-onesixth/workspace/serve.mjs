@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('./src', import.meta.url));
+const here = fileURLToPath(new URL('.', import.meta.url)).slice(0, -1);
+const root = join(here, 'src');
 const port = Number(process.env.PORT ?? 4320);
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -17,8 +18,10 @@ const types = {
 createServer(async (req, res) => {
   try {
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
-    const file = join(root, path.endsWith(sep) ? join(path, 'index.html') : path);
-    if (!file.startsWith(root + sep)) throw new Error('outside root');
+    // The pose sheet is a tool for development. Only src/ is uploaded.
+    const base = path.startsWith(`${sep}testkit${sep}`) ? here : root;
+    const file = join(base, path.endsWith(sep) ? join(path, 'index.html') : path);
+    if (!file.startsWith(base + sep)) throw new Error('outside root');
     const body = await readFile(file);
     res.writeHead(200, {
       'content-type': types[extname(file)] ?? 'application/octet-stream',
