@@ -1,0 +1,18 @@
+{
+  "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-8bit",
+  "voice": "A warm British female storyteller in her fifties. Low alto, gentle and playful, a smile in the voice, close to the microphone, unhurried, clear.",
+  "lines": {
+    "start": { "seed": 11, "text": "Once, on a mountain, a whale went looking for the sea.", "mood": "Like the first sentence of a bedtime story, soft and full of promise, a small pause after Once." },
+    "breach": { "seed": 11, "text": "Whales do jump, you know. It's called breaching.", "mood": "Dry and amused, matter of fact, the second sentence explained kindly." },
+    "narrows": { "seed": 11, "text": "Here, even the mountain breathes in.", "mood": "Hushed and a little tense, slowing to the end." },
+    "slow": { "seed": 7, "text": "No hurry. The sea isn't going anywhere.", "mood": "Slow and soothing, a comfortable pause between the sentences." },
+    "penguin": { "seed": 11, "text": "A penguin. It has questions.", "mood": "Deadpan and surprised, a pause after the first sentence, dry humour." },
+    "trick": { "seed": 11, "text": "Nobody taught it that.", "mood": "Quiet admiration, delighted, almost a whisper." },
+    "tree": { "seed": 11, "text": "The tree was there first.", "mood": "Dry and forgiving, a tiny sigh before it." },
+    "halfway": { "seed": 11, "text": "Halfway down. Or halfway home.", "mood": "Thoughtful and tender, the second sentence softer." },
+    "wood": { "seed": 11, "text": "The trees sway together, the way seaweed does.", "mood": "Dreamy and slow, remembering the sea." },
+    "lights": { "seed": 11, "text": "And there they are. The lights of the harbour.", "mood": "Quiet wonder, warmth rising, the last words slow." },
+    "home": { "seed": 23, "text": "The sea had been waiting all along.", "mood": "Deeply content and tender, slow, the pitch falling to the end." },
+    "again": { "seed": 23, "text": "Again? Of course, again.", "mood": "Amused and fond, a little laugh in the voice." }
+  }
+}

@@ -13,6 +13,7 @@ What the page is made of and where it comes from, for commercial use. This is a 
 | Penguin and gull | Shapes in `js/rider.js` | None |
 | Light, sky, cloud and tone curve | Formulas in `js/shaders.js` and `js/light.js`. The tone curve is our own, with five numbers fitted to the look we wanted | None |
 | Music and sounds | Computed in `js/sound.js`, no recording or sample | None |
+| Voice | `voice/*.mp3`, made with Qwen3-TTS 1.7B VoiceDesign (Apache 2.0) from a description in words. No recording of a person was given to it and none is imitated. The words are our own | None for the recordings; the model itself is not sent |
 | Code | Written for this product, under the MIT licence of this repository | None |
 | Libraries | None | None |
 
@@ -22,7 +23,7 @@ Names of grabs, such as indy and method, are the usual words of the sport. No br
 
 ## Keeping it so
 
-`test/own.test.js` fails when a font, a picture, a sound file, a library or an outside address gets into `workspace/src`. Whoever wants one writes its source and licence into the table above first.
+`test/own.test.js` fails when a font, a picture, a sound file that is not a line of the script, a library or an outside address gets into `workspace/src`. Whoever wants one writes its source and licence into the table above first.
 
 ## Not settled here
 

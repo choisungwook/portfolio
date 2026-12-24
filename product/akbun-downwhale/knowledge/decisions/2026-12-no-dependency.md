@@ -3,12 +3,12 @@ type: Decision
 title: Everything is computed in the page, with no library or asset
 description: WebGL2 and Web Audio are used directly, and shapes, textures and music are generated.
 tags: [webgl2, web-audio, dependencies]
-generated: { by: claude-code/claude-opus-5-6, at: 2026-12-23T18:30:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T07:30:00Z }
 ---
 
 ## 결정
 
-No npm package, image, font, sound file or model is added. The page is static files without a build step.
+No npm package, image, font or model is added, and no sound file but the [recorded voice](2026-12-a-storyteller.md), which a page cannot compute. The page is static files without a build step.
 
 ## 이유
 

@@ -15,7 +15,7 @@ const WAVE = '<path d="M3 9.5v5h4l5 4v-13l-5 4zM15.5 9a4.5 4.5 0 0 1 0 6M18 6a8.
 const CUT = '<path d="M3 9.5v5h4l5 4v-13l-5 4zM16 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
 export function drawSound(button, mode) {
   button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${[CUT, WAVE, NOTE][mode]}</svg>`;
-  button.setAttribute('aria-label', ['Silent. Press for music and wind.', 'Wind and snow only. Press for silence.', 'Music and wind. Press for wind and snow only.'][mode]);
+  button.setAttribute('aria-label', ['Silent. Press for all sound.', 'Voice and wind, no music. Press for silence.', 'Music, voice and wind. Press for no music.'][mode]);
 }
 
 /** One line at a time, near the top. */

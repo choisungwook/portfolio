@@ -253,7 +253,7 @@ export class Ride {
       this.spin -= turn; // as at a landing, the board comes round after
       if (hard > 2) {
         this.wobble = 1;
-        this.on('bump', hard);
+        this.on('bump', hard, { tree: o.tree });
       }
     }
   }

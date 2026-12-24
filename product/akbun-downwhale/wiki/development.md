@@ -23,6 +23,7 @@ What the other tests hold:
 - `tricks.test.js` measures that each grab reaches the board, and what a hold and a late release do
 - `poses.test.js` checks which pose each moment asks for, that no elbow jumps and no arm is wrung between any two poses, that the face looks where the ride goes and the hands stay out, low and with the palms down, and plays one jump frame by frame so that no hand or leg snaps
 - `map.test.js` checks where the little map puts the rider, what it says, and that it hardly ever touches the page
+- `narrator.test.js` compares script, recordings, lengths and words, and listens to a whole ride for the order of the story
 - `own.test.js` fails when a font, a picture, a sound, a library or an outside address gets into the page
 - `suit.test.js` looks at the rider from outside in every pose: a broad fluke over the head, a round trunk, and no cloth stretched between the limbs
 - `quality.test.js` counts the bytes sent to a make-believe graphics card, and replays pages that were ended, power saving and turned phones
@@ -55,6 +56,19 @@ Open <http://localhost:4319/testkit/sheet.html> while the development server run
 To change how the rider stands, change a row of `POSES`. To add a pose, add a row and say in `moment()` when it is asked for, then add it to `testkit/sheet.js`.
 
 The sheet and its picture are for development. Only `workspace/src` is uploaded.
+
+## Record the narration
+
+`workspace/voice/lines.json` holds the voice, and for each line the words, the mood and the seed. Recording needs a Mac with Apple silicon, about 7 GB of free memory, `ffmpeg` and [uv](https://docs.astral.sh/uv/). The model (3 GB) is fetched the first time.
+
+Record two lines again; without names, all twelve:
+
+```bash
+cd product/akbun-downwhale/workspace/voice
+uv run --no-project --python 3.12 --with mlx-audio==0.6.13 --with soundfile --with numpy python speak.py start home
+```
+
+Change the words and the length in `src/js/narrator.js` too; the tests compare them. The model invents the voice anew for every line, so listen to all of them in a row afterwards. Another seed gives another reading.
 
 ## Caveats
 
@@ -94,4 +108,4 @@ cd product/akbun-downwhale/workspace && npx wrangler@4 deploy --dry-run
 
 ### Cost
 
-The page runs in the visitor's browser. Cloudflare only sends the files, about 80 KB compressed on a first visit, and nothing while riding. Requests for static files are free and unlimited on the free plan. Adding a Worker script would change that, because its requests count against a daily limit.
+The page runs in the visitor's browser. Cloudflare only sends the files, about 80 KB compressed for the page and 290 KB for the voice on a first visit, and little afterwards. Requests for static files are free and unlimited on the free plan. Adding a Worker script would change that, because its requests count against a daily limit.

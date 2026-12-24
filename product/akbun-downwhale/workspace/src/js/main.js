@@ -7,6 +7,7 @@ import { lightAt } from './light.js';
 import { RunMap } from './map.js';
 import { FINISH, GRID, LIFT, Mountain, PLACES, centre, furnish, rampAhead } from './mountain.js';
 import { add, clamp, cross, ease, lerp, mad, mix3, mul, norm, reject, smooth, sub } from './math.js';
+import { LINES, Narrator } from './narrator.js';
 import { Pace } from './pace.js';
 import { Picture } from './picture.js';
 import { Guard, LEVELS, firstLevel } from './quality.js';
@@ -47,6 +48,11 @@ const camera = new Camera(mountain);
 const chase = new Chase();
 const curtain = new Curtain();
 const guard = new Guard(store);
+const korean = (navigator.languages?.[0] ?? navigator.language ?? '').startsWith('ko');
+const teller = new Narrator((name) => sound.speak(name), subtitle, korean);
+const learnVoice = () => sound.learn(LINES.map((l) => l.name));
+const happened = { jump: -99, trick: -99, bump: -99 }; // when, on the clock
+const moment = { ago: {} }; // what the storyteller sees, the same object in every frame
 const flatPenguin = new Float32Array(256);
 const flatGull = new Float32Array(256);
 
@@ -80,11 +86,24 @@ function go(to) {
   since = 0;
 }
 
+/** What the storyteller says, in words. The last ones stay while they fade. */
+function subtitle(text) {
+  const el = $('line');
+  if (text) {
+    el.lang = korean ? 'ko' : 'en';
+    el.textContent = text;
+  }
+  el.classList.toggle('on', Boolean(text));
+}
+
 /** Everything back at the peak. The picture jumps, so only behind the curtain. */
 function atTop() {
   skip = null;
   seat = 0;
   jumpedAt = -1;
+  for (const k in happened) happened[k] = -99;
+  sound.silence();
+  teller.begin();
   ride.reset(2.5);
   ride.yaw = 0.35;
   camera.cut();
@@ -118,6 +137,7 @@ function prints() {
 function dropIn() {
   if (state !== 'title' || since < 0.3 || curtain.busy) return;
   sound.start();
+  learnVoice(); // now and not before: the first picture does not wait for it
   go('ride');
   $('title').classList.add('off');
   document.body.classList.add('riding');
@@ -138,6 +158,7 @@ function endLift() {
   if (state !== 'lift') return;
   const off = () => {
     atTop();
+    learnVoice();
     go('ride');
   };
   if (!curtain.through(off)) skip = off; // it is closing already, for the next place on the way up
@@ -193,7 +214,10 @@ document.addEventListener('visibilitychange', () => {
   } else {
     sound.wake();
     body.resume();
-    if (state !== 'title') stayAwake();
+    if (state !== 'title') {
+      stayAwake();
+      learnVoice(); // what a lost connection left out
+    }
   }
 });
 addEventListener('pagehide', () => guard.shown(false));
@@ -298,7 +322,7 @@ function cycleSound() {
   sound.start();
   sound.setMode((sound.mode + 2) % 3);
   drawSound($('sound'), sound.mode);
-  words.say(['Silent', 'Wind and snow only', 'Music and wind'][sound.mode], 1.4);
+  words.say(['Silent', 'Voice and wind, no music', 'Music, voice and wind'][sound.mode], 1.4);
 }
 
 let moved = 0;
@@ -326,6 +350,7 @@ function onRide(what, how, more) {
     if (more.grab) learnt.grab++;
     const name = more.air > 0.35 && trickName(more.halfTurns, more.grab);
     const jumped = jumpedAt >= 0 && since - jumpedAt < more.air + 0.2;
+    if (more.air > 0.5) happened[name && more.clean ? 'trick' : 'jump'] = clock;
     if (name) {
       words.say(more.clean ? name : `${name}, almost`, 1.7);
       if (more.clean) spout = 0.7;
@@ -333,6 +358,7 @@ function onRide(what, how, more) {
   }
   if (what === 'bump') {
     sound.bump(how);
+    if (more.tree) happened.bump = clock; // the storyteller speaks of a tree, and rocks are none
     shake = 1;
     puffs.burst(add(ride.pos, [0, 0.7, 0]), mul(ride.vel, 0.4), [0, 1, 0], 90, 3);
   }
@@ -364,6 +390,11 @@ function teach(i) {
   else if (t > 14 && t < 50 && learnt.jump && !learnt.grab) say('Hold <kbd>Z</kbd><kbd>X</kbd><kbd>S</kbd> in the air to grab', 'Press and hold in the air to grab', 'Crouch in the air to grab');
   else if (t > 24 && t < 56 && learnt.grab && !learnt.spin) say('Steer in the air to spin', 'Slide in the air to spin', 'Lean in the air to spin');
   else if (t > 44 && t < 54 && learnt.tuck < 0.5) say('<kbd>↓</kbd> get low, go faster', 'Slide down to get low', 'Get low to go faster');
+}
+
+function tell(dt) {
+  for (const k in happened) moment.ago[k] = clock - happened[k];
+  teller.update(Object.assign(moment, { state, since, s: ride.s, still: ride.still, penguin: Boolean(penguin.pos) && penguin.speed > 4 }), dt);
 }
 
 function places() {
@@ -474,6 +505,7 @@ function advance(dt) {
     if (since > 60) upAgain();
   }
   company(dt);
+  tell(dt);
   map.update(state === 'ride' || state === 'arrived', ride.pos[0], ride.s, state === 'arrived');
 
   let view;
@@ -668,7 +700,7 @@ async function begin() {
   toTitle();
   Object.assign(window, {
     downwhale: {
-      ride, held, body, learnt, sound, camera, curtain, guard, pace, picture, jumpTo, dropIn, upAgain,
+      ride, held, body, learnt, sound, teller, camera, curtain, guard, pace, picture, jumpTo, dropIn, upAgain,
       get renderer() { return picture.renderer; },
       get state() { return state; },
       get view() { return now; },

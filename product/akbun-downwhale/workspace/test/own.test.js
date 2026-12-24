@@ -5,13 +5,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { extname, join } from 'node:path';
+import { LINES } from '../src/js/narrator.js';
 
 const src = new URL('../src/', import.meta.url).pathname;
+const voice = new Set(LINES.map((l) => join(src, 'voice', `${l.name}.mp3`)));
 const files = readdirSync(src, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name));
 
-test('only our own code, style and one drawn icon are sent', () => {
+test('only our own code, style, one drawn icon and the recorded voice are sent', () => {
   assert.ok(files.length > 20);
-  for (const f of files) assert.ok(['.js', '.css', '.html'].includes(extname(f)) || f === join(src, 'icon.svg'), f);
+  for (const f of files) assert.ok(['.js', '.css', '.html'].includes(extname(f)) || f === join(src, 'icon.svg') || voice.has(f), f);
 });
 
 test('no font, no data from elsewhere, no address but the names of standards', () => {

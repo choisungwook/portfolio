@@ -232,8 +232,8 @@ export class Mountain {
     return [-g[0] / l, 1 / l, -g[1] / l];
   }
 
-  addObstacle(x, z, r, h) {
-    const o = { x, z, r, h, y: this.height(x, z) };
+  addObstacle(x, z, r, h, tree = false) {
+    const o = { x, z, r, h, tree, y: this.height(x, z) };
     this.obstacles.push(o);
     const k = `${Math.floor(x / 16)},${Math.floor(z / 16)}`;
     if (!this.cells.has(k)) this.cells.set(k, []);
@@ -274,7 +274,7 @@ export function furnish(mtn) {
     if (n[1] < 0.72 || noise2(x / 45, s / 45) < -0.25) continue;
     const size = 5 + r() * 6.5 + (u > 20 ? r() * 4 : 0);
     trees.push({ x, y: mtn.height(x, -s) - 0.25, z: -s, size, yaw: r() * 6.28, kind: r() < 0.5 ? 0 : 1, shade: r() });
-    if (u < 40) mtn.addObstacle(x, -s, 0.32 + size * 0.02, size);
+    if (u < 40) mtn.addObstacle(x, -s, 0.32 + size * 0.02, size, true);
   }
 
   const rock = (x, s, size, bump = true) => {
@@ -346,6 +346,6 @@ function village(mtn) {
   mtn.addObstacle(church.x, church.z, 9, 20);
   const fir = { x: -9, z: -1539, size: 13 };
   fir.y = mtn.height(fir.x, fir.z) - 0.2;
-  mtn.addObstacle(fir.x, fir.z, 2.4, 13);
+  mtn.addObstacle(fir.x, fir.z, 2.4, 13, true);
   return { houses, church, fir };
 }

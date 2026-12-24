@@ -17,6 +17,9 @@ export class Sound {
   constructor() {
     this.mode = 2; // 2 everything, 1 no music, 0 nothing
     this.ctx = null;
+    this.lines = {}; // the voice, still packed: unpacked, all of it would be 7 MB
+    this.learning = false;
+    this.saying = null;
   }
 
   /** Browsers want a touch or a key first. */
@@ -34,6 +37,9 @@ export class Sound {
     this.out.connect(squeeze);
     this.music = c.createGain();
     this.music.connect(this.out);
+    this.voice = c.createGain();
+    this.voice.gain.value = 1.15;
+    this.voice.connect(this.out);
     this.hall = c.createConvolver();
     this.hall.buffer = this.room(3.8);
     const wet = c.createGain();
@@ -67,6 +73,50 @@ export class Sound {
   /** Nobody is looking: without this the wind would blow on at its last strength. */
   hush() {
     if (this.ctx?.state === 'running') this.ctx.suspend().catch(() => {});
+  }
+
+  /**
+   * Fetches the recordings that are not here yet, one after another. A line that does not arrive is only read and
+   * not heard. Ask again after a connection was lost.
+   */
+  async learn(names) {
+    if (this.learning) return;
+    this.learning = true;
+    for (const name of names) {
+      if (this.lines[name]) continue;
+      try {
+        const r = await fetch(`voice/${name}.mp3`);
+        if (r.ok) this.lines[name] = await r.arrayBuffer();
+      } catch {
+        break; // no connection: leave it for now
+      }
+    }
+    this.learning = false;
+  }
+
+  async speak(name) {
+    const c = this.ctx, packed = this.lines[name];
+    this.silence();
+    if (c?.state !== 'running' || !packed) return;
+    const s = c.createBufferSource();
+    this.saying = s;
+    s.onended = () => {
+      if (this.saying === s) this.saying = null;
+    };
+    try {
+      s.buffer = await c.decodeAudioData(packed.slice(0)); // it takes the bytes away
+    } catch {
+      return s.onended();
+    }
+    if (this.saying !== s) return; // something else began meanwhile
+    s.connect(this.voice);
+    s.start();
+  }
+
+  silence() {
+    const s = this.saying;
+    this.saying = null;
+    if (s?.buffer) s.stop();
   }
 
   room(seconds) {
@@ -116,13 +166,15 @@ export class Sound {
     const v = clamp(speed / 32);
     const gust = 0.5 + 0.5 * Math.sin(t * 0.37) * Math.sin(t * 0.83 + 1);
     const to = (p, x, k = 0.12) => p.setTargetAtTime(x, t, k);
-    to(this.wind.g.gain, 0.03 + gust * 0.04 * high + v * v * 0.42 * (grounded ? 1 : 1.25));
+    const rest = this.saying ? 0.5 : 1; // all else steps back for the voice
+    to(this.music.gain, this.mode === 2 ? 0.75 * rest : 0, 0.3);
+    to(this.wind.g.gain, (0.03 + gust * 0.04 * high + v * v * 0.42 * (grounded ? 1 : 1.25)) * rest, 0.2);
     to(this.wind.f.frequency, 260 + gust * 120 + v * 900);
     to(this.howl.g.gain, 0.016 * high * gust);
     to(this.howl.f.frequency, 520 + gust * 330, 0.5);
-    to(this.glide.g.gain, grounded ? clamp(speed / 14) * 0.17 : 0, 0.05);
+    to(this.glide.g.gain, grounded ? clamp(speed / 14) * 0.17 * rest : 0, 0.05);
     to(this.glide.f.frequency, 260 + v * 700);
-    to(this.carve.g.gain, grounded ? spray * 0.34 : 0, 0.05);
+    to(this.carve.g.gain, grounded ? spray * 0.34 * rest : 0, 0.05);
     to(this.carve.f.frequency, 1500 + spray * 1300 + v * 700);
     this.play(t, v, calm);
   }
