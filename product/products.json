@@ -1,7 +1,16 @@
 {
   "repoBase": "https://github.com/choisungwook/portfolio/tree/master/product",
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "products": [
+    {
+      "id": "akbun-downwhale",
+      "name": "akbun-downwhale",
+      "description": "고래 옷을 입고 구름 위 봉우리에서 해질녘 항구까지 스노보드로 내려오며, 점프 중 보드를 잡고 회전하는 3D 웹 게임. 키보드·터치·카메라로 조종하고 iPhone Safari에서도 동작하도록 라이브러리 없이 WebGL2로 만들었다",
+      "kind": "web",
+      "tags": ["webgl2", "game", "javascript"],
+      "site": "https://downwhale.akbun.com",
+      "released": "2026-12-24"
+    },
     {
       "id": "akbun-bikenyc",
       "name": "akbun-bikenyc",

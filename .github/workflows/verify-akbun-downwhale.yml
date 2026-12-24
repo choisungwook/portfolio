@@ -1,0 +1,28 @@
+name: verify-akbun-downwhale
+
+# The page is static files with no build step, so there is nothing to release here.
+# The tests need no browser. The steps live in product/akbun-downwhale/verify.json and run
+# the same way locally: python3 .github/scripts/verify.py product/akbun-downwhale
+on:
+  pull_request:
+    paths:
+      - 'product/akbun-downwhale/**'
+      - '.github/scripts/verify.py'
+      - '.github/scripts/verify_manifest.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Verify
+        run: python3 .github/scripts/verify.py product/akbun-downwhale
