@@ -34,3 +34,4 @@
 * [preview 배치는 한 곳에서 계산하고 point 단위로 넘긴다](2026-08-one-geometry-in-points-for-the-monitor.md) - devicePixelRatio 왕복과 크기만 보는 ResizeObserver를 없애고 배치 계산을 한 곳에 모은 결정.
 * [monitor는 패널을 채우고 source monitor는 에셋 비율로 맞춘다](2026-08-monitor-fills-the-panel.md) - stage 여백을 없애고 source monitor의 fit 기준을 에셋으로 바꾸고 두 monitor가 subgrid로 같은 행을 쓰게 한 결정.
 * [계측 하네스는 자기 지연과 재시작 지연을 대상의 실패로 세지 않는다](2026-08-harness-does-not-count-its-own-delay.md) - sleep 오차와 seek 직후 재충전을 늦은 프레임에서 빼고 별도 지표로 분리한 결정.
+* [preview와 render는 compositor 하나로 그린다](2026-12-one-compositor-for-preview-and-render.md) - 그리기는 compositor 한 곳, 디코드와 인코드는 ffmpeg subprocess에 둔 결정.

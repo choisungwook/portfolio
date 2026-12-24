@@ -1,7 +1,5 @@
 # Decisions
 
-작업 중 내린 의사결정을 "결정 - 이유" 구조로 기록한다. 파일명은 `YYYY-MM-<주제>.md` 형식을 사용한다.
-
 ## 목록
 
 * [Lambda는 이벤트 본문이 아니라 GetCalendarState 결과를 따른다](2026-12-lambda-follows-calendar-state-not-event.md) - 이벤트가 best-effort라 상태는 조회로 정하고 5분마다 다시 실행한다.

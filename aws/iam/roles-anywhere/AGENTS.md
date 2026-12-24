@@ -17,6 +17,6 @@
 - 새로 알게 된 의사결정, 반복 절차, 도메인 통찰은 concept로 추가한다.
 - 기존 concept와 어긋나는 사실을 알게 되면 그 concept를 고친다. 새 파일을 만들어 두 개를 남기지 않는다.
 - 더 이상 맞지 않는 concept는 지운다. 틀린 기록을 남겨 두면 다음 작업이 그것을 믿는다.
-- 추가·수정·삭제 뒤에는 해당 `index.md`와 `log.md`를 같은 commit에서 갱신한다.
+- 추가·수정·삭제 뒤에는 해당 `index.md`를 같은 commit에서 갱신한다.
 
 작성 형식은 [.claude/rules/knowledge.md](../../../.claude/rules/knowledge.md)를 따른다.

@@ -1,7 +1,5 @@
 # Decisions
 
-작업 중 내린 의사결정을 "결정 - 이유" 구조로 기록한다. 파일명은 `YYYY-MM-<주제>.md` 형식을 사용한다.
-
 ## 목록
 
 * [LiteLLM custom pricing은 네 단가를 모두 적는다](2026-09-litellm-custom-pricing.md) - 단가를 하나라도 주면 기본 가격표와 병합되지 않아 빠뜨린 항목이 0으로 청구된다.

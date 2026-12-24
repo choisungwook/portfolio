@@ -3,7 +3,7 @@ type: Decision
 title: 인증서 수명과 AWS 세션 수명을 분리
 description: 인증·권한·네트워크를 각각 관찰하도록 독립 기본 실습을 구성한다.
 tags: [aws, roles-anywhere, pki, credentials]
-generated: { by: claude-code/unknown, at: 2026-09-05T00:00:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 sources:
   - id: src-1
     resource: "../references/roles-anywhere-lifecycle.md"
@@ -12,7 +12,7 @@ sources:
 
 ## 결정
 
-- 기본 실습은 public Roles Anywhere와 Memory로 구성하고 NLB·VPN 조건은 네트워크 workspace에 유지.
+- 기본 실습은 public Roles Anywhere와 Memory로 구성하고 NLB 조건은 네트워크 workspace에 유지.
 - 정상·다른 CN·교체용 인증서를 같은 CA에서 발급해 체인 신뢰와 Role trust 조건을 독립 관찰.
 - 개인 키와 serial을 새로 만들고 동일한 CN을 유지해 신원 유지와 키 교체를 구분.
 - SDK의 credential_process provider를 유지하고 실제 임시 키를 복사하지 않음.

@@ -3,12 +3,12 @@ type: Decision
 title: figure.js shots replace the canvas scene contract
 description: The app plays FIG.shot(LEN, t => ...) shots that redraw every frame themselves; window.akbunScene and canvas capture are gone.
 tags: [figure, realtime, architecture]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T10:00:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 ---
 
 ## 결정
 
-The app opens a folder of akbun-explainer-figure shots instead of one canvas scene. figure.js gained a real-time mode: a shot registers `FIG.shot(LEN, t => { ... })`; with `?f=N` it draws once (render.sh and check.sh unchanged), without it it redraws on every requestAnimationFrame and holds the last frame at `LEN`, and with `?paused` it waits for `FIG.play / pause / seek`. The shot runs its own clock; the app sends `play` once and keeps a clock only for the playhead. Two iframes alternate so the next shot is loaded and drawn before → is pressed. `window.akbunScene`, the canvas capture and the `video.html` / `render.html` / `index.html` entry lookup were removed.
+The app opens a folder of akbun-explainer-figure shots instead of one canvas scene. figure.js gained a real-time mode: a shot registers `FIG.shot(LEN, t => { ... })`; with `?f=N` it draws once (render.sh and check.sh unchanged), without it it redraws on every requestAnimationFrame and holds the last frame at `LEN`, and with `?paused` it waits for `FIG.play / pause / seek`. The shot runs its own clock; the app sends `play` once and keeps a clock only for the playhead. Two iframes alternate so the next shot is loaded and drawn before → is pressed. `window.akbunScene`, the capture of a scene's own canvas and the `video.html` / `render.html` / `index.html` entry lookup were removed.
 
 ## 이유
 

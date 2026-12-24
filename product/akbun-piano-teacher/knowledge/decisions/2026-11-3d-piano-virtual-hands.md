@@ -3,7 +3,7 @@ type: Decision
 title: 3D piano view with virtual hands
 description: A three.js piano seen from above, under the score, where drawn hands press the sounding keys; a mode next to the 2D keyboard.
 tags: [3d, ui, three]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-25T00:00:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 sources:
   - id: intent
     resource: /references/piano-coach-intent-architecture-v0.3.md
@@ -12,7 +12,7 @@ sources:
 
 ## 결정
 
-Practice has a view mode: the 2D canvas keyboard, or a 3D piano (`renderer/piano3d.ts`, three.js) under the score. In 3D, keys sink and light by hand color, and two simple drawn hands (palm and five fingers) put a fingertip on every sounding key. The score's fingering decides the finger when it exists; otherwise the hand shifts only as far as needed and the nearest free finger takes the key. A replayed take drives the same hands, split at middle C.
+Practice has a view mode: the 2D canvas keyboard, or a 3D piano (`renderer/piano3d.ts`, three.js) under the score. In 3D, keys sink and light by hand color, and two simple drawn hands (palm and five fingers) put a fingertip on every sounding key. The score's fingering decides the finger when it exists; otherwise the hand shifts only as far as needed and the nearest free finger takes the key.
 
 ## 이유
 

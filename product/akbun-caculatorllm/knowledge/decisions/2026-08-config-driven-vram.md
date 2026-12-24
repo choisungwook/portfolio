@@ -3,12 +3,12 @@ type: Decision
 title: config.json 기반 단일 GPU VRAM 예측
 description: 모델 가중치, KV 캐시, 추가 메모리를 합산해 한 GPU에 적재 가능한지 먼저 판단한다.
 tags: [llm-serving, vram, hugging-face]
-generated: { by: claude-code/unknown, at: 2026-08-30T00:00:00Z }
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 ---
 
 ## 결정
 
-- 계산 범위는 단일 GPU로 제한한다.
+- 계산 범위는 단일 GPU로 제한한다. 처리량, 토큰 예산, 지연 시간 추정은 제품 기능에서 뺐다.
 - Hugging Face 메타데이터의 정확한 파라미터 수를 우선 사용한다.
 - 메타데이터가 없으면 지원하는 decoder-only `config.json` 구조에서 파라미터 수를 추정한다.
 - 구조를 안전하게 추정할 수 없으면 사용자가 파라미터 수를 직접 입력한다.

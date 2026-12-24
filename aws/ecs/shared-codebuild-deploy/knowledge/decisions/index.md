@@ -1,7 +1,5 @@
 # Decisions
 
-작업 중 내린 의사결정을 "결정 - 이유" 구조로 기록한다. 파일명은 `YYYY-MM-<주제>.md` 형식을 사용한다.
-
 ## 목록
 
 * [Terraform으로 최초 생성, 추출한 JSON을 Git에서 관리](2026-10-git-task-template.md) - 재현 가능한 생성 순서와 필수 IMAGE_TAG.

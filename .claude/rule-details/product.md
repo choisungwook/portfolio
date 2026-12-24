@@ -12,7 +12,7 @@
 
 인덱스 항목은 디렉터리 링크와 한 문장 설명으로 구성한다. 디렉터리를 삭제하거나 이름을 바꿀 때도 세 인덱스를 함께 갱신한다. 세 인덱스와 디렉터리 목록이 어긋나면 [check_product_index.py](../../.github/scripts/checks/check_product_index.py)가 PR에서 실패시킨다.
 
-`products.json`은 <https://products.akbun.com>m> 이 GitHub raw로 직접 읽는다. master에 들어가는 순간 사이트가 바뀌므로, 이 파일만은 배포를 기다리지 않는다. 반대로 빼먹으면 사이트가 그 자리에서 낡는다.
+`products.json`은 <https://products.akbun.com> 이 GitHub raw로 직접 읽는다. master에 들어가는 순간 사이트가 바뀌므로, 이 파일만은 배포를 기다리지 않는다. 반대로 빼먹으면 사이트가 그 자리에서 낡는다.
 
 ## 버전 올리기
 

@@ -9,5 +9,3 @@ akbun-makepresentation 구현 판단 기록. [templates/knowledge/](../../../tem
 ## 분류
 
 * [Decisions](decisions/index.md)
-
-변경 이력은 [log.md](log.md)에 기록.

@@ -21,7 +21,7 @@ Bifrost는 Maxim이 만든 Go 기반 AI gateway로, LiteLLM과 목적이 같은 
 ## 실습 환경 코드
 
 - [docker/](docker/) — Bifrost 단일 컨테이너(SQLite 내장). 준비 절차는 [docs/2-setup.md](docs/2-setup.md)
-- 폐쇄망 인프라는 [../litellm/terraform/](../litellm/terraform/)를 재사용한다(gateway와 무관하게 동일). 구축 절차는 [../litellm/docs/6-setup.md](../litellm/docs/6-setup.md)
+- 폐쇄망 인프라는 [../litellm/terraform/](../litellm/terraform/)를 재사용한다(gateway와 무관하게 동일). 구축 절차는 [../litellm/docs/9-setup.md](../litellm/docs/9-setup.md)
 
 ## agent용
 

@@ -1,6 +1,6 @@
 """knowledge/ concept의 frontmatter, 파일 이름, index 등재를 본다.
 
-기준은 .claude/rules/knowledge.md다. templates/knowledge/는 형식 템플릿이라 검사하지 않는다.
+기준은 .claude/rule-details/knowledge-writing.md다. templates/knowledge/는 형식 템플릿이라 검사하지 않는다.
 """
 
 import re

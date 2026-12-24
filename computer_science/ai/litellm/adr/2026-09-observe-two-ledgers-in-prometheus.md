@@ -26,7 +26,7 @@ timestamp: 2026-09-20T00:00:00Z
 ## 주의
 
 - LiteLLM 지표는 proxy 기동 이후 누적되는 counter이고, `aws_bedrock_*_sum`은 최근 10분 구간의 합이다. 시간 축이 달라서 그냥 빼면 안 된다. 실험 직전에 proxy를 다시 띄우고 10분 안에 읽는다.
-- `increase()`로 counter 증가분을 뽑으면 요청이 몇 초에 몰리는 이 실험에서는 과대 추정된다. 53,156이어야 할 값이 20분 구간에서 44,058로 나왔다.
+- 구간 증가분에 `increase()`를 쓰지 않는다. 이유와 실측은 [burst counter 결정](../scenarios/bedrock-cost/knowledge/decisions/2026-09-burst-counter-increase.md)에 있다.
 
 ## Citations
 

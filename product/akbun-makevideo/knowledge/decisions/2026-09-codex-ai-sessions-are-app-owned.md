@@ -3,11 +3,7 @@ type: Decision
 title: Codex AI 세션은 앱이 제한된 로컬 데이터로 소유한다
 description: Codex thread는 일회성으로 사용하고 대화와 생성 이미지는 앱 데이터에 제한해 저장한다.
 tags: [makevideo, codex, ai, session]
-generated: { by: claude-code/unknown, at: 2026-09-05T00:00:00Z }
-sources:
-  - id: src-1
-    resource: "../../adr/2026-09-codex-app-server-ai.md"
-    title: "Codex App Server AI ADR"
+generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 ---
 
 # Codex AI 세션은 앱이 제한된 로컬 데이터로 소유한다
@@ -15,7 +11,8 @@ sources:
 ## 결정
 
 * Codex App Server는 별도 설치된 CLI와 ChatGPT 로그인을 사용함
-* Codex thread는 저장하지 않고 매 연결에서 새로 만듦
+* API key 인증은 지원하지 않고 자격 증명을 복사하지 않음
+* Codex thread는 저장하지 않고 매 연결에서 새로 만듦. 네트워크, shell, web, MCP, plugin, memory 도구는 끔
 * 대화와 생성 이미지는 앱 데이터에 최대 3개, 세션당 128 MiB로 저장함
 * 닫았거나 앱 재시작 뒤 복원한 세션은 읽기 전용으로 표시함
 * 일반 대화에는 경로와 미디어가 없는 프로젝트 요약만 전달함
