@@ -1,5 +1,5 @@
 <!--
-이 파일이 PR body 형식의 기준이다. slash command와 rules는 이 파일을 참조한다.
+이 파일이 PR body 형식의 기준이다. skill과 rules는 이 파일을 참조한다.
 여기는 형식만 정한다. 문체와 label 같은 공통 작성 규칙은 .claude/rule-details/github-tools.md를 따른다.
 
 사람은 맨 위 작업 목적 절만 읽는다. 그 절은 2줄 이내다.

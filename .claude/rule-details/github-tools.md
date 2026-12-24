@@ -2,7 +2,7 @@
 
 Issue와 PR 작성 규칙, GitHub Actions 작성 규칙, 환경별 조작 도구를 정한다.
 
-GitHub를 건드리는 command는 세 환경 중 하나에서 돈다. 절차는 같고 도구만 다르므로, 각 command는 절차만 쓰고 도구 대응은 이 파일을 참조한다.
+GitHub를 건드리는 skill은 세 환경 중 하나에서 돈다. 절차는 같고 도구만 다르므로, 각 skill은 절차만 쓰고 도구 대응은 이 파일을 참조한다.
 
 - **CLI 환경**: shell과 gh CLI가 있다. Claude Code CLI, Claude Desktop, Codex CLI, 터미널이 열리는 IDE가 여기에 든다.
 - **MCP 환경**: shell이 없고 GitHub MCP 서버 도구만 있다. Claude mobile, ChatGPT mobile, 브라우저 세션이 여기에 든다.
@@ -56,7 +56,7 @@ gh auth status
 
 ## Issue와 PR 작성 규칙
 
-섹션 구성과 항목 형식은 [PR 템플릿](../../.github/pull_request_template.md)과 [Issue 템플릿](../../.github/ISSUE_TEMPLATE/work-record.md)을 따른다. 생성 절차는 [PR 만들기](../commands/repo-pr-create.md)와 [Issue 만들기](../commands/repo-issue-create.md)에 있다.
+섹션 구성과 항목 형식은 [PR 템플릿](../../.github/pull_request_template.md)과 [Issue 템플릿](../../.github/ISSUE_TEMPLATE/work-record.md)을 따른다. 생성 절차는 [PR 만들기](../../.agents/skills/repo-pr-create/SKILL.md)와 [Issue 만들기](../../.agents/skills/repo-issue-create/SKILL.md)에 있다.
 
 - PR이 작업 기록을 담는다. Issue 생성은 사용자가 별도로 요청했을 때 진행하고 관련 기존 Issue는 필요할 때 링크한다.
 - target branch는 `master`다.
