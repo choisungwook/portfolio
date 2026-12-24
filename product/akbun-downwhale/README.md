@@ -4,7 +4,7 @@ Somebody in a whale suit rides a snowboard down one whole mountain, in the brows
 
 A storyteller says a dozen short lines on the way, in English. All words on the screen are in Korean, English, Japanese or Chinese; the globe on the title changes the language.
 
-There is no library, image or font in here. Every shape, texture, sound but the voice, and the reading of the camera is computed by the page. The voice was recorded ahead with a speech model.
+There is no library or font in here, and no image but the one that chat apps show for a link. Every shape, texture, sound but the voice, and the reading of the camera is computed by the page. The voice was recorded ahead with a speech model.
 
 ## Directory layout
 
