@@ -1,6 +1,6 @@
 # akbun-downwhale
 
-Somebody in a whale suit rides a snowboard down one whole mountain, in the browser: from Blowhole Peak above the clouds in the afternoon to the lights of the harbour at dusk. A ride takes about a minute and a half. Carve, jump off the ramps, grab the board and spin, and glide through deep snow in between. Steer with the keys, by touch, or by leaning in front of a camera. A chairlift takes you up again.
+Somebody in a whale suit rides a snowboard down one whole mountain, in the browser: from Blowhole Peak above the clouds in the afternoon to the lights of the harbour at dusk. A ride takes about a minute and a half. Carve, jump off the ramps, grab the board and spin, and glide through deep snow in between. A little map shows the line ridden and how much is left. Steer with the keys, by touch, or by leaning in front of a camera. A chairlift takes you up again.
 
 There is no library, image, font, sound file or machine learning model in here. Every shape, texture, sound and the reading of the camera is computed by the page.
 

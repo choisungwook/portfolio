@@ -4,6 +4,7 @@ import { Body } from './body.js';
 import { Camera, Chase, Curtain, homeGoal, liftGoal, titleGoal } from './camera.js';
 import { Fingers } from './fingers.js';
 import { lightAt } from './light.js';
+import { RunMap } from './map.js';
 import { FINISH, GRID, LIFT, Mountain, PLACES, centre, furnish, rampAhead } from './mountain.js';
 import { add, clamp, cross, ease, lerp, mad, mix3, mul, norm, reject, smooth, sub } from './math.js';
 import { Pace } from './pace.js';
@@ -34,6 +35,7 @@ const mountain = new Mountain();
 const sound = new Sound();
 const words = new Words($('word'));
 const place = new Words($('place'));
+const map = new RunMap($('map'));
 const rider = new Rider();
 const tracks = new Tracks();
 const puffs = new Puffs();
@@ -89,6 +91,7 @@ function atTop() {
   chase.reset(ride.yaw);
   tracks.clear();
   tracks.prints(prints());
+  map.clear();
   placeAt = -1;
   words.hush();
   place.hush();
@@ -471,6 +474,7 @@ function advance(dt) {
     if (since > 60) upAgain();
   }
   company(dt);
+  map.update(state === 'ride' || state === 'arrived', ride.pos[0], ride.s, state === 'arrived');
 
   let view;
   if (state === 'lift') view = lift(dt);
@@ -692,6 +696,7 @@ function jumpTo(s) {
   camera.cut();
   chase.reset(ride.yaw);
   tracks.clear();
+  map.clear();
 }
 
 begin();

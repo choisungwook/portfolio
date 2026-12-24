@@ -50,6 +50,18 @@ body.riding .corner, body.dark .corner { color: #fff; filter: drop-shadow(0 0 5p
 body.riding #help-open { opacity: 0; pointer-events: none; }
 body.idle.riding #sound { opacity: .35; }
 
+#map { position: fixed; z-index: 1; top: calc(var(--edge) * .6 + 50px + var(--t)); right: calc(var(--edge) * .6 + var(--r)); margin: 0; padding: 8px 9px 9px; border-radius: 18px; background: #0e2a3880; color: #fff; text-align: center; pointer-events: none; opacity: 0; transition: opacity .5s; }
+#map.on { opacity: 1; }
+#map svg { display: block; height: clamp(118px, 22vh, 190px); margin: 0 auto; overflow: visible; }
+#map .run { fill: #ffffff59; }
+#map .deep { fill: #9fd4ee; }
+#map .ramp, #map .end { fill: #fff; }
+#map .line { fill: none; stroke: var(--coral); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#map .me { fill: var(--coral); stroke: #fff; stroke-width: 1.8; }
+#map figcaption { margin-top: 5px; font-variant-numeric: tabular-nums; line-height: 1.25; }
+#map b { display: block; font-size: 15px; font-weight: 800; }
+#map span { font-size: 12px; font-weight: 600; white-space: nowrap; }
+
 #word, #place { position: fixed; left: 50%; transform: translateX(-50%); margin: 0; box-sizing: border-box; width: max-content; max-width: calc(100vw - 100px - var(--l) - var(--r)); text-align: center; pointer-events: none; opacity: 0; transition: opacity .35s; }
 #word { top: calc(var(--edge) * .6 + var(--t)); padding: 10px 20px; border-radius: 26px; background: #fbf7ecf0; font-size: clamp(17px, 2.9vmin, 26px); font-weight: 700; line-height: 1.4; }
 #place { bottom: calc(var(--edge) * 1.2 + var(--b)); color: #fff; text-shadow: 0 0 22px #0b2333, 0 0 5px #0b2333aa; font-size: clamp(22px, 4.4vmin, 40px); font-weight: 800; transition: opacity 1.1s; }
@@ -77,5 +89,6 @@ dialog button { min-height: 44px; padding: 8px 22px; border-radius: 24px; backgr
   #title p { margin: 14px 0 16px; }
   .ways button { flex: 1 1 130px; padding: 8px 12px; text-align: center; font-size: 17px; white-space: nowrap; }
   #by-body small { font-size: 12px; }
+  #map { top: calc(98px + var(--t)); } /* clear of a hint in two lines */
 }
-@media (max-height: 430px) { #title p { display: none; } .ways { margin-top: 16px; flex-wrap: nowrap; } #title { width: 46vw; } #mark { width: 230px; } .ways button { min-height: 48px; padding: 6px 20px; white-space: nowrap; } }
+@media (max-height: 430px) { #map { padding: 5px 7px; } #map svg { height: 92px; } body:has(#mirror:not([hidden])) #map { right: calc(var(--edge) * .6 + 134px + var(--r)); } #title p { display: none; } .ways { margin-top: 16px; flex-wrap: nowrap; } #title { width: 46vw; } #mark { width: 230px; } .ways button { min-height: 48px; padding: 6px 20px; white-space: nowrap; } }

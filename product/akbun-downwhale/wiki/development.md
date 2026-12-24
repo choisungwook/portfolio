@@ -21,7 +21,8 @@ What the other tests hold:
 
 - `camera.test.js` films whole rides and fails when the picture jumps, turns too fast, passes through the rider or loses the rider at the side of a phone
 - `tricks.test.js` measures that each grab reaches the board, and what a hold and a late release do
-- `poses.test.js` checks which pose each moment asks for, that the face looks where the ride goes, and plays one jump frame by frame so that no hand or leg snaps
+- `poses.test.js` checks which pose each moment asks for, that no elbow jumps and no arm is wrung between any two poses, that the face looks where the ride goes and the hands stay out, low and with the palms down, and plays one jump frame by frame so that no hand or leg snaps
+- `map.test.js` checks where the little map puts the rider, what it says, and that it hardly ever touches the page
 - `own.test.js` fails when a font, a picture, a sound, a library or an outside address gets into the page
 - `suit.test.js` looks at the rider from outside in every pose: a broad fluke over the head, a round trunk, and no cloth stretched between the limbs
 - `quality.test.js` counts the bytes sent to a make-believe graphics card, and replays pages that were ended, power saving and turned phones
@@ -49,7 +50,7 @@ downwhale.run(2);
 
 ![Every pose of the rider, from the front and from behind](character-sheet.webp)
 
-Open <http://localhost:4319/testkit/sheet.html> while the development server runs. It draws every pose of `poses.js` and every grab of `tricks.js` with the renderer of the game, so what it shows is what a ride shows. From the left, the first two rows are cruise, fast, left on the heels, right on the toes, deep snow and the top; the next two are pop, float, reach, land, tail first and the harbour; the last has the five grabs and the back. Look at it after changing those files or the rider's shape, and replace the picture above. `?plain` leaves the words out.
+Open <http://localhost:4319/testkit/sheet.html> while the development server runs. It draws every pose of `poses.js` and every grab of `tricks.js` with the renderer of the game, so what it shows is what a ride shows. From the left, the first two rows are cruise, fast, left on the heels, right on the toes, deep snow and the top; the next two are pop, float, reach, land, tail first and the harbour; the last has the five grabs and the back. Look at it after changing those files or the rider's shape, and replace the picture above. `?plain` leaves the words out, and `?near` shows the arms and hands from close by.
 
 To change how the rider stands, change a row of `POSES`. To add a pose, add a row and say in `moment()` when it is asked for, then add it to `testkit/sheet.js`.
 

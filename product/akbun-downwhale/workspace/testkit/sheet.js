@@ -3,7 +3,7 @@
 // that is uploaded.
 
 import { lightAt } from '/js/light.js';
-import { add, mul, norm, reject } from '/js/math.js';
+import { add, mul, norm, reject, sub } from '/js/math.js';
 import { Mountain, courseYaw, furnish } from '/js/mountain.js';
 import { LEVELS } from '/js/quality.js';
 import { Renderer } from '/js/render.js';
@@ -35,7 +35,9 @@ sheet.width = CELL * ACROSS;
 sheet.height = CELL * Math.ceil(ROWS.length / ACROSS);
 const pen = sheet.getContext('2d');
 pen.font = '600 19px sans-serif';
-const plain = new URLSearchParams(location.search).has('plain'); // without words, for the picture in the wiki
+const asked = new URLSearchParams(location.search);
+const plain = asked.has('plain'); // without words, for the picture in the wiki
+const near = asked.has('near'); // hands and arms only
 const yaw = courseYaw(S);
 const x = 6;
 const ground = [x, mountain.height(x, -S), -S];
@@ -52,7 +54,7 @@ ROWS.forEach(([name, { back, landed, speed = FAST, ...at }, turn], i) => {
   const a = -yaw + turn;
   const eye = add(pos, [Math.sin(a) * 4, 1.5, Math.cos(a) * 4]);
   eye[1] = Math.max(eye[1], mountain.height(eye[0], eye[2]) + 0.6);
-  renderer.frame({ eye, look: add(pos, [0, 1, 0]), fov: 0.72, roll: 0, light: lightAt(S, eye[1]), time: 3, rider, tracks: new Tracks(), puffs: new Puffs(), look0: pos, fade: 0 });
+  renderer.frame({ eye, look: add(pos, near ? sub(rider.hip, sub(pos, [0, 0.2, 0])) : [0, 1, 0]), fov: near ? 0.36 : 0.72, roll: 0, light: lightAt(S, eye[1]), time: 3, rider, tracks: new Tracks(), puffs: new Puffs(), look0: pos, fade: 0 });
   const [cx, cy] = [(i % ACROSS) * CELL, Math.floor(i / ACROSS) * CELL];
   pen.drawImage(renderer.canvas, cx, cy, CELL, CELL);
   if (plain) return;

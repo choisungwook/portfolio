@@ -23,6 +23,7 @@ One page, plain ES modules, WebGL2 and Web Audio used directly.
 | `js/sound.js` | Wind, snow, landings, bell and the generated music | yes |
 | `js/fingers.js` | Which finger steers, which one holds the board, and what counts as a tap | no |
 | `js/pace.js` | Resolution from the time frames take | no |
+| `js/map.js` | The little map: the run, the line ridden, metres down and per cent left | no |
 | `js/ui.js`, `js/main.js` | Words and icons, and the loop with the states | yes |
 
 ## Coordinates

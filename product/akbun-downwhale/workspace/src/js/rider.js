@@ -90,10 +90,12 @@ export function riderMesh() {
     shapes.push(
       { a: s.shoulder, b: s.elbow, r: [0.092, 0.078], color: BACK, bones: [k, k + 1, 1], blend: 0.05, soft: 0.045, aux: cloth },
       { a: s.elbow, b: s.wrist, r: [0.078, 0.066], color: BACK, bones: [k + 1, k], blend: 0.05, soft: 0.035, aux: cloth },
-      // A mitten with the palm down: the back of the hand, the fingers, and a thumb that stands off forward.
-      { a: s.hand, e: [0.06, 0.038, 0.052], color: DEEP, bones: [15 + i, k + 1], blend: 0.03, soft: 0.02, aux: cloth },
-      { a: [w * 0.735, 1.114, -0.004], b: [w * 0.775, 1.098, -0.004], r: [0.039, 0.033], color: DEEP, bones: [15 + i], soft: 0.03, aux: cloth },
-      { a: [w * 0.682, 1.134, 0.036], b: [w * 0.722, 1.12, 0.095], r: [0.027, 0.023], color: DEEP, bones: [15 + i], soft: 0.014, aux: cloth },
+      // A mitten, palm down, half closed as around a rope: a cuff, the back of the hand, the fingers folded
+      // under it and the thumb lying against them. Open fingers would make a gesture of every pose.
+      { a: [w * 0.6, 1.17, 0], b: [w * 0.632, 1.157, 0], r: [0.07, 0.073], color: BELLY, bones: [k + 1], soft: 0.012, over: 0.006, aux: cloth },
+      { a: s.hand, e: [0.062, 0.043, 0.053], color: DEEP, bones: [15 + i, k + 1], blend: 0.03, soft: 0.025, aux: cloth },
+      { a: [w * 0.738, 1.1, 0.012], b: [w * 0.732, 1.094, -0.022], r: [0.037, 0.035], color: DEEP, bones: [15 + i], soft: 0.03, aux: cloth },
+      { a: [w * 0.682, 1.122, 0.042], b: [w * 0.728, 1.097, 0.046], r: [0.023, 0.021], color: DEEP, bones: [15 + i], soft: 0.012, aux: cloth },
       { a: s.socket, b: s.knee, r: [0.128, 0.114], color: BACK, bones: [k + 2, 0, k + 3], blend: 0.14, soft: 0.05, aux: cloth },
       { a: s.knee, b: [s.ankle[0], 0.16, 0], r: [0.112, 0.114], color: BACK, bones: [k + 3, k + 2], blend: 0.06, soft: 0.035, aux: cloth },
       { a: [s.ankle[0], 0.1, 0], b: [s.ankle[0], 0.05, 0.02], r: [0.068, 0.064], color: CORAL, bones: [k + 4], soft: 0.02 },
@@ -196,6 +198,7 @@ export class Rider {
     this.hold = Object.fromEntries(Object.keys(GRABS).map((g) => [g, new Spring(0)]));
     this.wag = [new Bounce(130, 7), new Bounce(150, 8)]; // the fluke: up and down, and sideways
     this.hands = [[0, 0, 0], [0, 0, 0]];
+    this.elbows = [[0, 0, 0], [0, 0, 0]];
     this.hip = [0, 0, 0];
     this.gaze = [0, 0, -1];
     this.bob = 0;
@@ -335,15 +338,13 @@ export class Rider {
       const lead = i ? turned : 1 - turned;
       const alive = 0.018 * Math.sin(t * 2.1 + i * 2) * ride + flail * s;
       let hand = from(s * lerp(-rx, fx, lead), lerp(ry, fy, lead) + alive, lerp(rz, fz, lead));
-      // At the top one hand goes to the goggles now and then; in the lap on the lift; up for joy.
-      const peek = i ? smooth(0.55, 0.85, Math.sin(t * 0.32 + 0.4)) * k.stand : 0;
-      hand = mix3(hand, add(mad(neck, headUp, 0.17), add(mul(gaze, 0.13), mul(across, s * 0.08))), peek);
+      // In the lap on the lift; up for joy.
       hand = mix3(hand, add(mad(hip, up, 0.12), add(mul(chestFwd, 0.3), mul(across, s * 0.13))), k.sit);
-      hand = mix3(hand, add(shoulder, add(mul(up, 0.42), mul(across, s * 0.27))), k.arms);
+      hand = mix3(hand, add(shoulder, add(mul(up, 0.5), mul(across, s * 0.22))), k.arms);
       let mine = 0;
       if (hold > 0.001) {
         // One hand at the board, the other one out for balance.
-        const free = add(shoulder, add(mul(across, s * 0.36), add(mul(up, 0.26), mul(chestFwd, -0.08))));
+        const free = add(shoulder, add(mul(across, s * 0.52), add(mul(up, 0.02), mul(chestFwd, -0.12))));
         let edge = [0, 0, 0];
         for (const g in GRABS) {
           const { hand: h, at: q } = GRABS[g];
@@ -355,16 +356,23 @@ export class Rider {
         hand = mix3(hand, free, clamp(hold - mine));
         if (mine > 0.001) hand = mix3(hand, mul(edge, 1 / mine), clamp(mine));
       }
-      const elbow = bend(shoulder, hand, UPPER, FORE + 0.08, add(mul(up, -1), add(mul(across, s * 0.7), mul(chestFwd, -0.5))));
+      // Elbows point down and back. Pointing them out as well would put the arm in line with them as it swings
+      // from the ride into a jump, and there an elbow snaps to the other side.
+      const elbow = bend(shoulder, hand, UPPER, FORE + 0.08, add(mul(up, -1), mul(chestFwd, -1.2)));
       const arm = norm(sub(hand, elbow));
+      this.elbows[i] = elbow;
       this.hands[i] = mad(elbow, arm, FORE + 0.08);
-      put(o, shoulder, elbow, chestFwd);
+      // How the arm is turned about itself. Its back is up when it is held out, away from the body when it hangs and
+      // toward the head when it is raised, as if it swung there from the side: so nothing is wrung, and the palm
+      // faces the snow or the body.
+      const backOf = (way) => norm(reject(mad(up, across, -s * dot(way, up)), way));
+      const thumbOf = (way) => mul(cross(way, backOf(way)), s);
+      const thumb = thumbOf(arm);
+      put(o, shoulder, elbow, thumbOf(norm(sub(elbow, shoulder))));
       const wrist = mad(elbow, arm, FORE);
-      put(o + 1, elbow, wrist, chestFwd);
-      // The thumb is forward and up, and the fingers close toward the palm, further around the edge of the board.
-      const thumb = norm(reject(mad(chestFwd, up, 0.5), arm));
-      const palm = mul(cross(thumb, arm), -s);
-      put(15 + i, wrist, add(wrist, mad(arm, palm, 0.7 * lerp(curl, 0.7, clamp(mine + k.sit)) * (1 - k.arms))), thumb);
+      put(o + 1, elbow, wrist, thumb);
+      // The wrist hangs a little, and bends more around the edge of the board.
+      put(15 + i, wrist, add(wrist, mad(arm, backOf(arm), -0.7 * lerp(curl, 0.6, clamp(mine + k.sit)) * (1 - k.arms))), thumb);
 
       const socket = add(mad(hip, up, -0.012), mul(hipSide, s * 0.085));
       let ankle = add(mad(feet[i], deck, 0.115), mul(toe, -0.02));

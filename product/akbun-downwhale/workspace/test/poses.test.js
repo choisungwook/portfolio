@@ -12,7 +12,10 @@ const most = (at) => Object.entries(moment({ ...calm, ...at })).sort((a, b) => b
 const DOWN = [0, 0, -1];
 function posed(extra, frames = 90) {
   const r = new Rider();
-  for (let i = 0; i < frames; i++) r.pose({ pos: [0, 0, 0], up: [0, 1, 0], forward: DOWN, vel: [0, 0, -20], lean: 0, crouch: 0, air: 0, ...extra }, 1 / 60);
+  for (let i = 0; i < frames; i++) {
+    if (extra.landed) r.landed = 1; // it dies away by itself
+    r.pose({ pos: [0, 0, 0], up: [0, 1, 0], forward: DOWN, vel: [0, 0, -20], lean: 0, crouch: 0, air: 0, ...extra }, 1 / 60);
+  }
   return r;
 }
 
@@ -99,4 +102,69 @@ test('a jump, frame by frame: up on long legs, knees drawn up, legs let down, we
 
 test('the sheet is a handful of numbers', () => {
   assert.ok(JSON.stringify(POSES).length < 3000);
+});
+
+/** Where a joint of the model is now. */
+const joint = (r, bone, p) => [0, 1, 2].map((a) => r.bones[bone][a] * p[0] + r.bones[bone][4 + a] * p[1] + r.bones[bone][8 + a] * p[2] + r.bones[bone][12 + a]);
+
+test('hands balance and do not bless: easy elbows, hands below the shoulders, palms to the snow or the thigh', () => {
+  const moments = {
+    cruise: {}, tuck: { crouch: 1 }, heels: { lean: -1 }, toes: { lean: 1 }, easy: { still: 1, vel: [0, 0, -9] }, top: { stand: 1, vel: [0, 0, 0] },
+    land: { landed: 1 }, pop: { air: 1, rise: 5.5, landIn: 1 }, float: { air: 1, landIn: 1 }, reach: { air: 1, landIn: 0.05 }, 'tail first': { forward: [0, 0, 1] },
+  };
+  for (const [name, extra] of Object.entries(moments)) {
+    const r = posed(extra, 160);
+    [1, -1].forEach((s, i) => {
+      const k = 3 + i * 5;
+      const [shoulder, elbow] = [joint(r, k, [s * 0.165, 1.345, 0]), joint(r, k, [s * 0.41, 1.25, 0])];
+      const wrist = joint(r, k + 1, [s * 0.63, 1.158, 0]);
+      const open = Math.acos(dot(norm(sub(shoulder, elbow)), norm(sub(wrist, elbow))));
+      assert.ok(open > 1.75, `${name}, hand ${i}: the elbow is folded to ${((open * 180) / Math.PI).toFixed(0)} degrees`);
+      assert.ok(norm(sub(wrist, elbow))[1] < 0.35, `${name}, hand ${i}: the forearm stands up`);
+      assert.ok(r.hands[i][1] < shoulder[1] + 0.02, `${name}, hand ${i}: over the shoulder`);
+      // The palm is modelled looking down, so the back of the hand is the third axis of its bone, up.
+      const back = [r.bones[15 + i][4], r.bones[15 + i][5], r.bones[15 + i][6]];
+      const out = sub(r.hands[i], r.hip);
+      assert.ok(back[1] > -0.2 && dot(back, norm([out[0], 0, out[2]])) > -0.35, `${name}, hand ${i}: the palm is shown`);
+    });
+  }
+});
+
+test('no elbow jumps and no arm is wrung, whatever follows whatever', () => {
+  const ways = [
+    {}, { crouch: 1 }, { lean: 1 }, { lean: -1 }, { still: 1 }, { air: 1, rise: 5.5, landIn: 1 }, { air: 1, landIn: 1 }, { air: 1, landIn: 0.05 },
+    { air: 1, landIn: 1, grab: 'indy' }, { air: 1, landIn: 1, grab: 'method' }, { air: 1, landIn: 1, grab: 'nose' }, { landed: 1 },
+  ];
+  const turn = (a, b, k) => Math.acos(Math.min(1, dot([a[k], a[k + 1], a[k + 2]], [b[k], b[k + 1], b[k + 2]])));
+  for (const from of ways) for (const to of ways) {
+    const r = posed(from, 60);
+    // From the shoulder, for the whole body may go to the other side of a turn.
+    const bent = () => [0, 1].map((h) => sub(r.elbows[h], joint(r, 3 + h * 5, [h ? -0.165 : 0.165, 1.345, 0])));
+    let elbows = bent(), arms = r.bones.map((m) => [...m]);
+    for (let i = 0; i < 40; i++) {
+      if (to.landed) r.landed = 1;
+      r.pose({ pos: [0, 0, 0], up: [0, 1, 0], forward: DOWN, vel: [0, 0, -20], lean: 0, crouch: 0, air: 0, ...to }, 1 / 60);
+      const now = r.bones.map((m) => [...m]), joints = bent();
+      const what = `${JSON.stringify(from)} to ${JSON.stringify(to)}, frame ${i}`;
+      for (const h of [0, 1]) {
+        assert.ok(len(sub(joints[h], elbows[h])) < 0.1, `${what}: elbow ${h} moved ${len(sub(joints[h], elbows[h])).toFixed(2)} m`);
+        for (const bone of [3 + h * 5, 4 + h * 5, 15 + h]) for (const k of [0, 4]) assert.ok(turn(now[bone], arms[bone], k) < 0.6, `${what}: bone ${bone} turned ${turn(now[bone], arms[bone], k).toFixed(2)}`);
+      }
+      elbows = joints;
+      arms = now;
+    }
+  }
+  for (const still of [...ways, { stand: 1, vel: [0, 0, 0] }, { sit: 1 }, { stand: 1, cheer: 1, vel: [0, 0, 0] }]) {
+    const r = posed(still, 90);
+    for (const h of [0, 1]) for (const [a, b] of [[3 + h * 5, 4 + h * 5], [4 + h * 5, 15 + h]]) {
+      const [m, n] = [r.bones[a], r.bones[b]];
+      // The turn from the upper bone to the lower one, and of it only what goes round the arm. The bend does not count.
+      const to = [0, 1, 2].map((i) => [0, 1, 2].map((j) => n[i] * m[j] + n[4 + i] * m[4 + j] + n[8 + i] * m[8 + j]));
+      const w = Math.sqrt(Math.max(0, 1 + to[0][0] + to[1][1] + to[2][2])) / 2;
+      const axis = [to[2][1] - to[1][2], to[0][2] - to[2][0], to[1][0] - to[0][1]].map((x) => x / (4 * w));
+      const arm = norm(sub(r.hands[h], r.elbows[h]));
+      const wrung = Math.abs(2 * Math.atan2(dot(axis, arm), w));
+      assert.ok(Math.min(wrung, 2 * Math.PI - wrung) < 1.9, `${JSON.stringify(still)}: bones ${a} and ${b} are wrung by ${wrung.toFixed(2)}`);
+    }
+  }
 });
