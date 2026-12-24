@@ -466,7 +466,7 @@ void main() {
   vec4 e = aAt.y < 0.0 ? c : d;
   e.xy += (way * aAt.y + vec2(-way.y, way.x) * aAt.x) * half_ * uPx * e.w;
   vAt = aAt; vLong = l / half_; vK = aMote.w * min(1.0, s) / (1.0 + 0.012 * vLong);
-  gl_Position = c.w < 0.5 || d.w < 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : e;
+  gl_Position = c.w < 0.49 || d.w < 0.49 ? vec4(2.0, 2.0, 2.0, 1.0) : e;
 }`, `${HEAD}
 in vec2 vAt; in float vK, vLong; out vec4 color; uniform vec3 uTint; uniform float uGlow;
 void main() {

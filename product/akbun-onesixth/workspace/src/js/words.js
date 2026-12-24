@@ -165,7 +165,7 @@ export const WORDS = {
 
 /** What each language calls itself, in the order of the menu. The first is the one a visitor meets. */
 export const LANGUAGES = { ko: '한국어', en: 'English', ja: '日本語', zh: '中文' };
-export const pick = (want) => (Object.hasOwn(LANGUAGES, want ?? '') ? want : 'ko');
+export const pick = (want) => (Object.keys(LANGUAGES).includes(want) ? want : 'ko');
 
 const safe = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 /** Text to HTML for hands on keys, or for fingers. */

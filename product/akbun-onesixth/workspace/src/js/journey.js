@@ -232,20 +232,27 @@ export class Journey {
     this.on('leave', rise);
   }
 
-  moon(hand, dt) {
+  moon(asks, dt) {
     norm(A, this.pos);
     this.thrust += (0 - this.thrust) * ease(3, dt);
+    // Asked for in the air, the flag is seen to once the boots are down and the body stands. Asked for twice, it
+    // is not undone at once.
+    this.wish = this.work ? 0 : asks.plant ? 2.5 : this.air ? this.wish : Math.max(0, this.wish - dt);
+    if (this.wish > 0 && !this.air && !this.may) this.wish = 0;
+    const busy = Boolean(this.work) || (this.wish > 0 && !this.air), hand = busy ? STILL : asks;
+    if (busy) {
+      this.pressed = this.let = false;
+      this.spin[0] = 0;
+    }
     this.turning(hand, dt, 1.7);
-    spin(this.head, this.head, A, this.spin[0] * dt + hand.turned);
+    spin(this.head, this.head, A, this.spin[0] * dt + (busy ? 0 : asks.turned));
     square(this.head, this.head, A, this.fwd);
     toward(this.q, facing(Q, this.head, A), ease(5, dt));
     this.asked = this.pressed ? 0.45 : Math.max(0, this.asked - dt);
-    // Asked for in the air, it is done once the boots are down. Asked for twice, it is not undone at once.
-    this.wish = this.work ? 0 : hand.plant ? 2.5 : Math.max(0, this.wish - dt);
-    if (this.wish > 0 && !this.air && !this.work) this.plant();
+    if (this.wish > 0 && !this.air && !this.work && len(this.vel) < 0.12) this.plant();
     if (this.work) this.labour(dt);
     if (this.air) this.float(dt);
-    else this.stand(this.work ? STILL : hand, dt);
+    else this.stand(hand, dt);
     this.stones();
   }
 
@@ -348,8 +355,8 @@ export class Journey {
   plant() {
     this.wish = 0;
     const f = this.flag;
+    if (!this.may) return;
     if (!f.planted) {
-      if (this.ring < RING.r + 1) return;
       norm(A, this.pos);
       cross(B, A, this.head);
       mad(P, mad(P, this.pos, this.head, AHEAD), B, ASIDE);
@@ -359,9 +366,7 @@ export class Journey {
       copy(f.turn, this.head);
       this.work = { t: 0, take: false };
       this.on('lift');
-    } else if (this.byFlag) {
-      this.work = { t: 0, take: true };
-    }
+    } else this.work = { t: 0, take: true };
   }
   labour(dt) {
     const w = this.work, before = w.t;
@@ -377,6 +382,11 @@ export class Journey {
     if (w.t >= (w.take ? TAKE : DONE)) this.work = null;
   }
 
+  /** Whether the flag can be planted here, or taken back. */
+  get may() {
+    return this.flag.planted ? this.byFlag : this.mode === 'moon' && this.ring > RING.r + 1;
+  }
+
   get byFlag() {
     return this.flag.planted && this.mode === 'moon' && Math.hypot(this.u - this.flag.u, this.v - this.flag.v) < 3;
   }
@@ -385,6 +395,8 @@ export class Journey {
 
   go() {
     this.launches++;
+    this.work = null;
+    this.wish = 0;
     this.leave(2);
     this.charge = 0;
     this.enter('launch');

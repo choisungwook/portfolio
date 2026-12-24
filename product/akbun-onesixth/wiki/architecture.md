@@ -44,7 +44,7 @@ The landing site lies toward +Y. `u` and `v` are metres along the ground from th
 
 `POSES` holds rows of 18 numbers: the trunk, both hands from the shoulders, both feet from the hips. `moment()` mixes the rows for what the journey is doing, and says how quickly to get there. `Suit.pose()` eases toward the mix, the trunk first and the limbs after it where nothing is stood on, and solves knees and elbows.
 
-The flag's staff has a frame of its own (`Suit.carry()`): on the back, in the hands, or on the way between. The hands are drawn to two grips on it. `Journey.work` counts the seconds: struck at `STRIKE`, let go at `LET_GO`. The renderer changes from the staff in the hands to the one in the ground at the strike, when both stand in the same place.
+The flag's staff has a frame of its own (`Suit.carry()`): on the back, in the hands, or on the way between. The hands are drawn to two grips on it. `Journey.work` counts the seconds: struck at `STRIKE`, let go at `LET_GO`. Work begins only when the boots are down and the body stands, and the hands' other wishes wait, so that the staff in the hands and the one in the ground stand in the same place at the strike, when the renderer changes from one to the other.
 
 A push shows in four ways: the traveller moves off ahead of the camera, the angle opens, gas leaves the pack (`Dust.jet()`), and the motes are drawn out into streaks (`Dust.trail`).
 

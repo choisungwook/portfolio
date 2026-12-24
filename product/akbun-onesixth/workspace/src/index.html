@@ -44,6 +44,9 @@
   -webkit-text-size-adjust: 100%;
 }
 :root:lang(ja), :root:lang(zh) { --wrap: normal; }
+/* Each has forms of its own for the same characters, so no other script's font may come first. */
+:root:lang(ja) { font-family: "Avenir Next", Avenir, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif; }
+:root:lang(zh) { font-family: "Avenir Next", Avenir, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #000; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 [hidden] { display: none !important; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
@@ -126,6 +129,7 @@ kbd { font: inherit; font-size: .86em; display: inline-block; min-width: 1.5em; 
 #menu > button { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 17px; border: 1.5px solid #ffffff66; border-radius: 22px; background: #0b0d14b3; color: #fff; font-size: 17px; font-weight: 600; white-space: nowrap; transition: background .3s; }
 #menu > button:hover { background: #ffffff2e; }
 #lang svg { width: 22px; stroke-width: 1.6; }
+@media (max-width: 369px) { #lang span { display: none; } }
 #langs { position: absolute; top: 52px; left: 0; min-width: 150px; padding: 6px; border: 1px solid #ffffff40; border-radius: 16px; background: #0b0d14f5; }
 #langs button { display: block; width: 100%; padding: 11px 14px; border-radius: 11px; font-size: 17px; }
 #langs button:hover { background: #ffffff1f; }
@@ -143,7 +147,7 @@ kbd { font: inherit; font-size: .86em; display: inline-block; min-width: 1.5em; 
 
 dialog { border: 1px solid #ffffff24; border-radius: 16px; padding: 28px 30px 24px; max-width: min(520px, calc(100vw - 32px)); box-sizing: border-box; color: var(--ink); background: #0b0d14f5; line-height: 1.6; word-break: var(--wrap); }
 dialog::backdrop { background: #000a; }
-dialog h2 { margin: 0 0 10px; font-weight: 600; font-size: 30px; }
+dialog h2 { outline: none; margin: 0 0 10px; font-weight: 600; font-size: 30px; }
 dialog p { margin: 0; color: #b9bfce; }
 dialog ul { list-style: none; margin: 20px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 20px; font-size: 17px; }
 .touch dialog ul { grid-template-columns: 1fr; }
@@ -166,7 +170,7 @@ dialog button { padding: 9px 20px; border: 1px solid #ffffff50; border-radius: 1
   try {
     chosen ??= localStorage.getItem('onesixth.lang');
   } catch {} // storage may be shut
-  const lang = Object.hasOwn(SAY, chosen ?? '') ? chosen : 'ko';
+  const lang = Object.keys(SAY).includes(chosen) ? chosen : 'ko';
   const tell = (i) => (document.querySelector('#wait p').textContent = SAY[lang][i]);
   document.documentElement.lang = lang;
   tell(0);
@@ -211,7 +215,7 @@ dialog button { padding: 9px 20px; border: 1px solid #ffffff50; border-radius: 1
 <button id="push" data-label="push"><i></i></button>
 
 <dialog id="how">
-  <h2 data-say="how"></h2>
+  <h2 data-say="how" tabindex="-1" autofocus></h2>
   <ul id="keys"></ul>
   <p data-say="aboutText"></p>
   <form method="dialog"><button data-say="close"></button></form>

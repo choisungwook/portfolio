@@ -301,7 +301,7 @@ function advance(dt) {
   shown.lens = renderer.lens;
   shown.shells = renderer.shells;
   hud.update(dt, shown);
-  const can = j.mode === 'moon' && !j.work && (!j.flag.planted ? j.ring > RING.r + 1 : j.byFlag);
+  const can = j.mode === 'moon' && !j.work && j.may;
   if (can !== $('flag').classList.contains('on')) $('flag').classList.toggle('on', can);
   heard.thrust = Math.max(j.thrust, j.mode === 'launch' ? 1 - smooth(0.5, 3, j.since) : 0);
   heard.near = smooth(5 * R, R, j.r);
