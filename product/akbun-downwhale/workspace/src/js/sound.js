@@ -23,7 +23,7 @@ export class Sound {
     this.kept = null; // the two long sounds that are worked out once
     this.doubt = false; // the page was away since the last touch
     this.dead = false; // waking did not help
-    this.then = 0; // the clock of the sound at the last touch that woke it
+    this.since = 0; // the clock of the sound at the last touch that woke it
     this.asleep = false; // on purpose, because nobody is looking
     this.waking = false;
   }
@@ -107,9 +107,11 @@ export class Sound {
     if (this.doubt) this.revive(true);
     else if (c.state !== 'running') c.resume().catch(() => {});
     else return;
-    this.then = c.currentTime;
+    this.since = c.currentTime;
     // One touch is told as two or three events, and which of them counts differs. All of them are used.
-    setTimeout(() => c === this.ctx && (this.doubt = false), 400);
+    setTimeout(() => {
+      if (c === this.ctx) this.doubt = false;
+    }, 400);
     setTimeout(() => {
       if (c === this.ctx && !this.asleep) this.dead = !this.goes();
     }, 1000);
@@ -117,7 +119,7 @@ export class Sound {
 
   /** Whether its clock has moved since the touch. */
   goes() {
-    return this.ctx.state === 'running' && this.ctx.currentTime > this.then + 0.1;
+    return this.ctx.state === 'running' && this.ctx.currentTime > this.since + 0.1;
   }
 
   /** A new beginning, for sound that does not come back. Only from a touch. */
