@@ -3,7 +3,7 @@
 import * as G from './gl.js';
 import * as S from './shaders.js';
 import * as M from './meshes.js';
-import { CLOUD_TOP, GRID, LIFT, centre, halfWidth, liftX } from './mountain.js';
+import { CLOUD_TOP, GRID, KICKERS, LIFT, centre, halfWidth, liftX } from './mountain.js';
 import { add, basis, clamp, cross, dot, lookAt, mad, mul, multiply, norm, ortho, perspective, rigidInverse, rng, smooth, sub } from './math.js';
 import { gullMesh, penguinMesh, riderMesh, trimMesh } from './rider.js';
 import { LEVELS, pictureSize } from './quality.js';
@@ -114,7 +114,7 @@ export class Renderer {
         g[o * 4] = (at(i - 1, j) - at(i + 1, j)) / (2 * cell);
         g[o * 4 + 1] = (at(i, j + 1) - at(i, j - 1)) / (2 * cell); // z runs against s
         g[o * 4 + 2] = clamp(1.04 - Math.max(0, near) * 0.055 - Math.max(0, wide) * 0.011, 0.32, 1);
-        g[o * 4 + 3] = smooth(halfWidth(s) + 2, halfWidth(s) + 16, Math.abs(x - centre(clamp(s, 0, 4000))));
+        g[o * 4 + 3] = smooth(halfWidth(s) + 2, halfWidth(s) + 16, Math.abs(x - centre(clamp(s, 0, 1750))));
       }
       const rows = (j % STRIP) + 1;
       if (rows === STRIP || j === ns - 1) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, j + 1 - rows, nx, rows, gl.RGBA, gl.FLOAT, g, 0);
@@ -162,7 +162,7 @@ export class Renderer {
       return { x: t.x, y: t.y + t.size / 2, z: t.z, r: t.size * 0.62, kind: t.kind, data: a };
     });
     this.treeNear = [new Float32Array(1400 * 12), new Float32Array(1400 * 12)];
-    this.treeFar = [new Float32Array(5400 * 12), new Float32Array(5400 * 12)];
+    this.treeFar = [0, 1].map(() => new Float32Array(this.trees.length * 12));
     const rocks = [[], [], []];
     for (const r of things.rocks) inst(rocks[r.kind], r.x, r.y, r.z, r.size * (0.8 + r.tall * 0.25), yawQuat(r.yaw), [0.92, 0.94, 1]);
     rocks.forEach((l, i) => void set(this.m.rock[i], l));
@@ -192,14 +192,21 @@ export class Renderer {
     }
     set(this.m.lantern, lanterns);
     const poles = [];
-    for (let s = 60; s < 2480; s += 52)
+    for (let s = 60; s < 930; s += 46)
       for (const side of [-1, 1]) {
         const x = centre(s) + side * (halfWidth(s) - 1);
         inst(poles, x, mountain.height(x, -s), -s, 1);
       }
+    // A gate of taller poles stands at the lip of every ramp, to be seen in time.
+    for (const [ks, kd, kl, , kw] of KICKERS)
+      for (const side of [-1, 1]) {
+        const s = ks + kl;
+        const x = centre(s) + kd * halfWidth(s) + side * kw * 0.95;
+        inst(poles, x, mountain.height(x, -s), -s, 1.7, undefined, [1.25, 1.1, 1.05]);
+      }
     set(this.m.piste, poles);
     const strings = [];
-    for (const [x, s, yaw] of [[21, 34, 0.75], [30, 25, 0.2], [-24, 1395, 0.3], [-24, 3478, 0]]) {
+    for (const [x, s, yaw] of [[21, 34, 0.75], [30, 25, 0.2], [-24, 492, 0.3], [-24, 1226, 0]]) {
       const ends = [[x, s], [x + Math.cos(yaw) * 13, s + Math.sin(yaw) * 13]].map(([a, b]) => mountain.height(a, -b));
       inst(strings, x, Math.min(...ends) + 0.1, -s, 1, yawQuat(yaw));
     }

@@ -46,7 +46,7 @@ export function lightAt(s, eyeY) {
   // Snow in the air is thickest under the cloud.
   const inside = smooth(CLOUD_TOP + 30, CLOUD_TOP - 30, eyeY) * smooth(CLOUD_TOP - 125, CLOUD_TOP - 70, eyeY);
   l.mist = inside * 0.0085;
-  l.clouds = 1 - smooth(CLOUD_TOP - 110, CLOUD_TOP - 300, eyeY) * 0.96;
+  l.clouds = 1 - smooth(CLOUD_TOP - 90, CLOUD_TOP - 230, eyeY) * 0.96;
   l.snow = Math.max(l.snow, inside);
   return l;
 }

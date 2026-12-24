@@ -4,10 +4,11 @@
   --foam: #fbf7ec;
   --t: env(safe-area-inset-top, 0px); --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px);
   --edge: clamp(18px, 4vmin, 44px);
-  font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Arial Rounded MT Bold", "Varela Round", system-ui, sans-serif;
+  /* Whatever the device already has. No font is sent with the page, so none needs a licence. */
+  font-family: ui-rounded, system-ui, sans-serif;
   color: var(--ink);
 }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #a9bfd0; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+html, body { height: 100%; margin: 0; background: #b9d0dd; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 /* Safari moves a page that only hides its overflow; one that is fixed stays. */
 body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 [hidden] { display: none !important; }

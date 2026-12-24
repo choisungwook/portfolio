@@ -4,7 +4,7 @@
 import { GRID } from './mountain.js';
 
 export const LIGHTS = 10;
-export const BONES = 16;
+export const BONES = 17;
 
 const HEAD = `#version 300 es
 precision highp float;

@@ -26,6 +26,19 @@ test('a drag or a long press is not a tap', () => {
   assert.equal(f.up(1, 300), false);
 });
 
+test('a quick flick up jumps like a tap, and a slow or a slanted one steers', () => {
+  const f = new Fingers();
+  const draw = (dx, dy, ms) => {
+    f.down(1, 100, 400, 0);
+    f.move(1, 100 + dx, 400 + dy);
+    return f.up(1, ms);
+  };
+  assert.equal(draw(6, -70, 180), true);
+  assert.equal(draw(6, -70, 600), false);
+  assert.equal(draw(80, -70, 180), false);
+  assert.equal(draw(0, 70, 180), false);
+});
+
 test('the picture gets coarser when frames are slow and comes back after', () => {
   const p = new Pace();
   for (let i = 0; i < 40; i++) p.frame(0.03);

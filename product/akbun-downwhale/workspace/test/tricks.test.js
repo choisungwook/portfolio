@@ -14,7 +14,7 @@ const idle = { steer: 0, tuck: 0, brake: 0, jump: false, grab: null };
 
 /** Off the big ramp in the field, with `input(ride)` in the air, until it lands. */
 function fly(input) {
-  const [s, k] = KICKERS[4];
+  const [s, k] = KICKERS[2];
   let landed = null;
   const ride = new Ride(mountain, (what, how, more) => {
     if (what === 'land' && more.air > 0.5) landed ??= more;
@@ -38,7 +38,7 @@ test('every grab: the hand reaches the board in a third of a second and stays th
       const edge = add(add(mad(r.board.at, r.board.nose, at[0]), mul(r.board.deck, at[1])), mul(r.board.toe, at[2]));
       const gap = len(sub(edge, r.hands[hand]));
       if (i > 21) assert.ok(gap < 0.09, `${g}: the hand is ${gap.toFixed(2)} m from the board after ${i} frames`);
-      assert.ok(r.bones.slice(0, 15).every((m) => m.every(Number.isFinite)), g);
+      assert.ok(r.bones.every((m) => m.every(Number.isFinite)), g);
     }
   }
 });
@@ -62,7 +62,7 @@ test('a hand still at the board on landing makes it a wobbly one, and never ends
   const { ride } = fly(() => ({ grab: 'indy' }));
   assert.ok(ride.wobble > 0.4);
   const long = new Ride(mountain);
-  for (let t = 0; t < 420 && !long.arrived; t += STEP) long.step({ ...idle, grab: 'nose', jump: Math.floor(t / STEP) % 300 === 0 });
+  for (let t = 0; t < 260 && !long.arrived; t += STEP) long.step({ ...idle, grab: 'nose', jump: Math.floor(t / STEP) % 300 === 0 });
   assert.ok(long.arrived && Math.abs(long.s - FINISH) < 36);
 });
 

@@ -1,10 +1,11 @@
 // The ride itself: a board on the mountain. No picture and no sound, so that it runs in a test.
 
-import { FINISH, centre, courseYaw, halfWidth } from './mountain.js';
+import { FINISH, centre, courseYaw, drift, halfWidth } from './mountain.js';
 import { trickWorth } from './tricks.js';
 import { add, clamp, cross, dot, ease, len, mad, mul, norm, reject, smooth, wrapAngle } from './math.js';
 
 const G = 9.81;
+const EASY = 9; // the speed that deep snow leaves
 export const STEP = 1 / 120;
 
 export class Ride {
@@ -37,6 +38,9 @@ export class Ride {
     this.load = 1; // how heavy the rider feels: 1 at rest, 0 in the air
     this.grab = null; // the hold on the board, while it lasts
     this.held = {}; // seconds of each hold in this jump
+    this.still = 0; // how deep the snow is here, 0..1
+    this.rise = 0; // in the air: how quickly it leaves the snow, m/s
+    this.landIn = Infinity; // and in how many seconds it is back
     this.best = null; // the best trick of the ride: { halfTurns, grab, worth }
   }
 
@@ -81,9 +85,9 @@ export class Ride {
     const course = courseYaw(s + 6 + v * 0.35);
     const off = wrapAngle(this.yaw - course);
     // In the square the ride is over, and the board comes to rest by itself.
-    const over = this.help > 0 ? 1 : smooth(FINISH - 180, FINISH - 100, s);
+    const over = this.help > 0 ? 1 : smooth(FINISH - 270, FINISH - 170, s);
     let rate = this.lean * (2.05 - Math.min(v, 32) * 0.03) * (1 - over);
-    if (Math.abs(off) > 1.05 && Math.sign(off) === Math.sign(rate)) rate *= clamp(1 - (Math.abs(off) - 1.05) * 3);
+    if (Math.abs(off) > 0.85 && Math.sign(off) === Math.sign(rate)) rate *= clamp(1 - (Math.abs(off) - 0.85) * 3);
     const free = Math.max(over, 1 - Math.min(1, Math.abs(input.steer) * 1.6));
     const home = clamp(-d / w, -1.2, 1.2) * 0.42;
     rate += free * clamp(wrapAngle(course + home - this.yaw) * 1.5, -0.9, 0.9);
@@ -100,17 +104,23 @@ export class Ride {
     let vs = dot(this.vel, side);
     const slip = vs * (1 - Math.exp(-(4.6 - input.brake * 2.6) * dt));
     vs -= slip;
-    vf += Math.abs(slip) * 0.3; // an edge that holds keeps part of the speed
+    vf += Math.abs(slip) * 0.5; // an edge that holds keeps most of the speed
     vf -= G * f[1] * dt;
     vs -= G * side[1] * dt * 0.35;
     const drag = 0.0052 - 0.002 * this.crouch * (input.tuck > 0 ? 1 : 0) + 0.0022 * Math.abs(this.lean);
     vf -= (0.22 + drag * vf * Math.abs(vf)) * dt;
-    if (vf < 4 && input.brake < 0.1 && s < FINISH - 30) vf += 2.4 * dt; // a push with the foot
+    this.still = drift(s);
+    if (vf > 33) vf -= (vf - 33) * 0.7 * dt; // past this it is only a blur
+    if (vf > EASY) vf -= (vf - EASY) * 1.3 * this.still * dt;
+    if (input.brake < 0.1 && s < FINISH - 30) {
+      if (vf < 4) vf += 2.4 * dt; // a push with the foot
+      else if (s < FINISH - 150) vf += 4.5 * clamp(1 - vf / 24) * dt; // turning a lot must not make it a long way
+    }
     if (input.brake > 0) vf -= Math.min(Math.max(vf, 0), input.brake * 9 * dt);
     if (s > FINISH - 125) {
       const left = Math.max(FINISH - s, 0.6);
       const need = (vf * vf) / (2 * left);
-      if (need > 1.2) vf -= Math.min(Math.max(vf, 0), need * dt);
+      if (need > 2.4) vf -= Math.min(Math.max(vf, 0), need * dt);
     }
     if (edge > 2) vs -= Math.sign(d) * dot(side, [1, 0, 0]) * Math.min(edge - 2, 14) * 3.2 * dt;
     this.vel = add(mul(f, vf), mul(side, vs));
@@ -127,7 +137,10 @@ export class Ride {
 
     if (this.wantJump > 0) {
       this.wantJump = 0;
-      this.vel = mad(this.vel, norm(add(n, [0, 1.2, 0])), 4.6 + Math.min(v, 20) * 0.045);
+      // Where the snow falls away by itself, at the lip of a ramp, less is needed to fly far.
+      const ahead = mad(this.pos, this.vel, 0.6);
+      const push = 4.6 + Math.min(v, 20) * 0.045 - clamp((ahead[1] - this.mountain.height(ahead[0], ahead[2])) * 0.7, 0, 2.8);
+      this.vel = mad(this.vel, norm(add(n, [0, 1.2, 0])), push);
       this.leave();
       this.on('jump', 1);
     }
@@ -146,6 +159,13 @@ export class Ride {
     this.airTime += dt;
     this.vel[1] -= G * dt;
     this.load += -this.load * ease(7, dt);
+    this.still = drift(this.s);
+    const [x, y, z] = this.pos;
+    const n = this.mountain.normal(x, z);
+    this.rise = dot(this.vel, n);
+    const gap = Math.max(0, y - this.mountain.height(x, z)) * n[1];
+    const g = G * n[1];
+    this.landIn = (this.rise + Math.sqrt(this.rise * this.rise + 2 * g * gap)) / g;
     this.grab = (this.airTime > 0.12 && input.grab) || null;
     if (this.grab) this.held[this.grab] = (this.held[this.grab] ?? 0) + dt;
     this.spinRate += (input.steer * (this.grab ? 7.4 : 6.4) - this.spinRate) * ease(3.2, dt);
@@ -166,7 +186,7 @@ export class Ride {
     const into = dot(this.vel, n);
     if (was) {
       // Snow holds the board until the ground falls away faster than gravity can follow.
-      if (gap > 0.02 && into > 0.9 + 5 * dt) {
+      if (gap > 0.02 && into > 1.5) {
         this.leave();
         this.on('air', this.speed);
       } else {

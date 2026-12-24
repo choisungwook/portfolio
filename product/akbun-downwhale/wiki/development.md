@@ -15,12 +15,14 @@ Run the tests the way CI does:
 python3 .github/scripts/verify.py product/akbun-downwhale
 ```
 
-The tests ride the mountain with no input, with full lock to each side and with twelve seeds of random input, and fail when the board gets stuck, leaves the run or sinks into the snow. Run them after any change to `mountain.js` or `ride.js`.
+The tests ride the mountain with no input, with full lock to each side and with twelve seeds of random input, and fail when the board gets stuck, leaves the run or sinks into the snow. They also fail when a ride takes much more or less than a minute and a half, or when a ramp throws nobody. Run them after any change to `mountain.js` or `ride.js`.
 
 What the other tests hold:
 
 - `camera.test.js` films whole rides and fails when the picture jumps, turns too fast, passes through the rider or loses the rider at the side of a phone
 - `tricks.test.js` measures that each grab reaches the board, and what a hold and a late release do
+- `poses.test.js` checks which pose each moment asks for, that the face looks where the ride goes, and plays one jump frame by frame so that no hand or leg snaps
+- `own.test.js` fails when a font, a picture, a sound, a library or an outside address gets into the page
 - `suit.test.js` looks at the rider from outside in every pose: a broad fluke over the head, a round trunk, and no cloth stretched between the limbs
 - `quality.test.js` counts the bytes sent to a make-believe graphics card, and replays pages that were ended, power saving and turned phones
 - `main.test.js`, `loss.test.js` and `start.test.js` run `main.js` in a make-believe page from `testkit/`: the whole evening, the picture lost at any moment, and starting after a failure
@@ -30,7 +32,7 @@ Focus, sound and the look of things have no test, so try them in a browser.
 
 ## Look at one place
 
-`?s=2700` starts the ride 2700 m down. In the console, `downwhale` moves the world without waiting for the screen, which also works in a hidden window.
+`?s=1100` starts the ride 1100 m down. In the console, `downwhale` moves the world without waiting for the screen, which also works in a hidden window.
 
 `?level=2` shows the picture of one quality level, 0 to 3, and is not remembered.
 
@@ -38,10 +40,20 @@ Stop the loop, go to the wood, ride on for two seconds while turning right, and 
 
 ```js
 downwhale.pause();
-downwhale.jumpTo(2700);
+downwhale.jumpTo(1100);
 downwhale.held.add('right');
 downwhale.run(2);
 ```
+
+## The character sheet
+
+![Every pose of the rider, from the front and from behind](character-sheet.webp)
+
+Open <http://localhost:4319/testkit/sheet.html> while the development server runs. It draws every pose of `poses.js` and every grab of `tricks.js` with the renderer of the game, so what it shows is what a ride shows. From the left, the first two rows are cruise, fast, left on the heels, right on the toes, deep snow and the top; the next two are pop, float, reach, land, tail first and the harbour; the last has the five grabs and the back. Look at it after changing those files or the rider's shape, and replace the picture above. `?plain` leaves the words out.
+
+To change how the rider stands, change a row of `POSES`. To add a pose, add a row and say in `moment()` when it is asked for, then add it to `testkit/sheet.js`.
+
+The sheet and its picture are for development. Only `workspace/src` is uploaded.
 
 ## Caveats
 
@@ -60,7 +72,7 @@ Cloudflare uploads `workspace/src` as static files on every push to master that 
 First time setup, once:
 
 1. From the repository root, run `cd product/akbun-downwhale/workspace && npx wrangler@4 deploy`. This creates the Worker and, from `routes` in `wrangler.json`, the domain `downwhale.akbun.com` with its DNS record and certificate. `workers.dev` and preview addresses are turned off there too.
-2. Open `https://downwhale.akbun.com`, ride once, and check that "Steer by camera" asks for the camera. Do the same once on an iPhone.
+2. Open `https://downwhale.akbun.com`, ride once, and check that "Steer with camera" asks for the camera. Do the same once on an iPhone.
 3. Cloudflare dashboard, Workers & Pages, `akbun-downwhale`, Settings, Builds, Connect. Pick GitHub and `choisungwook/portfolio`.
 4. Fill in the build settings:
    - Git branch: `master`

@@ -4,7 +4,7 @@ import { Body } from './body.js';
 import { Camera, Chase, Curtain, homeGoal, liftGoal, titleGoal } from './camera.js';
 import { Fingers } from './fingers.js';
 import { lightAt } from './light.js';
-import { FINISH, LIFT, Mountain, PLACES, centre, furnish } from './mountain.js';
+import { FINISH, GRID, LIFT, Mountain, PLACES, centre, furnish, rampAhead } from './mountain.js';
 import { add, clamp, cross, ease, lerp, mad, mix3, mul, norm, reject, smooth, sub } from './math.js';
 import { Pace } from './pace.js';
 import { Picture } from './picture.js';
@@ -55,6 +55,7 @@ let since = 0; // seconds in this state
 let clock = 0;
 let left = 0; // time not yet stepped by the ride
 let jumpAsked = false;
+let jumpedAt = -1; // when in this ride the last jump was
 let seat = 0;
 let shot = 0;
 let skip = null; // what to do at the next closed curtain instead of going on with the lift
@@ -81,6 +82,7 @@ function go(to) {
 function atTop() {
   skip = null;
   seat = 0;
+  jumpedAt = -1;
   ride.reset(2.5);
   ride.yaw = 0.35;
   camera.cut();
@@ -241,7 +243,7 @@ function onBody(what) {
     else if (state === 'arrived') upAgain();
     else if (state === 'lift' && since > 1) endLift();
   }
-  if (what === 'find') caption('Now stand in view, side on');
+  if (what === 'find') caption('Now stand sideways in view');
   if (what === 'ride') {
     caption('Got you');
     dropIn();
@@ -249,7 +251,7 @@ function onBody(what) {
   }
   if (what === 'ended') {
     cameraOff();
-    words.say('The camera has stopped. Keys and touch still steer.', 4);
+    words.say('Camera stopped. You can still use keys or touch.', 4);
   }
 }
 const caption = (t) => ($('mirror').querySelector('figcaption').textContent = t);
@@ -265,14 +267,14 @@ $('by-body').addEventListener('click', async (e) => {
   sound.start();
   giveBack(e);
   if (body.live) return body.stance.stage === 'ride' ? dropIn() : undefined;
-  words.say('Opening the camera', 8);
+  words.say('Opening camera', 8);
   try {
     await body.open($('mirror'));
     words.hush();
     $('mirror').hidden = false;
-    caption('Leave the view for a moment');
+    caption('Step out of view for a moment');
   } catch {
-    words.say('No camera here. Keys and touch steer too.', 5);
+    words.say('No camera found. You can still use keys or touch.', 5);
     canvas.focus();
   }
 });
@@ -304,8 +306,9 @@ addEventListener('pointermove', () => (moved = performance.now()));
 function onRide(what, how, more) {
   if (what === 'jump') {
     sound.jump();
-    puffs.burst(ride.pos, ride.vel, ride.normal, 14, 1.2);
-    learnt.jump++;
+    puffs.burst(ride.pos, ride.vel, ride.normal, 36, 1.7);
+    jumpedAt = since;
+    if (++learnt.jump < 3) words.say('Jump!', 0.6);
   }
   if (what === 'land') {
     fingers.land();
@@ -319,10 +322,11 @@ function onRide(what, how, more) {
     if (more.halfTurns) learnt.spin++;
     if (more.grab) learnt.grab++;
     const name = more.air > 0.35 && trickName(more.halfTurns, more.grab);
+    const jumped = jumpedAt >= 0 && since - jumpedAt < more.air + 0.2;
     if (name) {
-      words.say(more.clean ? name : `${name}, nearly`, 1.7);
+      words.say(more.clean ? name : `${name}, almost`, 1.7);
       if (more.clean) spout = 0.7;
-    }
+    } else if (jumped && more.air > 0.6) words.say(`${more.air.toFixed(1)} s in the air`, 1.4);
   }
   if (what === 'bump') {
     sound.bump(how);
@@ -335,7 +339,7 @@ function onRide(what, how, more) {
   }
 }
 
-/** Short lessons, each until it is learnt. */
+/** Short lessons, each until it is learnt. A jump is asked for again and again: at the ramps and in deep snow. */
 function teach(i) {
   const withBody = body.live && body.stance.stage === 'ride';
   const say = (keys, touch, stance, seconds = 0.5) => {
@@ -344,15 +348,19 @@ function teach(i) {
   };
   if (Math.abs(i.steer) > 0.4 && ride.grounded) learnt.turn += 1 / 60;
   if (i.tuck > 0.5 && ride.grounded) learnt.tuck += 1 / 60;
-  if (body.gone) return words.say('You left the view', 0.4);
+  if (body.gone) return words.say('You stepped out of view', 0.4);
   if (words.now && !words.lesson) return; // a trick is being named
   const t = since;
-  if (t > 2.6 && t < 16 && learnt.turn < 1.1) say('<kbd>←</kbd><kbd>→</kbd> carve', 'Slide a finger to carve', 'Tilt sideways to carve');
-  else if (t > 11 && t < 30 && !learnt.jump) say('<kbd>space</kbd> pop off the snow', 'Tap to pop off the snow', 'Throw both arms up to pop');
-  else if (!ride.grounded && ride.airTime > 0.2 && !learnt.grab && t > 12) say('Hold <kbd>Z</kbd><kbd>X</kbd><kbd>S</kbd>', 'Press and hold', 'Crouch!', 0.7);
-  else if (t > 20 && t < 60 && learnt.jump && !learnt.grab) say('In the air, hold <kbd>Z</kbd><kbd>X</kbd><kbd>S</kbd> to grab the board', 'In the air, press and hold to grab the board', 'Crouch in the air to grab the board');
-  else if (t > 34 && t < 70 && learnt.grab && !learnt.spin) say('Steer in the air to spin', 'Slide a finger in the air to spin', 'Tilt in the air to spin');
-  else if (t > 46 && t < 58 && learnt.tuck < 0.5) say('<kbd>↓</kbd> get low, go faster', 'Slide down to get low', 'Get low to go faster');
+  const lately = jumpedAt >= 0 && t - jumpedAt < 9;
+  const lip = rampAhead(ride.pos[0], ride.s) / Math.max(ride.speed, 6); // seconds to the next ramp
+  if (ride.grounded && lip > 0.1 && lip < 1.9 && !lately) say('Ramp! <kbd>↑</kbd> to jump', 'Ramp! Tap to jump', 'Ramp! Arms up to jump');
+  else if (!ride.grounded && ride.airTime > 0.25 && !learnt.grab && learnt.jump > 1) say('Hold <kbd>Z</kbd><kbd>X</kbd><kbd>S</kbd>', 'Press and hold', 'Crouch!', 0.7);
+  else if (t > 2 && t < 7 && learnt.turn < 1.1) say('<kbd>←</kbd><kbd>→</kbd> carve', 'Slide to carve', 'Lean sideways to carve');
+  else if (t > 5.5 && t < 40 && !learnt.jump) say('<kbd>↑</kbd> jump', 'Tap to jump', 'Arms up to jump');
+  else if (ride.still > 0.3 && !lately) say('Try a jump <kbd>↑</kbd>', 'Tap to try a jump', 'Arms up to try a jump');
+  else if (t > 14 && t < 50 && learnt.jump && !learnt.grab) say('Hold <kbd>Z</kbd><kbd>X</kbd><kbd>S</kbd> in the air to grab', 'Press and hold in the air to grab', 'Crouch in the air to grab');
+  else if (t > 24 && t < 56 && learnt.grab && !learnt.spin) say('Steer in the air to spin', 'Slide in the air to spin', 'Lean in the air to spin');
+  else if (t > 44 && t < 54 && learnt.tuck < 0.5) say('<kbd>↓</kbd> get low, go faster', 'Slide down to get low', 'Get low to go faster');
 }
 
 function places() {
@@ -366,10 +374,10 @@ function places() {
 function company(dt) {
   // A penguin slides along through the field, a little ahead and to the side.
   const s = ride.s;
-  if (state === 'ride' && s > 1575 && s < 2330) {
-    if (!penguin.pos) Object.assign(penguin, { s: 1668, d: -13, speed: 0 });
-    const leave = smooth(2120, 2260, s);
-    const want = s < 1640 ? 0 : clamp(ride.speed + (s + 13 - penguin.s) * 0.7, 0, 31);
+  if (state === 'ride' && s > 600 && s < 842) {
+    if (!penguin.pos) Object.assign(penguin, { s: 634, d: -13, speed: 0 });
+    const leave = smooth(770, 825, s);
+    const want = s < 618 ? 0 : clamp(ride.speed + (s + 13 - penguin.s) * 0.7, 0, 31);
     penguin.speed += (want - penguin.speed) * ease(3, dt);
     penguin.s += penguin.speed * dt;
     const to = -7.5 + Math.sin(clock * 0.6) * 2.2 - leave * 70;
@@ -402,7 +410,7 @@ function steam(dt) {
 
 /** Somebody is at home. */
 function smoke(dt, s) {
-  if (s < 3250) return;
+  if (s < 1100) return;
   for (const h of things.village.houses) {
     if (Math.abs(-h.z - s - 40) > 110 || Math.random() > dt * 2.4) continue;
     const c = Math.cos(h.yaw), n = Math.sin(h.yaw);
@@ -413,7 +421,7 @@ function smoke(dt, s) {
 
 /** The gull crosses once, over your head, where the wood begins. */
 function gull() {
-  const k = (ride.s - 2590) / 330;
+  const k = (ride.s - 945) / 200;
   if (state !== 'ride' || k < 0 || k > 1) return null;
   const at = (q) => {
     const u = ride.s + lerp(-9, 46, q);
@@ -458,7 +466,7 @@ function advance(dt) {
   if (state === 'arrived') {
     if (since > 2 && since < 60) {
       const best = ride.best && since < 6 ? `Best of the ride: ${trickName(ride.best.halfTurns, ride.best.grab)}` : null;
-      words.say(best ?? (body.live ? 'Both arms up for another ride' : coarse ? 'Tap for another ride' : 'Any key for another ride'), 0.5);
+      words.say(best ?? (body.live ? 'Arms up for another ride' : coarse ? 'Tap for another ride' : 'Any key for another ride'), 0.5);
     }
     if (since > 60) upAgain();
   }
@@ -473,6 +481,7 @@ function advance(dt) {
     const stand = state === 'title' ? 1 : state === 'arrived' ? smooth(0.2, 1.5, since) : 1 - smooth(0.1, 1.1, since);
     rider.pose({
       pos, up: ride.normal, forward: f, vel: ride.vel, lean: ride.lean, crouch: ride.crouch, load: ride.load, grab: ride.grab,
+      rise: ride.rise, landIn: ride.landIn, still: state === 'ride' ? ride.still : 0,
       air: ride.grounded ? 0 : clamp(ride.airTime * 5), wobble: ride.wobble, stand,
       cheer: state === 'arrived' ? smooth(0.5, 0.9, since) * (1 - smooth(2.6, 3.4, since)) : 0,
     }, dt);
@@ -497,7 +506,7 @@ function advance(dt) {
 
 // The harbour at dusk, the wood's edge, the cloud, and the light above it.
 const SHOTS = [
-  { s: 3470, eye: [3.8, 0.7, 4.6] }, { s: 2210, eye: [-4.4, 1.3, 4.6] }, { s: 1180, eye: [3.2, -0.3, 5.4] }, { s: 520, eye: [-3.6, 1.0, 5.2] },
+  { s: 1215, eye: [3.8, 0.7, 4.6] }, { s: 790, eye: [-4.4, 1.3, 4.6] }, { s: 440, eye: [3.2, -0.3, 5.4] }, { s: 215, eye: [-3.6, 1.0, 5.2] },
 ];
 const SHOT = 7.5;
 function sit(k) {
@@ -542,7 +551,7 @@ function render() {
   const riding = state === 'ride';
   sound.update({
     speed: riding ? ride.speed : state === 'lift' ? 4 : 0, spray: riding ? ride.spray : 0,
-    grounded: riding && ride.grounded, high: state === 'lift' ? 0.6 : 1 - smooth(500, 2600, ride.s), calm: !riding,
+    grounded: riding && ride.grounded, high: state === 'lift' ? 0.6 : 1 - smooth(250, 1000, ride.s), calm: !riding || ride.still > 0.5,
   });
 }
 
@@ -620,9 +629,9 @@ canvas.addEventListener('webglcontextlost', (e) => {
   letGo();
   sound.hush();
   wait.bar(0.6);
-  wait.say('One moment, the picture is coming back');
+  wait.say('One moment, bringing the picture back');
   $('wait').classList.remove('off');
-  if (picture.hopeless) wait.stop('This device keeps taking the picture away. Close other tabs and open the page again.');
+  if (picture.hopeless) wait.stop('This device keeps losing the picture. Close other tabs and reopen this page.');
 });
 canvas.addEventListener('webglcontextrestored', () => {
   picture.back();
@@ -638,7 +647,7 @@ async function begin() {
   drawSound($('sound'), sound.mode);
   guard.open(firstLevel({ coarse, width: innerWidth, height: innerHeight }), !document.hidden);
   if (guard.tired) {
-    wait.say('The browser closed this page last time, even with the lightest picture. Close other tabs, then tap to try once more.');
+    wait.say('The browser closed this page last time, even on the lowest graphics. Close other tabs, then tap to try again.');
     await new Promise((r) => {
       addEventListener('pointerup', r, { once: true });
       addEventListener('keydown', r, { once: true });
@@ -647,7 +656,7 @@ async function begin() {
   }
   await breathe();
   while (!mountain.bake(120)) {
-    wait.bar((mountain.rows / 2401) * 0.6);
+    wait.bar((mountain.rows / GRID.ns) * 0.6);
     await breathe();
   }
   things = furnish(mountain);

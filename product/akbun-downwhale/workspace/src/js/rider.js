@@ -3,6 +3,7 @@
 import { add, basis, clamp, cross, dot, ease, len, lerp, mad, mix3, mul, multiply, norm, reject, rigidInverse, smooth, sub } from './math.js';
 import { VERTEX_BYTES } from './gl.js';
 import { Builder, hex, skin } from './meshes.js';
+import { WIDE, mixed, moment } from './poses.js';
 import { Bounce, Spring } from './spring.js';
 import { GRABS } from './tricks.js';
 
@@ -21,12 +22,13 @@ const THIGH = len(sub(SIDE[0].knee, SIDE[0].socket));
 const SHIN = len(sub(SIDE[0].ankle, SIDE[0].knee));
 
 // 0 hips, 1 chest, 2 head, then arm, forearm, thigh, shin, foot of the left (3..7) and right (8..12) side,
-// 13 the board, 14 the fluke.
+// 13 the board, 14 the fluke, 15 and 16 the hands.
 const BIND = [
   [J.hip, J.waist], [J.waist, J.neck], [J.neck, J.crown],
   ...SIDE.flatMap((s) => [[s.shoulder, s.elbow], [s.elbow, s.hand], [s.socket, s.knee], [s.knee, s.ankle], [s.ankle, s.toe]]),
   [[0, 9, 0], [0, 9.1, 0]], // the board, which has a mesh of its own
   [[0, 1.82, -0.3], [0, 1.82, -0.6]], // the fluke, modelled lying flat and held up by the pose
+  ...SIDE.map((s) => [s.wrist, s.hand]),
 ];
 
 // For hanging the skin only: the hips reach down between the legs, so that the cloth there stays when the thighs swing.
@@ -71,7 +73,7 @@ function joined(a, b) {
   return { vertices, indices };
 }
 
-/** Somebody in a whale suit: white in front, fins for hands, and a whale for a hood. Nothing sticks out below the head. */
+/** Somebody in a whale suit: white in front, dark mittens, and a whale for a hood. Nothing sticks out below the head. */
 export function riderMesh() {
   const shapes = [
     { a: [0, 1.0, 0.02], e: [0.272, 0.235, 0.232], color: BACK, bones: [0, 1, 5, 10], blend: 0.14, soft: 0.08, aux: cloth },
@@ -88,8 +90,10 @@ export function riderMesh() {
     shapes.push(
       { a: s.shoulder, b: s.elbow, r: [0.092, 0.078], color: BACK, bones: [k, k + 1, 1], blend: 0.05, soft: 0.045, aux: cloth },
       { a: s.elbow, b: s.wrist, r: [0.078, 0.066], color: BACK, bones: [k + 1, k], blend: 0.05, soft: 0.035, aux: cloth },
-      { a: s.hand, e: [0.062, 0.078, 0.045], color: DEEP, bones: [k + 1], soft: 0.02, aux: cloth },
-      { a: [s.hand[0] + w * 0.02, s.hand[1] - 0.07, 0], e: [0.034, 0.05, 0.028], color: DEEP, bones: [k + 1], soft: 0.03, aux: cloth },
+      // A mitten with the palm down: the back of the hand, the fingers, and a thumb that stands off forward.
+      { a: s.hand, e: [0.06, 0.038, 0.052], color: DEEP, bones: [15 + i, k + 1], blend: 0.03, soft: 0.02, aux: cloth },
+      { a: [w * 0.735, 1.114, -0.004], b: [w * 0.775, 1.098, -0.004], r: [0.039, 0.033], color: DEEP, bones: [15 + i], soft: 0.03, aux: cloth },
+      { a: [w * 0.682, 1.134, 0.036], b: [w * 0.722, 1.12, 0.095], r: [0.027, 0.023], color: DEEP, bones: [15 + i], soft: 0.014, aux: cloth },
       { a: s.socket, b: s.knee, r: [0.128, 0.114], color: BACK, bones: [k + 2, 0, k + 3], blend: 0.14, soft: 0.05, aux: cloth },
       { a: s.knee, b: [s.ankle[0], 0.16, 0], r: [0.112, 0.114], color: BACK, bones: [k + 3, k + 2], blend: 0.06, soft: 0.035, aux: cloth },
       { a: [s.ankle[0], 0.1, 0], b: [s.ankle[0], 0.05, 0.02], r: [0.068, 0.064], color: CORAL, bones: [k + 4], soft: 0.02 },
@@ -105,7 +109,7 @@ export function riderMesh() {
     const groove = Math.abs(((p[0] / 0.044 + 50.5) % 1) - 0.5);
     return groove < 0.17 && p[1] < 1.34 ? [196, 200, 201, 0] : [246, 243, 234, 0];
   };
-  return joined(skin(shapes, HANG, [[-0.82, -0.03, -0.3], [0.82, 1.76, 0.29]], 0.0138, pattern), hoodMesh());
+  return joined(skin(shapes, HANG, [[-0.86, -0.03, -0.3], [0.86, 1.76, 0.29]], 0.0138, pattern), hoodMesh());
 }
 
 /** What must be sharp and would blur in a skin: eyes, goggles, the line of the mouth. All of it on the head. */
@@ -163,7 +167,7 @@ const frame = (a, b, hint) => {
 const HINT = [
   [1, 0, 0], [1, 0, 0], [1, 0, 0],
   ...[0, 1].flatMap(() => [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1], [1, 0, 0]]),
-  [1, 0, 0], [1, 0, 0],
+  [1, 0, 0], [1, 0, 0], [0, 0, 1], [0, 0, 1],
 ];
 const INVERSE = BIND.map(([a, b], i) => rigidInverse(frame(a, b, HINT[i])));
 
@@ -177,15 +181,23 @@ function bend(a, b, l1, l2, pole) {
   return mad(mad(a, t, x), norm(reject(pole, t)), h);
 }
 
+const hands = [0, 1];
+
 export class Rider {
   constructor() {
-    this.bones = Array.from({ length: 16 }, () => new Float32Array(16));
-    this.flat = new Float32Array(16 * 16);
-    this.k = { crouch: 0.2, lean: 0, air: 0, arms: 0, stand: 1, sit: 0, load: 1 };
+    this.bones = Array.from({ length: BIND.length }, () => new Float32Array(16));
+    this.flat = new Float32Array(BIND.length * 16);
+    this.k = { crouch: 0.2, lean: 0, air: 0, arms: 0, stand: 1, sit: 0, load: 1, still: 0 };
+    this.shares = moment({ stand: 1, still: 0, crouch: 0, lean: 0, speed: 0, air: 0, landed: 0 });
+    this.asked = new Float64Array(WIDE);
+    this.row = Array.from(mixed(this.shares), (x) => new Spring(x));
+    this.turned = new Spring(0); // 1 when the tail goes first, after half a turn
+    this.landed = 0;
     this.hold = Object.fromEntries(Object.keys(GRABS).map((g) => [g, new Spring(0)]));
     this.wag = [new Bounce(130, 7), new Bounce(150, 8)]; // the fluke: up and down, and sideways
     this.hands = [[0, 0, 0], [0, 0, 0]];
     this.hip = [0, 0, 0];
+    this.gaze = [0, 0, -1];
     this.bob = 0;
     this.bobV = 0;
     this.time = 0;
@@ -195,11 +207,12 @@ export class Rider {
   /** Land: the legs take the weight. */
   thump(v) {
     this.bobV -= clamp(v * 0.22, 0, 2);
+    this.landed = Math.max(this.landed, clamp(v / 7));
   }
 
   /**
-   * at: { pos, up, forward, vel, lean, crouch, air, load, grab, wobble, stand, sit, cheer }
-   * stand: 1 at the top, looking out; sit: 1 on the lift.
+   * at: { pos, up, forward, vel, lean, crouch, air, rise, landIn, still, load, grab, wobble, stand, sit, cheer }
+   * stand: 1 at the top, looking out; sit: 1 on the lift. The rest as in `moment()`, which picks the poses.
    */
   pose(at, dt) {
     this.time += dt;
@@ -213,6 +226,28 @@ export class Rider {
     go('sit', at.sit ?? 0, 30);
     go('arms', at.cheer ?? 0, 5);
     go('load', at.load ?? 1, 14);
+    go('still', at.still ?? 0, 2);
+    const speed = len(at.vel);
+    const ride = 1 - k.stand;
+
+    // After half a turn the tail goes first. The eyes and the arms change ends, and right is on the other side.
+    const f0 = norm(at.forward);
+    const along = dot(f0, at.vel);
+    const tailFirst = k.stand > 0.5 || k.sit > 0.5 ? 0 : speed > 2 ? (along < 0 ? 1 : 0) : this.turned.x > 0.5 ? 1 : 0;
+    const turned = clamp(this.turned.to(tailFirst, 9, dt));
+    const way = 1 - 2 * turned;
+    const lean = k.lean * way;
+
+    // What the sheet says for this moment. Every number follows on a spring of its own, so no pose snaps.
+    this.landed *= Math.exp(-3.4 * dt);
+    moment({
+      stand: k.stand, still: k.still, crouch: at.crouch, lean, speed, air: at.air ? 1 : 0, landed: this.landed,
+      rise: at.rise ?? 0, landIn: at.landIn ?? Infinity,
+    }, this.shares);
+    const quick = at.air || this.landed > 0.2 ? 17 : 9;
+    const [legs, pull, backward, foldTo, over, chest, look, nod, fx, fy, fz, rx, ry, rz, curl] =
+      mixed(this.shares, this.asked).map((x, i) => this.row[i].to(x, quick, dt));
+
     // Holds on the board: how much of each, and what they do to it all together.
     const mix = { all: 0, pitch: 0, roll: 0, back: 0, over: 0, fold: 0, tuck: 0 };
     for (const g in GRABS) {
@@ -223,12 +258,10 @@ export class Rider {
     const hold = clamp(mix.all);
     this.bobV += (-this.bob * 120 - this.bobV * 13) * dt;
     this.bob = clamp(this.bob + this.bobV * dt, -0.3, 0.12);
-    const speed = len(at.vel);
     const shake = at.wobble ?? 0;
 
     // The board, on edge as far as the turn asks.
-    const roll = k.lean * 0.62 * (1 - k.air) * clamp(speed / 7) + shake * Math.sin(t * 17) * 0.12 + mix.roll;
-    const f0 = norm(at.forward);
+    const roll = lean * 0.56 * (1 - k.air) * clamp(speed / 7) + shake * Math.sin(t * 17) * 0.12 + mix.roll;
     const right = norm(cross(f0, at.up));
     const n = norm(add(mul(at.up, Math.cos(roll)), mul(right, Math.sin(roll))));
     const f = norm(reject(f0, n));
@@ -236,37 +269,39 @@ export class Rider {
     const ground = mad(at.pos, n, 0.015 + Math.abs(Math.sin(roll)) * 0.1 * (1 - hold));
 
     // The body leans further than the board does.
-    const tilt = k.lean * 0.78 * (1 - k.air) * clamp(speed / 9);
+    const tilt = lean * 0.6 * (1 - k.air) * clamp(speed / 9);
     const plumb = norm(mix3(at.up, [0, 1, 0], 0.55));
     const up = norm(add(mul(plumb, Math.cos(tilt)), mul(right, Math.sin(tilt))));
     const breath = Math.sin(t * 1.7) * 0.004;
-    const ride = 1 - k.stand;
-    const crouch = clamp(k.crouch * 0.75 + (0.16 + 0.22 * clamp(speed / 20)) * ride + k.air * 0.25 + Math.abs(k.lean) * 0.12 * ride);
-    const tall = lerp(0.955, 0.52, crouch) + this.bob * 0.7 + breath - clamp(k.load - 1, 0, 2) * 0.055 * ride;
     const chop = ride * clamp(speed / 30) * (1 - k.air) * Math.sin(t * 23) * 0.006;
-    const back = -0.05 * crouch - 0.12 * crouch * crouch;
-    const toeward = k.lean * 0.05 + back;
-    let hip = add(mad(mad(ground, up, tall + chop), toe, toeward), mul(f, 0.02 * ride + k.stand * 0.03 * Math.sin(t * 0.5)));
+    const give = this.bob * 0.7 + breath + chop - clamp(k.load - 1, 0, 2) * 0.055 * ride;
+    const tall = Math.max(0.42, lerp(legs, 0.8, clamp(pull)) + give);
+    let hip = add(mad(mad(ground, up, tall), toe, -backward), mul(f, 0.02 * ride * way + k.stand * 0.03 * Math.sin(t * 0.5)));
 
-    // For a hold the knees pull the board up to the hands; the rider stays on the same arc.
+    // In the air the knees pull the board up, to the hands for a hold; the rider stays on the same arc.
     const nose = norm(mad(mul(f, Math.cos(mix.pitch)), n, Math.sin(mix.pitch)));
     const deck = cross(toe, nose);
-    const board = mad(mad(ground, up, hold * Math.max(0, tall - mix.tuck / (mix.all || 1))), toe, -mix.back);
+    const drawn = clamp(pull) * Math.max(0, 0.8 - legs);
+    const board = mad(mad(ground, up, lerp(drawn, Math.max(0, tall - mix.tuck / (mix.all || 1)), hold)), toe, -mix.back);
     this.bones[13].set(basis(nose, deck, toe, board));
     const feet = [0.255, -0.255].map((x) => mad(board, nose, x));
     if (k.sit > 0.5) hip = mad(mad(at.pos, at.up, 0.12), toe, -0.05);
 
-    // The chest: bent over the knees, and turned to look where we go.
-    const twist = 0.55 * ride * (1 - k.sit) * (1 - hold * 0.85) + k.stand * 0.5 + 0.12 * Math.sin(t * 0.7) * k.stand;
+    // The chest: bent over the knees, and turned part of the way to where we go.
+    const twist = (chest + 0.12 * Math.sin(t * 0.7) * k.stand) * (1 - k.sit) * (1 - hold * 0.85) * way;
     const chestFwd = norm(add(mul(toe, Math.cos(twist)), mul(f, Math.sin(twist))));
-    const fold = lerp((0.16 + crouch * 0.72) * ride + 0.03, mix.fold / (mix.all || 1), hold);
-    const spine = norm(add(add(mul(up, Math.cos(fold)), mul(chestFwd, Math.sin(fold))), add(mul(right, -tilt * 0.25), mul(f, mix.over))));
+    const fold = lerp(foldTo * (1 - k.sit) + 0.03 * k.sit, mix.fold / (mix.all || 1), hold);
+    const spine = norm(add(add(mul(up, Math.cos(fold)), mul(chestFwd, Math.sin(fold))), add(mul(right, -tilt * 0.25), mul(f, lerp(over * way, mix.over, hold)))));
     const waist = mad(hip, norm(mix3(up, spine, 0.4)), 0.17);
     const neck = mad(waist, spine, 0.3);
     const across = norm(reject(sub(mul(f, 1), mul(chestFwd, dot(f, chestFwd))), spine)); // the left shoulder's way
-    const turnHead = 1.0 * ride * (1 - k.sit) + k.stand * 0.42 + k.lean * 0.25 * ride + 0.2 * Math.sin(t * 0.43) * k.stand;
+
+    // The face: over the leading shoulder, straight down the run, and into the turn before the board gets there.
+    // With time to spare it looks about.
+    const about = 0.2 * Math.sin(t * 0.43) * k.stand + 0.4 * Math.sin(t * 0.9) * this.shares.easy;
+    const turnHead = (look + about - lean * 0.3 * k.air) * (1 - k.sit) * way;
     const gaze = norm(add(mul(toe, Math.cos(turnHead)), mul(f, Math.sin(turnHead))));
-    const headUp = norm(add(mul(up, 0.9), mul(gaze, 0.12 + 0.12 * ride)));
+    const headUp = norm(mad(up, gaze, 0.08 - nod));
     const crown = mad(neck, headUp, 0.26);
     const headSide = cross(headUp, norm(reject(gaze, headUp)));
 
@@ -290,29 +325,25 @@ export class Rider {
     const stem = mad(mad(neck, headUp, root[1] - J.neck[1]), headFront, root[2]);
     put(14, stem, add(mad(mad(stem, headUp, Math.sin(lift)), headFront, -Math.cos(lift)), mul(headSide, sway)), headSide);
 
-    const gustArm = Math.sin(t * 2.1) * 0.03 * ride + shake * Math.sin(t * 13) * 0.2;
-    [0, 1].forEach((i) => {
+    const flail = shake * Math.sin(t * 13) * 0.2;
+    hands.forEach((i) => {
       const s = i ? -1 : 1;
       const o = 3 + i * 5;
       const shoulder = add(mad(neck, spine, -0.055), mul(across, s * 0.165));
-      // Hands: hanging, held out for balance, wide in the air, in the lap on the lift, up for joy.
-      const rest = add(mad(shoulder, up, -0.45), add(mul(across, s * 0.1), mul(chestFwd, 0.06)));
-      const inner = Math.max(0, k.lean * (s > 0 ? 0.6 : -0.6));
-      const out = add(shoulder, add(mul(across, s * (0.34 + 0.05 * Math.abs(k.lean))), add(mul(chestFwd, 0.2 - crouch * 0.04), mul(up, -0.22 + gustArm * s - inner * 0.2 + Math.abs(k.lean) * 0.12))));
-      const wide = add(shoulder, add(mul(across, s * 0.43), add(mul(up, 0.06 + 0.1 * Math.sin(t * 5 + i * 2)), mul(chestFwd, 0.08))));
-      const lap = add(mad(hip, up, 0.12), add(mul(chestFwd, 0.3), mul(across, s * 0.13)));
-      const high = add(shoulder, add(mul(up, 0.42), mul(across, s * 0.27)));
-      let hand = mix3(rest, out, ride);
-      // At the top one hand goes to the goggles now and then.
+      const from = (x, y, z) => add(shoulder, add(mul(f, x), add(mul(up, y), mul(toe, z))));
+      // The leading hand and the other one, by the sheet. With the tail first they change places.
+      const lead = i ? turned : 1 - turned;
+      const alive = 0.018 * Math.sin(t * 2.1 + i * 2) * ride + flail * s;
+      let hand = from(s * lerp(-rx, fx, lead), lerp(ry, fy, lead) + alive, lerp(rz, fz, lead));
+      // At the top one hand goes to the goggles now and then; in the lap on the lift; up for joy.
       const peek = i ? smooth(0.55, 0.85, Math.sin(t * 0.32 + 0.4)) * k.stand : 0;
       hand = mix3(hand, add(mad(neck, headUp, 0.17), add(mul(gaze, 0.13), mul(across, s * 0.08))), peek);
-      hand = mix3(hand, wide, k.air);
-      hand = mix3(hand, lap, k.sit);
-      hand = mix3(hand, high, k.arms);
+      hand = mix3(hand, add(mad(hip, up, 0.12), add(mul(chestFwd, 0.3), mul(across, s * 0.13))), k.sit);
+      hand = mix3(hand, add(shoulder, add(mul(up, 0.42), mul(across, s * 0.27))), k.arms);
+      let mine = 0;
       if (hold > 0.001) {
         // One hand at the board, the other one out for balance.
         const free = add(shoulder, add(mul(across, s * 0.36), add(mul(up, 0.26), mul(chestFwd, -0.08))));
-        let mine = 0;
         let edge = [0, 0, 0];
         for (const g in GRABS) {
           const { hand: h, at: q } = GRABS[g];
@@ -325,10 +356,15 @@ export class Rider {
         if (mine > 0.001) hand = mix3(hand, mul(edge, 1 / mine), clamp(mine));
       }
       const elbow = bend(shoulder, hand, UPPER, FORE + 0.08, add(mul(up, -1), add(mul(across, s * 0.7), mul(chestFwd, -0.5))));
-      const tip = mad(elbow, norm(sub(hand, elbow)), FORE + 0.08);
-      this.hands[i] = tip;
+      const arm = norm(sub(hand, elbow));
+      this.hands[i] = mad(elbow, arm, FORE + 0.08);
       put(o, shoulder, elbow, chestFwd);
-      put(o + 1, elbow, tip, chestFwd);
+      const wrist = mad(elbow, arm, FORE);
+      put(o + 1, elbow, wrist, chestFwd);
+      // The thumb is forward and up, and the fingers close toward the palm, further around the edge of the board.
+      const thumb = norm(reject(mad(chestFwd, up, 0.5), arm));
+      const palm = mul(cross(thumb, arm), -s);
+      put(15 + i, wrist, add(wrist, mad(arm, palm, 0.7 * lerp(curl, 0.7, clamp(mine + k.sit)) * (1 - k.arms))), thumb);
 
       const socket = add(mad(hip, up, -0.012), mul(hipSide, s * 0.085));
       let ankle = add(mad(feet[i], deck, 0.115), mul(toe, -0.02));
@@ -351,6 +387,7 @@ export class Rider {
 
     this.origin = at.pos;
     this.hip = hip;
+    this.gaze = gaze;
     this.spout = mad(neck, headUp, 0.6);
     this.mouth = mad(mad(neck, headUp, 0.13), gaze, 0.2);
     this.board = { at: board, nose, deck, toe };
