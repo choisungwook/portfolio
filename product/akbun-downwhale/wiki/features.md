@@ -12,6 +12,7 @@ What a user can see and act on, by the name this wiki uses for it. Selectors are
 | Sound button | `#sound` | Music off, all sound off, everything on |
 | Help | `#help-open`, `#help` | All keys, touch and camera moves |
 | Word | `#word` | Short lessons, the name of a trick or the seconds in the air, and questions. A jump is asked for before every ramp and in deep snow, unless one was made in the last nine seconds |
+| Line | `#line` | What the storyteller says, in Korean when the browser is Korean and else in English |
 | Place | `#place` | The name of the place just reached |
 | Map | `#map` | During a ride and at the harbour, in the top right corner: the run from above with ramps and deep snow, the line ridden so far, the metres down and the per cent left |
 | Mirror | `#mirror` | Your outline while the camera is on, and what it waits for |

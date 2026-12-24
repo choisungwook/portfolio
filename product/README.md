@@ -8,7 +8,7 @@
 |---|---|
 | [akbun-tubespike](./akbun-tubespike/) | 채널 평소 조회수보다 몇 배 더 본 YouTube 영상을 기간·분야별로 모아 보여 주는 웹 페이지 |
 | [akbun-onesixth](./akbun-onesixth/) | 우주를 홀로 떠다니다 달의 중력에 붙잡혀 내려앉고, 6분의 1 중력으로 달려 VICTORY 깃발을 꽂은 뒤 큰 점프로 다시 떠나는 3D 웹 게임. 영어 내레이션이 흐르고, 라이브러리와 이미지 없이 WebGL2로 만들었다 |
-| [akbun-downwhale](./akbun-downwhale/) | 고래 옷을 입고 구름 위 봉우리에서 해질녘 항구까지 스노보드로 내려오며, 점프 중 보드를 잡고 회전하는 3D 웹 게임. 키보드·터치·카메라로 조종하고 iPhone Safari에서도 동작하도록 라이브러리 없이 WebGL2로 만들었다 |
+| [akbun-downwhale](./akbun-downwhale/) | 고래 옷을 입고 구름 위 봉우리에서 해질녘 항구까지 스노보드로 내려오며, 점프 중 보드를 잡고 회전하는 3D 웹 게임. 바다를 찾아가는 고래 이야기를 영어 내레이션으로 들려준다. 키보드·터치·카메라로 조종하고 iPhone Safari에서도 동작하도록 라이브러리 없이 WebGL2로 만들었다 |
 | [akbun-bikenyc](./akbun-bikenyc/) | 맨해튼 전체를 외부 라이브러리와 에셋 없이 WebGL 2 코드로만 만들어, 자전거를 타고 다리와 거리, 도시 지도, 사진 모드를 즐기는 웹 페이지 |
 | [akbun-aws-emulator-console](./akbun-aws-emulator-console/) | AWS Emulator의 EC2·VPC·S3·RDS·DynamoDB·Lambda·SQS·SNS·IAM 등 12개 서비스 리소스를 AWS 콘솔 형태로 보고 바꾸는 로컬 전용 Tauri 데스크톱·웹 콘솔 |
 | [akbun-launcher](./akbun-launcher/) | 단축키 하나로 앱·파일·폴더 검색, 클립보드 히스토리, 스니펫, 창 배치, 계산, 웹 검색을 하는 macOS·Windows·Linux 공용 Tauri 키보드 런처 |

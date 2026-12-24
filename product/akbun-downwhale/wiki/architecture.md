@@ -24,6 +24,7 @@ One page, plain ES modules, WebGL2 and Web Audio used directly.
 | `js/fingers.js` | Which finger steers, which one holds the board, and what counts as a tap | no |
 | `js/pace.js` | Resolution from the time frames take | no |
 | `js/map.js` | The little map: the run, the line ridden, metres down and per cent left | no |
+| `js/narrator.js` | The storyteller: twelve lines, when each is said, and the silence between | no |
 | `js/ui.js`, `js/main.js` | Words and icons, and the loop with the states | yes |
 
 ## Coordinates
@@ -53,6 +54,10 @@ All places are written as metres from the peak, not from the end. When the lengt
 `moment()` turns what the ride is doing into shares of the poses in `POSES`, and the shares always make one whole. `Rider.pose()` mixes the rows, lets every number follow on a spring, and solves arms and legs to reach them. `Ride` tells it how quickly the board leaves the snow (`rise`) and in how many seconds it is back (`landIn`), which is what makes a jump go from pushing off through drawing the knees up to reaching for the snow.
 
 After half a turn the tail goes first. `turned` then swaps the hands and turns the face, so the rider looks down the run either way.
+
+## The storyteller
+
+`LINES` in `narrator.js` holds every line with its moment, its length and its words. `Narrator` picks the first line whose moment is now, says it once in a ride, and is quiet for at least three seconds after it. Nothing is queued. `sound.js` fetches the recordings after the ride has begun, unpacks one at a time and lowers the wind and the music while she speaks. Without sound or connection the words still show.
 
 ## A hold on the board
 

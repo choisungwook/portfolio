@@ -12,4 +12,5 @@
 * [The rider moves by a sheet of poses in numbers](2026-12-pose-sheet.md) - Ten rows are mixed by what the ride is doing, with no recorded motion and nothing to download.
 * [A ride takes a minute and a half, with two places to slow down](2026-12-ninety-seconds.md) - The course was cut to 1510 m, not made faster.
 * [A jump must be seen, not only happen](2026-12-a-jump-is-seen.md) - The view stays below, the ramps are marked and the hint comes back.
+* [A storyteller says a dozen lines, recorded ahead](2026-12-a-storyteller.md) - Lines tied to places and deeds, dropped when late, made by a speech model without anybody's voice.
 * [The whale is the hood, and nothing sticks out below the head](2026-12-whale-on-the-head.md) - The fluke rises behind the head, where the camera sees its breadth, and the trunk stays round.

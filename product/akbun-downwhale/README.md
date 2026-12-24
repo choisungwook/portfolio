@@ -2,7 +2,9 @@
 
 Somebody in a whale suit rides a snowboard down one whole mountain, in the browser: from Blowhole Peak above the clouds in the afternoon to the lights of the harbour at dusk. A ride takes about a minute and a half. Carve, jump off the ramps, grab the board and spin, and glide through deep snow in between. A little map shows the line ridden and how much is left. Steer with the keys, by touch, or by leaning in front of a camera. A chairlift takes you up again.
 
-There is no library, image, font, sound file or machine learning model in here. Every shape, texture, sound and the reading of the camera is computed by the page.
+A storyteller says a dozen short lines on the way, in English, with the words on the screen in English or Korean.
+
+There is no library, image or font in here. Every shape, texture, sound but the voice, and the reading of the camera is computed by the page. The voice was recorded ahead with a speech model.
 
 ## Directory layout
 
@@ -10,6 +12,7 @@ There is no library, image, font, sound file or machine learning model in here. 
 |---|---|
 | `workspace/src/` | The page: HTML, CSS and plain JavaScript modules, no build step |
 | `workspace/test/` | Tests that run on node without a browser |
+| `workspace/voice/` | The narration script and the program that records it. Not uploaded |
 | `wiki/` | Architecture, development notes and the feature map |
 | `knowledge/` | Decision records |
 
@@ -51,7 +54,7 @@ Cloudflare serves `workspace/src` as static files, with no build and no server c
 
 ## Rights
 
-No font, image, recording or library from elsewhere is sent with the page. [wiki/rights.md](./wiki/rights.md) lists where every part comes from.
+No font, image or library from elsewhere is sent with the page, and the voice is nobody's. [wiki/rights.md](./wiki/rights.md) lists where every part comes from.
 
 ## Requirements
 
