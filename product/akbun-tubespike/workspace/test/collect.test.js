@@ -20,6 +20,7 @@ test('a run stays inside the free limits', async () => {
 
   const runsPerDay = DAY / RUN_EVERY;
   const searches = calls.filter((url) => url.pathname.endsWith('/search')).length;
+  assert.equal(calls[0].searchParams.get('videoDuration'), 'medium', 'or Shorts crowd out regular videos');
   assert.ok(searches * runsPerDay <= 100 - CATEGORIES.length, 'leaves some searches spare');
   assert.ok((calls.length - searches) * runsPerDay <= 10_000);
 });

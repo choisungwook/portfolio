@@ -1,4 +1,4 @@
-// The one list of fields. The page draws a chip for each and the collector searches for each.
+// The one list of fields. The page draws a menu entry for each and the collector searches for each.
 // Three queries per field: a run uses one, so three rounds cover all of them.
 // With 14 fields and a run every 30 minutes, each field refreshes every 7 hours.
 export const CATEGORIES = [

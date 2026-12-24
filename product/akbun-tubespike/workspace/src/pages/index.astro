@@ -12,37 +12,42 @@ const fields = [{ id: 'all', label: '전체' }, ...CATEGORIES];
     <p>채널이 평소 받던 조회수보다 2배 이상 많이 본 영상만 모았습니다. <a href="/about/">계산 기준</a></p>
   </header>
 
-  <form id="filters" aria-label="영상 필터">
-    <fieldset class="segments">
-      <legend>올라온 지</legend>
-      {PERIODS.map(({ days, label }) => (
-        <label><input type="radio" name="days" value={days} checked={days === 7} /><span>{label}</span></label>
-      ))}
-    </fieldset>
-    <fieldset class="segments">
-      <legend>형식</legend>
-      {FORMATS.map(({ id, label }) => (
-        <label><input type="radio" name="format" value={id} checked={id === 'long'} /><span>{label}</span></label>
-      ))}
-    </fieldset>
-    <label class="sort">
-      <span>정렬</span>
-      <select name="sort">{SORTS.map(({ id, label }) => <option value={id}>{label}</option>)}</select>
-    </label>
-    <fieldset class="chips">
-      <legend>분야</legend>
-      {fields.map(({ id, label }) => (
-        <label><input type="radio" name="category" value={id} checked={id === 'all'} /><span>{label} <b data-count={id}></b></span></label>
-      ))}
-    </fieldset>
-  </form>
+  <div class="board">
+    <form id="filters" aria-label="영상 필터">
+      <details id="fields" open>
+        <summary>분야 <b id="field"></b></summary>
+        <fieldset>
+          <legend class="hidden">분야</legend>
+          {fields.map(({ id, label }) => (
+            <label><input type="radio" name="category" value={id} checked={id === 'all'} /><span>{label} <b data-count={id}></b></span></label>
+          ))}
+        </fieldset>
+      </details>
+      <div class="toolbar">
+        <fieldset class="segments">
+          <legend class="hidden">형식</legend>
+          {[{ id: 'all', label: '전체' }, ...FORMATS].map(({ id, label }) => (
+            <label><input type="radio" name="format" value={id} checked={id === 'all'} /><span>{label}</span></label>
+          ))}
+        </fieldset>
+        <label class="select">
+          <span>올라온 지</span>
+          <select name="days">{PERIODS.map(({ days, label }) => <option value={days} data-label={label} selected={days === 7}>{label}</option>)}</select>
+        </label>
+        <label class="select">
+          <span>정렬</span>
+          <select name="sort">{SORTS.map(({ id, label }) => <option value={id}>{label}</option>)}</select>
+        </label>
+      </div>
+    </form>
 
-  <main>
-    <p id="status" role="status">불러오는 중입니다.</p>
-    <ul id="list"></ul>
-    <nav id="pages" aria-label="페이지" hidden></nav>
-    <button id="retry" type="button" hidden>다시 시도</button>
-  </main>
+    <main>
+      <p id="status" role="status">불러오는 중입니다.</p>
+      <ul id="list"></ul>
+      <nav id="pages" aria-label="페이지" hidden></nav>
+      <button id="retry" type="button" hidden>다시 시도</button>
+    </main>
+  </div>
 
   <template id="card">
     <li>

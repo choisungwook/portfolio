@@ -4,10 +4,10 @@ Use these names in requests and reviews. Selectors are from `workspace/src/pages
 
 | Name | Selector | What it does |
 |---|---|---|
-| Period filter | `input[name=days]` | Keeps videos uploaded within the chosen days |
-| Format filter | `input[name=format]` | Switches between regular videos and Shorts |
+| Field menu | `#fields`, `input[name=category]` | Narrows to one field. The count follows the other filters. A side menu on a wide screen; up to 800px a closed menu that shows the chosen field and closes after a choice |
+| Format filter | `input[name=format]` | All, regular videos or Shorts. Starts at all |
+| Period filter | `select[name=days]` | Keeps videos uploaded within the chosen days. Each option shows how many videos it gives. Starts at 7 days |
 | Sort | `select[name=sort]` | Orders by spike, views or upload time |
-| Field filter | `input[name=category]` | Narrows to one field. The count follows the other filters |
 | Status line | `#status` | Number of videos, time of the oldest data shown, empty and error messages |
 | Video card | `#list li` | Opens the video on YouTube in a new tab |
 | Page buttons | `#pages button` | Previous, next and up to 5 page numbers. 7 videos a page; the page is kept in the URL and a filter change returns to page 1 |

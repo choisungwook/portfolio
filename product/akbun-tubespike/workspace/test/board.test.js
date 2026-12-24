@@ -19,6 +19,7 @@ test('filters and sorting', () => {
   assert.equal(select({ sort: 'views' }), 'ba');
   assert.equal(select({ days: 1 }), 'a');
   assert.equal(select({ format: 'short' }), 'c');
+  assert.equal(select({ format: 'all' }), 'cab');
   assert.equal(select({ category: 'y', sort: 'recent' }), 'ab');
   assert.equal(select({ category: 'not-collected-yet' }), '');
 });

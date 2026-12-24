@@ -24,13 +24,17 @@ export function createYoutube({ key, referer, fetch = globalThis.fetch.bind(glob
   }
 
   return {
-    /** Channel ids behind the most viewed Korean results. Costs 1 of the 100 daily searches. */
+    /**
+     * Channel ids behind the most viewed Korean results of 4 to 20 minutes. Without the length, Shorts
+     * take most places and channels with regular videos are hardly found. Costs 1 of the 100 daily searches.
+     */
     async searchChannelIds({ query, publishedAfter }) {
       const items = await get('search', {
         part: 'snippet',
         type: 'video',
         q: query,
         order: 'viewCount',
+        videoDuration: 'medium',
         regionCode: 'KR',
         relevanceLanguage: 'ko',
         publishedAfter,

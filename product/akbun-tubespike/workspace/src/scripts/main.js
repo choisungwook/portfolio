@@ -3,6 +3,8 @@ import { formatAge, formatRatio, formatViews, pageNumbers, ratioOf, selectVideos
 const PER_PAGE = 7;
 const $ = (id) => document.getElementById(id);
 const form = $('filters');
+const fields = $('fields');
+const wide = matchMedia('(min-width: 801px)');
 
 let board = null;
 let page = Math.max(1, Math.floor(Number(new URLSearchParams(location.search).get('page'))) || 1);
@@ -23,6 +25,12 @@ function restoreFilters() {
   }
 }
 
+/** The fields are a side menu on a wide screen and a closed menu on a narrow one. */
+function fitFields() {
+  fields.open = wide.matches;
+  fields.querySelector('summary').tabIndex = wide.matches ? -1 : 0;
+}
+
 function createCard(video, now) {
   const card = $('card').content.cloneNode(true);
   card.querySelector('a').href = `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`;
@@ -30,7 +38,7 @@ function createCard(video, now) {
   card.querySelector('strong').textContent = formatRatio(ratioOf(video));
   card.querySelector('.change').textContent = `평소 ${formatViews(video.baseline)} → ${formatViews(video.views)}`;
   card.querySelector('h2').textContent = video.title;
-  card.querySelector('.meta').textContent = `${video.channel}, ${formatAge(video.publishedAt, now)}`;
+  card.querySelector('.meta').textContent = `${video.format === 'short' ? '쇼츠, ' : ''}${video.channel}, ${formatAge(video.publishedAt, now)}`;
   return card;
 }
 
@@ -73,8 +81,12 @@ function render() {
   const now = Date.now();
   const filters = readFilters();
   const videos = selectVideos(board, filters, now);
+  const count = (change) => selectVideos(board, { ...filters, ...change }, now).length;
   for (const badge of form.querySelectorAll('[data-count]')) {
-    badge.textContent = selectVideos(board, { ...filters, category: badge.dataset.count }, now).length;
+    badge.textContent = count({ category: badge.dataset.count });
+  }
+  for (const option of form.elements.days.options) {
+    option.textContent = `${option.dataset.label} (${count({ days: Number(option.value) })})`;
   }
 
   const total = Math.max(1, Math.ceil(videos.length / PER_PAGE));
@@ -108,13 +120,26 @@ async function load() {
   render();
 }
 
-form.addEventListener('change', () => {
+function showField() {
+  $('field').textContent = form.querySelector('[name=category]:checked + span').firstChild.data.trim();
+}
+
+form.addEventListener('change', ({ target }) => {
+  showField();
+  if (target.name === 'category' && !wide.matches) {
+    fields.open = false;
+    fields.querySelector('summary').focus();
+  }
   page = 1;
   saveUrl();
   if (board) render();
 });
 form.addEventListener('submit', (event) => event.preventDefault());
+fields.querySelector('summary').addEventListener('click', (event) => wide.matches && event.preventDefault());
+wide.addEventListener('change', fitFields);
 $('retry').addEventListener('click', load);
 
+fitFields();
 restoreFilters();
+showField();
 load();
