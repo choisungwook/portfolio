@@ -32,7 +32,7 @@ export default {
     const now = event.scheduledTime;
     const { category, query, searchDays } = planRun(now);
     const board = await env.BOARD.get(KEY, 'json');
-    const videos = await collect(createYoutube({ key: env.YOUTUBE_API_KEY }), {
+    const videos = await collect(createYoutube({ key: env.YOUTUBE_API_KEY, referer: env.YOUTUBE_REFERER }), {
       query,
       searchDays,
       previous: board?.categories[category.id]?.videos,
