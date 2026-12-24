@@ -124,6 +124,17 @@
       "port": 4391
     },
     {
+      "name": "akbun-downwhale",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "product/akbun-downwhale/workspace",
+        "run",
+        "dev"
+      ],
+      "port": 4319
+    },
+    {
       "name": "akbun-onesixth",
       "runtimeExecutable": "npm",
       "runtimeArgs": [

@@ -1,0 +1,10 @@
+{
+  "name": "akbun-downwhale",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node serve.mjs",
+    "test": "node --test"
+  }
+}
