@@ -184,11 +184,6 @@
 - [Single-GPU LLM VRAM estimator using Hugging Face config (akbun-caculatorllm)](./product/akbun-caculatorllm/) (26.8.19)
 - [macOS 전체 디스크와 Git 저장소·AI Agent worktree 용량을 추적하는 데스크톱 앱 (akbun-macdiskviewer)](./product/akbun-macdiskviewer/) (26.8.22)
 - [오프라인 PDF 탐색, 주석, OCR, 페이지 편집 데스크톱 앱 (akbun-pdf)](./product/akbun-pdf/) (26.9.4)
-- [개인용 읽기 보관함 웹 앱 (akbun-reader)](./product/akbun-reader/) (26.9.7)
-- [SNS 채널별 검증·예약 발행 웹 앱 (akbun-snspublisher)](./product/akbun-snspublisher/) (26.9.7)
-- [Google AdSense 수익을 사이트·글·URL 채널별로 보는 로컬 전용 macOS 데스크톱 앱 (akbun-adsenseview)](./product/akbun-adsenseview/) (26.9.9)
-- [reader 원본을 graphify LLM wiki로 만들어 API로 제공하는 서비스 (akbun-wiki)](./product/akbun-wiki/) (26.9.9)
-- [Claude, Codex, Kiro 사용량을 보여주는 macOS 메뉴바 앱 (akbun-ai-useage)](./product/akbun-ai-useage/) (26.9.23)
 - [사진 카탈로그와 초보자용 자동 보정, AI용 CLI를 갖춘 macOS 사진 편집 앱 (akbun-makephoto)](./product/akbun-makephoto/) (26.10.31)
 - [사람과 AI agent가 무한 보드에서 함께 편집하는 영상 스토리보드 데스크톱 앱 (akbun-storyboard)](./product/akbun-storyboard/) (26.11.15)
 - [AI 에이전트 hook이 남긴 대화를 모델 없이 검색하는 로컬 AI 메모리 (akbun-aimemory)](./product/akbun-aimemory/) (26.11.21)
@@ -201,6 +196,7 @@
 - [코드만으로 만든 맨해튼을 자전거로 달리는 WebGL 웹 페이지 (akbun-bikenyc)](./product/akbun-bikenyc/) (26.12.23)
 - [고래 옷을 입고 산 하나를 스노보드로 내려오며 보드 잡기와 회전을 하는 3D 웹 게임 (akbun-downwhale)](./product/akbun-downwhale/) (26.12.24)
 - [홀로 우주를 떠다니다 달에 내려 6분의 1 중력으로 달리고 다시 떠나는 3D 웹 게임 (akbun-onesixth)](./product/akbun-onesixth/) (26.12.24)
+- [채널 평소 조회수보다 몇 배 더 본 YouTube 영상을 기간·분야별로 모아 보여 주는 웹 페이지 (akbun-tubespike)](./product/akbun-tubespike/) (26.12.24)
 
 ## Dockerfile
 

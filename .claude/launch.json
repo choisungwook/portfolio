@@ -144,6 +144,17 @@
         "dev"
       ],
       "port": 4320
+    },
+    {
+      "name": "akbun-tubespike",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "product/akbun-tubespike/workspace",
+        "run",
+        "dev"
+      ],
+      "port": 4325
     }
   ]
 }

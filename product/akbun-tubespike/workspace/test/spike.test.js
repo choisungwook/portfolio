@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { RULES, baselineOf, findSpikes, median, parseDuration, pickUploads, toVideo } from '../worker/spike.js';
+
+const NOW = Date.parse('2026-12-24T00:00:00Z');
+const video = (id, views, daysAgo, extra = {}) => ({
+  id, views, title: '제목', channelId: 'c', format: 'long',
+  publishedAt: new Date(NOW - daysAgo * 86_400_000).toISOString(), ...extra,
+});
+const usual = [900, 1000, 1000, 1100, 9_000_000].map((views, i) => video(`old${i}`, views, 40 + i));
+
+test('median and duration', () => {
+  assert.equal(median([3, 1, 2]), 2);
+  assert.equal(median([4, 1, 2, 3]), 2.5);
+  assert.equal(parseDuration('PT1H2M3S'), 3723);
+  assert.equal(parseDuration('PT3M'), 180);
+  assert.equal(parseDuration('P1DT1S'), 86_401);
+  assert.equal(parseDuration('P0D'), 0);
+  assert.equal(parseDuration(undefined), 0);
+});
+
+test('one earlier hit does not raise the usual', () => {
+  assert.equal(baselineOf(video('new', 10_000, 1), usual, NOW), 1000);
+});
+
+test('the usual leaves out the video itself, fresh uploads and the other format', () => {
+  const target = video('new', 10_000, 10);
+  const uploads = [...usual, target, video('fresh', 1, 1), video('short', 1, 50, { format: 'short' })];
+  assert.equal(baselineOf(target, uploads, NOW), 1000);
+  assert.equal(baselineOf(target, usual.slice(1), NOW), null);
+});
+
+test('only recent Korean videos over both thresholds count', () => {
+  const uploads = [
+    ...usual,
+    video('hit', 10_000, 1),
+    video('few-views', RULES.minViews - 1, 1),
+    video('foreign', 10_000, 1, { title: 'No hangul' }),
+    video('too-old', 10_000, 31),
+  ];
+  assert.deepEqual(findSpikes(uploads, NOW).map((v) => v.id), ['hit']);
+  const steady = usual.map((v) => ({ ...v, views: 9_000 }));
+  assert.deepEqual(findSpikes([...steady, video('usual', 9_500, 1)], NOW), []);
+});
+
+test('a channel that posts eight times a day still has a usual', () => {
+  const uploads = Array.from({ length: 50 }, (_, i) => video(`v${i}`, i === 3 ? 50_000 : 1_000, i / 8));
+  const picked = pickUploads(uploads, 20, NOW);
+  assert.equal(picked.length, 20);
+  assert.deepEqual(findSpikes(picked, NOW).map((v) => v.id), ['v3']);
+  assert.deepEqual(pickUploads(usual, 20, NOW), usual);
+});
+
+test('a channel whose usual is zero is skipped rather than shown as infinite', () => {
+  assert.deepEqual(findSpikes([...usual.map((v) => ({ ...v, views: 0 })), video('hit', 10_000, 1)], NOW), []);
+});
+
+test('bigger spikes from last month do not push out the ones from today', () => {
+  const older = Array.from({ length: 40 }, (_, i) => video(`month${i}`, 900_000, 20, { channelId: `m${i}` }));
+  const history = older.flatMap((v) => usual.map((u) => ({ ...u, id: `${v.id}-${u.id}`, channelId: v.channelId })));
+  const ids = findSpikes([...usual, ...older, ...history, video('today', 6_000, 0.5)], NOW).map((v) => v.id);
+  assert.ok(ids.includes('today'));
+  assert.equal(ids.length, RULES.perFilter + 1);
+});
+
+test('live streams and hidden view counts are dropped', () => {
+  const item = (live, viewCount) => ({
+    id: 'a', snippet: { title: 't', liveBroadcastContent: live }, contentDetails: { duration: 'PT5M' }, statistics: { viewCount },
+  });
+  assert.equal(toVideo(item('live', '10')), null);
+  assert.equal(toVideo(item('none', undefined)), null);
+  assert.equal(toVideo(item('none', '10')).views, 10);
+});

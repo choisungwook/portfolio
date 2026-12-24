@@ -1,0 +1,24 @@
+---
+import '../styles/global.css';
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="채널의 평소 조회수보다 몇 배 더 본 영상을 기간과 분야별로 보여 줍니다." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M2 25h9l5-19 5 19h9' fill='none' stroke='%23e8590c' stroke-width='4' stroke-linejoin='round'/></svg>" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <slot />
+    <footer>
+      <p>영상, 제목, 조회수의 출처는 <a href="https://www.youtube.com/">YouTube</a>입니다. 배수, 평소 조회수, 분야는 YouTube가 제공하는 값이 아니라 이 사이트에서 계산하고 분류한 값입니다.</p>
+      <p><a href="/">영상 목록</a> <a href="/about/">계산 기준과 개인정보</a> <a href="https://www.youtube.com/t/terms">YouTube 서비스 약관</a> <a href="https://policies.google.com/privacy">Google 개인정보처리방침</a></p>
+    </footer>
+  </body>
+</html>

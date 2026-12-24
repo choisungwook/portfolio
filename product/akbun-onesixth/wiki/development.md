@@ -54,20 +54,17 @@ Cloudflare uploads `workspace/src` as static files on every push to master that 
 
 First time setup, once:
 
-1. Cloudflare dashboard, Workers & Pages, Create application, GitHub.
-2. Pick `choisungwook/portfolio`.
-3. Fill in the setup page. Path is under Advanced settings:
-   - Project name: `akbun-onesixth`. It must match `name` in `wrangler.json`, or the build fails
+1. From the repository root, run `cd product/akbun-onesixth/workspace && npx wrangler@4 deploy`. This creates the Worker and, from `routes` in `wrangler.json`, the domain `onesixth.akbun.com` with its DNS record and certificate. `workers.dev` and preview addresses are turned off there too.
+2. Open `https://onesixth.akbun.com` on a phone and fly to the Moon once.
+3. Cloudflare dashboard, Workers & Pages, `akbun-onesixth`, Settings, Builds, Connect. Pick GitHub and `choisungwook/portfolio`.
+4. Fill in the build settings:
+   - Git branch: `master`
    - Build command: leave empty
    - Deploy command: `npx wrangler@4 deploy`
    - Enable Preview builds: off, so that other branches do not start builds
-   - Path: `product/akbun-onesixth/workspace`. With `/`, `wrangler.json` is not found
-4. Deploy. The setup page has no branch field, so open Settings, Build and check that Git branch is `master`. If it is not, change it and run the build again.
-5. In the same place, Build watch paths:
-   - Include: `product/akbun-onesixth/workspace/*`, in place of the default `*`
-   - Exclude: `product/akbun-onesixth/workspace/test/*`
-6. Open the `workers.dev` address on a phone and fly to the Moon once.
-7. Settings, Domains & Routes, Add, Custom Domain: `onesixth.akbun.com`. Cloudflare writes the DNS record and issues the certificate.
+   - Root directory (Path): `product/akbun-onesixth/workspace`. With `/`, `wrangler.json` is not found
+   - Build watch paths, include: `product/akbun-onesixth/workspace/*`, in place of the default `*`
+   - Build watch paths, exclude: `product/akbun-onesixth/workspace/test/*`
 
 Without the watch paths every commit anywhere in the repository deploys this page again.
 

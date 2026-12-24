@@ -6,6 +6,7 @@
 
 | 디렉터리 | 설명 |
 |---|---|
+| [akbun-tubespike](./akbun-tubespike/) | 채널 평소 조회수보다 몇 배 더 본 YouTube 영상을 기간·분야별로 모아 보여 주는 웹 페이지 |
 | [akbun-onesixth](./akbun-onesixth/) | 우주를 홀로 떠다니다 달의 중력에 붙잡혀 내려앉고, 6분의 1 중력으로 달려 VICTORY 깃발을 꽂은 뒤 큰 점프로 다시 떠나는 3D 웹 게임. 라이브러리와 에셋 없이 WebGL2로 만들었다 |
 | [akbun-downwhale](./akbun-downwhale/) | 고래 옷을 입고 구름 위 봉우리에서 해질녘 항구까지 스노보드로 내려오며, 점프 중 보드를 잡고 회전하는 3D 웹 게임. 키보드·터치·카메라로 조종하고 iPhone Safari에서도 동작하도록 라이브러리 없이 WebGL2로 만들었다 |
 | [akbun-bikenyc](./akbun-bikenyc/) | 맨해튼 전체를 외부 라이브러리와 에셋 없이 WebGL 2 코드로만 만들어, 자전거를 타고 다리와 거리, 도시 지도, 사진 모드를 즐기는 웹 페이지 |
@@ -18,11 +19,6 @@
 | [akbun-taskq](./akbun-taskq/) | Claude 세션이 태스크를 처리하고, 역할을 가진 Claude·OpenAI·Kiro 상주 bot이 태스크와 workflow를 나눠 맡아 대화하듯 일하며, 실행·알림·인계 기록을 화면, CLI, MCP로 관리하는 개인용 에이전트 태스크 큐 |
 | [akbun-storyboard](./akbun-storyboard/) | 씬은 무한 프리폼 보드에, 캐릭터·소품·장소는 시트에 모으고, 함께 설치되는 CLI와 MCP로 사람과 AI agent가 같이 편집하는 영상 스토리보드 데스크톱 앱 |
 | [akbun-makephoto](./akbun-makephoto/) | 폴더 카탈로그, 태그, 수평·자르기·밝기·색, 필름 룩, 자동 보정 버튼과 AI용 CLI를 갖춘 초보자용 macOS 사진 편집 앱 |
-| [akbun-ai-useage](./akbun-ai-useage/) | Claude Code, Codex, Kiro의 구독 한도, 토큰, 조직 비용을 메뉴바에 표시하는 macOS 메뉴바 앱 |
-| [akbun-adsenseview](./akbun-adsenseview/) | Google AdSense 수익을 사이트, 글, URL 채널별로 보여주는 로컬 전용 macOS Tauri 데스크톱 앱 |
-| [akbun-snspublisher](./akbun-snspublisher/) | 한 번 쓴 글을 채널별로 검증하고 예약해 X, LinkedIn, Threads, Instagram에 발행하는 Worker 웹 앱 |
-| [akbun-reader](./akbun-reader/) | 아이폰 공유 저장, 태그, RSS 구독, 공개 링크, 여러 기기 읽기, Obsidian 동기화를 갖춘 개인용 읽기 보관함 Worker 웹 앱 |
-| [akbun-wiki](./akbun-wiki/) | akbun-reader 원본을 graphify로 LLM용 wiki로 만들고 API 키 인증으로 제공하는 Python 서비스 |
 | [akbun-pdf](./akbun-pdf/) | PDF 탐색, 주석, 페이지 편집과 Codex AI 요약을 제공하는 Tauri 데스크톱 앱 |
 | [akbun-awsviewer](./akbun-awsviewer/) | AWS profile을 골라 IAM Identity Center로 로그인하고 EC2를 조회 전용으로 보는 macOS 데스크톱 앱 |
 | [akbun-gitdesktop](./akbun-gitdesktop/) | git graph, 브랜치, worktree, GitHub PR을 보는 Tauri 데스크톱 앱 |

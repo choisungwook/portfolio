@@ -59,20 +59,17 @@ Cloudflare uploads `workspace/src` as static files on every push to master that 
 
 First time setup, once:
 
-1. Cloudflare dashboard, Workers & Pages, Create application, GitHub.
-2. Pick `choisungwook/portfolio`.
-3. Fill in the setup page. Path is under Advanced settings:
-   - Project name: `akbun-downwhale`. It must match `name` in `wrangler.json`, or the build fails
+1. From the repository root, run `cd product/akbun-downwhale/workspace && npx wrangler@4 deploy`. This creates the Worker and, from `routes` in `wrangler.json`, the domain `downwhale.akbun.com` with its DNS record and certificate. `workers.dev` and preview addresses are turned off there too.
+2. Open `https://downwhale.akbun.com`, ride once, and check that "Steer by camera" asks for the camera. Do the same once on an iPhone.
+3. Cloudflare dashboard, Workers & Pages, `akbun-downwhale`, Settings, Builds, Connect. Pick GitHub and `choisungwook/portfolio`.
+4. Fill in the build settings:
+   - Git branch: `master`
    - Build command: leave empty
    - Deploy command: `npx wrangler@4 deploy`
    - Enable Preview builds: off, so that other branches do not start builds
-   - Path: `product/akbun-downwhale/workspace`. With `/`, `wrangler.json` is not found
-4. Deploy. The setup page has no branch field, so open Settings, Build and check that Git branch is `master`. If it is not, change it and run the build again.
-5. In the same place, Build watch paths:
-   - Include: `product/akbun-downwhale/workspace/*`, in place of the default `*`
-   - Exclude: `product/akbun-downwhale/workspace/test/*`
-6. Open the `workers.dev` address, ride once, and check that "Steer by camera" asks for the camera. Do the same once on an iPhone.
-7. Settings, Domains & Routes, Add, Custom Domain: `downwhale.akbun.com`. Cloudflare writes the DNS record and issues the certificate.
+   - Root directory (Path): `product/akbun-downwhale/workspace`. With `/`, `wrangler.json` is not found
+   - Build watch paths, include: `product/akbun-downwhale/workspace/*`, in place of the default `*`
+   - Build watch paths, exclude: `product/akbun-downwhale/workspace/test/*`
 
 Without the watch paths every commit anywhere in the repository deploys this page again.
 

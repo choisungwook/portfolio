@@ -25,7 +25,7 @@ release workflow를 실행시키는 파일을 고치면 같은 commit에서 버�
 1. 설치본에서 겪는 증상을 보고받으면 코드를 고치기 전에 배포된 버전부터 확인한다. `gh release list`와 설치본 `Info.plist`의 버전을 대조한다. master에 이미 고쳐져 있을 수 있다.
 2. release workflow를 실행시킨 PR을 머지한 뒤 `gh run list --workflow=<release workflow>`로 master push의 결과를 확인한다. PR 초록불은 릴리스 성공이 아니다.
 
-akbun-ai-useage와 akbun-awsviewer의 workflow는 최신 tag에서 다음 버전을 계산하므로 버전을 손으로 올리지 않는다. 다른 product의 release workflow를 손볼 일이 있으면 이 방식을 참고한다.
+akbun-awsviewer의 workflow는 최신 tag에서 다음 버전을 계산하므로 버전을 손으로 올리지 않는다. 다른 product의 release workflow를 손볼 일이 있으면 이 방식을 참고한다.
 
 ## product/README.md 형식
 
@@ -47,7 +47,7 @@ akbun-ai-useage와 akbun-awsviewer의 workflow는 최신 tag에서 다음 버전
 2. 내장 브라우저가 없거나 그 페이지가 내장 브라우저에서 안 돌면 computer use로 외부 브라우저(Chrome 등)를 띄워 확인한다. 로그인 세션이 필요 없으면 새 창이나 게스트 프로필로 띄우고, 사용자의 로그인 세션은 그 세션이 반드시 필요할 때만 쓴다. 사용자의 화면을 쓰므로 무엇을 확인했는지 결과 보고에 한 줄 남긴다.
 3. computer use가 없는 환경(클라우드 세션, CI)은 Playwright가 설치돼 있으면 [verify-page.mjs](../scripts/verify-page.mjs)로 페이지를 띄운다. 디렉터리나 URL을 받아 console 오류, 실패한 요청, 화면의 control 목록, 스크린샷을 남기므로 Playwright 코드를 매번 새로 쓰지 않는다. Playwright도 없으면 브라우저 검증을 건너뛰고 테스트 명령으로 내려간다.
 
-product의 `wiki/features.md`는 기능 지도다. 화면 영역마다 이름과 selector를 적어 두어, 요청과 리뷰에서 같은 이름으로 같은 영역을 가리킨다. 있으면 화면을 건드리기 전에 읽고, 영역을 더하거나 이름을 바꾸면 같은 commit에서 고친다. 형식은 [akbun-reader의 지도](../../product/akbun-reader/wiki/features.md)를 따른다.
+product의 `wiki/features.md`는 기능 지도다. 화면 영역마다 이름과 selector를 적어 두어, 요청과 리뷰에서 같은 이름으로 같은 영역을 가리킨다. 있으면 화면을 건드리기 전에 읽고, 영역을 더하거나 이름을 바꾸면 같은 commit에서 고친다. 형식은 [akbun-tubespike의 지도](../../product/akbun-tubespike/wiki/features.md)를 따른다.
 
 `product/`의 no-build-step 앱은 `workspace/src`를 정적 서버로 띄우면 브라우저에서 그대로 돈다. 화면 검증을 위해 Tauri나 Electron 번들을 빌드하지 않는다.
 
