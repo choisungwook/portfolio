@@ -133,6 +133,17 @@
         "dev"
       ],
       "port": 4319
+    },
+    {
+      "name": "akbun-onesixth",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "product/akbun-onesixth/workspace",
+        "run",
+        "dev"
+      ],
+      "port": 4320
     }
   ]
 }

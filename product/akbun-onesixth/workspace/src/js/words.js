@@ -1,0 +1,71 @@
+// What the page says, in English and in Korean. [x] is drawn as a key; {a|b} is a for keys and b for fingers.
+
+export const WORDS = {
+  en: {
+    title: 'One Sixth',
+    under: 'Out here nothing pulls at you. Go far enough and something will.',
+    begin: '{press any key|tap to begin}',
+    wait: 'Letting go',
+    moon: 'Moon',
+    ring: 'the light',
+    push: '{Hold [space]|Hold the button} to push yourself on',
+    turn: '{Turn with [←] [→] [↑] [↓], or drag|Drag to turn} until the Moon is ahead',
+    edge: 'There is nothing that way. Turn around.',
+    fall: 'It has you now',
+    flag: '{Press [F]|Tap the flag} to plant it',
+    run: '{Hold [↑]|Push your finger up}. Here you do not walk, you bound',
+    beat: '{Press [space]|Tap the button} just as your boots meet the ring',
+    good: 'That is it. A sixth of your weight, six times the step',
+    light: 'Follow the light. From there you can leave',
+    hold: '{Hold [space]|Hold the button} and crouch',
+    let: 'Let go',
+    back: 'Look back',
+    after: 'It keeps your footprints',
+    law: 'one sixth of what you are used to',
+    far: 'from the middle of the Moon',
+    sound: 'Sound',
+    about: 'About',
+    close: 'Close',
+    gone: 'The picture was lost. It comes back by itself, or reload the page.',
+    sorry: 'This needs a browser with WebGL2.',
+    aboutText: 'A walk to the Moon, alone. The Moon is 965 times smaller here, so that the trip takes minutes. The pull you see written out is the real one: the same GM, and r in real kilometres.',
+    keys: '[space] push, or jump|[←] [→] turn|[↑] [↓] tip, or run|[S] slow down|[F] flag|[M] sound|[R] start again',
+  },
+  ko: {
+    title: 'One Sixth',
+    under: '여기서는 아무것도 당신을 끌어당기지 않습니다. 멀리 가면 달라집니다.',
+    begin: '{아무 키나 누르세요|눌러서 시작}',
+    wait: '손을 놓는 중',
+    moon: '달',
+    ring: '빛',
+    push: '{[space]를|버튼을} 누르고 있으면 앞으로 나아갑니다',
+    turn: '{[←] [→] [↑] [↓]나 드래그로|화면을 끌어} 달이 앞에 오도록 돌아보세요',
+    edge: '그쪽에는 아무것도 없습니다. 돌아가세요.',
+    fall: '달이 당신을 붙잡았습니다',
+    flag: '{[F]를 눌러|깃발 버튼을 눌러} 깃발을 꽂으세요',
+    run: '{[↑]를 누르고 계세요|손가락을 위로 미세요}. 여기서는 걷지 않고 튀어 오릅니다',
+    beat: '발이 고리에 닿는 순간 {[space]를|버튼을} 누르세요',
+    good: '바로 그겁니다. 무게는 6분의 1, 걸음은 여섯 배',
+    light: '빛을 따라가세요. 거기서 떠날 수 있습니다',
+    hold: '{[space]를|버튼을} 누른 채 몸을 웅크리세요',
+    let: '이제 놓으세요',
+    back: '뒤를 돌아보세요',
+    after: '발자국은 그대로 남아 있습니다',
+    law: '익숙한 무게의 6분의 1',
+    far: '달 중심까지',
+    sound: '소리',
+    about: '소개',
+    close: '닫기',
+    gone: '화면을 잃었습니다. 곧 저절로 돌아옵니다. 그대로면 새로고침해 주세요.',
+    sorry: 'WebGL2를 지원하는 브라우저가 필요합니다.',
+    aboutText: '혼자 달까지 가는 길입니다. 몇 분 안에 닿도록 이곳의 달은 실제보다 965배 작습니다. 화면에 적히는 중력은 진짜입니다. GM은 실제 값이고 r은 실제 킬로미터입니다.',
+    keys: '[space] 밀기, 점프|[←] [→] 돌기|[↑] [↓] 위아래, 달리기|[S] 늦추기|[F] 깃발|[M] 소리|[R] 처음부터',
+  },
+};
+
+export const pick = (want) => WORDS[/^ko/i.test(want ?? '') ? 'ko' : 'en'];
+
+const safe = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+/** Text to HTML for hands on keys, or for fingers. */
+export const spell = (s, touch) =>
+  safe(s).replace(/\{([^|}]*)\|([^}]*)\}/g, (_, a, b) => (touch ? b : a)).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>');

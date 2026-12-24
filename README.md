@@ -200,6 +200,7 @@
 - [로컬 AWS Emulator를 AWS 콘솔처럼 다루는 데스크톱·웹 콘솔 (akbun-aws-emulator-console)](./product/akbun-aws-emulator-console/) (26.12.4)
 - [코드만으로 만든 맨해튼을 자전거로 달리는 WebGL 웹 페이지 (akbun-bikenyc)](./product/akbun-bikenyc/) (26.12.23)
 - [고래 옷을 입고 산 하나를 스노보드로 내려오며 보드 잡기와 회전을 하는 3D 웹 게임 (akbun-downwhale)](./product/akbun-downwhale/) (26.12.24)
+- [홀로 우주를 떠다니다 달에 내려 6분의 1 중력으로 달리고 다시 떠나는 3D 웹 게임 (akbun-onesixth)](./product/akbun-onesixth/) (26.12.24)
 
 ## Dockerfile
 

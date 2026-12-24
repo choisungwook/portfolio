@@ -1,0 +1,107 @@
+// No air, no sound: only what comes through the suit. Breath, a fan, the boots, and very far away a tone.
+
+import { clamp, lerp, rng } from './math.js';
+
+export class Sound {
+  constructor() {
+    this.on = true;
+    this.ctx = null;
+  }
+
+  /** Browsers want a touch or a key first. */
+  start() {
+    if (this.ctx) return this.wake();
+    const C = window.AudioContext ?? window.webkitAudioContext;
+    if (!C) return;
+    const c = new C();
+    this.ctx = c;
+    this.out = c.createGain();
+    this.out.gain.value = 0;
+    this.out.connect(c.destination);
+    this.out.gain.setTargetAtTime(this.on ? 0.9 : 0, c.currentTime, 1.5);
+    const r = rng(3), n = c.sampleRate * 2, noise = c.createBuffer(1, n, c.sampleRate), d = noise.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = r() * 2 - 1;
+    for (let i = 0; i < 2000; i++) d[n - 2000 + i] = lerp(d[n - 2000 + i], d[i], i / 2000);
+    this.noise = noise;
+    this.air = this.hiss('bandpass', 900, 0.8);
+    this.low = this.hiss('lowpass', 95, 0.5); // the push, felt more than heard
+    this.fan = this.hum(118, 0.0035);
+    this.deep = [this.hum(49, 0), this.hum(73.6, 0), this.hum(98.3, 0)]; // the Moon, coming nearer
+    this.breath = 0;
+    this.wake();
+  }
+  wake() {
+    if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+  }
+  hush() {
+    if (this.ctx?.state === 'running') this.ctx.suspend().catch(() => {});
+  }
+  set(on) {
+    this.on = on;
+    if (this.ctx) this.out.gain.setTargetAtTime(on ? 0.9 : 0, this.ctx.currentTime, 0.15);
+  }
+
+  hiss(type, freq, q) {
+    const c = this.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = this.noise;
+    src.loop = true;
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    g.gain.value = 0;
+    src.connect(f).connect(g).connect(this.out);
+    src.start();
+    return { f, g };
+  }
+  hum(freq, gain) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = freq;
+    g.gain.value = gain;
+    o.connect(g).connect(this.out);
+    o.start();
+    return { f: o, g };
+  }
+
+  /** near: 0 far out, 1 on the ground. effort: how hard the body works. */
+  update(dt, { thrust, near, effort, alone }) {
+    if (this.ctx?.state !== 'running') return;
+    const t = this.ctx.currentTime, to = (p, x, k = 0.12) => p.setTargetAtTime(x, t, k);
+    this.breath = (this.breath + dt * lerp(0.19, 0.42, effort)) % 1;
+    const b = this.breath, inn = Math.max(0, Math.sin((b / 0.42) * Math.PI)) * (b < 0.42), out = Math.max(0, Math.sin(((b - 0.48) / 0.46) * Math.PI)) * (b > 0.48 && b < 0.94);
+    const loud = lerp(0.011, 0.03, effort) * lerp(1, 1.5, alone);
+    to(this.air.g.gain, (inn * 0.8 + out) * loud, 0.06);
+    to(this.air.f.frequency, inn ? 1250 : 620, 0.1);
+    to(this.low.g.gain, thrust * 0.34, 0.18);
+    this.deep.forEach((d, i) => {
+      to(d.g.gain, near * [0.045, 0.02, 0.012][i] * (0.7 + 0.3 * Math.sin(t * (0.13 + i * 0.07))), 1.2);
+    });
+  }
+
+  /** Boots on the ground, heard through the legs. */
+  thud(hard) {
+    if (this.ctx?.state !== 'running') return;
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), k = clamp(0.1 + hard * 0.1, 0, 0.5);
+    o.frequency.setValueAtTime(76, t);
+    o.frequency.exponentialRampToValueAtTime(34, t + 0.18);
+    g.gain.setValueAtTime(k, t);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.3);
+    o.connect(g).connect(this.out);
+    o.start(t);
+    o.stop(t + 0.32);
+  }
+  /** A few slow tones, for the flag, for a stride in time, and for leaving. */
+  tone(notes, gain = 0.03, hold = 4) {
+    if (this.ctx?.state !== 'running') return;
+    const c = this.ctx, t = c.currentTime;
+    notes.forEach((f, i) => {
+      const o = c.createOscillator(), g = c.createGain(), at = t + i * 0.16;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(gain, at + Math.min(0.5, hold * 0.12));
+      g.gain.exponentialRampToValueAtTime(0.0003, at + hold);
+      o.connect(g).connect(this.out);
+      o.start(at);
+      o.stop(at + hold + 0.05);
+    });
+  }
+}
