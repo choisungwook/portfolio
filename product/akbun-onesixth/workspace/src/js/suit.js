@@ -3,7 +3,9 @@
 // make a limb jump.
 
 import { cross, clamp, dot, ease, len, lerp, mad, mat, multiply, norm, basis, scale, set, smooth, square, sub, vec, copy } from './math.js';
-import { gravity } from './journey.js';
+import { toSphere } from './ground.js';
+import { AHEAD, ASIDE, GRAB, LET_GO, STRIKE, TAKE } from './journey.js';
+import { COUNT, DOWN, FOLD, HIGH, LF, LOOK, LX, NOD, RF, RX, TILT, moment } from './poses.js';
 import { Builder, wrap } from './shapes.js';
 
 // Made facing +z, so the left side is +x.
@@ -21,6 +23,9 @@ const UPPER = apart(SIDES[0].shoulder, SIDES[0].elbow), FORE = apart(SIDES[0].el
 const THIGH = apart(SIDES[0].socket, SIDES[0].knee), SHIN = apart(SIDES[0].knee, SIDES[0].ankle);
 export const BONES = 14;
 const STAFF = 13;
+const DEEP = 0.3; // how far the flag goes into the ground
+const FOOT = 1.12, BEHIND = -0.335; // the staff on the back: its lower end, and how far behind
+const LONG = (2.1 + DEEP) / (2.64 - FOOT); // drawn out to its full length in the hands
 export const POLE = { x: 0.15, top: 2.66, wide: 1.0, high: 0.62 };
 
 const WHITE = [238, 236, 230], JOINT = [142, 146, 156], GLOVE = [96, 101, 114], PACK = [206, 207, 208], GOLD = [246, 170, 52], SOLE = [70, 73, 82];
@@ -84,6 +89,7 @@ const INVERSE = BIND.map(([a, b], i) => {
   return o;
 });
 
+const mix3 = (o, a, k) => set(o, lerp(o[0], a[0], k), lerp(o[1], a[1], k), lerp(o[2], a[2], k));
 const bv = vec(), bn = vec();
 /** Where the middle joint goes. An end out of reach is pulled in. */
 function bend(mid, a, b, l1, l2, pole) {
@@ -95,9 +101,6 @@ function bend(mid, a, b, l1, l2, pole) {
   square(bn, pole, bv, [0.1, 0.9, 0.4]);
   return mad(mid, mad(mid, a, bv, x), bn, Math.sqrt(Math.max(0, l1 * l1 - x * x)));
 }
-
-// The numbers of a pose. Hands from the shoulders and feet from the hips: outward, up, ahead.
-const HIGH = 0, TILT = 1, FOLD = 2, NOD = 3, LOOK = 4, LX = 5, RX = 8, LF = 11, RF = 14, DOWN = 17, COUNT = 18;
 
 export class Suit {
   constructor() {
@@ -111,103 +114,23 @@ export class Suit {
     this.time = 0;
     this.reach = 0; // 0..1: a hand held out to something far away
     this.lamp = 0;
-    this.aim(null);
+    moment(this.want, null, 0, 0);
+    this.staff = { base: vec(), axis: vec(), side: vec(), long: 1 }; // the flag's staff, on the back or in the hands
+    this.grip = [vec(), vec()];
+    this.held = [0, 0]; // how firmly each hand holds it
     this.now.set(this.want);
     this.v = Array.from({ length: 24 }, vec);
+    this.w = Array.from({ length: 4 }, vec);
     this.m = mat();
-  }
-
-  hand(at, out, high, ahead) {
-    this.want[at] = out;
-    this.want[at + 1] = high;
-    this.want[at + 2] = ahead;
-  }
-
-  /** What this moment asks of the body; returns how quickly it should get there. */
-  aim(j) {
-    const w = this.want, t = this.time;
-    const s = (a, b = 0) => Math.sin(t * a + b);
-    if (!j || j.mode === 'drift') {
-      const p = j ? j.thrust : 0, q = this.reach * (1 - p);
-      w[HIGH] = 0.95;
-      w[TILT] = 0.1 + 0.05 * s(0.31) + 0.28 * p;
-      w[FOLD] = 0.12 + 0.03 * s(0.43, 1) - 0.1 * p;
-      w[NOD] = -0.1 + 0.05 * s(0.23) - 0.25 * p;
-      w[LOOK] = 0.16 * s(0.17) * (1 - p);
-      this.hand(LX, lerp(0.2 + 0.03 * s(0.37), 0.16, p), lerp(-0.2 + 0.05 * s(0.29, 2), -0.42, p), lerp(0.3 + 0.03 * s(0.4), -0.05, p));
-      this.hand(RX, lerp(lerp(0.22 + 0.03 * s(0.33, 1), 0.16, p), 0.0, q), lerp(lerp(-0.15 + 0.05 * s(0.27, 4), -0.42, p), 0.16, q), lerp(lerp(0.28 + 0.03 * s(0.35, 3), -0.05, p), 0.5, q));
-      this.hand(LF, 0.05, lerp(-0.6 + 0.03 * s(0.3, 1), -0.72, p), lerp(0.1 + 0.04 * s(0.26), -0.22, p));
-      this.hand(RF, 0.06, lerp(-0.66 + 0.03 * s(0.28, 3), -0.74, p), lerp(-0.12 + 0.04 * s(0.24, 2), -0.3, p));
-      w[DOWN] = 0;
-      return 1.5;
-    }
-    if (j.mode === 'fall') {
-      const near = smooth(120, 6, j.alt);
-      w[HIGH] = 0.93;
-      w[TILT] = 0.05 * near;
-      w[FOLD] = 0.12;
-      w[NOD] = 0.35;
-      w[LOOK] = 0.1 * s(0.4);
-      this.hand(LX, 0.36, 0.0 + 0.05 * s(0.9), 0.1);
-      this.hand(RX, 0.36, 0.02 + 0.05 * s(0.8, 2), 0.1);
-      this.hand(LF, 0.07, lerp(-0.62, -0.74, near), lerp(0.02, 0.14, near));
-      this.hand(RF, 0.08, lerp(-0.66, -0.7, near), lerp(-0.14, 0.02, near));
-      w[DOWN] = 0;
-      return 1.8;
-    }
-    if (j.mode === 'launch') {
-      const k = smooth(3, 9, j.since);
-      w[HIGH] = 0.95;
-      w[TILT] = 0.1 * k;
-      w[FOLD] = lerp(-0.08, 0.12, k);
-      w[NOD] = lerp(-0.45, 0.2, k);
-      w[LOOK] = 0;
-      this.hand(LX, lerp(0.1, 0.24, k), lerp(-0.42, -0.2, k), lerp(-0.08, 0.28, k));
-      this.hand(RX, lerp(0.04, 0.24, k), lerp(0.46, -0.16, k), lerp(0.1, 0.26, k));
-      this.hand(LF, 0.02, lerp(-0.78, -0.62, k), lerp(-0.04, 0.08, k));
-      this.hand(RF, 0.02, lerp(-0.72, -0.66, k), lerp(-0.14, -0.12, k));
-      w[DOWN] = 0;
-      return j.since < 1 ? 7 : 1.6;
-    }
-    const speed = len(j.vel), run = clamp(speed / 4);
-    if (j.air) {
-      // One bound: push off, hang, and reach for the ground with the other foot.
-      const rise = dot(j.vel, j.up), g = gravity(j.r), left = j.mark.on ? j.mark.t : 1;
-      const k = clamp(1 - left / Math.max(0.4, left + 2 * Math.max(0, -rise / g) + 0.5));
-      const ahead = j.strides % 2 ? LF : RF, behind = j.strides % 2 ? RF : LF;
-      const come = smooth(0.55, 0.05, left), big = 0.65 + 0.35 * j.flow;
-      w[HIGH] = 0.94;
-      w[TILT] = 0.2 * run - 0.12 * come;
-      w[FOLD] = 0.1 + 0.08 * run;
-      w[NOD] = -0.1;
-      w[LOOK] = 0;
-      this.hand(ahead, 0.04, lerp(-0.5, -0.75, Math.max(come, 1 - run)), lerp(0.34 * big, 0.2, come) * run + 0.03);
-      this.hand(behind, 0.04, lerp(-0.62, -0.7, come), lerp(-0.42 * big, -0.1, come) * run - 0.05);
-      const l = ahead === LF ? -1 : 1, wide = 0.2 + 0.12 * j.flow;
-      this.hand(LX, wide, -0.2 + 0.1 * k, 0.1 + 0.3 * l * run * (1 - come));
-      this.hand(RX, wide, -0.2 + 0.1 * k, 0.1 - 0.3 * l * run * (1 - come));
-      w[DOWN] = 0;
-      return 5;
-    }
-    const q = j.squat, c = j.charge;
-    w[HIGH] = 0.92 - 0.36 * q + 0.004 * s(1.4);
-    w[TILT] = 0.06 + 0.42 * q;
-    w[FOLD] = 0.05 + 0.3 * q;
-    w[NOD] = -0.1 - 0.5 * q * c;
-    w[LOOK] = 0.22 * s(0.21) * (1 - q) * (1 - run);
-    this.hand(LX, 0.13 + 0.08 * q, -0.45 + 0.1 * q, lerp(0.06, -0.3, Math.max(c, q * 0.4)));
-    this.hand(RX, 0.13 + 0.08 * q, -0.45 + 0.1 * q, lerp(0.05, -0.3, Math.max(c, q * 0.4)));
-    this.hand(LF, 0.06, -0.8, 0.07);
-    this.hand(RF, 0.07, -0.8, -0.05);
-    w[DOWN] = 1;
-    return 10;
   }
 
   /** at: the traveller. up: away from the Moon. Everything comes out measured from the boots' place. */
   pose(j, dt) {
     this.time += dt;
-    const k = ease(this.aim(j), dt), n = this.now, fast = ease(22, dt);
-    for (let i = 0; i < COUNT; i++) n[i] += (this.want[i] - n[i]) * (i === DOWN ? fast : k);
+    const rate = moment(this.want, j, this.time, this.reach), n = this.now, fast = ease(22, dt), loose = j.mode === 'moon' ? 1 : 0.72;
+    // Where nothing is stood on, the trunk goes first, and arms and legs come after it.
+    const k = ease(rate, dt), arms = ease(rate * loose, dt), legs = ease(rate * loose * loose, dt);
+    for (let i = 0; i < COUNT; i++) n[i] += (this.want[i] - n[i]) * (i === DOWN ? fast : i < LX ? k : i < LF ? arms : legs);
     if (j.mode === 'moon' && !j.air) n[HIGH] += (this.want[HIGH] - n[HIGH]) * fast;
 
     const [f, u, r, away, hip, waist, spine, neck, gaze, crown, side, a, b, c, d, e, pole, tmp, ahead, knee] = this.v;
@@ -233,12 +156,14 @@ export class Suit {
     mad(a, scale(a, side, Math.cos(n[LOOK])), f, -Math.sin(n[LOOK]));
     this.put(2, mad(b, neck, spine, 0.02), crown, a);
 
+    this.carry(j, dt, side);
     for (let i = 0; i < 2; i++) {
       const s = i ? -1 : 1, o = 3 + i * 5, hx = i ? RX : LX, fx0 = i ? RF : LF;
       mad(a, mad(a, neck, spine, -0.05), side, s * 0.205); // shoulder
       mad(b, a, side, s * n[hx]);
       mad(b, b, u, n[hx + 1]);
       mad(b, b, f, n[hx + 2]);
+      mad(b, b, sub(tmp, this.grip[i], b), this.held[i]);
       mad(pole, scale(pole, u, -0.8), side, s * 0.6);
       mad(pole, pole, f, -0.7);
       bend(c, a, b, UPPER, FORE, pole);
@@ -273,19 +198,69 @@ export class Suit {
     const turn = j.spin[0], push = clamp(dot(j.vel, side) * 0.08, -1, 1);
     this.speed += (-this.swing * 11 - this.speed * 0.8 + (turn * 5 + push + Math.sin(this.time * 0.5) * 0.12) * 1.5) * Math.min(dt, 0.05);
     this.swing = clamp(this.swing + this.speed * Math.min(dt, 0.05), -1.2, 1.2);
-    const m = this.list[1];
-    for (let q = 0; q < 3; q++) {
-      a[q] = -m[q];
-      b[q] = m[4 + q];
-      c[q] = -m[8 + q];
-      d[q] = m[q] * POLE.x + m[4 + q] * (POLE.top - 0.02 - POLE.high / 2) + m[8 + q] * -0.335 + m[12 + q];
-    }
-    basis(this.pole, a, b, c, d);
-    if (j.flag.planted) this.list[STAFF].fill(0);
-    else this.list[STAFF].set(m);
+    this.hang(j);
     // Three seconds of dark, one short light.
     const beat = this.time % 3.2;
     this.lamp = beat < 0.5 ? Math.sin((beat / 0.5) * Math.PI) : 0;
+  }
+
+  /** Where the staff is: on the back, in the hands, or on the way between, and where the hands take hold of it. */
+  carry(j, dt, left) {
+    const m = this.list[1], { base, axis, side } = this.staff, w = j.work, [a, b, c] = this.w;
+    for (let q = 0; q < 3; q++) {
+      base[q] = m[q] * POLE.x + m[4 + q] * FOOT + m[8 + q] * BEHIND + m[12 + q];
+      axis[q] = m[4 + q];
+      side[q] = m[q];
+    }
+    this.staff.long = 1;
+    // Seconds as if it were being planted; taken back, the same way runs in reverse.
+    const t = !w ? -1 : w.take ? STRIKE * (1 - clamp((w.t - GRAB) / (TAKE - GRAB))) : w.t, closing = w?.take ? smooth(0, GRAB, w.t) : 1;
+    for (let i = 0; i < 2; i++) {
+      const on = !w ? 0 : i ? smooth(0.42, 0.62, t) : smooth(0.12, 0.3, t), off = w && !w.take ? smooth(LET_GO, LET_GO + 0.25, t) : 0;
+      this.held[i] += (on * (1 - off) * closing - this.held[i]) * ease(w && !(w.take && w.t < GRAB) ? 40 : 9, dt);
+    }
+    const stuck = w && j.flag.planted;
+    let lower = stuck ? 0.86 : 0.76; // the lower hand slides up a little on the way down
+    if (w && !stuck) {
+      // Straight above the place it is meant for, high up and then down in one stroke.
+      const out = smooth(0.26, 0.66, t), down = clamp((t - (STRIKE - 0.13)) / 0.13) ** 2, tip = lerp(0.82 + 0.13 * smooth(0.7, STRIKE - 0.16, t), -DEEP, down);
+      lower = lerp(0.76, 0.86, down);
+      norm(b, j.pos);
+      cross(c, b, j.head);
+      mad(a, scale(a, j.head, lerp(0.2, AHEAD, down)), c, ASIDE);
+      mad(a, a, b, tip);
+      if (w.take) mix3(a, this.planted(j, this.w[3]), down); // it may stand a step away
+      mix3(base, a, out);
+      norm(axis, mix3(axis, mad(b, b, j.head, -0.14 * smooth(0.5, 0.8, t) * (1 - down)), out));
+      square(side, mix3(side, left, out), axis);
+      this.staff.long = lerp(1, LONG, out);
+    }
+    const from = stuck ? this.planted(j, a) : base, way = stuck ? norm(b, j.pos) : axis;
+    mad(this.grip[0], from, way, 0.98);
+    mad(this.grip[1], from, way, lower);
+  }
+  /** The foot of the staff in the ground, from the traveller's place. */
+  planted(j, o) {
+    const r = len(j.pos);
+    toSphere(o, j.flag.u, j.flag.v, r);
+    return mad(o, sub(o, o, j.pos), j.pos, -DEEP / r);
+  }
+  /** Hangs the staff's mesh and the cloth on it. */
+  hang(j) {
+    const { base, axis, side, long } = this.staff, m = this.list[STAFF], z = cross(this.w[0], side, axis), p = this.pole;
+    if (j.flag.planted) return m.fill(0);
+    for (let q = 0; q < 3; q++) {
+      m[q] = side[q];
+      m[4 + q] = axis[q] * long;
+      m[8 + q] = z[q];
+      m[12 + q] = base[q] - side[q] * POLE.x - axis[q] * long * FOOT - z[q] * BEHIND;
+      p[q] = -side[q];
+      p[4 + q] = axis[q];
+      p[8 + q] = -z[q];
+      p[12 + q] = base[q] + axis[q] * ((POLE.top - 0.02 - FOOT) * long - POLE.high / 2);
+    }
+    m[3] = m[7] = m[11] = p[3] = p[7] = p[11] = 0;
+    m[15] = p[15] = 1;
   }
 
   put(i, a, b, hint) {

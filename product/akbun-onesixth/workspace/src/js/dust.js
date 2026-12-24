@@ -5,10 +5,13 @@ import { R, toPlane, toSphere } from './ground.js';
 import { G } from './journey.js';
 import { cross, len, mad, norm, rng, scale, set, vec } from './math.js';
 
-export const GRAINS = 320;
-export const MOTES = 150;
+export const GRAINS = 900;
+export const MOTES = 420;
+export const PUFFS = 110;
+export const CLOD = 1; // added to the brightness of a grain, it makes the grain a soft handful of soil
 export const PRINTS = 72;
 const n = vec(), a = vec(), b = vec(), p = vec(), uv = [0, 0];
+const LAST = 0.62; // seconds that a puff of gas can be seen
 
 export class Dust {
   constructor(ground) {
@@ -25,6 +28,12 @@ export class Dust {
     this.motes = new Float32Array(MOTES * 4);
     this.home = Float32Array.from({ length: MOTES * 3 }, () => this.r() * 60);
     this.flown = vec();
+    this.trail = vec(); // how far a mote moves past while the eye holds one picture
+    this.puffs = new Float32Array(PUFFS * 4); // gas from the pack, as seen from the traveller
+    this.blown = new Float32Array(PUFFS * 4); // its speed, and the seconds left
+    this.puff = 0;
+    this.due = 0;
+    this.gas = 0;
   }
 
   /** hard: how strongly the boots met the ground. */
@@ -43,6 +52,29 @@ export class Dust {
       }
       this.grains[k * 4 + 3] = 0.25 + this.r() * 0.5;
       this.floor[k] = len(pos) - 0.02;
+    }
+  }
+
+  /**
+   * The ground where the flag goes in: a low ring that runs out fast, and a crown that stands up and takes
+   * seconds to come down. Nothing hangs in a cloud, because there is no air to hold it.
+   */
+  burst(at) {
+    norm(n, at);
+    cross(a, n, [0.3, 0.2, 0.9]);
+    norm(a, a);
+    cross(b, n, a);
+    for (let i = 0; i < 720; i++) {
+      const k = this.next, w = this.r() * Math.PI * 2, crown = i % 5 < 2, c = Math.cos(w), s = Math.sin(w);
+      const out = crown ? 0.25 + 0.75 * this.r() : 1.1 + 2.3 * this.r(), rise = crown ? 1.3 + 2.1 * this.r() ** 2 : 0.25 + 0.75 * this.r(), from = 0.04 + 0.14 * this.r();
+      this.next = (k + 1) % GRAINS;
+      for (let q = 0; q < 3; q++) {
+        const side = a[q] * c + b[q] * s;
+        this.grains[k * 4 + q] = at[q] + n[q] * 0.03 + side * from;
+        this.vel[k * 3 + q] = side * out + n[q] * rise;
+      }
+      this.grains[k * 4 + 3] = i % 2 ? 0.5 + 0.5 * this.r() : CLOD + 0.3 + 0.4 * this.r();
+      this.floor[k] = len(at) - 0.03;
     }
   }
 
@@ -76,7 +108,9 @@ export class Dust {
     }
     // At hundreds of metres a second single specks would only flicker, so they pass more slowly than you fly.
     const v = len(j.vel);
-    mad(this.flown, this.flown, scale(a, j.vel, 1 / (1 + v / 9)), dt);
+    scale(a, j.vel, 1 / (1 + v / 34));
+    mad(this.flown, this.flown, a, dt);
+    scale(this.trail, a, 0.03 + 0.06 * j.thrust);
     for (let k = 0; k < MOTES; k++) {
       let near = 1;
       for (let q = 0; q < 3; q++) {
@@ -85,11 +119,39 @@ export class Dust {
         this.motes[k * 4 + q] = c - 30;
         near = Math.min(near, (30 - Math.abs(c - 30)) / 8);
       }
-      this.motes[k * 4 + 3] = near * 0.5;
+      this.motes[k * 4 + 3] = near * 0.6;
+    }
+  }
+
+  /** Two thin jets behind the pack while it pushes. */
+  jet(j, suit, dt) {
+    this.gas = 0;
+    for (let k = 0; k < PUFFS; k++) {
+      const o = k * 4, left = this.blown[o + 3] - dt;
+      this.blown[o + 3] = left;
+      this.puffs[o + 3] = left > 0 ? 0.3 * (left / LAST) ** 1.4 : 0;
+      if (left <= 0) continue;
+      for (let q = 0; q < 3; q++) this.puffs[o + q] += this.blown[o + q] * dt;
+      this.gas++;
+    }
+    this.due = j.mode === 'drift' && j.thrust > 0.08 ? this.due + dt * 170 * j.thrust : 0;
+    const m = suit.list[1]; // the bone that carries the pack
+    cross(a, j.fwd, j.up);
+    for (; this.due >= 1; this.due--) {
+      const o = (this.puff++ % PUFFS) * 4, side = this.puff % 2 ? 0.1 : -0.1, fast = 3.2 + 2.4 * this.r(), wide = 0.8;
+      for (let q = 0; q < 3; q++) {
+        this.puffs[o + q] = m[q] * side + m[4 + q] * 1.1 + m[8 + q] * -0.3 + m[12 + q];
+        this.blown[o + q] = -j.fwd[q] * fast + a[q] * (this.r() - 0.5) * wide + j.up[q] * (this.r() - 0.62) * wide;
+      }
+      this.puffs[o + 3] = 0.3;
+      this.blown[o + 3] = LAST * (0.6 + 0.4 * this.r());
+      this.gas++;
     }
   }
 
   clear() {
+    this.puffs.fill(0);
+    this.blown.fill(0);
     this.grains.fill(0);
     this.prints.fill(0);
     this.printed = 0;

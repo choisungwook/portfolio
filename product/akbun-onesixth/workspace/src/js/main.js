@@ -15,14 +15,14 @@ import { Renderer } from './render.js';
 import { Longing } from './sky.js';
 import { Sound } from './sound.js';
 import { Suit } from './suit.js';
-import { pick, spell } from './words.js';
+import { LANGUAGES, WORDS, pick, spell } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const canvas = $('view');
 const phone = matchMedia('(pointer: coarse)').matches;
-const lang = params.get('lang') ?? navigator.language;
-const words = pick(lang);
+let lang = pick(document.documentElement.lang); // chosen in index.html, before any module was here
+let words = WORDS[lang];
 
 const ground = new Ground();
 const dust = new Dust(ground);
@@ -51,6 +51,7 @@ let wave = 0, waving = 0; // the flag in the ground
 let mouse = null;
 let touched = false;
 let feet = 0;
+const hole = vec(); // where the flag goes in
 
 const scene = { j, cam, suit, dust, longing, lesson: guide.lesson, width: 1, height: 1, clock: 0, wave: 0, byFlag: false };
 const heard = { thrust: 0, near: 0, effort: 0, alone: 0 };
@@ -72,11 +73,17 @@ function on(what, x) {
     fingers.rest();
     sound.tone([98, 146.8, 220], 0.028, 7);
   } else if (what === 'planted') {
-    waving = 5;
-    wave = 0.4;
-    dust.kick(j.pos, vec(), 0.6);
+    waving = 7;
+    wave = 0.25;
+    toSphere(hole, j.flag.u, j.flag.v, R + ground.height(j.flag.u, j.flag.v));
+    dust.burst(hole);
+    cam.blow(1.1);
+    sound.strike();
     sound.tone([196, 246.9, 293.7, 392], 0.026, 6);
+  } else if (what === 'lift') {
+    sound.rustle();
   } else if (what === 'taken') {
+    sound.rustle(0.5);
     suit.jolt(3);
   } else if (what === 'beat') {
     sound.tone([293.7 * (1 + x * 0.5)], 0.014, 1.1);
@@ -144,12 +151,13 @@ function skip(to) {
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyW: 'go', Space: 'jump', Enter: 'jump', KeyS: 'slow', ShiftLeft: 'slow' };
 
 addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || $('about').open || e.code === 'Tab' || e.code === 'Escape') return;
+  if (e.metaKey || e.ctrlKey || e.altKey || $('how').open || e.code === 'Tab' || e.code === 'Escape') return;
   const onButton = e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter');
   if (onButton) return;
   if (KEYS[e.code]) e.preventDefault();
-  if (e.repeat) return;
-  if (title) return begin();
+  if (e.repeat && !title) return;
+  if (title) begin(); // and the key that begins counts, or holding it on would do nothing
+  if (title) return;
   sound.wake();
   if (KEYS[e.code]) held.add(KEYS[e.code]);
   else if (e.code === 'KeyF') hand.plant = true;
@@ -219,17 +227,46 @@ $('sound').addEventListener('click', () => {
   hear(!sound.on);
   canvas.focus({ preventScroll: true });
 });
-$('about-open').addEventListener('click', () => {
+$('how-open').addEventListener('click', () => {
   letGo();
-  $('about').showModal();
+  $('how').showModal();
 });
-$('about').addEventListener('close', () => canvas.focus({ preventScroll: true }));
+$('how').addEventListener('close', () => canvas.focus({ preventScroll: true }));
+
+/** Opens or shuts the list of languages. */
+function languages(open) {
+  $('langs').hidden = !open;
+  $('lang').setAttribute('aria-expanded', String(open));
+}
+$('lang').addEventListener('click', () => languages($('langs').hidden));
+addEventListener('pointerdown', (e) => {
+  if (!$('menu').contains(e.target)) languages(false);
+}, true);
+addEventListener('keydown', (e) => {
+  if (e.code === 'Escape') languages(false);
+});
+$('langs').addEventListener('click', (e) => {
+  if (e.target.lang) speak(e.target.lang);
+});
+function speak(to) {
+  lang = pick(to);
+  words = WORDS[lang];
+  try {
+    localStorage.setItem('onesixth.lang', lang);
+  } catch {} // it is only forgotten
+  languages(false);
+  write();
+  hud.translate(words);
+  canvas.focus({ preventScroll: true });
+}
 
 function write() {
-  document.documentElement.lang = words === pick('ko') ? 'ko' : 'en';
+  document.documentElement.lang = lang;
+  $('lang').querySelector('span').textContent = LANGUAGES[lang];
+  $('langs').innerHTML = Object.entries(LANGUAGES).map(([k, name]) => `<button lang="${k}" aria-pressed="${k === lang}">${name}</button>`).join('');
   for (const el of document.querySelectorAll('[data-say]')) el.innerHTML = spell(words[el.dataset.say], phone);
   for (const el of document.querySelectorAll('[data-label]')) el.setAttribute('aria-label', words[el.dataset.label]);
-  $('keys').innerHTML = words.keys.split('|').map((k) => `<li>${spell(k, false)}</li>`).join('');
+  $('keys').innerHTML = (phone ? words.keysTouch : words.keys).split('|').map((k) => `<li>${spell(k, false)}</li>`).join('');
 }
 
 // ---- the loop ----------------------------------------------------------------------
@@ -255,6 +292,7 @@ function advance(dt) {
   cam.update(dt, touched || title);
   suit.pose(j, dt);
   dust.update(j, dt);
+  dust.jet(j, suit, dt);
   waving += (-wave * 9 - waving * 0.16) * dt;
   wave += waving * dt;
   scene.wave = wave * 0.55;
@@ -263,7 +301,7 @@ function advance(dt) {
   shown.lens = renderer.lens;
   shown.shells = renderer.shells;
   hud.update(dt, shown);
-  const can = j.mode === 'moon' && (!j.flag.planted ? !j.air && j.ring > RING.r + 1 : j.byFlag);
+  const can = j.mode === 'moon' && !j.work && (!j.flag.planted ? j.ring > RING.r + 1 : j.byFlag);
   if (can !== $('flag').classList.contains('on')) $('flag').classList.toggle('on', can);
   heard.thrust = Math.max(j.thrust, j.mode === 'launch' ? 1 - smooth(0.5, 3, j.since) : 0);
   heard.near = smooth(5 * R, R, j.r);

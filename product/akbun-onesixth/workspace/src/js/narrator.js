@@ -6,7 +6,7 @@ const first = (j) => j.mode === 'drift' && !j.launches;
 
 /** secs: how long the recording in voice/ is. when: the moment it belongs to. A moment that has passed is let go. */
 export const LINES = [
-  { name: 'open', secs: 3.7, when: (j) => first(j) && j.since > 1.2 && j.since < 15 },
+  { name: 'open', secs: 3.7, when: (j) => first(j) && j.since > 2.2 && j.since < 15 },
   { name: 'worlds', secs: 3.2, when: (j) => first(j) && j.since > 24 },
   { name: 'caught', secs: 3.6, when: (j) => j.mode === 'fall' && j.since > 0.8 && j.since < 8 },
   { name: 'closer', secs: 2.7, when: (j) => j.mode === 'fall' && j.since > 12 },

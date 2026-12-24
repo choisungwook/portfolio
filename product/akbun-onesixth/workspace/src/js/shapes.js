@@ -137,7 +137,10 @@ export function wrap(b, shapes, bones, [lo, hi], cell) {
       for (let bx = 0; bx < m[0]; bx++, at++) {
         const x0 = bx * BLOCK, y0 = by * BLOCK, z0 = bz * BLOCK, x1 = Math.min(nx, x0 + BLOCK), y1 = Math.min(ny, y0 + BLOCK), z1 = Math.min(nz, z0 + BLOCK);
         let d = 1e3;
-        for (let i = 0; i < all.length; i++) d = Math.min(d, (far[i] = distance(all[i], lo[0] + x0 * cell + half, lo[1] + y0 * cell + half, lo[2] + z0 * cell + half)));
+        for (let i = 0; i < all.length; i++) {
+          far[i] = distance(all[i], lo[0] + x0 * cell + half, lo[1] + y0 * cell + half, lo[2] + z0 * cell + half);
+          d = Math.min(d, far[i]);
+        }
         looks += all.length;
         const list = Math.abs(d) > pad ? null : all.filter((_, i) => far[i] < d + pad * 2 + 0.05);
         near[at] = list;

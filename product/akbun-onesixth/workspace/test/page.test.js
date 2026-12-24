@@ -6,16 +6,25 @@ import { Fingers } from '../src/js/fingers.js';
 import { Guide } from '../src/js/guide.js';
 import { hands, Journey } from '../src/js/journey.js';
 import { Longing, MOST, WORLDS } from '../src/js/sky.js';
-import { WORDS, pick, spell } from '../src/js/words.js';
+import { LANGUAGES, WORDS, pick, spell } from '../src/js/words.js';
 import { ground, pilot, play } from './pilot.js';
 
 const page = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
 
-test('both languages say the same things', () => {
-  assert.deepEqual(Object.keys(WORDS.en).sort(), Object.keys(WORDS.ko).sort());
+test('every language says the same things, and Korean is the one a visitor meets', () => {
+  assert.deepEqual(Object.keys(WORDS).sort(), Object.keys(LANGUAGES).sort());
+  for (const lang in WORDS) {
+    assert.deepEqual(Object.keys(WORDS[lang]).sort(), Object.keys(WORDS.ko).sort(), lang);
+    for (const [key, text] of Object.entries(WORDS[lang])) {
+      assert.ok(text, `${lang} ${key}`);
+      const forms = (t) => [t.split('{').length, t.split('|').length, (t.match(/\[[^\]]+\]/g) ?? []).sort().join('')];
+      assert.deepEqual(forms(text), forms(WORDS.ko[key]), `${lang} ${key} names other keys, or leaves out the words for fingers`);
+    }
+  }
   for (const [, key] of page.matchAll(/data-(?:say|label)="([^"]+)"/g)) assert.ok(WORDS.en[key], key);
-  assert.equal(pick('ko-KR'), WORDS.ko);
-  assert.equal(pick('fr'), WORDS.en);
+  for (const other of [undefined, null, '', 'fr', 'toString']) assert.equal(pick(other), 'ko');
+  assert.equal(pick('ja'), 'ja');
+  assert.match(page, /<html lang="ko">/);
   assert.equal(spell('{Hold [space]|Hold the button} & go', false), 'Hold <kbd>space</kbd> &amp; go');
   assert.equal(spell('{Hold [space]|Hold the button} & go', true), 'Hold the button &amp; go');
 });
@@ -35,12 +44,19 @@ test('the page says something before any other file is here', () => {
   assert.match(page, /<style>[\s\S]*#wait \{[\s\S]*<\/style>[\s\S]*<div id="wait"[\s\S]*<script>[\s\S]*<script type="module" src="js\/main.js" onerror="lost\(\)">/);
   assert.match(readFileSync(new URL('../src/js/main.js', import.meta.url), 'utf8'), /^window\.onesixth = /m, 'the sign that the page has started');
   const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
-  for (const lang of ['en', 'ko']) {
-    const p = { textContent: '' }, timers = [], cleared = [];
-    const window = { document: { querySelector: () => p }, location: { search: `?lang=${lang}` }, navigator: { language: 'fr' }, URLSearchParams, setTimeout: (f, ms) => timers.push([f, ms]), clearTimeout: (id) => cleared.push(id) };
+  /** Runs the script of the page as a browser would, with a language in the address or kept from last time. */
+  const visit = (search, kept) => {
+    const p = { textContent: '' }, timers = [], cleared = [], html = {};
+    const localStorage = { getItem: () => { if (kept === Error) throw new Error('shut'); return kept ?? null; } };
+    const window = { document: { querySelector: () => p, documentElement: html }, location: { search }, localStorage, URLSearchParams, setTimeout: (f, ms) => timers.push([f, ms]), clearTimeout: (id) => cleared.push(id) };
     window.window = window;
     runInNewContext(script, window);
+    return { p, timers, cleared, window, html };
+  };
+  for (const lang in WORDS) {
+    const { p, timers, cleared, window, html } = visit(`?lang=${lang}`);
     assert.equal(p.textContent, WORDS[lang].wait);
+    assert.equal(html.lang, lang);
     const [[late, ms]] = timers;
     assert.ok(ms <= 10000);
     window.onesixth = {};
@@ -49,11 +65,18 @@ test('the page says something before any other file is here', () => {
     delete window.onesixth;
     late();
     const slow = p.textContent;
-    assert.match(slow, lang === 'ko' ? /연결이 느려/ : /connection is slow/);
+    assert.notEqual(slow, WORDS[lang].wait);
     window.lost();
     assert.notEqual(p.textContent, slow);
     assert.deepEqual(cleared, [1], 'the news that a file is lost must stay');
   }
+  assert.deepEqual([visit('').html.lang, visit('', 'ja').html.lang, visit('?lang=en', 'ja').html.lang, visit('?lang=xx').html.lang, visit('', Error).html.lang], ['ko', 'ja', 'en', 'ko', 'ko']);
+});
+
+test('a key held on the title pushes at once, and the menu keeps its hands off the game', () => {
+  const main = readFileSync(new URL('../src/js/main.js', import.meta.url), 'utf8');
+  assert.match(main, /if \(e\.repeat && !title\) return;\n {2}if \(title\) begin\(\);[^\n]*\n {2}if \(title\) return;\n {2}sound\.wake\(\);\n {2}if \(KEYS\[e\.code\]\) held\.add/);
+  assert.match(main, /localStorage\.setItem\('onesixth\.lang', lang\)/);
 });
 
 test('the hints lead the whole way round', () => {

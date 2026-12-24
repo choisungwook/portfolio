@@ -11,12 +11,13 @@ One page, plain ES modules, WebGL2 and Web Audio used directly.
 | `js/camera.js` | Where the picture is taken from; every wish is eased | no |
 | `js/guide.js` | Which hint helps now, and how much of the gravity lesson shows | no |
 | `js/narrator.js` | Which line of the narration is spoken when | no |
+| `js/poses.js` | The pose sheet: how the body is held at each moment, as numbers, and which poses a moment asks for | no |
 | `js/suit.js` | The suit's mesh, bones and poses, and the swing of the flag | no |
 | `js/sky.js`, `js/dust.js` | The four worlds that cannot be reached; dust, motes and footprints | no |
 | `js/shapes.js` | Meshes made from numbers | no |
 | `js/shaders.js` | All GLSL. `PLACE` colours the Moon for the globe and for the ground alike | no |
 | `js/gl.js`, `js/render.js`, `js/flag.js` | WebGL helpers, the passes of one frame, the cloth of the flag | yes |
-| `js/hud.js`, `js/words.js` | Pointer, formula and hints as HTML; the words in two languages | only `hud.js` |
+| `js/hud.js`, `js/words.js` | Pointer, formula and hints as HTML; the words in four languages | only `hud.js` |
 | `js/fingers.js`, `js/pace.js` | Touch, and the size of the picture | no |
 | `js/sound.js`, `js/main.js` | Breath and boots; the loop, keys and buttons | yes |
 
@@ -38,6 +39,14 @@ The landing site lies toward +Y. `u` and `v` are metres along the ground from th
 - `fall`: begins at 2.3 radii when moving inward. The suit brakes and leads to the site from any side.
 - `moon`: ballistic between strides. A push within 0.3 s before touchdown, or while the boots are down, counts as in time and raises `flow`, which sets speed and height.
 - `launch`: from the ring, after a full crouch. 112 m/s, where 76 is enough to escape.
+
+## Motion
+
+`POSES` holds rows of 18 numbers: the trunk, both hands from the shoulders, both feet from the hips. `moment()` mixes the rows for what the journey is doing, and says how quickly to get there. `Suit.pose()` eases toward the mix, the trunk first and the limbs after it where nothing is stood on, and solves knees and elbows.
+
+The flag's staff has a frame of its own (`Suit.carry()`): on the back, in the hands, or on the way between. The hands are drawn to two grips on it. `Journey.work` counts the seconds: struck at `STRIKE`, let go at `LET_GO`. The renderer changes from the staff in the hands to the one in the ground at the strike, when both stand in the same place.
+
+A push shows in four ways: the traveller moves off ahead of the camera, the angle opens, gas leaves the pack (`Dust.jet()`), and the motes are drawn out into streaks (`Dust.trail`).
 
 ## Narration
 

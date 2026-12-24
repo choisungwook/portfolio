@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { R, RING, toPlane, toSphere } from '../src/js/ground.js';
-import { EDGE, ESCAPE, FAST, G, HOLD, Journey, LAUNCH, STEP, gravity, hands } from '../src/js/journey.js';
+import { AHEAD, ASIDE, DONE, GRAB, STRIKE, EDGE, ESCAPE, FAST, G, HOLD, Journey, LAUNCH, STEP, gravity, hands } from '../src/js/journey.js';
 import { dist, dot, len, norm, rng, scale, set, square, facing, vec } from '../src/js/math.js';
 import { ground, play } from './pilot.js';
 
@@ -174,17 +174,55 @@ test('the jump is fast enough never to fall back', () => {
   assert.equal(j.mode, 'drift');
 });
 
-test('the flag goes into the ground, stays, and can be taken back', () => {
-  const j = landed(), h = hands();
+test('the flag is lifted, struck into the ground, stays, and can be taken back', () => {
+  const said = [], j = landed(), h = hands();
+  j.on = (what) => said.push(what);
+  const go = (seconds) => {
+    for (let t = 0; t < seconds; t += STEP) j.step(h);
+  };
   h.plant = true;
   j.step(h);
-  assert.ok(j.flag.planted);
   assert.equal(h.plant, false, 'one press, one flag, however many steps a frame has');
-  for (let i = 0; i < 60; i++) j.step(h);
+  assert.equal(j.flag.planted, false, 'the hands lift it first');
+  const at = [j.u, j.v];
+  h.run = 1;
+  go(STRIKE);
   assert.ok(j.flag.planted);
+  assert.ok(Math.hypot(j.u - at[0], j.v - at[1]) < 0.05, 'the feet stay while the hands work');
+  assert.ok(Math.abs(Math.hypot(j.u - j.flag.u, j.v - j.flag.v) - Math.hypot(AHEAD, ASIDE)) < 0.02);
+  go(DONE - STRIKE + 0.1);
+  h.run = 0;
+  assert.equal(j.work, null);
+  go(1.5);
   h.plant = true;
   j.step(h);
+  assert.ok(j.flag.planted, 'the hands close on it first');
+  go(GRAB);
   assert.equal(j.flag.planted, false);
+  go(1.2);
+  assert.equal(j.work, null);
+  assert.deepEqual(said.filter((w) => ['lift', 'planted', 'taken'].includes(w)), ['lift', 'planted', 'taken']);
+});
+
+test('a second press while the flag is planted does not pull it out again', () => {
+  const j = landed(), h = hands();
+  for (let t = 0; t < 6; t += STEP) {
+    if (t < DONE - 0.1) h.plant = true;
+    j.step(h);
+  }
+  assert.ok(j.flag.planted && !j.work);
+});
+
+test('a flag asked for in the middle of a bound is planted when the boots are down', () => {
+  const j = landed(), h = hands();
+  h.run = 1;
+  for (let t = 0; t < 6 || !j.air; t += STEP) j.step(h);
+  h.plant = true;
+  j.step(h);
+  assert.ok(j.air && !j.work);
+  h.run = 0;
+  for (let t = 0; t < 4; t += STEP) j.step(h);
+  assert.ok(j.flag.planted);
 });
 
 test('the whole loop goes round twice', () => {

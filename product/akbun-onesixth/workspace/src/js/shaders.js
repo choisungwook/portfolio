@@ -437,12 +437,41 @@ void main() {
 }`];
 
 const specks = [`${HEAD}
-layout(location = 0) in vec4 aAt; uniform mat4 uProj, uTurn; uniform vec3 uFrom; uniform float uDot, uLens2; out float vK;
+layout(location = 0) in vec4 aAt; uniform mat4 uProj, uTurn; uniform vec3 uFrom; uniform float uDot, uLens2; out float vK, vClod;
 void main() {
   vec3 p = aAt.xyz - uFrom; gl_Position = uProj * vec4(mat3(uTurn) * p, 1.0);
-  float s = uDot * uLens2 / max(0.3, length(p)); gl_PointSize = clamp(s, 1.0, 40.0); vK = aAt.w * min(1.0, s);
+  vClod = step(1.0, aAt.w);
+  float s = uDot * uLens2 * mix(1.0, 4.0 + 7.0 * fract(aAt.w * 61.0), vClod) / max(0.3, length(p)); gl_PointSize = clamp(s, 1.0, 64.0); vK = (aAt.w - vClod) * min(1.0, s);
 }`, `${HEAD}
-in float vK; out vec4 color; uniform vec3 uTint; uniform float uSolid;
-void main() { vec2 p = gl_PointCoord * 2.0 - 1.0; float k = max(0.0, 1.0 - dot(p, p)) * vK; color = vec4(uTint * mix(k, 1.0, uSolid), mix(1.0, k, uSolid)); }`];
+in float vK, vClod; out vec4 color; uniform vec3 uTint; uniform float uSolid;
+void main() {
+  vec2 p = gl_PointCoord * 2.0 - 1.0; float k = max(0.0, 1.0 - dot(p, p)) * vK;
+  // A handful of soil shows its shaded side below, so that it stands out from the bright ground too.
+  vec3 soil = uTint * mix(vec3(0.74, 0.7, 0.63), vec3(0.33, 0.3, 0.26), smoothstep(-0.7, 0.6, p.y));
+  color = vec4(mix(uTint, soil, vClod) * mix(k, 1.0, uSolid), mix(1.0, k, uSolid));
+}`];
 
-export const SHADERS = { band, stars, planet, sun, bake, globe, land, suit, suitDark, still, flag, flagDark, blade, print, mark, line, column, specks };
+/** Motes that pass: a dot that is drawn out along uA, the way it moves while the eye holds one picture. */
+const streaks = [`${HEAD}
+layout(location = 0) in vec2 aAt; layout(location = 1) in vec4 aMote; uniform mat4 uProj, uTurn; uniform vec3 uFrom, uA; uniform vec2 uPx;
+uniform float uDot, uLens2; out vec2 vAt; out float vK, vLong;
+void main() {
+  vec3 p = aMote.xyz - uFrom;
+  vec4 c = uProj * vec4(mat3(uTurn) * p, 1.0), d = uProj * vec4(mat3(uTurn) * (p + uA), 1.0);
+  float s = uDot * uLens2 / max(1.0, length(p)), half_ = clamp(s, 1.0, 5.0) * 0.5;
+  // An end behind the eye is drawn in to just before it.
+  if (c.w < 0.5 && d.w > 0.5) c = mix(c, d, (0.5 - c.w) / (d.w - c.w));
+  if (d.w < 0.5 && c.w > 0.5) d = mix(d, c, (0.5 - d.w) / (c.w - d.w));
+  vec2 way = (d.xy / d.w - c.xy / c.w) / uPx; float l = length(way); way = l > 0.01 ? way / l : vec2(1.0, 0.0);
+  vec4 e = aAt.y < 0.0 ? c : d;
+  e.xy += (way * aAt.y + vec2(-way.y, way.x) * aAt.x) * half_ * uPx * e.w;
+  vAt = aAt; vLong = l / half_; vK = aMote.w * min(1.0, s) / (1.0 + 0.012 * vLong);
+  gl_Position = c.w < 0.5 || d.w < 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : e;
+}`, `${HEAD}
+in vec2 vAt; in float vK, vLong; out vec4 color; uniform vec3 uTint; uniform float uGlow;
+void main() {
+  float end = max(0.0, (abs(vAt.y) - 1.0) * (1.0 + vLong * 0.5) + 1.0), k = max(0.0, 1.0 - vAt.x * vAt.x - end * end);
+  color = vec4(uTint * k * vK * uGlow, 1.0);
+}`];
+
+export const SHADERS = { streaks, band, stars, planet, sun, bake, globe, land, suit, suitDark, still, flag, flagDark, blade, print, mark, line, column, specks };

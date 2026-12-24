@@ -42,6 +42,7 @@ test('no frame makes anything, and none is too heavy', () => {
       suit.reach = longing.update(j, 1 / 60);
       suit.pose(j, 1 / 60);
       dust.update(j, 1 / 60);
+      dust.jet(j, suit, 1 / 60);
       if (!j.air && j.mode === 'moon' && frames % 30 === 0) dust.kick(j.pos, j.vel, 3), dust.print(j, 1);
       if (frames++ % 6) return;
       books.draws = books.triangles = 0;

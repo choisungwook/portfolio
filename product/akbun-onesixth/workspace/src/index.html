@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -21,6 +21,7 @@
 <link rel="modulepreload" href="js/math.js">
 <link rel="modulepreload" href="js/narrator.js">
 <link rel="modulepreload" href="js/pace.js">
+<link rel="modulepreload" href="js/poses.js">
 <link rel="modulepreload" href="js/render.js">
 <link rel="modulepreload" href="js/shaders.js">
 <link rel="modulepreload" href="js/shapes.js">
@@ -36,10 +37,13 @@
   --left: max(20px, env(safe-area-inset-left));
   --ink: #e9ebf2;
   --gold: #f3b55a;
+  --neon: #d4ff1f; /* only for the way to go: nothing else out here has this colour */
+  --wrap: keep-all; /* Korean breaks between words */
   color: var(--ink);
-  font: 400 15px/1.45 "Avenir Next", Avenir, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  font: 400 15px/1.45 "Avenir Next", Avenir, "Segoe UI", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", "Noto Sans KR", system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
 }
+:root:lang(ja), :root:lang(zh) { --wrap: normal; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #000; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 [hidden] { display: none !important; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
@@ -51,7 +55,7 @@ kbd { font: inherit; font-size: .86em; display: inline-block; min-width: 1.5em; 
 
 #wait { position: fixed; inset: 0; z-index: 9; background: #000; display: grid; place-content: center; justify-items: center; gap: 22px; transition: opacity 2.4s; }
 #wait.off { opacity: 0; pointer-events: none; }
-#wait p { margin: 0 32px; letter-spacing: .08em; color: #9aa0b2; text-align: center; max-width: 34em; word-break: keep-all; text-wrap: balance; }
+#wait p { margin: 0 32px; letter-spacing: .08em; color: #9aa0b2; text-align: center; max-width: 34em; word-break: var(--wrap); text-wrap: balance; }
 #wait i { width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 calc(var(--done, 0) * 34px) calc(var(--done, 0) * 5px) #cfd8ff; opacity: calc(.25 + var(--done, 0) * .75); transition: box-shadow .3s; }
 #dark { position: fixed; inset: 0; z-index: 8; background: #000; opacity: 0; pointer-events: none; transition: opacity 1.8s; }
 #dark.now { opacity: 1; transition: none; }
@@ -59,27 +63,29 @@ kbd { font: inherit; font-size: .86em; display: inline-block; min-width: 1.5em; 
 #title { position: fixed; left: calc(var(--left) + 5vw); right: calc(var(--right) + 5vw); bottom: calc(var(--bottom) + 11vh); pointer-events: none; transition: opacity 1.6s, transform 2.2s cubic-bezier(.2, 0, .2, 1); }
 #title.off { opacity: 0; transform: translateY(14px); }
 #title h1 { margin: 0 0 .12em -.04em; font-weight: 200; font-size: clamp(54px, 10.5vmin, 118px); line-height: 1; letter-spacing: -.015em; }
-#title p { margin: 0; max-width: 25em; font-size: clamp(16px, 2.3vmin, 20px); color: #b4bacb; word-break: keep-all; }
+#title p { margin: 0; max-width: 25em; font-size: clamp(16px, 2.3vmin, 20px); color: #b4bacb; word-break: var(--wrap); }
 #title .begin { margin-top: 2.2em; font-size: 14px; letter-spacing: .04em; color: var(--ink); animation: breathe 5.2s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: .32; } }
 
-#line { position: fixed; left: 50%; bottom: calc(var(--bottom) + 9vh); transform: translate(-50%, 6px); margin: 0; width: max-content; max-width: min(34em, calc(100vw - 48px)); text-align: center; font-size: clamp(16px, 2.2vmin, 20px); line-height: 1.6; pointer-events: none; opacity: 0; transition: opacity .8s, transform .8s; text-shadow: 0 0 14px #000, 0 0 4px #000a; word-break: keep-all; text-wrap: balance; }
+#line { position: fixed; left: 50%; bottom: calc(var(--bottom) + 9vh); transform: translate(-50%, 6px); margin: 0; width: max-content; max-width: min(34em, calc(100vw - 48px)); text-align: center; font-size: clamp(16px, 2.2vmin, 20px); line-height: 1.6; pointer-events: none; opacity: 0; transition: opacity .8s, transform .8s; padding: .3em .85em; border-radius: .9em; background: #0b0d1499; box-sizing: border-box; word-break: var(--wrap); text-wrap: balance; }
 #line.on { opacity: 1; transform: translate(-50%, 0); }
-#line.voice { font-family: "New York", "Iowan Old Style", Palatino, "Times New Roman", "Apple SD Gothic Neo", serif; font-style: italic; color: #cdd8ff; }
-#line.voice:lang(ko) { font-style: normal; }
+#line.voice { color: #dbe4ff; }
+#line.voice:lang(en) { font-family: "New York", "Iowan Old Style", Palatino, "Times New Roman", serif; font-style: italic; }
 
 #shells span { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; font: 13px/1 "New York", "Iowan Old Style", Palatino, "Times New Roman", serif; color: #cdd8ff; text-shadow: 0 0 6px #000; font-variant-numeric: tabular-nums; }
 #halo { position: fixed; left: calc(-1 * var(--r, 50px)); top: calc(-1 * var(--r, 50px)); width: calc(2 * var(--r, 50px)); height: calc(2 * var(--r, 50px)); box-sizing: border-box; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .9s; }
-#halo.on { opacity: .34; box-shadow: inset 0 0 0 1px #cdd8ff; }
+#halo.on { opacity: 1; box-shadow: inset 0 0 0 2.5px var(--neon), 0 0 18px #d4ff1f66, inset 0 0 14px #d4ff1f40; }
 #way { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .9s; }
 #way.on { opacity: 1; }
-#way i { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; color: var(--gold); transition: opacity .5s; filter: drop-shadow(0 0 5px #000); }
-#way i svg { stroke-width: 2; }
+#way i { position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; color: var(--neon); transition: opacity .5s; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 9px #d4ff1f99); }
+#way i svg { fill: currentColor; stroke: #0b0d14; stroke-width: 1.2; paint-order: stroke; animation: onward 1.1s ease-in-out infinite; }
+@keyframes onward { 50% { transform: translateX(7px); } }
+@media (prefers-reduced-motion: reduce) { #way i svg { animation: none; } }
 #way.seen i { opacity: 0; }
-#way p { position: absolute; margin: 0; left: 0; top: 16px; transform: translateX(-50%); white-space: nowrap; text-align: center; font-size: 13px; line-height: 1.35; text-shadow: 0 0 8px #000, 0 0 3px #000; font-variant-numeric: tabular-nums; }
-#way.seen p { top: -8px; }
-#way b { display: block; font-weight: 600; }
-#way span { color: #b4bacb; }
+#way p { position: absolute; margin: 0; left: 0; top: 32px; transform: translateX(-50%); white-space: nowrap; text-align: center; font-size: 16px; line-height: 1.3; text-shadow: 0 0 10px #000, 0 0 4px #000, 0 1px 2px #000; font-variant-numeric: tabular-nums; }
+#way.seen p { top: -4px; }
+#way b { display: block; font-weight: 700; font-size: 20px; color: var(--neon); }
+#way span { color: #fff; font-weight: 600; }
 
 #law { position: fixed; left: 0; top: 0; width: 290px; pointer-events: none; visibility: hidden; font: 400 19px/1.2 "New York", "Iowan Old Style", "Palatino", "Times New Roman", serif; color: #dfe6ff; text-shadow: 0 0 16px #000, 0 0 5px #000c; }
 #law .row { display: flex; align-items: center; gap: 12px; height: 58px; margin: 0; }
@@ -113,10 +119,17 @@ kbd { font: inherit; font-size: .86em; display: inline-block; min-width: 1.5em; 
 
 .corner { position: fixed; top: var(--top); min-width: 44px; height: 44px; display: grid; place-content: center; color: #cfd4e2; opacity: .62; transition: opacity .4s; font-size: 14px; }
 .corner:hover { opacity: 1; }
-#sound { left: calc(var(--left) - 11px); }
-#sound svg { width: 22px; }
+#sound { left: var(--left); width: 44px; box-sizing: border-box; border: 1.5px solid #ffffff66; border-radius: 50%; background: #0b0d14b3; color: #fff; opacity: 1; }
+#sound svg { width: 24px; }
 #sound[aria-pressed="false"] .waves { opacity: 0; }
-#about-open { right: var(--right); }
+#menu { position: fixed; top: var(--top); right: var(--right); display: flex; gap: 10px; z-index: 5; }
+#menu > button { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 17px; border: 1.5px solid #ffffff66; border-radius: 22px; background: #0b0d14b3; color: #fff; font-size: 17px; font-weight: 600; white-space: nowrap; transition: background .3s; }
+#menu > button:hover { background: #ffffff2e; }
+#lang svg { width: 22px; stroke-width: 1.6; }
+#langs { position: absolute; top: 52px; left: 0; min-width: 150px; padding: 6px; border: 1px solid #ffffff40; border-radius: 16px; background: #0b0d14f5; }
+#langs button { display: block; width: 100%; padding: 11px 14px; border-radius: 11px; font-size: 17px; }
+#langs button:hover { background: #ffffff1f; }
+#langs button[aria-pressed="true"] { color: var(--neon); font-weight: 700; }
 
 #push, #flag { position: fixed; display: none; border-radius: 50%; }
 .touch.out #push { display: grid; place-content: center; right: calc(var(--right) + 8px); bottom: calc(var(--bottom) + 14px); width: 86px; height: 86px; border: 1.5px solid #fff7; background: #ffffff0d; touch-action: none; }
@@ -128,30 +141,41 @@ kbd { font: inherit; font-size: .86em; display: inline-block; min-width: 1.5em; 
 .touch #line { bottom: calc(var(--bottom) + 194px); }
 @media (orientation: landscape) { .touch #line { bottom: calc(var(--bottom) + 20px); max-width: calc(100vw - 280px); } }
 
-dialog { border: 1px solid #ffffff24; border-radius: 16px; padding: 28px 30px 24px; max-width: min(440px, calc(100vw - 32px)); box-sizing: border-box; color: var(--ink); background: #0b0d14f5; line-height: 1.6; word-break: keep-all; }
+dialog { border: 1px solid #ffffff24; border-radius: 16px; padding: 28px 30px 24px; max-width: min(520px, calc(100vw - 32px)); box-sizing: border-box; color: var(--ink); background: #0b0d14f5; line-height: 1.6; word-break: var(--wrap); }
 dialog::backdrop { background: #000a; }
-dialog h2 { margin: 0 0 10px; font-weight: 300; font-size: 28px; }
+dialog h2 { margin: 0 0 10px; font-weight: 600; font-size: 30px; }
 dialog p { margin: 0; color: #b9bfce; }
-dialog ul { list-style: none; margin: 20px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px 18px; font-size: 14px; }
-.touch #keys { display: none; }
-.touch dialog p { margin-bottom: 22px; }
+dialog ul { list-style: none; margin: 20px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 20px; font-size: 17px; }
+.touch dialog ul { grid-template-columns: 1fr; }
+dialog p { margin-bottom: 22px; }
 dialog form { text-align: right; }
 dialog button { padding: 9px 20px; border: 1px solid #ffffff50; border-radius: 10px; }
 </style>
 </head>
 <body>
-<div id="wait" role="status"><i></i><p data-say="wait">Letting go</p></div>
+<div id="wait" role="status"><i></i><p data-say="wait">손을 놓는 중</p></div>
 <script>
   // Works before any other file is here. Until js/main.js runs, this is all the page can say.
-  const ko = /^ko/i.test(new URLSearchParams(location.search).get('lang') ?? navigator.language);
-  const tell = (en, kr) => (document.querySelector('#wait p').textContent = ko ? kr : en);
-  tell('Letting go', '손을 놓는 중');
+  const SAY = {
+    ko: ['손을 놓는 중', '연결이 느려 아직 파일을 받고 있습니다. 계속 이러면 브라우저를 완전히 종료했다가 다시 열어 보세요.', '파일을 받지 못했습니다. 페이지를 새로고침해 주세요.'],
+    en: ['Letting go', 'The connection is slow and files are still on their way. If this goes on, try quitting the browser completely and opening it again.', 'A file did not arrive. Please reload the page.'],
+    ja: ['手を放しています', '接続が遅く、まだファイルを受け取っています。続くようなら、ブラウザを完全に終了して開き直してみてください。', 'ファイルを受け取れませんでした。ページを再読み込みしてください。'],
+    zh: ['正在松手', '连接较慢，文件仍在传输。如果一直这样，请尝试完全退出浏览器后重新打开。', '有文件未能送达。请刷新页面。'],
+  };
+  let chosen = new URLSearchParams(location.search).get('lang');
+  try {
+    chosen ??= localStorage.getItem('onesixth.lang');
+  } catch {} // storage may be shut
+  const lang = Object.hasOwn(SAY, chosen ?? '') ? chosen : 'ko';
+  const tell = (i) => (document.querySelector('#wait p').textContent = SAY[lang][i]);
+  document.documentElement.lang = lang;
+  tell(0);
   const late = setTimeout(() => {
-    if (!window.onesixth) tell('The connection is slow and files are still on their way. If this goes on, try quitting the browser completely and opening it again.', '연결이 느려 아직 파일을 받고 있습니다. 계속 이러면 브라우저를 완전히 종료했다가 다시 열어 보세요.');
+    if (!window.onesixth) tell(1);
   }, 8000);
   function lost() {
     clearTimeout(late);
-    tell('A file did not arrive. Please reload the page.', '파일을 받지 못했습니다. 페이지를 새로고침해 주세요.');
+    tell(2);
   }
 </script>
 <canvas id="view" tabindex="0" aria-label="Space"></canvas>
@@ -159,7 +183,7 @@ dialog button { padding: 9px 20px; border: 1px solid #ffffff50; border-radius: 1
 
 <div id="shells" aria-hidden="true"></div>
 <div id="halo" aria-hidden="true"></div>
-<div id="way" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M6 4l10 8-10 8"/></svg></i><p><b></b><span></span></p></div>
+<div id="way" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M4 3l16 9-16 9 4-9z"/></svg></i><p><b></b><span></span></p></div>
 
 <section id="law" aria-hidden="true">
   <div class="row big"><var>g</var><s>=</s><span class="over"><span><var>G</var><var>M</var></span><span><var>r</var><sup>2</sup></span></span></div>
@@ -178,14 +202,18 @@ dialog button { padding: 9px 20px; border: 1px solid #ffffff50; border-radius: 1
 </main>
 
 <button id="sound" class="corner" data-label="sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500z"/><path class="waves" d="M15.500 9a4.200 4.200 0 010 6M18 6.500a7.800 7.800 0 010 11"/></svg></button>
-<button id="about-open" class="corner" data-say="about"></button>
+<nav id="menu">
+  <button id="lang" aria-haspopup="true" aria-expanded="false" aria-controls="langs" data-label="language"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.600 4 5.600 4 9s-1 6.400-4 9c-3-2.600-4-5.600-4-9s1-6.400 4-9z"/></svg><span></span></button>
+  <button id="how-open" data-say="how"></button>
+  <div id="langs" role="group" data-label="language" hidden></div>
+</nav>
 <button id="flag" data-label="flag"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 4.500h12l-3 4 3 4H6"/></svg></button>
 <button id="push" data-label="push"><i></i></button>
 
-<dialog id="about">
-  <h2 data-say="title"></h2>
-  <p data-say="aboutText"></p>
+<dialog id="how">
+  <h2 data-say="how"></h2>
   <ul id="keys"></ul>
+  <p data-say="aboutText"></p>
   <form method="dialog"><button data-say="close"></button></form>
 </dialog>
 <div id="dark"></div>

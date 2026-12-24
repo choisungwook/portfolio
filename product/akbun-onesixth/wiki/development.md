@@ -21,6 +21,7 @@ python3 .github/scripts/verify.py product/akbun-onesixth
 | `camera.test.js` | The camera jumps, jerks or touches the ground anywhere in the loop |
 | `budget.test.js` | The page needs more memory, triangles or dots than a phone can bear, or a frame makes buffers |
 | `narrator.test.js` | A line comes at the wrong time or over another, or script, recordings and words on the screen differ |
+| `poses.test.js` | A hand jumps, the hands fold on leaving, the staff leaves the hands, a push is not felt, or the suit costs too much to make |
 | `page.test.js` | A hint, an id or a translation is missing, the formula does not show, or a module is not preloaded |
 
 `test/pilot.js` plays the whole loop by itself. Nothing in node compiles GLSL, so open the page after changing `shaders.js`; a failed program names itself on the waiting screen.
@@ -38,9 +39,21 @@ uv run --no-project --python 3.12 --with mlx-audio==0.6.13 --with soundfile --wi
 
 Change the words in `src/js/words.js` and the length in `src/js/narrator.js` too; the tests compare them. The model invents the voice anew for every line, so listen to all ten in a row afterwards. Another seed gives another reading.
 
+## The pose sheet
+
+![Every moment of the traveller, from behind, from the side and from the front](pose-sheet.jpg)
+
+Open <http://localhost:4320/testkit/sheet.html> while the development server runs. It draws the moments of `testkit/moments.js` with the renderer of the game. `?only=flag,leaving` shows some of them, larger. Look at it after changing `poses.js` or the suit, and replace the picture above.
+
+To change how the traveller stands, change a row of `POSES`. For a new pose, add a row, say in `moment()` when it is asked for, and add it to `testkit/moments.js`.
+
+## Add a language
+
+Add it to `LANGUAGES` and `WORDS` in `js/words.js`, and its three sentences to `SAY` in `index.html`. The tests name what is missing. The recordings stay English.
+
 ## Look at one place
 
-`?at=near`, `?at=moon` and `?at=ring` start there. `?lang=ko` or `?lang=en` picks the words. In the console, `onesixth` moves the world without waiting for the screen.
+`?at=near`, `?at=moon` and `?at=ring` start there. `?lang=` with `ko`, `en`, `ja` or `zh` picks the words. In the console, `onesixth` moves the world without waiting for the screen.
 
 Stop the loop, run for two seconds with the up key held, and draw that frame:
 

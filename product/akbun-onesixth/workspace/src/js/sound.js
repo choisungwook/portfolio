@@ -139,6 +139,53 @@ export class Sound {
     o.start(t);
     o.stop(t + 0.32);
   }
+  /** One partial or one band of noise that dies away. */
+  ring(from, to, gain, hold, at, noise = 0) {
+    const c = this.ctx, g = c.createGain();
+    let o;
+    if (noise) {
+      const f = c.createBiquadFilter();
+      o = c.createBufferSource();
+      o.buffer = this.noise;
+      f.type = 'bandpass';
+      f.Q.value = noise;
+      f.frequency.setValueAtTime(from, at);
+      f.frequency.exponentialRampToValueAtTime(to, at + hold);
+      o.connect(f).connect(g);
+    } else {
+      o = c.createOscillator();
+      o.frequency.setValueAtTime(from, at);
+      o.frequency.exponentialRampToValueAtTime(to, at + Math.min(hold, 0.12));
+      o.connect(g);
+    }
+    g.gain.setValueAtTime(0.0002, at);
+    g.gain.exponentialRampToValueAtTime(gain, at + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0002, at + hold);
+    g.connect(this.out);
+    o.start(at, ...(noise ? [Math.random()] : []));
+    o.stop(at + hold + 0.02);
+  }
+  /**
+   * The flag goes in. No air carries it: the blow comes up the staff into the gloves. A crack, a deep knock, the
+   * grit that gives way, and the tube that goes on ringing, with partials as a bar has them, not a string.
+   */
+  strike() {
+    if (this.ctx?.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    this.ring(3200, 900, 0.5, 0.05, t, 0.7);
+    this.ring(190, 41, 0.75, 0.42, t);
+    this.ring(96, 36, 0.4, 0.7, t + 0.012);
+    this.ring(520, 170, 0.42, 0.26, t + 0.008, 0.9);
+    this.ring(1500, 420, 0.13, 0.5, t + 0.05, 1.2);
+    [1, 2.76, 5.4, 8.93].forEach((k, i) => {
+      this.ring(212 * k * 1.012, 212 * k, 0.085 / (1 + i * 0.9), 1.5 / (1 + i * 0.7), t + 0.004);
+    });
+  }
+  /** Cloth and glove on the staff, before it comes down. */
+  rustle(hold = 0.3) {
+    if (this.ctx?.state !== 'running') return;
+    this.ring(700, 2600, 0.05, hold, this.ctx.currentTime, 0.8);
+  }
   /** A few slow tones, for the flag, for a stride in time, and for leaving. */
   tone(notes, gain = 0.03, hold = 4) {
     if (this.ctx?.state !== 'running') return;

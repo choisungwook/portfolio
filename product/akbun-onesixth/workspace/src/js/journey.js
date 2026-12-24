@@ -11,6 +11,14 @@ export const HOLD = 2.3 * R; // where the Moon takes hold
 export const EDGE = 16 * R; // nothing is out there
 export const START = 10 * R;
 export const FAST = 300;
+export const PUSH = 18; // m/s² from the pack
+/**
+ * The flag, in seconds after the key: struck into the ground, let go, and the hands free again. Then,
+ * for taking it back: the hands close on it, and it is on the back again.
+ */
+export const STRIKE = 1.15, LET_GO = 1.6, DONE = 1.95, GRAB = 0.4, TAKE = 1.3;
+/** Where it goes in, from the traveller: ahead, and to the left. */
+export const AHEAD = 0.62, ASIDE = 0.1;
 export const LAUNCH = 112; // well above what it takes to leave for good
 export const ESCAPE = Math.sqrt(2 * G * R);
 
@@ -20,6 +28,7 @@ export const hands = () => ({ turn: 0, tip: 0, push: 0, brake: 0, run: 0, jump: 
 
 const A = vec(), B = vec(), C = vec(), F = vec(), U = vec(), P = vec(), Q = [0, 0, 0, 1], uv = [0, 0];
 const SITE_UP = [0, 1, 0];
+const STILL = hands();
 
 export class Journey {
   constructor(ground, on = () => {}) {
@@ -63,6 +72,9 @@ export class Journey {
     this.held = false;
     this.asked = 0; // seconds for which a push still counts
     this.flag.planted = false;
+    this.work = null; // the hands are busy with the flag: { t, take }
+    this.wish = 0; // seconds for which the wish for the flag still counts
+    this.slowing = 0;
     this.landings = 0;
     this.launches = 0;
     this.mark.on = false;
@@ -129,12 +141,13 @@ export class Journey {
     const r = this.r, along = dot(this.vel, F);
     norm(A, this.pos);
     mad(this.vel, this.vel, A, -gravity(r) * dt);
-    mad(this.vel, this.vel, F, this.thrust * 11 * Math.max(0, 1 - (along / FAST) ** 2) * dt);
+    mad(this.vel, this.vel, F, this.thrust * PUSH * Math.max(0, 1 - (along / FAST) ** 2) * dt);
     if (hand.push) {
       // What does not point where you look fades, or a turn would take minutes.
       mad(B, this.vel, F, -dot(this.vel, F));
       mad(this.vel, this.vel, B, -ease(0.35 * this.thrust, dt));
     }
+    this.slowing += ((hand.brake ? 1 : 0) - this.slowing) * ease(2.5, dt);
     if (hand.brake) scale(this.vel, this.vel, Math.exp(-0.55 * dt));
     const speed = len(this.vel);
     if (speed > FAST) scale(this.vel, this.vel, FAST / speed);
@@ -227,9 +240,12 @@ export class Journey {
     square(this.head, this.head, A, this.fwd);
     toward(this.q, facing(Q, this.head, A), ease(5, dt));
     this.asked = this.pressed ? 0.45 : Math.max(0, this.asked - dt);
-    if (hand.plant) this.plant();
+    // Asked for in the air, it is done once the boots are down. Asked for twice, it is not undone at once.
+    this.wish = this.work ? 0 : hand.plant ? 2.5 : Math.max(0, this.wish - dt);
+    if (this.wish > 0 && !this.air && !this.work) this.plant();
+    if (this.work) this.labour(dt);
     if (this.air) this.float(dt);
-    else this.stand(hand, dt);
+    else this.stand(this.work ? STILL : hand, dt);
     this.stones();
   }
 
@@ -328,23 +344,37 @@ export class Journey {
     }
   }
 
+  /** Begins to plant the flag, or to take it back. */
   plant() {
+    this.wish = 0;
     const f = this.flag;
     if (!f.planted) {
-      if (this.air || this.ring < RING.r + 1) return;
+      if (this.ring < RING.r + 1) return;
       norm(A, this.pos);
-      cross(B, this.head, A);
-      mad(P, mad(P, this.pos, this.head, 0.75), B, 0.35);
+      cross(B, A, this.head);
+      mad(P, mad(P, this.pos, this.head, AHEAD), B, ASIDE);
       toPlane(uv, P);
       f.u = uv[0];
       f.v = uv[1];
       copy(f.turn, this.head);
-      f.planted = true;
-      this.on('planted');
+      this.work = { t: 0, take: false };
+      this.on('lift');
     } else if (this.byFlag) {
-      f.planted = false;
+      this.work = { t: 0, take: true };
+    }
+  }
+  labour(dt) {
+    const w = this.work, before = w.t;
+    w.t += dt;
+    if (!w.take && before < STRIKE && w.t >= STRIKE) {
+      this.flag.planted = true;
+      this.on('planted');
+    }
+    if (w.take && before < GRAB && w.t >= GRAB) {
+      this.flag.planted = false;
       this.on('taken');
     }
+    if (w.t >= (w.take ? TAKE : DONE)) this.work = null;
   }
 
   get byFlag() {
