@@ -73,7 +73,7 @@ In Settings, Variables and Secrets, choose Add, set the type to **Secret**, name
 Three limits, so that a leaked key does little harm. All of them are in the Google Cloud console.
 
 1. API restrictions on the key: YouTube Data API v3 only.
-2. Quotas of the YouTube Data API v3: Search Queries per day `60`, Queries per day `3000`. The Worker uses about 48 and 2,100. The quota is shared by the whole Google Cloud project.
+2. Quotas of the YouTube Data API v3: Search Queries per day `60`, Queries per day `3000`. The Worker uses about 48 and 2,300. The quota is shared by the whole Google Cloud project.
 3. Application restrictions on the key: Websites, with one made-up address that works as a second secret. The Worker has no fixed IP address, so the IP restriction does not fit, and the real domain is public, so anyone could send it.
 
 Set up the third in this order, or collection stops in between:

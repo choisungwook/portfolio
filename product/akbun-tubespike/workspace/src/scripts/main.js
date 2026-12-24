@@ -1,4 +1,4 @@
-import { formatAge, formatRatio, formatViews, pageNumbers, ratioOf, selectVideos, updatedAt } from '../lib/board.js';
+import { formatAge, formatRatio, formatViews, koreanViews, pageNumbers, ratioOf, selectVideos, updatedAt } from '../lib/board.js';
 
 const PER_PAGE = 7;
 const $ = (id) => document.getElementById(id);
@@ -47,7 +47,8 @@ function createCard(video, now) {
   card.querySelector('a').href = `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`;
   card.querySelector('img').src = video.thumbnail;
   card.querySelector('strong').textContent = formatRatio(ratioOf(video));
-  card.querySelector('.change').textContent = `평소 ${formatViews(video.baseline)} → ${formatViews(video.views)}`;
+  card.querySelector('.change').textContent = `평소 ${formatViews(video.baseline)} → ${formatViews(koreanViews(video))}`;
+  if (video.korean < 0.9) card.querySelector('.change').textContent += ` (전체 ${formatViews(video.views)} 중 한국 추정)`;
   card.querySelector('h2').textContent = video.title;
   card.querySelector('.meta').textContent = `${video.format === 'short' ? '쇼츠, ' : ''}${video.channel}, ${formatAge(video.publishedAt, now)}`;
   return card;

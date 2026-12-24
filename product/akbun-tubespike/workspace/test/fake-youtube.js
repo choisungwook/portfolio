@@ -46,6 +46,11 @@ export const fakeFetch = (now, calls = []) => async (input) => {
         },
       })),
     videos: () => ids.map((id) => video(id, now)),
+    // One video in five spread abroad.
+    commentThreads: () =>
+      Array.from({ length: 50 }, (_, i) => ({
+        snippet: { topLevelComment: { snippet: { textDisplay: hash(params.get('videoId')) % 5 || i < 10 ? '좋아요' : '😍😍' } } },
+      })),
   }[url.pathname.split('/').pop()]();
   return Response.json({ items });
 };

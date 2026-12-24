@@ -32,15 +32,16 @@ export default {
     const now = event.scheduledTime;
     const { category, query, searchDays } = planRun(now);
     const board = await env.BOARD.get(KEY, 'json');
-    const videos = await collect(createYoutube({ key: env.YOUTUBE_API_KEY, referer: env.YOUTUBE_REFERER }), {
+    const field = await collect(createYoutube({ key: env.YOUTUBE_API_KEY, referer: env.YOUTUBE_REFERER }), {
       query,
       searchDays,
       previous: board?.categories[category.id]?.videos,
+      known: Object.assign({}, ...Object.values(board?.categories ?? {}).map((entry) => entry.shares)),
       now,
     });
-    await env.BOARD.put(KEY, JSON.stringify(updateBoard(board, category.id, videos, now)), {
+    await env.BOARD.put(KEY, JSON.stringify(updateBoard(board, category.id, field, now)), {
       expirationTtl: KEEP_SECONDS,
     });
-    console.log(`${category.id} "${query}" ${searchDays}d: ${videos.length} videos`);
+    console.log(`${category.id} "${query}" ${searchDays}d: ${field.videos.length} videos`);
   },
 };
