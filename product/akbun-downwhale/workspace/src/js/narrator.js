@@ -9,11 +9,12 @@
  */
 const riding = (j) => j.state === 'ride';
 const soon = (seconds) => seconds > 0.3 && seconds < 2.5;
+const begun = 60; // metres: a jump right at the start does not come before the first sentence of the story
 export const LINES = [
   { name: 'start', secs: 4.2, when: (j) => riding(j) && j.s > 6 && j.s < 110, text: 'Once, on a mountain, a whale went looking for the sea.', ko: '어느 날 산 위에서, 고래 한 마리가 바다를 찾아 나섰다.' },
   { name: 'tree', joke: true, secs: 1.8, when: (j) => riding(j) && soon(j.ago.bump), text: 'The tree was there first.', ko: '나무가 먼저 거기 있었다.' },
-  { name: 'trick', joke: true, secs: 1.4, when: (j) => riding(j) && soon(j.ago.trick), text: 'Nobody taught it that.', ko: '아무도 가르쳐 주지 않았다.' },
-  { name: 'breach', joke: true, secs: 3.4, when: (j) => riding(j) && soon(j.ago.jump), text: "Whales do jump, you know. It's called breaching.", ko: '고래도 뛰어오른다. 브리칭이라고 한다.' },
+  { name: 'trick', joke: true, secs: 1.4, when: (j) => riding(j) && j.s > begun && soon(j.ago.trick), text: 'Nobody taught it that.', ko: '아무도 가르쳐 주지 않았다.' },
+  { name: 'breach', joke: true, secs: 3.4, when: (j) => riding(j) && j.s > begun && soon(j.ago.jump), text: "Whales do jump, you know. It's called breaching.", ko: '고래도 뛰어오른다. 브리칭이라고 한다.' },
   { name: 'narrows', secs: 3.4, when: (j) => riding(j) && j.s > 405 && j.s < 470, text: 'Here, even the mountain breathes in.', ko: '여기서는 산마저 숨을 들이쉰다.' },
   { name: 'slow', secs: 3.1, when: (j) => riding(j) && j.still > 0.4 && j.s < 575, text: "No hurry. The sea isn't going anywhere.", ko: '서두를 것 없다. 바다는 어디 가지 않는다.' },
   { name: 'penguin', joke: true, secs: 2.6, when: (j) => riding(j) && j.penguin, text: 'A penguin. It has questions.', ko: '펭귄이다. 궁금한 게 많은 모양이다.' },

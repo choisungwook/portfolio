@@ -108,4 +108,4 @@ cd product/akbun-downwhale/workspace && npx wrangler@4 deploy --dry-run
 
 ### Cost
 
-The page runs in the visitor's browser. Cloudflare only sends the files, about 80 KB compressed for the page and 310 KB for the voice on a first visit, and little afterwards. Requests for static files are free and unlimited on the free plan. Adding a Worker script would change that, because its requests count against a daily limit.
+The page runs in the visitor's browser. Cloudflare only sends the files, about 80 KB compressed for the page and 290 KB for the voice on a first visit, and little afterwards. Requests for static files are free and unlimited on the free plan. Adding a Worker script would change that, because its requests count against a daily limit.

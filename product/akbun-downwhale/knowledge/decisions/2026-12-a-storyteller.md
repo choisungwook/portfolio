@@ -20,4 +20,4 @@ Twelve English lines of one to four seconds are recorded once with Qwen3-TTS Voi
 - A line belongs to a moment of a fast ride. Said late it would talk about something behind the rider, so it is dropped and not queued.
 - Jokes are funny once. The story may be heard again after the lift.
 - The voice is described in words and made by the model, so it belongs to nobody. Of three readings per line the ones nearest in pitch were kept, most of them with the same seed.
-- The recordings are fetched after the ride has begun, so the first picture on a phone does not wait for 310 KB.
+- The recordings are fetched after the ride has begun, so the first picture on a phone does not wait for 290 KB.

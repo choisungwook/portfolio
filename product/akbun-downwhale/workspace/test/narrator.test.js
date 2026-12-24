@@ -2,8 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { FINISH } from '../src/js/mountain.js';
+import { FINISH, Mountain, furnish } from '../src/js/mountain.js';
 import { LINES, Narrator, SILENCE } from '../src/js/narrator.js';
+import { Ride } from '../src/js/ride.js';
+import { Sound } from '../src/js/sound.js';
 import { openPage, ready } from '../testkit/page.js';
 
 const here = (path) => new URL(path, import.meta.url);
@@ -111,4 +113,55 @@ test('a whole ride in the page: the story in its order, and never two at once', 
   const story = heard.filter((name) => !LINES.find((l) => l.name === name).joke);
   assert.deepEqual(story, order.filter((name) => story.includes(name)));
   assert.ok(heard.length >= 7 && heard.length <= 11, `${heard}`);
+});
+
+test('she speaks of the tree only when it was one', () => {
+  const mountain = new Mountain();
+  while (!mountain.bake(400));
+  furnish(mountain);
+  // Head on into many of them, each alone, with nothing else near.
+  const alone = (o) => mountain.obstacles.every((q) => q === o || Math.hypot(q.x - o.x, q.z - o.z) > 9);
+  let trees = 0, others = 0;
+  for (const o of mountain.obstacles.filter((q) => -q.z > 100 && -q.z < 1150 && alone(q))) {
+    const ride = new Ride(mountain, (what, how, more) => {
+      if (what !== 'bump') return;
+      assert.equal(more.tree, o.tree);
+      if (o.tree) trees++;
+      else others++;
+    });
+    ride.reset(-o.z);
+    ride.pos = [o.x, mountain.height(o.x, o.z + o.r + 0.2), o.z + o.r + 0.2];
+    ride.vel = [0, 0, -14];
+    ride.avoid();
+  }
+  assert.ok(trees > 10 && others > 10, `${trees} trees, ${others} others`);
+});
+
+test('a jump right at the start does not come before the story', () => {
+  const said = [];
+  const n = new Narrator((name) => said.push(name));
+  n.update(at({ s: 4, ago: { ...still, jump: 1 } }), 1 / 60);
+  n.update(at({ s: 8, ago: { ...still, jump: 1.2 } }), 1 / 60);
+  assert.deepEqual(said, ['start']);
+});
+
+test('recordings that did not arrive are asked for again, and one that cannot be played leaves no silence behind', async () => {
+  const s = new Sound();
+  const real = globalThis.fetch;
+  let up = false, asked = 0;
+  globalThis.fetch = async () => {
+    asked++;
+    if (!up) throw new Error('no connection');
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+  };
+  await s.learn(['start', 'home']);
+  assert.deepEqual([asked, Object.keys(s.lines).length], [1, 0]);
+  up = true;
+  await s.learn(['start', 'home']);
+  await s.learn(['start', 'home']);
+  assert.deepEqual([asked, Object.keys(s.lines).length], [3, 2]);
+  globalThis.fetch = real;
+  s.ctx = { state: 'running', createBufferSource: () => ({}), decodeAudioData: async () => { throw new Error('broken'); } };
+  await s.speak('start');
+  assert.equal(s.saying, null, 'the wind would stay low for ever');
 });

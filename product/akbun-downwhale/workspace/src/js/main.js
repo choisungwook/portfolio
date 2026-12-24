@@ -158,6 +158,7 @@ function endLift() {
   if (state !== 'lift') return;
   const off = () => {
     atTop();
+    learnVoice();
     go('ride');
   };
   if (!curtain.through(off)) skip = off; // it is closing already, for the next place on the way up
@@ -321,7 +322,7 @@ function cycleSound() {
   sound.start();
   sound.setMode((sound.mode + 2) % 3);
   drawSound($('sound'), sound.mode);
-  words.say(['Silent', 'Wind and snow only', 'Music and wind'][sound.mode], 1.4);
+  words.say(['Silent', 'Voice and wind, no music', 'Music, voice and wind'][sound.mode], 1.4);
 }
 
 let moved = 0;
@@ -357,7 +358,7 @@ function onRide(what, how, more) {
   }
   if (what === 'bump') {
     sound.bump(how);
-    happened.bump = clock;
+    if (more.tree) happened.bump = clock; // the storyteller speaks of a tree, and rocks are none
     shake = 1;
     puffs.burst(add(ride.pos, [0, 0.7, 0]), mul(ride.vel, 0.4), [0, 1, 0], 90, 3);
   }
