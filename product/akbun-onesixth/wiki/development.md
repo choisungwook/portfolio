@@ -21,10 +21,19 @@ python3 .github/scripts/verify.py product/akbun-onesixth
 | `camera.test.js` | The camera jumps, jerks or touches the ground anywhere in the loop |
 | `budget.test.js` | The page needs more memory, triangles or dots than a phone can bear, or a frame makes buffers |
 | `narrator.test.js` | A line comes at the wrong time or over another, or script, recordings and words on the screen differ |
+| `share.test.js` | A pasted link would show no title, no picture or one of another size |
 | `poses.test.js` | A hand jumps, the hands fold on leaving, the staff leaves the hands, a push is not felt, or the suit costs too much to make |
 | `page.test.js` | A hint, an id or a translation is missing, the formula does not show, or a module is not preloaded |
 
 `test/pilot.js` plays the whole loop by itself. Nothing in node compiles GLSL, so open the page after changing `shaders.js`; a failed program names itself on the waiting screen.
+
+## The preview of a pasted link
+
+KakaoTalk, Slack and others read the `og:` tags in the head of `index.html` and the picture `share.jpg`. They run no script, so the tags are written there and only in Korean, and every address in them is whole. `share.test.js` compares the tags with the picture.
+
+The picture is 1200 by 630: the title without its words and buttons, cut to the astronaut and the Moon.
+
+Chat apps keep an old preview for a while. KakaoTalk forgets it after "초기화" in the [sharing debugger](https://developers.kakao.com/tool/debugger/sharing).
 
 ## Record the narration
 

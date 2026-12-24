@@ -2,6 +2,7 @@
 import '../styles/global.css';
 
 const { title } = Astro.props;
+const description = '채널의 평소 조회수보다 몇 배 더 본 영상을 기간과 분야별로 보여 줍니다.';
 ---
 
 <!doctype html>
@@ -10,7 +11,20 @@ const { title } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="채널의 평소 조회수보다 몇 배 더 본 영상을 기간과 분야별로 보여 줍니다." />
+    <meta name="description" content={description} />
+    <!-- What chat apps show for a pasted link. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="tubespike" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL('/share.png', Astro.site)} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="낮은 막대들 사이에서 하나만 높이 솟은 주황색 막대" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M2 25h9l5-19 5 19h9' fill='none' stroke='%23e8590c' stroke-width='4' stroke-linejoin='round'/></svg>" />
     <title>{title}</title>
   </head>

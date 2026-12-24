@@ -26,6 +26,7 @@ What the other tests hold:
 - `main.test.js` also counts the texts on the screen: never two at once, and none for over 40% of a ride
 - `words.test.js` compares the four languages and fails when the page asks for a text that is missing
 - `narrator.test.js` compares script, recordings, lengths and words, and listens to a whole ride for the order of the story
+- `share.test.js` checks the tags and the picture that chat apps show for a link
 - `own.test.js` fails when a font, a picture, a sound, a library or an outside address gets into the page
 - `suit.test.js` looks at the rider from outside in every pose: a broad fluke over the head, a round trunk, and no cloth stretched between the limbs
 - `quality.test.js` counts the bytes sent to a make-believe graphics card, and replays pages that were ended, power saving and turned phones
@@ -73,6 +74,14 @@ uv run --no-project --python 3.12 --with mlx-audio==0.6.13 --with soundfile --wi
 ```
 
 Change the words in `src/js/words.js`, in all languages, and the length in `src/js/narrator.js` too; the tests compare them. The model invents the voice anew for every line, so listen to all of them in a row afterwards. Another seed gives another reading.
+
+## The preview of a pasted link
+
+KakaoTalk, Slack and others read the `og:` tags in the head of `index.html` and the picture `share.jpg`. They run no script, so the tags are written there and only in Korean, and every address in them is whole. `share.test.js` compares the tags with the picture.
+
+The picture is 1200 by 630: a frame of the game at sunset, during a jump some 1090 m down, with the logo over it. Hide the texts and the map before taking a new one.
+
+Chat apps keep an old preview for a while. KakaoTalk forgets it after "초기화" in the [sharing debugger](https://developers.kakao.com/tool/debugger/sharing).
 
 ## Caveats
 

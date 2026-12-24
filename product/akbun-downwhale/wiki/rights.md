@@ -6,6 +6,7 @@ What the page is made of and where it comes from, for commercial use. This is a 
 |---|---|---|
 | Fonts | None are sent. The page asks for `ui-rounded, system-ui, sans-serif`, which the visitor's device already has | None |
 | Name and logo | Drawn as SVG lines in `js/ui.js`, not set in a font | None |
+| Picture for shared links | `share.jpg`, a frame of the game with the logo | None |
 | Icons | Drawn in `js/ui.js` and `icon.svg` | None |
 | Character, suit, goggles, board | Shapes and colours in `js/rider.js` and `js/meshes.js`, made for this game. The hood takes the plump bean shape and the dot eyes of akbun's whale mascot | None |
 | Poses | Numbers in `js/poses.js`, no motion capture | None |

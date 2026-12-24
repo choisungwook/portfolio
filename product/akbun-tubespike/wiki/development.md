@@ -13,6 +13,12 @@ Run these in `workspace/`:
 
 `npm run dev` does not rebuild when the page changes; run it again.
 
+## The preview of a pasted link
+
+KakaoTalk, Slack and others read the `og:` tags in `src/layouts/Page.astro` and the picture `public/share.png`. Addresses in them have to be whole, which is what `site` in `astro.config.mjs` is for. The picture is drawn, 1200 by 630, and shows no video thumbnail, because those belong to the channels.
+
+Chat apps keep an old preview for a while. KakaoTalk forgets it after "초기화" in the [sharing debugger](https://developers.kakao.com/tool/debugger/sharing).
+
 ## Get a key
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project for this app only. YouTube requires one project per app. No billing account is needed.
