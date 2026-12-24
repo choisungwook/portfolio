@@ -77,7 +77,11 @@ function useCache(t, store) {
 test('worker: repeated requests read KV once, whatever the query string', async (t) => {
   useCache(t, true);
   let reads = 0;
-  const env = { BOARD: { get: async () => (reads++, '{"categories":{}}') } };
+  const get = async () => {
+    reads++;
+    return '{"categories":{}}';
+  };
+  const env = { BOARD: { get } };
   for (const query of ['', '?x=1', '?x=2']) {
     const response = await worker.fetch(new Request(`https://x/api/board${query}`), env, ctx);
     assert.deepEqual(await response.json(), { categories: {} });

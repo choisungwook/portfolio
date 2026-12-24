@@ -1,8 +1,6 @@
 // Decides what counts as a spike. Pure functions: change the rules here and nowhere else.
 import { FORMATS, PERIODS, isWithin, ratioOf } from '../src/lib/board.js';
 
-const DAY = 86_400_000;
-
 export const RULES = {
   minRatio: 2, // at least twice the channel's usual views
   minViews: 5_000, // below this, a tiny channel's 40 → 400 would look like a hit
@@ -72,10 +70,8 @@ export function findSpikes(videos, now) {
   const kept = new Set();
   for (const { days } of PERIODS) {
     for (const { id: format } of FORMATS) {
-      spikes
-        .filter((video) => video.format === format && isWithin(video, days, now))
-        .slice(0, RULES.perFilter)
-        .forEach((video) => kept.add(video));
+      const matching = spikes.filter((video) => video.format === format && isWithin(video, days, now));
+      for (const video of matching.slice(0, RULES.perFilter)) kept.add(video);
     }
   }
   return spikes.filter((video) => kept.has(video));
