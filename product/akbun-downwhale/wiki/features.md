@@ -10,11 +10,11 @@ What a user can see and act on, by the name this wiki uses for it. Selectors are
 | Start button | `#start` | Starts with keys or touch |
 | Camera button | `#by-body` | Asks for the camera and starts when you stand in view |
 | Sound button | `#sound` | Music off, all sound off, everything on |
-| Help | `#help-open`, `#help` | All keys, touch and camera moves |
-| Word | `#word` | Short lessons, the name of a trick or the seconds in the air, and questions. A jump is asked for before every ramp and in deep snow, unless one was made in the last nine seconds |
-| Line | `#line` | What the storyteller says, in Korean when the browser is Korean and else in English |
-| Place | `#place` | The name of the place just reached |
-| Map | `#map` | During a ride and at the harbour, in the top right corner: the run from above with ramps and deep snow, the line ridden so far, the metres down and the per cent left |
+| How to ride | `#help-open`, `#help` | What this device can do: keys, or fingers, and the camera |
+| Language button | `#lang`, `#langs` | Korean, English, Japanese, Chinese. Kept for the next visit. `?lang=en` shows one without keeping it |
+| Word | `#word` | Above, one short text: a lesson, the name of a trick, or a question. A jump is asked for at the ramps and in deep snow, for a few seconds in all, until there were three |
+| Line | `#line` | Below, what the storyteller says, in the chosen language. Never together with the word |
+| Map | `#map` | During a ride and at the harbour, in the top right corner: the run from above, the line ridden so far, the per cent left and the name of the place |
 | Mirror | `#mirror` | Your outline while the camera is on, and what it waits for |
 | Camera off | `#camera-off` | Turns the camera off; the ride goes on with keys or touch |
 
@@ -28,4 +28,4 @@ Indy, melon, method, nose grab and tail grab, alone or with a spin of 180 degree
 
 ## Places
 
-Blowhole Peak, Sharkfin Edge, The Narrows, Whitecap Field, Halfway Buoy, Kelpwood, Harbour Lights. They are in `PLACES` in `workspace/src/js/mountain.js`. The Narrows and Halfway Buoy end and begin with deep snow, where the board slows to a glide and the view goes round to the side. A penguin slides along through Whitecap Field and a gull crosses where Kelpwood begins.
+Blowhole Peak, Sharkfin Edge, The Narrows, Whitecap Field, Halfway Buoy, Kelpwood, Harbour Lights. They begin where `PLACES` in `workspace/src/js/mountain.js` says, and are named in `words.js`. The Narrows and Halfway Buoy end and begin with deep snow, where the board slows to a glide and the view goes round to the side. A penguin slides along through Whitecap Field and a gull crosses where Kelpwood begins.

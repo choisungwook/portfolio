@@ -2,7 +2,7 @@
 
 Somebody in a whale suit rides a snowboard down one whole mountain, in the browser: from Blowhole Peak above the clouds in the afternoon to the lights of the harbour at dusk. A ride takes about a minute and a half. Carve, jump off the ramps, grab the board and spin, and glide through deep snow in between. A little map shows the line ridden and how much is left. Steer with the keys, by touch, or by leaning in front of a camera. A chairlift takes you up again.
 
-A storyteller says a dozen short lines on the way, in English, with the words on the screen in English or Korean.
+A storyteller says a dozen short lines on the way, in English. All words on the screen are in Korean, English, Japanese or Chinese; the globe on the title changes the language.
 
 There is no library, image or font in here. Every shape, texture, sound but the voice, and the reading of the camera is computed by the page. The voice was recorded ahead with a speech model.
 

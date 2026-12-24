@@ -54,36 +54,73 @@ test('a wish to leave the lift is kept while the curtain closes for its next pla
   assert.equal(p.game.state, 'ride');
 });
 
-test('a lesson is said once, not again and again', async () => {
-  const p = await openPage();
+/** Rides once and notes what is on the screen. `hand` steers. */
+async function read({ seconds = 100, hand = () => {}, query = '' } = {}) {
+  const p = await openPage({ query });
   await ready(p);
   p.frames(60);
   p.key('Space');
-  const said = [];
-  let html = '';
-  Object.defineProperty(p.$('word'), 'innerHTML', { get: () => html, set: (v) => { said.push(v); html = v; } });
-  p.frames(60 * 9);
-  assert.ok(said.length >= 1 && said.length === new Set(said).size, said.join(' | '));
+  const on = (id) => p.$(id).classList.contains('on');
+  const seen = [];
+  let texts = 0, both = 0, frames = 0;
+  let last = '';
+  p.frames(60 * seconds, () => {
+    hand(p);
+    if (p.game.state === 'ride') {
+      frames++;
+      if (on('word') || on('line')) texts++;
+    }
+    if (on('word') && on('line')) both++;
+    const now = on('word') ? p.$('word').innerHTML : '';
+    if (now && now !== last) seen.push([Math.round(p.game.ride.s), now]);
+    last = now;
+  });
+  return { p, seen, both, share: texts / frames, text: seen.map(([, v]) => v) };
+}
+
+test('one text at a time, all the way down, and for much of the way none', async () => {
+  const still = await read();
+  assert.equal(still.p.game.state, 'arrived');
+  assert.equal(still.both, 0, 'two texts at once');
+  assert.ok(still.share < 0.55, `a text for ${(still.share * 100).toFixed(0)}% of the ride`);
+  let last = -9, t = 0;
+  const busy = await read({
+    hand(p) {
+      t += 1 / 60;
+      const { ride, held } = p.game;
+      if (ride.grounded && ride.s > 60 && t - last > 4) {
+        p.game.jump();
+        last = t;
+      }
+      held[!ride.grounded && ride.airTime > 0.2 && ride.landIn > 0.5 ? 'add' : 'delete']('indy');
+      held[t % 6 < 1 ? 'add' : 'delete']('left');
+    },
+  });
+  assert.equal(busy.both, 0, 'two texts at once');
+  assert.ok(busy.text.some((v) => v.includes('Indy')));
+  assert.ok(busy.share < 0.6, `a text for ${(busy.share * 100).toFixed(0)}% of the ride`);
 });
 
-test('a jump is asked for at the ramp and in deep snow, confirmed when it comes, and then left alone for a while', async () => {
-  const p = await openPage();
-  await ready(p);
-  p.frames(60);
-  p.key('Space');
-  const said = [];
-  let html = '';
-  Object.defineProperty(p.$('word'), 'innerHTML', { get: () => html, set: (v) => { html = v; said.push([Math.round(p.game.ride.s), v]); } });
-  p.frames(60 * 14, () => {
-    if (p.game.ride.s > 172 && !p.game.learnt.jump) p.game.jump();
-  });
-  const text = said.map(([, v]) => v);
+test('a lesson is short, and is not said for ever', async () => {
+  const { text } = await read({ seconds: 14 });
+  assert.ok(text.filter((v) => v === 'Slide to carve').length <= 2, text.join(' | '));
+});
+
+test('a jump is asked for at the ramp and in deep snow, and confirmed when it comes', async () => {
+  const { text, seen } = await read({ seconds: 45, hand: (p) => p.game.ride.s > 172 && !p.game.learnt.jump && p.game.jump() });
   const ramp = text.findIndex((v) => v.startsWith('Ramp!'));
   assert.ok(ramp >= 0, text.join(' | '));
   assert.ok(text.indexOf('Jump!') > ramp);
-  assert.ok(text.some((v) => /^\d\.\d s in the air$/.test(v)));
-  said.length = 0;
-  p.game.jumpTo(480);
-  p.frames(60 * 6);
-  assert.ok(said.some(([s, v]) => s > 495 && /try a jump/i.test(v)), said.join(' | '));
+  assert.ok(seen.some(([s, v]) => s > 300 && /jump/i.test(v)), seen.join(' | '));
+});
+
+test('after three jumps nobody is asked for one', async () => {
+  let n = 0;
+  const { seen } = await read({ hand: (p) => {
+    if (p.game.ride.grounded && p.game.ride.s > 20 + n * 60 && n < 3) {
+      p.game.jump();
+      n++;
+    }
+  } });
+  assert.ok(!seen.some(([s, v]) => s > 250 && /to jump/.test(v)), seen.join(' | '));
 });

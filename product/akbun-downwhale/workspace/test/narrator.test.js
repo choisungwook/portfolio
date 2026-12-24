@@ -6,6 +6,7 @@ import { FINISH, Mountain, furnish } from '../src/js/mountain.js';
 import { LINES, Narrator, SILENCE } from '../src/js/narrator.js';
 import { Ride } from '../src/js/ride.js';
 import { Sound } from '../src/js/sound.js';
+import { WORDS } from '../src/js/words.js';
 import { openPage, ready } from '../testkit/page.js';
 
 const here = (path) => new URL(path, import.meta.url);
@@ -32,8 +33,7 @@ test('script, recordings, length and words belong together', () => {
   assert.deepEqual(readdirSync(here('../src/voice')).sort(), LINES.map((l) => `${l.name}.mp3`).sort());
   let bytes = 0;
   for (const l of LINES) {
-    assert.equal(script.lines[l.name].text, l.text);
-    assert.match(l.ko, /[가-힣].*[.?]$/);
+    assert.equal(script.lines[l.name].text, WORDS.en[`voice.${l.name}`]);
     const file = readFileSync(here(`../src/voice/${l.name}.mp3`));
     bytes += file.length;
     assert.ok(Math.abs(seconds(file) - l.secs) < 0.25, `${l.name}: ${seconds(file).toFixed(2)} s, not ${l.secs}`);
@@ -84,13 +84,20 @@ test('the story is told again in the next ride, and the jokes are not', () => {
   assert.deepEqual(said, ['start', 'breach', 'start']);
 });
 
-test('the words are on the page while a line is said, in the language of the browser, and gone after it', () => {
-  for (const korean of [false, true]) {
-    const shown = [];
-    const n = new Narrator(() => {}, (text) => shown.push(text), korean);
-    for (let i = 0; i < 400; i++) n.update(at({ s: 20 }), 1 / 60);
-    assert.deepEqual(shown, [korean ? LINES[0].ko : LINES[0].text, '']);
-  }
+test('the words are on the page while a line is said, and gone after it', () => {
+  const shown = [];
+  const n = new Narrator(() => {}, (name) => shown.push(name));
+  for (let i = 0; i < 400; i++) n.update(at({ s: 20 }), 1 / 60);
+  assert.deepEqual(shown, ['start', '']);
+});
+
+test('she does not speak while the name of a trick is on the screen', () => {
+  const said = [];
+  const n = new Narrator((name) => said.push(name));
+  n.update(at({ s: 420 }), 1 / 60, true);
+  assert.deepEqual(said, []);
+  n.update(at({ s: 421 }), 1 / 60, false);
+  assert.deepEqual(said, ['narrows']);
 });
 
 test('a whole ride in the page: the story in its order, and never two at once', async () => {

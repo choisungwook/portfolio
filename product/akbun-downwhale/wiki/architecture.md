@@ -23,7 +23,8 @@ One page, plain ES modules, WebGL2 and Web Audio used directly.
 | `js/sound.js` | Wind, snow, landings, bell and the generated music | yes |
 | `js/fingers.js` | Which finger steers, which one holds the board, and what counts as a tap | no |
 | `js/pace.js` | Resolution from the time frames take | no |
-| `js/map.js` | The little map: the run, the line ridden, metres down and per cent left | no |
+| `js/map.js` | The little map: the run, the line ridden, the place and the per cent left | no |
+| `js/words.js` | Everything the page says, in four languages, and how a text becomes HTML for keys, fingers or the body | no |
 | `js/narrator.js` | The storyteller: twelve lines, when each is said, and the silence between | no |
 | `js/ui.js`, `js/main.js` | Words and icons, and the loop with the states | yes |
 
@@ -54,6 +55,12 @@ All places are written as metres from the peak, not from the end. When the lengt
 `moment()` turns what the ride is doing into shares of the poses in `POSES`, and the shares always make one whole. `Rider.pose()` mixes the rows, lets every number follow on a spring, and solves arms and legs to reach them. `Ride` tells it how quickly the board leaves the snow (`rise`) and in how many seconds it is back (`landIn`), which is what makes a jump go from pushing off through drawing the knees up to reaching for the snow.
 
 After half a turn the tail goes first. `turned` then swaps the hands and turns the face, so the rider looks down the run either way.
+
+## One text at a time
+
+`#word` above and `#line` below are never shown together. While the storyteller speaks, `teach()` is silent and a trick is not named; while a trick is named or a question is asked, `Narrator.update()` gets `busy` and waits. A lesson gives way to the storyteller. Each lesson has a few seconds in a visit, counted in `shown`. `main.test.js` rides twice and counts.
+
+A new text goes into `words.js` in all four languages; the tests compare keys, variants and lengths. `index.html` holds only the names of the texts, and the first one, which has to be there before any module is.
 
 ## The storyteller
 
