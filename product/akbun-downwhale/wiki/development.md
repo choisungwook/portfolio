@@ -33,7 +33,7 @@ What the other tests hold:
 - `sound.test.js` lets the sound fail in the ways that were reported of phones, and expects it back
 - `controls.test.js` covers fingers, resolution and the camera's opening and standing still
 
-Focus, sound and the look of things have no test, so try them in a browser.
+Focus, how things sound and how they look have no test, so try them in a browser.
 
 ## Look at one place
 

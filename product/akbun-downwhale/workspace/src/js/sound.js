@@ -23,17 +23,19 @@ export class Sound {
     this.kept = null; // the two long sounds that are worked out once
     this.doubt = false; // the page was away since the last touch
     this.dead = false; // waking did not help
+    this.then = 0; // the clock of the sound at the last touch that woke it
     this.asleep = false; // on purpose, because nobody is looking
+    this.waking = false;
   }
 
-  /** Browsers want a touch or a key first. */
+  /** Browsers want a touch or a key first. What is there already is woken by `touched`. */
   start() {
-    if (this.ctx) return this.touched();
+    if (this.ctx) return;
     const C = window.AudioContext ?? window.webkitAudioContext;
     if (!C) return;
     const c = new C();
     this.ctx = c;
-    this.doubt = this.dead = this.asleep = false;
+    this.doubt = this.dead = this.asleep = this.waking = false;
     // A call or another app took the sound away and gives it back.
     c.onstatechange = () => {
       if (c === this.ctx && c.state !== 'running' && c.state !== 'closed' && !this.asleep && !this.waking) c.resume().catch(() => {});
@@ -70,18 +72,20 @@ export class Sound {
 
   /**
    * Off and on again. After another app was in front, Safari on a phone may say that the sound is running while
-   * nothing is heard, so what it says is not asked. Neither promise is waited for: they may never settle.
+   * nothing is heard, so what it says is not asked. Neither promise is waited for: they may never settle. In a
+   * touch it is resumed at once as well, because what is asked for later may no longer count as part of it.
    */
-  revive() {
+  revive(inTouch) {
     const c = this.ctx;
     this.waking = true;
     const on = () => {
       if (c !== this.ctx) return;
       this.waking = false;
-      if (this.asleep) return;
-      c.resume().catch(() => {});
+      if (!this.asleep) c.resume().catch(() => {});
     };
-    c.suspend().catch(() => {}).then(on);
+    const off = c.suspend().catch(() => {});
+    if (inTouch) c.resume().catch(() => {});
+    off.then(on);
     setTimeout(on, 250);
   }
 
@@ -90,23 +94,30 @@ export class Sound {
     this.asleep = false;
     if (!this.ctx) return;
     this.doubt = true;
-    this.revive();
+    this.revive(false);
   }
 
-  /** A finger went up or a key down, which is when the browser lets sound begin. */
+  /** A finger went up or a key down, which is when the browser lets sound begin. Not for a finger going down. */
   touched() {
     const c = this.ctx;
     if (!c) return;
     this.asleep = false;
-    if (this.dead) return this.renew();
-    if (this.doubt) this.revive();
+    if (this.dead && !this.goes()) return this.renew();
+    this.dead = false;
+    if (this.doubt) this.revive(true);
     else if (c.state !== 'running') c.resume().catch(() => {});
     else return;
-    this.doubt = false;
-    const then = c.currentTime;
+    this.then = c.currentTime;
+    // One touch is told as two or three events, and which of them counts differs. All of them are used.
+    setTimeout(() => c === this.ctx && (this.doubt = false), 400);
     setTimeout(() => {
-      if (c === this.ctx && !this.asleep && !(c.state === 'running' && c.currentTime > then + 0.1)) this.dead = true;
+      if (c === this.ctx && !this.asleep) this.dead = !this.goes();
     }, 1000);
+  }
+
+  /** Whether its clock has moved since the touch. */
+  goes() {
+    return this.ctx.state === 'running' && this.ctx.currentTime > this.then + 0.1;
   }
 
   /** A new beginning, for sound that does not come back. Only from a touch. */

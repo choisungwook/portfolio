@@ -259,9 +259,10 @@ function letGo() {
   fingers.clear();
 }
 addEventListener('blur', letGo);
-for (const what of ['pointerup', 'touchend', 'keydown']) addEventListener(what, () => sound.touched());
+// While the picture is lost the sound sleeps, and `show` wakes it.
+for (const what of ['pointerup', 'touchend', 'keydown']) addEventListener(what, () => picture.ready && sound.touched());
 // A call or the control centre covers the page without hiding it.
-addEventListener('focus', () => sound.ctx && sound.ctx.state !== 'running' && sound.back());
+addEventListener('focus', () => picture.ready && sound.ctx && sound.ctx.state !== 'running' && sound.back());
 document.addEventListener('visibilitychange', () => {
   guard.shown(!document.hidden);
   letGo();
@@ -269,7 +270,7 @@ document.addEventListener('visibilitychange', () => {
     sound.hush();
     if (picture.ready) picture.renderer.rest(); // a page in the background is ended sooner the more it holds
   } else {
-    sound.back();
+    if (picture.ready) sound.back();
     body.resume();
     if (state !== 'title') {
       stayAwake();
@@ -281,7 +282,7 @@ addEventListener('pagehide', () => guard.shown(false));
 addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
   guard.shown(true);
-  sound.back();
+  if (picture.ready) sound.back();
 });
 
 canvas.addEventListener('pointerdown', (e) => {

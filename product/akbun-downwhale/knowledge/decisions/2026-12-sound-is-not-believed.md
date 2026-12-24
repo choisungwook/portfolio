@@ -24,6 +24,7 @@ When the page is seen again, `Sound.back()` suspends and resumes the context wit
 
 - On an iPhone the sound was gone after another app had been in front. The page only resumed a context that did not say `running`. Reports say that Safari may call a silent context running[^silent], leave it `interrupted`[^foreground], or need a suspend before the resume[^focus].
 - A promise of `resume()` may never settle, so nothing waits for it and a timer resumes a second time.
+- What is resumed later may not count as part of the touch, so in a touch it is resumed at once as well. One tap comes as `pointerup` and `touchend`, and both are used.
 - A context that is silent while its clock runs cannot be told from a good one. Who hears nothing presses the sound button, so that is where a new beginning is certain.
 - The long buffers are kept, so a new context takes about 20 ms and not a visible pause in the ride.
 
