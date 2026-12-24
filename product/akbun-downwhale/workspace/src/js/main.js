@@ -259,7 +259,9 @@ function letGo() {
   fingers.clear();
 }
 addEventListener('blur', letGo);
-addEventListener('pointerup', () => sound.wake());
+for (const what of ['pointerup', 'touchend', 'keydown']) addEventListener(what, () => sound.touched());
+// A call or the control centre covers the page without hiding it.
+addEventListener('focus', () => sound.ctx && sound.ctx.state !== 'running' && sound.back());
 document.addEventListener('visibilitychange', () => {
   guard.shown(!document.hidden);
   letGo();
@@ -267,7 +269,7 @@ document.addEventListener('visibilitychange', () => {
     sound.hush();
     if (picture.ready) picture.renderer.rest(); // a page in the background is ended sooner the more it holds
   } else {
-    sound.wake();
+    sound.back();
     body.resume();
     if (state !== 'title') {
       stayAwake();
@@ -276,7 +278,11 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 addEventListener('pagehide', () => guard.shown(false));
-addEventListener('pageshow', (e) => e.persisted && guard.shown(true));
+addEventListener('pageshow', (e) => {
+  if (!e.persisted) return;
+  guard.shown(true);
+  sound.back();
+});
 
 canvas.addEventListener('pointerdown', (e) => {
   if (!picture.ready || !$('langs').hidden) return; // the first touch beside the open list only shuts it
@@ -380,6 +386,7 @@ $('sound').addEventListener('click', (e) => {
 function cycleSound() {
   sound.start();
   sound.setMode((sound.mode + 2) % 3);
+  if (sound.mode === 2) sound.renew(); // whoever hears nothing presses here
   drawSound($('sound'), sound.mode, said(`press.sound${sound.mode}`));
   say(`sound${sound.mode}`, 1.4);
 }
@@ -702,7 +709,7 @@ async function show() {
   }
   $('sound').hidden = $('menu').hidden = false;
   $('wait').classList.add('off');
-  if (!document.hidden) sound.wake();
+  if (!document.hidden) sound.back();
 }
 
 // The browser may take the picture away. The ride is kept, and goes on in a lighter one. Never load the page
