@@ -73,7 +73,7 @@ PR 본문에 작업 목적, 범위, 완료 조건, 중요한 결정과 그 근�
 
 모든 기록용 issue는 root issue의 하위 issue로 등록한다. root issue 하나가 그 그룹의 작업 전체를 모으는 지도가 된다.
 
-- root issue는 그룹당 하나다. `product/<이름>`을 건드리면 그 product, `.claude`나 `.github`를 건드리면 저장소 규칙과 도구, 나머지는 핸즈온이다.
+- root issue는 그룹당 하나다. `product/<이름>`을 건드리면 그 product, `.claude`, `.agents`, `.codex`, `.github`를 건드리면 저장소 규칙과 도구, 나머지는 핸즈온이다.
 - root issue에는 `root` label을 붙이고 제목은 그룹 이름으로 한다. 예: `akbun-screenshot`
 - root issue가 없으면 만든다. body는 그 그룹이 무엇인지 한 줄이면 된다. 하위 issue 목록은 GitHub가 자동으로 렌더링하므로 직접 적지 않는다.
 - root issue는 닫지 않는다. 그룹이 살아 있는 한 열어 둔다.
