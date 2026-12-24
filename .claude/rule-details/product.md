@@ -8,7 +8,7 @@
 
 1. `product/README.md`의 인덱스 테이블에 항목을 추가한다.
 2. 루트 `README.md`의 "직접 만든 제품" 섹션 목록에 항목을 추가한다. 형식은 `- [설명](./product/<디렉터리>/) (작성날짜)`를 따른다.
-3. `product/products.json`의 `products` 배열에 항목을 추가하고 `updated`를 오늘 날짜로 바꾼다. 항목 형식은 [.claude/commands/repo-pr-create.md](../commands/repo-pr-create.md)의 "제품 카탈로그 갱신"에 있다.
+3. `product/products.json`의 `products` 배열에 항목을 추가하고 `updated`를 오늘 날짜로 바꾼다. 항목 형식은 [.agents/skills/repo-pr-create/SKILL.md](../../.agents/skills/repo-pr-create/SKILL.md)의 "제품 카탈로그 갱신"에 있다.
 
 인덱스 항목은 디렉터리 링크와 한 문장 설명으로 구성한다. 디렉터리를 삭제하거나 이름을 바꿀 때도 세 인덱스를 함께 갱신한다. 세 인덱스와 디렉터리 목록이 어긋나면 [check_product_index.py](../../.github/scripts/checks/check_product_index.py)가 PR에서 실패시킨다.
 

@@ -132,7 +132,7 @@ jobs:
       - name: rule file links
         if: ${{ !cancelled() }}
         run: |
-          git ls-files -z AGENTS.md CLAUDE.md '.claude/*.md' '.github/*.md' 'templates/*.md' \
+          git ls-files -z AGENTS.md CLAUDE.md '.claude/*.md' '.agents/*.md' '.github/*.md' 'templates/*.md' \
             | xargs -0 -r python3 "$CHECKS/check_markdown_links.py"
 
       - name: markdown links

@@ -1,9 +1,10 @@
 ---
+name: repo-product-create
 description: Create a new product under product/ with source, wiki, knowledge, and a release workflow
-argument-hint: <product-name> <what the product does>
+argument-hint: "<product-name> <what the product does>"
 ---
 
-Create a complete product under product/. The product name is $1 and must start with akbun (for example akbun-screenshot). The remaining arguments describe what to build; if missing, decide from the conversation.
+Create a complete product under product/. The product name is the first argument and must start with akbun (for example akbun-screenshot). The remaining arguments describe what to build; if missing, decide from the conversation.
 
 Write everything in concise English: source comments, wiki, knowledge, README, workflow, and release notes.
 
@@ -36,7 +37,7 @@ product/<name>/
      Windows: tell the user to choose "More info" and then "Run anyway" past the SmartScreen warning.
 
 5. Write wiki/: index.md, architecture.md (process structure, key flows, IPC or API surface), development.md (build, run, test, release, caveats), features.md (feature map: the name and selector of each area a user acts on; follow product/akbun-reader/wiki/features.md). No marketing language, no references to benchmarked products or PR bodies.
-6. Copy templates/knowledge to knowledge/ and write one file per decision under knowledge/decisions/ (YYYY-MM-<topic>.md), following [.claude/rules/knowledge.md](../rules/knowledge.md). Do not create adr/; older products have one, but decisions now live only in knowledge/decisions/.
+6. Copy templates/knowledge to knowledge/ and write one file per decision under knowledge/decisions/ (YYYY-MM-<topic>.md), following [.claude/rules/knowledge.md](../../../.claude/rules/knowledge.md). Do not create adr/; older products have one, but decisions now live only in knowledge/decisions/.
 7. Update the three indexes in the same commit, as .claude/rule-details/product.md describes. check_product_index.py fails the PR when one is missed.
 
 ## Choosing the stack

@@ -1,29 +1,30 @@
 ---
+name: repo-issue-create
 description: 기록용 Issue를 만든다. PR 없이 Issue만 필요할 때 쓴다
-argument-hint: [아이디어, 목표, 버그 설명]
+argument-hint: "[아이디어, 목표, 버그 설명]"
 allowed-tools: Bash, Read, Glob, Grep, AskUserQuestion
 ---
 
-사용자가 말한 내용(`$ARGUMENTS`, 없으면 대화 맥락)을 듣고 판단해 기록용 Issue를 만든다. PR은 만들지 않는다.
+사용자가 말한 내용(호출할 때 받은 인자, 없으면 대화 맥락)을 듣고 판단해 기록용 Issue를 만든다. PR은 만들지 않는다.
 
 ## 순서
 
 1. 입력에서 작업 유형과 규모를 판단한다. 새 아이디어, 기능 목표, 버그 수정 중 무엇인지, 저장소의 어느 부분에 관한 것인지, Issue 하나로 충분한지 여러 개로 쪼갤지 정한다. 모호하면 저장소를 탐색해 맥락을 보강한다.
 2. 탐색으로 답이 안 나오는 결정은 사용자와 인터뷰해 확정한다. 아래 "인터뷰 규칙"을 따른다.
-3. root issue를 정한다. `product/<이름>`에 관한 것이면 그 product, `.claude`나 `.github`면 저장소 규칙과 도구, 나머지는 핸즈온이다. `gh issue list --label root --state open`으로 찾고 없으면 만든다. 디렉터리가 아직 없는 새 product도 root issue를 먼저 만들고, 골격 생성은 1번 Issue의 Goal에 넣는다.
+3. root issue를 정한다. `product/<이름>`에 관한 것이면 그 product, `.claude`, `.agents`, `.codex`, `.github`면 저장소 규칙과 도구, 나머지는 핸즈온이다. `gh issue list --label root --state open`으로 찾고 없으면 만든다. 디렉터리가 아직 없는 새 product도 root issue를 먼저 만들고, 골격 생성은 1번 Issue의 Goal에 넣는다.
 4. 기록용 Issue를 만든다. 아래 Issue 구성을 따른다.
-5. 각 Issue를 root issue 하위로 건다. sub-issue 등록 형식은 [.claude/rule-details/github-tools.md](../rule-details/github-tools.md)에 있다.
+5. 각 Issue를 root issue 하위로 건다. sub-issue 등록 형식은 [.claude/rule-details/github-tools.md](../../../.claude/rule-details/github-tools.md)에 있다.
 6. Issue에 작업 유형 label(feat, fix, docs 등)과 기술 label을 함께 붙인다.
 
 ## 인터뷰 규칙
 
-기준은 [AGENTS.md](../../AGENTS.md)의 "인터뷰와 진행" 하나다. 여기서는 이 command에만 해당하는 것만 더한다.
+기준은 [AGENTS.md](../../../AGENTS.md)의 "인터뷰와 진행" 하나다. 여기서는 이 skill에만 해당하는 것만 더한다.
 
 - Issue를 몇 개로 쪼갤지와 실행 순서를 어떻게 매길지는 사용자만 답할 수 있는 것에 든다.
 
 ## Issue 구성
 
-- [.github/ISSUE_TEMPLATE/work-record.md](../../.github/ISSUE_TEMPLATE/work-record.md)를 따라 작업 목적, Goal, 완료 조건을 채운다. 버린 대안이 있는 결정이 있으면 ADR을 채우고, 없으면 ADR 섹션을 헤더째 지운다.
+- [.github/ISSUE_TEMPLATE/work-record.md](../../../.github/ISSUE_TEMPLATE/work-record.md)를 따라 작업 목적, Goal, 완료 조건을 채운다. 버린 대안이 있는 결정이 있으면 ADR을 채우고, 없으면 ADR 섹션을 헤더째 지운다.
 - 새 product나 큰 기능은 구현 관점의 큰 묶음으로 나눠 Issue 여러 개를 만들고, 제목 앞에 실행 순서 번호를 붙인다. 예: 1. 프로젝트 골격과 재생 코어. 그룹에 이미 번호 붙은 하위 issue가 있으면 번호를 이어 간다.
 - 실행 순서는 리스크가 가장 큰 검증이 앞 번호에 오도록 정하고, 그 검증을 해당 Issue의 Goal에 명시한다.
 - 사용자가 잘 모르는 기술 영역이면 Goal과 ADR 아래에 배경 지식 섹션을 추가한다. 그 Issue를 구현할 때 필요한 용어와 동작 원리를 개조식으로 풀고, 어디가 어려운지 지목한다.
@@ -32,9 +33,9 @@ allowed-tools: Bash, Read, Glob, Grep, AskUserQuestion
 
 - 벤치마킹한 제품의 이름을 쓰지 않고 기능 서술로 대체한다. 특정 제품에 묶인 파일 형식 이름도 같은 이유로 피한다.
 - 사용자의 말을 그대로 옮기지 않고 목표 형태로 정리한다. 판단이 들어간 부분은 Issue 생성 후 사용자에게 요약해 알린다.
-- 문체와 나머지 규칙은 [.claude/rule-details/github-tools.md](../rule-details/github-tools.md)의 "Issue와 PR 작성 규칙"과 "Issue와 PR 문체"를 따른다.
+- 문체와 나머지 규칙은 [.claude/rule-details/github-tools.md](../../../.claude/rule-details/github-tools.md)의 "Issue와 PR 작성 규칙"과 "Issue와 PR 문체"를 따른다.
 
 ## 주의
 
-- 이 command를 호출한 것이 Issue 생성에 대한 명시적 지시다. [AGENTS.md](../../AGENTS.md) "완료 기준"의 명시적 지시 조건은 이 범위 안에서 충족된다.
+- 사용자가 이 skill을 호출한 것이 Issue 생성에 대한 명시적 지시다. [AGENTS.md](../../../AGENTS.md) "완료 기준"의 명시적 지시 조건은 이 범위 안에서 충족된다.
 - commit, push, PR 생성은 하지 않는다. 그것은 /repo-pr-create의 일이다.

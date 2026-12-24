@@ -1,9 +1,10 @@
 ---
+name: repo-handson
 description: 핸즈온 workspace를 만들거나 기존 핸즈온에 시나리오를 더한다. 도구가 아니라 기능을 실험하는 핸즈온을 쓴다
-argument-hint: <workspace 경로> <주제>
+argument-hint: "<workspace 경로> <주제>"
 ---
 
-핸즈온 workspace를 만들거나, 이미 있는 핸즈온에 시나리오를 더한다. 대상 workspace(루트가 아닌 하위 디렉터리)와 주제는 `$ARGUMENTS` 전체에서 정하고, 인자가 없으면 대화 맥락에서 정한다. 인자는 자유 문장으로 오는 경우가 많아 위치 인자로 나누면 문장 조각이 경로가 된다.
+핸즈온 workspace를 만들거나, 이미 있는 핸즈온에 시나리오를 더한다. 대상 workspace(루트가 아닌 하위 디렉터리)와 주제는 호출할 때 받은 인자 전체에서 정하고, 인자가 없으면 대화 맥락에서 정한다. 인자는 자유 문장으로 오는 경우가 많아 위치 인자로 나누면 문장 조각이 경로가 된다.
 
 - 인자에 `/`가 들어간 경로가 있으면 그것을 workspace로 쓰고, 없으면 인자 전체를 주제로 보고 경로를 정한다.
 - 경로는 기존 구조를 따른다. 저장소 최상위 분류(`aws/`, `mlops/`, `computer_science/` 등) 아래에서 같은 종류의 핸즈온이 있는 곳을 찾아 그 옆에 둔다.
@@ -17,7 +18,7 @@ argument-hint: <workspace 경로> <주제>
 - 명령의 주요 옵션이 입력, 실행 동작, 결과에 어떤 영향을 주는지 설명한다. 스크립트가 실제로 하는 일은 해당 코드 줄에 링크한다.
 - 실습 결과에는 실행 조건과 관측값을 함께 쓴다. 비교에서 여러 조건이 달랐다면 원인을 판별하는 데 필요한 관측을 설명한다.
 - 실습에 필요한 분야 고유의 용어는 처음 쓰는 곳에서 정의하고, 예상 독자에게 필요한 선수 지식은 해당 단계 앞에 연결한다.
-- 언어 품질과 품격: 유아적인 어조나 기계적 직역투를 금지한다. 업계 표준 전문 용어와 완성된 인과관계를 갖춘 자연스러운 한국어 기술 문체로 작성하며, 세부 문체 규칙은 [docs.md](../rule-details/docs.md)를 따른다.
+- 언어 품질과 품격: 유아적인 어조나 기계적 직역투를 금지한다. 업계 표준 전문 용어와 완성된 인과관계를 갖춘 자연스러운 한국어 기술 문체로 작성하며, 세부 문체 규칙은 [docs.md](../../../.claude/rule-details/docs.md)를 따른다.
 - 핸즈온이 기능 여러 개를 다루면 첫 시나리오는 **기능 지도**다. 전체 기능을 mermaid 한 장으로 그리고, 기능마다 쓰는 도구와 시나리오 번호를 표로 잇는다.
 - 시나리오 순서는 이야기로 정한다. 독자가 이미 아는 것에 빗댄 최종 목표를 먼저 보여 주고, "그것을 만들려면 무엇이 필요한가"로 거슬러 올라간다. 순서가 애매하면 사용자에게 묻는다.
 - 같은 기능을 도구 두 개로 할 수 있으면 한 문서 안에서 도구마다 H2를 나눈다(`## <도구 A> 예제`, `## <도구 B> 예제`). 언제 어느 도구를 쓰는지 시점을 정해 쓴다.
@@ -25,7 +26,7 @@ argument-hint: <workspace 경로> <주제>
 
 ## 순서
 
-1. 다룰 기능과 시나리오 순서를 정하고, 단계가 3개 이상이면 작업 상태 파일에 계획을 남긴다([workflow.md](../rules/workflow.md)).
+1. 다룰 기능과 시나리오 순서를 정하고, 단계가 3개 이상이면 작업 상태 파일에 계획을 남긴다([workflow.md](../../../.claude/rules/workflow.md)).
 2. workspace 아래 `docs/`에 시나리오 문서를 쓴다. 새 workspace면 `templates/knowledge/`를 복사하고 루트에 `AGENTS.md`를 만든다.
 3. 실습 코드와 설정을 만든다. 도구가 여럿이면 코드 디렉터리를 도구별로 나눈다.
 4. 실제 환경에서 모든 실습을 실행하고, 출력과 수치를 문서에 옮긴다.
@@ -54,9 +55,9 @@ argument-hint: <workspace 경로> <주제>
 - 파일명과 제목에 읽는 순서를 표시한다. 한 시나리오를 여러 문서로 나누면 `2.1`, `2.2`처럼 하위 번호를 붙인다. 순서를 바꾸면 README 목차와 상대 링크도 함께 고친다.
 - `setup.md`를 따로 만들고 설치 관련 내용은 전부 여기에만 쓴다. 로컬 실습이면 up과 down을 한 줄 명령으로 만든다(`docker compose up -d`, `docker compose down -v`).
 - 개인 장비를 쓰는 실습이면 장비를 다시 켠 뒤 환경을 되살리는 점검표를 따로 만든다. 무엇이 남고 무엇이 비는지 표로 먼저 쓴다.
-- 본문은 `/akbun-writing:akbun-writing` 스킬로 쓴다. 스킬이 없는 환경이면 [philosophy.md](../rules/philosophy.md)와 [docs.md](../rule-details/docs.md)로 쓰고 결과 보고에 남긴다.
+- 본문은 `/akbun-writing:akbun-writing` 스킬로 쓴다. 스킬이 없는 환경이면 [philosophy.md](../../../.claude/rules/philosophy.md)와 [docs.md](../../../.claude/rule-details/docs.md)로 쓰고 결과 보고에 남긴다.
 - 작업 디렉터리에 의존하는 명령이 있으면 첫 코드블록에 `cd <workspace 경로>`를 넣거나 실행 위치를 단계에 적는다. `cd <workspace 경로>`를 넣을 때는 본문의 시작 위치를 "저장소 루트"로 맞추어 실행 위치 안내와 충돌하지 않게 한다.
-- markdown 규칙은 [.claude/rules/markdown.md](../rules/markdown.md)를 따른다.
+- markdown 규칙은 [.claude/rules/markdown.md](../../../.claude/rules/markdown.md)를 따른다.
 - 개인 IP, 호스트 이름, 절대 경로, 실제 자격증명은 쓰지 않는다. `<서버 IP>` 같은 자리 표시를 쓴다. 재현에 필요한 공개 제품명과 장비 사양은 적을 수 있다.
 
 ### 기계적 문체 교정 (사람이 읽는 글쓰기)
@@ -85,7 +86,7 @@ argument-hint: <workspace 경로> <주제>
 
 독자는 터미널이나 콘솔을 옆에 띄우고 한 줄씩 따라 한다. 지금 몇 번째 단계인지와 그 단계에서 무엇을 보면 되는지가 바로 보여야 한다.
 
-- 단계는 `### 1. <작업 목적과 동작>`으로 쓰고, [docs.md](../rule-details/docs.md)의 컨벤션에 따라 관찰일기형 종결어미 대신 명사형이나 정돈된 서술형으로 쓴다.
+- 단계는 `### 1. <작업 목적과 동작>`으로 쓰고, [docs.md](../../../.claude/rule-details/docs.md)의 컨벤션에 따라 관찰일기형 종결어미 대신 명사형이나 정돈된 서술형으로 쓴다.
 - 한 단계에 행동 하나만 담는다. 코드블록 위에는 "다음 명령을 실행합니다." 같은 범용 문구 대신 무엇을 확인·변경하는지 구체적으로 적고, 화면 메뉴와 버튼은 굵게 쓴다. 예: **Settings** → **Create**
 - 그 단계에서 볼 결과(출력, 상태 값, 걸리는 시간)는 그 단계 바로 아래 `text` 코드블록이나 하위 bullet로 붙인다. 출력은 실제로 실행한 값을 쓰고, 결과 해석이나 주의사항도 `~음`, `~됨` 같은 단문 축약 대신 완결된 문장(`합니다`체)으로 쓴다.
 - 실행마다 달라지는 값(ID, 시각, 버전 번호)은 달라진다고 적는다. 검증하며 미리 만든 리소스 때문에 독자의 결과가 달라지면 그 이유를 적는다.
@@ -138,10 +139,10 @@ cp -R templates/knowledge "<workspace>/knowledge"
 ## 실습 환경
 
 - 로컬로 충분하면 docker compose. `compose.yaml`을 workspace 루트에 둔다. compose까지 필요 없으면 macOS 기준 CLI 명령으로 대체한다.
-- Kubernetes가 필요하면 manifest는 [kubernetes.md](../rule-details/kubernetes.md)를 따른다. 설치를 GitOps로 하면 사람이 직접 적용하는 manifest는 디렉터리를 나누고 manifests README 표에 그렇게 적는다.
-- Python 실습 코드는 [python.md](../rule-details/python.md)를 따른다. 단독 스크립트는 PEP 723 머리와 `uv run`으로 의존성을 고정한다.
+- Kubernetes가 필요하면 manifest는 [kubernetes.md](../../../.claude/rule-details/kubernetes.md)를 따른다. 설치를 GitOps로 하면 사람이 직접 적용하는 manifest는 디렉터리를 나누고 manifests README 표에 그렇게 적는다.
+- Python 실습 코드는 [python.md](../../../.claude/rule-details/python.md)를 따른다. 단독 스크립트는 PEP 723 머리와 `uv run`으로 의존성을 고정한다.
 - 도구끼리 의존성이 충돌하면 가상환경을 나누고 그 이유를 문서와 knowledge에 남긴다.
-- VM이 필요하면 AWS EC2 arm 인스턴스(t4g.medium)가 기본이다. x86을 요청하면 t3.medium과 x86 AMI로 바꾼다. terraform은 [terraform.md](../rule-details/terraform.md)를 따른다.
+- VM이 필요하면 AWS EC2 arm 인스턴스(t4g.medium)가 기본이다. x86을 요청하면 t3.medium과 x86 AMI로 바꾼다. terraform은 [terraform.md](../../../.claude/rule-details/terraform.md)를 따른다.
 
 ## 멈추는 지점
 
