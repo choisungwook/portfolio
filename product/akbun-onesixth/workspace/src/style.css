@@ -1,3 +1,4 @@
+/* The waiting screen and the font are in index.html, because they are needed before this file arrives. */
 :root {
   --top: max(18px, env(safe-area-inset-top));
   --right: max(20px, env(safe-area-inset-right));
@@ -6,7 +7,6 @@
   --ink: #e9ebf2;
   --gold: #f3b55a;
   color: var(--ink);
-  font: 400 15px/1.45 "Avenir Next", Avenir, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
 }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #000; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
@@ -18,10 +18,6 @@ button:focus-visible { outline: 1.5px solid var(--gold); outline-offset: 5px; bo
 svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 kbd { font: inherit; font-size: .86em; display: inline-block; min-width: 1.5em; padding: .02em .45em; margin: 0 .1em; box-sizing: border-box; text-align: center; border: 1px solid #fff6; border-radius: .4em; }
 
-#wait { position: fixed; inset: 0; z-index: 9; background: #000; display: grid; place-content: center; justify-items: center; gap: 22px; transition: opacity 2.4s; }
-#wait.off { opacity: 0; pointer-events: none; }
-#wait p { margin: 0 32px; letter-spacing: .08em; color: #9aa0b2; text-align: center; max-width: 34em; }
-#wait i { width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 calc(var(--done, 0) * 34px) calc(var(--done, 0) * 5px) #cfd8ff; opacity: calc(.25 + var(--done, 0) * .75); transition: box-shadow .3s; }
 #dark { position: fixed; inset: 0; z-index: 8; background: #000; opacity: 0; pointer-events: none; transition: opacity 1.8s; }
 #dark.now { opacity: 1; transition: none; }
 

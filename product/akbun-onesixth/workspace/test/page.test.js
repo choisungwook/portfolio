@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { Fingers } from '../src/js/fingers.js';
 import { Guide } from '../src/js/guide.js';
 import { hands, Journey } from '../src/js/journey.js';
@@ -22,6 +23,38 @@ test('both languages say the same things', () => {
 test('every id the scripts look for is on the page', () => {
   for (const f of ['main', 'hud'])
     for (const [, id] of readFileSync(new URL(`../src/js/${f}.js`, import.meta.url), 'utf8').matchAll(/\$\('([^']+)'\)/g)) assert.match(page, new RegExp(`id="${id}"`), id);
+});
+
+test('every module is asked for at once, not one after another', () => {
+  const asked = [...page.matchAll(/<link rel="modulepreload" href="js\/([^"]+)">/g)].map((m) => m[1]);
+  assert.deepEqual(asked.sort(), readdirSync(new URL('../src/js/', import.meta.url)).filter((f) => f.endsWith('.js')).sort());
+});
+
+test('the page says something before any other file is here', () => {
+  const [head, rest] = page.split('<link rel="stylesheet" href="style.css">');
+  assert.ok(rest, 'the style sheet is not linked');
+  assert.match(head, /<style>[\s\S]*#wait \{[\s\S]*<\/style>[\s\S]*<div id="wait"/);
+  assert.match(rest, /<script type="module" src="js\/main.js" onerror="lost\(\)">/);
+  const script = head.match(/<script>([\s\S]*?)<\/script>/)[1];
+  for (const lang of ['en', 'ko']) {
+    const p = { textContent: '' }, timers = [], cleared = [];
+    const window = { document: { querySelector: () => p }, location: { search: `?lang=${lang}` }, navigator: { language: 'fr' }, URLSearchParams, setTimeout: (f, ms) => timers.push([f, ms]), clearTimeout: (id) => cleared.push(id) };
+    window.window = window;
+    runInNewContext(script, window);
+    assert.equal(p.textContent, WORDS[lang].wait);
+    const [[late, ms]] = timers;
+    assert.ok(ms <= 10000);
+    window.onesixth = {};
+    late();
+    assert.equal(p.textContent, WORDS[lang].wait, 'a page that has started says nothing about the connection');
+    delete window.onesixth;
+    late();
+    const slow = p.textContent;
+    assert.match(slow, lang === 'ko' ? /연결이 느려/ : /connection is slow/);
+    window.lost();
+    assert.notEqual(p.textContent, slow);
+    assert.deepEqual(cleared, [1], 'the news that a file is lost must stay');
+  }
 });
 
 test('the hints lead the whole way round', () => {

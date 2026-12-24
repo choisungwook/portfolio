@@ -8,9 +8,49 @@
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/camera.js">
+<link rel="modulepreload" href="js/dust.js">
+<link rel="modulepreload" href="js/fingers.js">
+<link rel="modulepreload" href="js/flag.js">
+<link rel="modulepreload" href="js/gl.js">
+<link rel="modulepreload" href="js/ground.js">
+<link rel="modulepreload" href="js/guide.js">
+<link rel="modulepreload" href="js/hud.js">
+<link rel="modulepreload" href="js/journey.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/math.js">
+<link rel="modulepreload" href="js/pace.js">
+<link rel="modulepreload" href="js/render.js">
+<link rel="modulepreload" href="js/shaders.js">
+<link rel="modulepreload" href="js/shapes.js">
+<link rel="modulepreload" href="js/sky.js">
+<link rel="modulepreload" href="js/sound.js">
+<link rel="modulepreload" href="js/suit.js">
+<link rel="modulepreload" href="js/words.js">
+<style>
+html { background: #000; font: 400 15px/1.45 "Avenir Next", Avenir, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
+#wait { position: fixed; inset: 0; z-index: 9; background: #000; display: grid; place-content: center; justify-items: center; gap: 22px; transition: opacity 2.4s; }
+#wait.off { opacity: 0; pointer-events: none; }
+#wait p { margin: 0 32px; letter-spacing: .08em; color: #9aa0b2; text-align: center; max-width: 34em; word-break: keep-all; text-wrap: balance; }
+#wait i { width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 calc(var(--done, 0) * 34px) calc(var(--done, 0) * 5px) #cfd8ff; opacity: calc(.25 + var(--done, 0) * .75); transition: box-shadow .3s; }
+</style>
 </head>
 <body>
+<div id="wait" role="status"><i></i><p data-say="wait">Letting go</p></div>
+<script>
+  // Works before any other file is here. Until js/main.js runs, this is all the page can say.
+  const ko = /^ko/i.test(new URLSearchParams(location.search).get('lang') ?? navigator.language);
+  const tell = (en, kr) => (document.querySelector('#wait p').textContent = ko ? kr : en);
+  tell('Letting go', '손을 놓는 중');
+  const late = setTimeout(() => {
+    if (!window.onesixth) tell('The connection is slow and files are still on their way. If this goes on, try quitting the browser completely and opening it again.', '연결이 느려 아직 파일을 받고 있습니다. 계속 이러면 브라우저를 완전히 종료했다가 다시 열어 보세요.');
+  }, 8000);
+  function lost() {
+    clearTimeout(late);
+    tell('A file did not arrive. Please reload the page.', '파일을 받지 못했습니다. 페이지를 새로고침해 주세요.');
+  }
+</script>
+<link rel="stylesheet" href="style.css">
 <canvas id="view" tabindex="0" aria-label="Space"></canvas>
 <div id="edge" aria-hidden="true"></div>
 
@@ -46,7 +86,6 @@
   <form method="dialog"><button data-say="close"></button></form>
 </dialog>
 <div id="dark"></div>
-<div id="wait" role="status"><i></i><p data-say="wait"></p></div>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js" onerror="lost()"></script>
 </body>
 </html>
