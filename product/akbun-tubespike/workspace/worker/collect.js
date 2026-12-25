@@ -1,14 +1,14 @@
-// One run refreshes one field. The numbers below keep it at 48 requests or fewer,
-// because Workers Free allows 50 per run and the KV read and write may count too:
-//   1 search + 1 channels + 20 playlistItems + 8 videos (20 × 20 / 50) + 18 commentThreads = 48
+// One run refreshes one field. The numbers below keep it at 30 requests. Workers Free
+// allows 50 per run, but every response also costs CPU time, which is over the 10 ms limit already:
+//   1 search + 1 channels + 20 playlistItems + 8 videos (20 × 20 / 50) = 30
 import { CATEGORIES } from '../src/lib/categories.js';
-import { findSpikes, keepBest, koreanShare, pickUploads, toVideo } from './spike.js';
+import { findSpikes, pickUploads, toVideo } from './spike.js';
 
 const DAY = 86_400_000;
+const CANDIDATES = 50; // most channels one request takes; some fall out by country
 const CHANNELS = 20;
 const NEW_CHANNELS = 13; // the rest are channels that spiked last time
 const UPLOADS = 20;
-const COMMENT_CHECKS = 18; // videos whose comments are read
 const SEARCH_DAYS = [2, 7, 30];
 
 export const RUN_EVERY = 30 * 60_000; // must match the cron in wrangler.json
@@ -27,41 +27,23 @@ export function planRun(time) {
   };
 }
 
-/** `known` holds shares measured earlier, by video id. Returns the field's videos and the shares to pass on. */
-export async function collect(youtube, { query, searchDays, previous = [], known = {}, now }) {
+export async function collect(youtube, { query, searchDays, previous = [], now }) {
   const found = await youtube.searchChannelIds({
     query,
     publishedAfter: new Date(now - searchDays * DAY).toISOString(),
   });
-  const spikedBefore = previous.map((video) => video.channelId);
-  const channelIds = [...new Set([...found.slice(0, NEW_CHANNELS), ...spikedBefore, ...found])].slice(0, CHANNELS);
-  const playlists = await youtube.uploadPlaylists(channelIds);
+  const known = previous.map((video) => video.channelId);
+  const channelIds = [...new Set([...found.slice(0, NEW_CHANNELS), ...known, ...found])].slice(0, CANDIDATES);
+  const playlists = (await youtube.uploadPlaylists(channelIds)).slice(0, CHANNELS);
   const uploads = await Promise.all(playlists.map((id) => youtube.playlistVideos(id)));
   const picked = uploads.flatMap((list) => pickUploads(list, UPLOADS, now));
   const items = await youtube.videos([...new Set(picked.map((video) => video.id))]);
-  const spikes = findSpikes(items.map(toVideo).filter(Boolean), now).map((video) => ({ ...video, korean: known[video.id] }));
-  const measured = await measureKorean(youtube, spikes, now);
-  // Shares of dropped videos too, or the next run would measure those again instead of the ones still waiting.
-  const shares = Object.fromEntries(measured.filter((video) => video.korean !== undefined).map((video) => [video.id, video.korean]));
-  return { videos: keepBest(measured, now), shares };
-}
-
-/**
- * Reads comments of the best spikes: new ones first, then known ones again, since a video can spread abroad later.
- * ponytail: videos past COMMENT_CHECKS wait for a later run with their full views; raise it when the request limit allows.
- */
-async function measureKorean(youtube, spikes, now) {
-  const best = keepBest(spikes, now);
-  const checked = [...best.filter((video) => video.korean === undefined), ...best.filter((video) => video.korean !== undefined)];
-  const shares = new Map(
-    await Promise.all(checked.slice(0, COMMENT_CHECKS).map(async ({ id }) => [id, koreanShare(await youtube.comments(id))])),
-  );
-  return spikes.map((video) => ({ ...video, korean: shares.get(video.id) ?? video.korean }));
+  return findSpikes(items.map(toVideo).filter(Boolean), now);
 }
 
 /** Board with one field replaced and every field dropped that is too old or no longer in CATEGORIES. */
-export function updateBoard(board, categoryId, field, now) {
-  const categories = { ...board?.categories, [categoryId]: { updatedAt: new Date(now).toISOString(), ...field } };
+export function updateBoard(board, categoryId, videos, now) {
+  const categories = { ...board?.categories, [categoryId]: { updatedAt: new Date(now).toISOString(), videos } };
   for (const [id, entry] of Object.entries(categories)) {
     const removed = !CATEGORIES.some((category) => category.id === id);
     if (removed || now - Date.parse(entry.updatedAt) > KEEP_SECONDS * 1000) delete categories[id];

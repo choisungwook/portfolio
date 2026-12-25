@@ -23,14 +23,11 @@ export const SORTS = [
 
 const COMPARE = {
   ratio: (a, b) => ratioOf(b) - ratioOf(a),
-  views: (a, b) => koreanViews(b) - koreanViews(a),
+  views: (a, b) => b.views - a.views,
   recent: (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt),
 };
 
-/** Views estimated to come from Korea. `korean` is the share of Korean comments, missing until it is measured. */
-export const koreanViews = (video) => video.views * (video.korean ?? 1);
-
-export const ratioOf = (video) => koreanViews(video) / video.baseline;
+export const ratioOf = (video) => video.views / video.baseline;
 
 export const isWithin = (video, days, now) => now - Date.parse(video.publishedAt) <= days * DAY;
 
