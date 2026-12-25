@@ -1,13 +1,11 @@
-// One run refreshes one field. The numbers below keep it at 30 requests. Workers Free
-// allows 50 per run, but every response also costs CPU time, which is over the 10 ms limit already:
-//   1 search + 1 channels + 20 playlistItems + 8 videos (20 × 20 / 50) = 30
+// One run refreshes one field. The numbers below keep it at 16 requests. Workers Free
+// allows 50 per run, but every response also costs CPU time, and the limit for that is 10 ms:
+//   1 search + 1 channels + 10 playlistItems + 4 videos (10 × 20 / 50) = 16
 import { CATEGORIES } from '../src/lib/categories.js';
 import { findSpikes, pickUploads, toVideo } from './spike.js';
 
 const DAY = 86_400_000;
-const CANDIDATES = 50; // most channels one request takes; some fall out by country
-const CHANNELS = 20;
-const NEW_CHANNELS = 13; // the rest are channels that spiked last time
+const CHANNELS = 10; // the first ones of the search whose country is listed
 const UPLOADS = 20;
 const SEARCH_DAYS = [2, 7, 30];
 
@@ -27,14 +25,12 @@ export function planRun(time) {
   };
 }
 
-export async function collect(youtube, { query, searchDays, previous = [], now }) {
+export async function collect(youtube, { query, searchDays, now }) {
   const found = await youtube.searchChannelIds({
     query,
     publishedAfter: new Date(now - searchDays * DAY).toISOString(),
   });
-  const known = previous.map((video) => video.channelId);
-  const channelIds = [...new Set([...found.slice(0, NEW_CHANNELS), ...known, ...found])].slice(0, CANDIDATES);
-  const playlists = (await youtube.uploadPlaylists(channelIds)).slice(0, CHANNELS);
+  const playlists = (await youtube.uploadPlaylists(found)).slice(0, CHANNELS);
   const uploads = await Promise.all(playlists.map((id) => youtube.playlistVideos(id)));
   const picked = uploads.flatMap((list) => pickUploads(list, UPLOADS, now));
   const items = await youtube.videos([...new Set(picked.map((video) => video.id))]);

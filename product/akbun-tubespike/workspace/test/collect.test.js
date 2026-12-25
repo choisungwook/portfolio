@@ -13,10 +13,9 @@ const DAY = 86_400_000;
 test('a run stays inside the free limits', async () => {
   const calls = [];
   const youtube = createYoutube({ key: 'k', fetch: fakeFetch(NOW, calls) });
-  const previous = Array.from({ length: 60 }, (_, i) => ({ channelId: `UCold${i}` }));
-  const videos = await collect(youtube, { query: '경제', searchDays: 7, previous, now: NOW });
+  const videos = await collect(youtube, { query: '경제', searchDays: 7, now: NOW });
   assert.ok(videos.length > 0);
-  assert.ok(calls.length <= 30, `${calls.length} requests; Workers Free allows 50, and each one costs CPU time`);
+  assert.ok(calls.length <= 16, `${calls.length} requests; Workers Free allows 50, and each one costs CPU time`);
 
   const runsPerDay = DAY / RUN_EVERY;
   const searches = calls.filter((url) => url.pathname.endsWith('/search')).length;

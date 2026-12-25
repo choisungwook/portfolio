@@ -34,7 +34,7 @@ Cloudflare deploys by itself when a merge to `master` changes `workspace/`. The 
 
 ## Cost
 
-Free. A run every 30 minutes uses 48 of the 100 daily searches and about 1,440 of the 10,000 daily units of the YouTube Data API, and runs on Cloudflare Workers Free. Its CPU time has gone over the 10 ms limit without a run being stopped; see `wiki/development.md`.
+Free. A run every 30 minutes uses 48 of the 100 daily searches and about 770 of the 10,000 daily units of the YouTube Data API, and runs on Cloudflare Workers Free. Its CPU time has gone over the 10 ms limit without a run being stopped; see `wiki/development.md`.
 
 ## Directory layout
 

@@ -35,7 +35,6 @@ export default {
     const videos = await collect(createYoutube({ key: env.YOUTUBE_API_KEY, referer: env.YOUTUBE_REFERER }), {
       query,
       searchDays,
-      previous: board?.categories[category.id]?.videos,
       now,
     });
     await env.BOARD.put(KEY, JSON.stringify(updateBoard(board, category.id, videos, now)), {
