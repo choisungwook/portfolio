@@ -41,7 +41,7 @@ Deployed as a static Astro build on Cloudflare at [products.akbun.com](https://p
 
 `id` is the only required field, and it is the directory name under `product/`. `kind` is one of `web`, `desktop`, `backend`, `skin`, `reference`, and it says how the product reaches its user: opened at a URL, installed on a machine, run as a server by whoever wants it, or pasted into another service's admin page. `reference` is the shelf for the layout libraries, which are none of those. `site`, `download` and `released` are optional. The document's `repoBase` is the GitHub tree URL the id is appended to.
 
-A `web` entry must carry a `site`. A web product whose whole delivery is a URL, listed with nothing to open, is either mis-classified or missing its domain, and either way the card is one nobody can act on. A test over the published file fails rather than letting that reach the site.
+A `web` entry must carry a `site`. A web product whose whole delivery is a URL, listed with nothing to open, is either mis-classified or missing its domain, and either way the card is one nobody can act on. A test over the published file fails rather than letting that reach the site. An archived product is the exception: its description starts with `보관, deprecated:`, it has no `site`, and its card links to the source.
 
 The description is the same sentence as the row in [product/README.md](../README.md), so the two move together when a product is added or renamed.
 

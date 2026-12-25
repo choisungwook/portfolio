@@ -4,6 +4,7 @@ Why the project is the way it is.
 
 ## List
 
+* [Archive the Cloudflare version](2026-12-archived.md) - Collection kept going over the free CPU limit, so scheduled collection fits a Claude scheduled task better.
 * [Use the official API with a key, not RSS or scraping](2026-12-official-api-not-rss.md) - Every way to read YouTube without a key breaks its terms, and the official API is free at this size.
 * [The ratio needs approval from YouTube](2026-12-ratio-needs-approval.md) - A metric calculated from API data is forbidden by default and allowed after accepting an amendment.
 * [Compare with the median of recent uploads](2026-12-median-of-recent-uploads.md) - The usual is a median over the same format, so no view history has to be stored.

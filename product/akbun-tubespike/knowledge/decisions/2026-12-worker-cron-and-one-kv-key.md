@@ -4,6 +4,8 @@ title: Collect with a Worker cron into one KV key
 description: Fits the free plan and keeps collected data out of git.
 tags: [cloudflare, architecture]
 generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T03:15:44Z }
+status: deprecated
+superseded_by: /decisions/2026-12-archived.md
 ---
 
 ## Decision
