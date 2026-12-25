@@ -1,0 +1,10 @@
+{"id": "support-01", "question": "주문한 책이 찢어진 채로 왔어요. 돈으로 돌려받고 싶습니다.", "answer": "환불", "category": "easy", "source": "가상의 온라인 서점 문의. AI가 작성", "version": "1.0.0"}
+{"id": "support-02", "question": "전자책을 실수로 두 번 결제했습니다. 한 건은 취소하고 환불해 주세요.", "answer": "환불", "category": "easy", "source": "가상의 온라인 서점 문의. AI가 작성", "version": "1.0.0"}
+{"id": "support-03", "question": "주문한 지 일주일이 지났는데 아직도 책이 안 왔어요.", "answer": "배송", "category": "easy", "source": "가상의 온라인 서점 문의. AI가 작성", "version": "1.0.0"}
+{"id": "support-04", "question": "이사를 해서 받을 주소를 바꾸고 싶습니다. 아직 출고 전입니다.", "answer": "배송", "category": "easy", "source": "가상의 온라인 서점 문의. AI가 작성", "version": "1.0.0"}
+{"id": "support-05", "question": "비밀번호를 잊어버려서 로그인할 수 없습니다.", "answer": "계정", "category": "easy", "source": "가상의 온라인 서점 문의. AI가 작성", "version": "1.0.0"}
+{"id": "support-06", "question": "휴대폰 번호가 바뀌어 회원 정보를 수정하려고 합니다.", "answer": "계정", "category": "easy", "source": "가상의 온라인 서점 문의. AI가 작성", "version": "1.0.0"}
+{"id": "support-07", "question": "혹시 독서 모임 장소도 빌려주시나요?", "answer": "기타", "category": "easy", "source": "가상의 온라인 서점 문의. AI가 작성", "version": "1.0.0"}
+{"id": "support-08", "question": "이번 달 추천 도서 목록이 궁금합니다.", "answer": "기타", "category": "easy", "source": "가상의 온라인 서점 문의. AI가 작성", "version": "1.0.0"}
+{"id": "support-09", "question": "로그인은 잘 되는데, 배송 조회를 누르면 아직 출고 준비 중이라고만 나옵니다. 언제 오나요?", "answer": "배송", "category": "mixed", "source": "가상의 온라인 서점 문의. AI가 작성", "version": "1.0.0"}
+{"id": "support-10", "question": "배송은 잘 받았습니다. 그런데 같은 책이 집에 있어서 반품하고 환불받으려고요.", "answer": "환불", "category": "mixed", "source": "가상의 온라인 서점 문의. AI가 작성", "version": "1.0.0"}
