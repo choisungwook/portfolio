@@ -34,12 +34,12 @@ A test fails when a source file passes 1,000 lines.
 `planRun` derives the field, the search words and the search window from the clock, so there is no progress to store. With 15 fields, each field refreshes every 7.5 hours.
 
 1. Search the field's words for the most viewed Korean videos of 4 to 20 minutes. Only the channel ids of results with a Korean title are used.
-2. Take 13 of those channels, then the channels that spiked in the last run, then the rest. Drop channels whose profile names a country other than South Korea, the United States, Japan or a European one, and keep the first 20.
+2. Drop channels whose profile names a country other than South Korea, the United States, Japan or a European one, and keep the first 10 in the order of the search.
 3. List each channel's 50 newest uploads and read the view counts of 20: at most 10 from the last 3 days, the rest older, so a channel that posts all day still has a usual.
 4. Compare each video with the median of the channel's other uploads in the same format, leaving out uploads younger than 3 days. Keep videos with a Korean title, not counting hashtags, at most 12 per period and format.
 5. Replace this field in the board and drop fields older than 7 days.
 
-A run makes at most 30 requests; Workers Free allows 50. A failed run writes nothing, so the page keeps the previous data.
+A run makes at most 16 requests; Workers Free allows 50. A failed run writes nothing, so the page keeps the previous data.
 
 ## Stored data
 

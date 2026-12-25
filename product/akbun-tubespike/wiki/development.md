@@ -63,7 +63,7 @@ Anyone who can sign in to the Cloudflare account or push to master can deploy co
 - `/api/board` is cached for 5 minutes, locally too. After `npm run demo`, new sample data can take that long to show.
 - `npm audit` reports issues in `svgo` and its parsers, which Astro pulls in. They run only while building this repository's own files. Update Astro when a fix is released; `npm audit fix --force` would downgrade it.
 - After the first deploy, check that a failed cron run still shows its error with `invocation_logs` off.
-- Workers Free allows 10 ms of CPU per run. On Cloudflare, 32 of the first 37 runs went over it, up to 37 ms, and none was stopped. That was before the run was cut to 30 requests. If the logs show `exceededCpu`, lower `CHANNELS` in `worker/collect.js`.
+- Workers Free allows 10 ms of CPU per run. On Cloudflare, 32 of the first 37 runs went over it, up to 37 ms, and none was stopped. Those runs made up to 48 requests; a run now makes 16. If the logs show `exceededCpu`, lower `CHANNELS` in `worker/collect.js`.
 - Cloudflare's newer CLI, `cf`, reads `cloudflare.config.ts` instead of `wrangler.json`. This project stays on Wrangler, as the other products in this repository do. Before moving with `cf migrate`, confirm that `cf deploy` keeps a secret set in the dashboard; the documentation did not say so in December 2026.
 - Workers Free allows 5 cron triggers per account. This uses one.
 - Public statistics may be stored for 30 days at most. Do not commit collected data to git.
