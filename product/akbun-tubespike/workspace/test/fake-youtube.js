@@ -37,7 +37,7 @@ export const fakeFetch = (now, calls = []) => async (input) => {
   const ids = (params.get('id') ?? '').split(',');
   const items = {
     search: () => Array.from({ length: 50 }, (_, i) => ({ snippet: { channelId: `UC${hash(params.get('q'))}x${i}`, title: '샘플 영상' } })),
-    channels: () => ids.map((id) => ({ contentDetails: { relatedPlaylists: { uploads: id.replace('UC', 'UU') } } })),
+    channels: () => ids.map((id) => ({ id, snippet: {}, contentDetails: { relatedPlaylists: { uploads: id.replace('UC', 'UU') } } })),
     playlistItems: () =>
       Array.from({ length: AGES.length }, (_, i) => ({
         contentDetails: {
@@ -46,11 +46,6 @@ export const fakeFetch = (now, calls = []) => async (input) => {
         },
       })),
     videos: () => ids.map((id) => video(id, now)),
-    // One video in five spread abroad.
-    commentThreads: () =>
-      Array.from({ length: 50 }, (_, i) => ({
-        snippet: { topLevelComment: { snippet: { textDisplay: hash(params.get('videoId')) % 5 || i < 10 ? '좋아요' : '😍😍' } } },
-      })),
   }[url.pathname.split('/').pop()]();
   return Response.json({ items });
 };

@@ -10,7 +10,7 @@ Why the project is the way it is.
 * [Collect with a Worker cron into one KV key](2026-12-worker-cron-and-one-kv-key.md) - Fits the free plan and keeps collected data out of git.
 * [Keep the API key only in Cloudflare](2026-12-key-only-in-cloudflare.md) - The key is typed into the dashboard as a Secret, and no local command uses it. OAuth would add secrets, not remove one.
 * [Search only for regular videos](2026-12-search-regular-videos.md) - A search without a length finds mostly channels that live on Shorts, so regular videos were rare.
-* [Count only the views estimated to come from Korea](2026-12-views-from-korea.md) - Views are multiplied by the share of Korean comments, so a video that spread in a populous country does not look like a hit in Korea.
+* [Limit channels by country, not views by comment language](2026-12-channel-country.md) - Channels from South Korea, the United States, Japan and Europe only. Reading comments cost CPU time over the free limit.
 * [Korean must stand outside the hashtags](2026-12-korean-outside-hashtags.md) - Channels abroad put Korean hashtags on their Shorts, so Hangul inside hashtags does not make a title Korean.
 * [Fields are a menu, not one more filter row](2026-12-fields-as-a-menu.md) - A wall of buttons with the same weight was hard to read, so the field is chosen first and three filters stay above the list.
 * [Restrict the key to a secret referer](2026-12-secret-referer.md) - The key only works together with a made-up address that is stored as a second Cloudflare Secret.

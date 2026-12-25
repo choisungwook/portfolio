@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RULES, baselineOf, findSpikes, isKoreanTitle, keepBest, koreanShare, median, parseDuration, pickUploads, toVideo } from '../worker/spike.js';
+import { RULES, baselineOf, findSpikes, isKoreanTitle, median, parseDuration, pickUploads, toVideo } from '../worker/spike.js';
 
 const NOW = Date.parse('2026-12-24T00:00:00Z');
 const video = (id, views, daysAgo, extra = {}) => ({
@@ -66,21 +66,9 @@ test('a channel whose usual is zero is skipped rather than shown as infinite', (
 test('bigger spikes from last month do not push out the ones from today', () => {
   const older = Array.from({ length: 40 }, (_, i) => video(`month${i}`, 900_000, 20, { channelId: `m${i}` }));
   const history = older.flatMap((v) => usual.map((u) => ({ ...u, id: `${v.id}-${u.id}`, channelId: v.channelId })));
-  const ids = keepBest(findSpikes([...usual, ...older, ...history, video('today', 6_000, 0.5)], NOW), NOW).map((v) => v.id);
+  const ids = findSpikes([...usual, ...older, ...history, video('today', 6_000, 0.5)], NOW).map((v) => v.id);
   assert.ok(ids.includes('today'));
   assert.equal(ids.length, RULES.perFilter + 1);
-});
-
-test('views from abroad do not count as a spike', () => {
-  const korean = Array(48).fill('정말 좋네요 ㅎㅎ');
-  assert.equal(koreanShare(korean), 1);
-  assert.equal(koreanShare([]), 1, 'no comments, no correction');
-  assert.ok(koreanShare(Array(49).fill('😍 so nice')) < 0.05);
-
-  const spike = { ...video('hit', 40_000, 1), baseline: 1_000 };
-  const ids = (list) => keepBest(list, NOW).map((v) => v.id);
-  assert.deepEqual(ids([{ ...spike, korean: 0.02 }]), [], '800 views from Korea');
-  assert.deepEqual(ids([{ ...spike, id: 'abroad', korean: 0.2 }, { ...spike, id: 'home', views: 20_000, korean: 1 }]), ['home', 'abroad']);
 });
 
 test('live streams and hidden view counts are dropped', () => {

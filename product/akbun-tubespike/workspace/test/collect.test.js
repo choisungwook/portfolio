@@ -14,31 +14,15 @@ test('a run stays inside the free limits', async () => {
   const calls = [];
   const youtube = createYoutube({ key: 'k', fetch: fakeFetch(NOW, calls) });
   const previous = Array.from({ length: 60 }, (_, i) => ({ channelId: `UCold${i}` }));
-  const { videos } = await collect(youtube, { query: '경제', searchDays: 7, previous, now: NOW });
+  const videos = await collect(youtube, { query: '경제', searchDays: 7, previous, now: NOW });
   assert.ok(videos.length > 0);
-  assert.ok(calls.length <= 48, `${calls.length} requests, Workers Free allows 50 with the KV read and write`);
-  assert.ok(videos.some((v) => v.korean === 1) && videos.some((v) => v.korean < 0.3));
+  assert.ok(calls.length <= 30, `${calls.length} requests; Workers Free allows 50, and each one costs CPU time`);
 
   const runsPerDay = DAY / RUN_EVERY;
   const searches = calls.filter((url) => url.pathname.endsWith('/search')).length;
   assert.equal(calls[0].searchParams.get('videoDuration'), 'medium', 'or Shorts crowd out regular videos');
   assert.ok(searches * runsPerDay <= 100 - CATEGORIES.length, 'leaves some searches spare');
   assert.ok(calls.length * runsPerDay <= 3_000, 'the daily cap set in Google Cloud');
-});
-
-test('comments are read for unmeasured videos first, until every shown video is measured', async () => {
-  let field = { videos: [], shares: {} };
-  for (let run = 0; run < 6; run++) {
-    const calls = [];
-    const known = field.shares;
-    const youtube = createYoutube({ key: 'k', fetch: fakeFetch(NOW, calls) });
-    field = await collect(youtube, { query: '경제', searchDays: 7, previous: field.videos, known, now: NOW });
-    const checked = calls.filter((url) => url.pathname.endsWith('/commentThreads')).map((url) => url.searchParams.get('videoId'));
-    const waiting = field.videos.some((video) => video.korean === undefined);
-    if (waiting) assert.ok(!checked.some((id) => id in known), 'a video dropped earlier must not take the place of a waiting one');
-  }
-  assert.ok(field.videos.every((video) => video.korean !== undefined));
-  assert.ok(Object.keys(field.shares).length > field.videos.length, 'shares of dropped videos are kept');
 });
 
 test('the cron matches the schedule the plan assumes', () => {
@@ -54,9 +38,9 @@ test('every field is refreshed each round, and every query meets every window', 
 
 test('a field that stopped updating or left the list is dropped', () => {
   const [stale, fresh] = CATEGORIES.map((category) => category.id);
-  const board = updateBoard(null, stale, { videos: [] }, NOW - 8 * DAY);
+  const board = updateBoard(null, stale, [], NOW - 8 * DAY);
   board.categories.gone = { updatedAt: new Date(NOW).toISOString(), videos: [] };
-  assert.deepEqual(Object.keys(updateBoard(board, fresh, { videos: [] }, NOW).categories), [fresh]);
+  assert.deepEqual(Object.keys(updateBoard(board, fresh, [], NOW).categories), [fresh]);
 });
 
 test('the secret referer is sent only when it is set', async () => {
@@ -81,7 +65,6 @@ test('the key travels in a header, a missing playlist is skipped and other error
     });
   assert.deepEqual(await answer(404).playlistVideos('p'), []);
   assert.deepEqual(await answer(403, 'playlistItemsNotAccessible').playlistVideos('p'), []);
-  assert.deepEqual(await answer(403, 'commentsDisabled').comments('v'), []);
   await assert.rejects(answer(403).playlistVideos('p'), /403 quotaExceeded/);
   assert.ok(!seen.url.includes('secret'));
   assert.equal(seen.init.headers['x-goog-api-key'], 'secret');
@@ -144,4 +127,21 @@ test('worker: cron writes the board, the API serves it, and a failed run keeps t
 
   assert.equal((await worker.fetch(new Request('https://x/api/other'), env)).status, 404);
   assert.equal((await worker.fetch(new Request('https://x/api/board', { method: 'POST' }), env)).status, 405);
+});
+
+test('channels from other countries give their place to the next one', async () => {
+  const country = (id) => ({ UCin: 'IN', UCkr: 'KR', UCfr: 'FR' })[id];
+  const fetch = async (input) => {
+    const ids = new URL(input).searchParams.get('id').split(',');
+    // The API answers in any order.
+    return Response.json({
+      items: ids.reverse().map((id) => ({
+        id,
+        snippet: { country: country(id) },
+        contentDetails: { relatedPlaylists: { uploads: id.replace('UC', 'UU') } },
+      })),
+    });
+  };
+  const playlists = await createYoutube({ key: 'k', fetch }).uploadPlaylists(['UCkr', 'UCin', 'UCnone', 'UCfr']);
+  assert.deepEqual(playlists, ['UUkr', 'UUnone', 'UUfr']);
 });
