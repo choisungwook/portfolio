@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<!-- 2026 recap 매거진. 고친 뒤 Chrome으로 열어 PDF로 인쇄하면 2026.pdf가 된다(여백 없음, 배경 그래픽 켬). -->
+<html lang="ko"><head><meta charset="utf-8"><title>악분 매거진 2026 연말 특별호</title>
+<style>
+@page{size:A4;margin:0}*{margin:0;padding:0;box-sizing:border-box}
+body{width:794px;word-break:keep-all;color:#18181B;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+a{color:inherit;text-decoration:none}
+.h{font-family:'마루 부리','MaruBuri','NanumMyeongjoOTF','나눔명조OTF',serif;font-weight:700}
+.b{font-family:'리디바탕','RIDIBatang','NanumMyeongjoOTF','나눔명조OTF',serif}
+.m{font-family:'Playfair Display','Baskerville','NanumMyeongjoOTF',serif}
+.pg{position:relative;width:794px;height:1123px;overflow:hidden;break-after:page;background:#FAFAFA}
+.pg:last-of-type{break-after:auto}
+.a{position:absolute}
+.hd,.ft{position:absolute;left:68px;width:658px;display:flex;font-size:13px;line-height:1.4}
+.hd{top:76px;padding-bottom:8px;border-bottom:1px solid #18181B}
+.ft{top:996px;padding-top:8px;border-top:1px solid #E4E4E7}
+.r{margin-left:auto}
+.ttl{left:68px;top:124px;width:658px;font-size:40px;line-height:1.2;white-space:nowrap;letter-spacing:-.02em}
+.deck{left:68px;top:188px;width:500px;font-size:18px;line-height:1.55;color:#52525B}
+svg text{font-family:'리디바탕','RIDIBatang','NanumMyeongjoOTF','나눔명조OTF',serif;fill:#18181B}
+/* 다이제스트 */
+.card{display:grid;grid-template-columns:193px 433px;column-gap:32px;padding:16px 0;border-top:1px solid #E4E4E7;height:116px}
+.card .n{font-size:22px;line-height:1.3;color:#2563EB}.card .s{font-size:13px;line-height:1.5;color:#52525B;margin-top:8px}
+.card h2{font-size:22px;line-height:1.3;letter-spacing:-.02em;margin-bottom:4px}
+.card p{font-size:15px;line-height:1.7;letter-spacing:-.025em;color:#27272A}
+/* 월별 */
+.mo{display:grid;grid-template-columns:192px 1fr;column-gap:32px;padding:20px 0 0;border-top:1px solid #E4E4E7;height:254px}
+.mo .n{font-size:64px;line-height:56px;color:#2563EB}.mo .n small{font-size:18px;margin-left:4px;color:#52525B}
+.mo .c{margin-top:16px}
+.mo h2{font-size:24px;line-height:1.3;letter-spacing:-.02em}
+.mo p{font-size:15px;line-height:1.7;letter-spacing:-.025em;color:#27272A;margin-top:8px}
+.mo ul{list-style:none;margin-top:12px}.mo li{font-size:14px;line-height:1.7;letter-spacing:-.025em;color:#1D4ED8;white-space:nowrap}
+</style></head><body>
+<script>
+// 월별 개수 (1월~12월). 블로그 발행일, README 날짜, 영상 업로드일 기준. 미실습 제외.
+const D={blog:[4,12,8,13,8,7,8,12,3,4,3,3],lab:[2,2,6,7,9,4,6,9,5,6,5,2],prod:[0,1,3,2,0,0,7,12,1,1,6,6],video:[0,0,0,0,0,0,0,0,0,1,1,1]};
+const T='https://malwareanalysis.tistory.com/',L='https://github.com/choisungwook/portfolio/tree/master/',P=L+'product/',A='https://github.com/choisungwook/akbun-aitools',O='https://github.com/akbun-games',Y='https://www.youtube.com/watch?v=';
+const M=[
+["비밀번호 없는 인증","OAuth와 OIDC의 원리를 정리하고, 데이터베이스에도 비밀번호 대신 임시 토큰으로 접속해 봤습니다.",[["OAuth 프로토콜",T+889],["OIDC란? GitHub Actions 인증 사례",T+890],["DB 비밀번호 없이 AWS RDS 접속하기",T+892]]],
+["VPN과 Claude Code","Site-to-Site VPN을 원리부터 실습했습니다. Claude Code를 공부하며 첫 사이드프로젝트인 SLO 계산기도 만들었습니다.",[["Site to Site VPN: IPSec 원리와 실습",T+893],["Claude Code 동작 원리 정리",T+903],["Claude Code 첫 프로젝트 후기, SLO 계산기",T+904]]],
+["암호화와 캐시","KMS 봉투암호화를 실습하고 시뮬레이터로도 만들었습니다. 브라우저부터 CDN까지 캐시가 움직이는 길도 따라갔습니다.",[["KMS 봉투암호화 쉽게 이해하기",T+906],["Cache-Control, 브라우저부터 CDN까지",T+908],["custom EKS AMI 만들기",T+911]]],
+["실습으로 배운 성능 분석","리눅스 소켓과 JVM 웜업을 분석하고, AI 플러그인 모음 akbun-aitools를 시작했습니다. 글을 가장 많이 쓴 달입니다.",[["리눅스 소켓 누수 분석",T+913],["Java가 부팅 직후 느린 이유",T+916],["Kubernetes DNS 캐시, NodeLocal DNSCache",T+920]]],
+["스터디로 시작한 AI","AI 모델과 에이전트의 차이에서 출발해 RAG와 파인튜닝까지 실습했습니다. 로컬에서 돌린 RAG는 AWS로 옮겼습니다.",[["AI 모델 사용 vs AI 에이전트 사용",T+926],["RAG와 LoRA 파인튜닝",T+930],["로컬 RAG를 AWS로 마이그레이션",T+931]]],
+["GitHub 연동과 GPU 공유","CodeBuild와 Argo CD가 GitHub App으로 인증하는 원리와, 여러 pod가 GPU를 나눠 쓰는 방법을 공부했습니다.",[["GPU를 여러 pod가 함께 쓰는 방법",T+938],["GitHub 토큰 없이 private repository clone하기",T+939],["GitHub App이 PAT보다 안전한 이유",T+940]]],
+["AI Gateway와 데스크톱 앱","LiteLLM으로 모델 호출과 비용 제한, 가드레일을 다뤘습니다. 데스크톱 앱도 만들기 시작해 사이드프로젝트 7개가 나왔습니다.",[["LiteLLM QuickStart",T+943],["OOM 순간의 heap dump 남기기",T+947],["git graph 데스크톱 앱, akbun-gitdesktop",P+"akbun-gitdesktop"]]],
+["모델 서빙 속으로","AI 모델 파일의 구조에서 시작해 GPU와 vLLM까지 내려갔습니다. 글도 사이드프로젝트도 12개씩 나온 달입니다.",[["LLM 모델의 Attention 이해하기",T+951],["GPU 스펙표를 처음 볼 때",T+957],["vLLM KV Cache pool 크기는 무엇으로 결정될까?",T+959]]],
+["토큰 집계와 컨테이너 OS","AI Gateway와 모델 제공자가 토큰을 세는 방식을 비교했습니다. 컨테이너 전용 OS인 Bottlerocket도 실습했습니다.",[["Bottlerocket 입문",L+"aws/bottlerocket"],["Kubernetes native sidecar 정리",T+962],["AI Gateway 토큰 집계가 다른 이유",T+963]]],
+["ECS 배포와 MLOps","ECS의 배포와 Auto Scaling을 실습하고, MLOps 스터디를 시작했습니다. 유튜브 영상도 다시 올렸습니다.",[["ECS Service Auto Scaling 실습",L+"aws/ecs/service-autoscaling"],["CloudNet MLOps 스터디 1주차",T+966],["영상: PHP2Shell 취약점",Y+"lDlTGWcJMZE"]]],
+["에이전트와 일하는 법","가드레일 연동을 실습하고, Claude가 브라우저를 다루는 원리를 정리했습니다. 에이전트가 쓸 도구도 만들었습니다.",[["AI Gateway에 가드레일 연동이 필요한 이유",T+969],["Claude는 어떻게 티스토리에 글을 올릴까?",T+970],["영상: Site-to-Site VPN",Y+"0Dv9myvQiNI"]]],
+["실험실과 놀이터","내 컴퓨터에서 AWS API를 시험하고, 인덱스 힌트를 실험했습니다. 연말에는 브라우저에서 달리는 3D 세계를 만들었습니다.",[["AWS Emulator로 AWS API 테스트하기",T+971],["MySQL USE INDEX 실험",T+972],["3D 스노보드 게임, akbun-downwhale",P+"akbun-downwhale"]]]
+];
+const K='#18181B',G='#71717A',B='#2563EB';
+// 고유 아이콘 (16x16): 글=문서, 영상=재생 화면, 핸즈온=플라스크, 사이드프로젝트=로켓
+const I={
+blog:`<path d="M3 .8h6.6L13.4 4.6V15.2H3Z" fill="${K}"/><path d="M5.4 7.2h5.4M5.4 9.7h5.4M5.4 12.2h3.4" stroke="#FAFAFA" stroke-width="1.2" fill="none"/>`,
+video:`<rect x=".4" y="2.4" width="15.2" height="11.2" rx="3" fill="#C2410C"/><path d="M6.3 5.2 11 8 6.3 10.8Z" fill="#FAFAFA"/>`,
+lab:`<path d="M5.4 1.2h5.2M6.4 1.4V6L2.2 13.2Q1.6 14.8 3.2 14.8H12.8Q14.4 14.8 13.8 13.2L9.6 6V1.4" fill="none" stroke="${G}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 10.8h6.8l1.5 2.8H3.1Z" fill="${G}"/>`,
+prod:`<path d="M8 .4C11 2.4 11.8 5.6 11.2 10.4H4.8C4.2 5.6 5 2.4 8 .4Z" fill="${B}"/><path d="M4.6 7 1.8 10.6V13L4.9 11.2ZM11.4 7 14.2 10.6V13L11.1 11.2ZM6.4 11.6H9.6L8 15.8Z" fill="${B}"/><circle cx="8" cy="5.6" r="1.6" fill="#FAFAFA"/>`};
+const ic=(k,x,y,z)=>`<g transform="translate(${x-z/2} ${y-z/2}) scale(${z/16})">${I[k]}</g>`;
+const NM={blog:'블로그 글',video:'유튜브 영상',lab:'핸즈온',prod:'사이드프로젝트'};
+let pageNo=1;
+const W=s=>document.write(s);
+const hd=()=>`<div class="hd b"><b class="h">악분 매거진</b><span style="margin-left:16px">2026 연말 특별호</span><span class="r">2026년 12월 25일</span></div>`;
+const ft=()=>`<div class="ft b"><b class="m">${++pageNo}</b><span class="r">악분 매거진 특별호</span></div>`;
+const head=(t,d)=>hd()+`<div class="a ttl h">${t}</div>`+(d?`<div class="a deck b">${d}</div>`:'');
+
+// 1. 표지: 가지에 달린 잎 열두 장이 열두 달
+const leaf=[[150,172,-60],[166,187,-38],[190,206,-52],[211,238,60],[214,200,-30],[203,166,-28],[238,172,48],[222,140,38],[262,146,48],[212,118,-25],[287,120,40],[233,90,25]];
+W(`<section class="pg" data-type="cover"><div class="hd m" style="font-style:italic"><span>Akbun Magazine</span><span class="r">Year in Review · 2026.12.25</span></div>
+<svg data-hero class="a" style="left:180px;top:180px" width="434" height="663" viewBox="90 60 340 520"><defs>
+<linearGradient id="v" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E9E4DA"/><stop offset=".55" stop-color="#F4F1EA"/><stop offset="1" stop-color="#C2BBAD"/></linearGradient>
+<radialGradient id="s" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8B8880"/><stop offset=".6" stop-color="#5E5C57"/><stop offset="1" stop-color="#3E3D3A"/></radialGradient>
+<radialGradient id="sh"><stop offset="0" stop-color="#3b362d" stop-opacity=".38"/><stop offset="1" stop-color="#3b362d" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="250" cy="530" rx="150" ry="16" fill="url(#sh)"/><ellipse cx="356" cy="550" rx="72" ry="12" fill="url(#sh)"/>
+<path d="M190 520 C150 470 150 380 182 330 L186 292 L236 292 L240 330 C272 380 272 470 232 520 Z" fill="url(#v)"/><ellipse cx="211" cy="292" rx="25" ry="6" fill="#D3CCBE"/><ellipse cx="211" cy="292" rx="19" ry="4" fill="#6c665b"/>
+<g stroke="#5E5547" fill="none"><path d="M211 292 C214 230 200 170 232 90" stroke-width="2.6"/><path d="M208 230 C190 205 170 198 150 170" stroke-width="2"/><path d="M211 194 C240 172 262 150 286 118" stroke-width="2"/></g>
+${leaf.map(([x,y,r],i)=>`<ellipse cx="${x}" cy="${y}" rx="6.5" ry="13" transform="rotate(${r} ${x} ${y})" fill="${i==11?B:'#8A9684'}" opacity=".92"/>`).join('')}
+<ellipse cx="352" cy="522" rx="50" ry="31" fill="url(#s)"/></svg>
+<div class="a h" style="left:68px;top:862px;width:658px;text-align:center;font-size:72px;line-height:1;letter-spacing:-.02em">악분 매거진</div>
+<div class="a b" style="left:68px;top:956px;width:658px;text-align:center;font-size:22px;line-height:1.4;color:${B}">2026 연말 특별호 · 한 해의 기록</div></section>`);
+
+// 2. 아이콘 하나가 결과물 하나
+{const cw=658/12,ax=278,p=19,r=7;let s='';
+ for(let i=0;i<12;i++){const x=i*cw+cw/2;
+  for(let k=0;k<D.blog[i];k++)s+=ic('blog',x,ax-14-r-k*p,16);
+  if(D.video[i]){const y=ax-14-r-D.blog[i]*p;s+=ic('video',x,y,17)}
+  for(let k=0;k<D.lab[i];k++)s+=ic('lab',x-10,ax+36+r+k*p,15);
+  for(let k=0;k<D.prod[i];k++)s+=ic('prod',x+10,ax+36+r+k*p,17);
+  s+=`<text x="${x}" y="${ax+17}" text-anchor="middle" font-size="15" font-weight="700">${i+1}월</text>`}
+ s+=`<line x1="0" x2="658" y1="${ax-6}" y2="${ax-6}" stroke="${K}"/><line x1="0" x2="658" y1="${ax+28}" y2="${ax+28}" stroke="${K}"/>`;
+ s+=`<text x="${4*cw+4}" y="32" font-size="14">글이 가장 많던 4월, 13편</text><text x="${8*cw+4}" y="530" font-size="14">사이드프로젝트가 쏟아진 8월, 12개</text><text x="${10.5*cw}" y="150" text-anchor="middle" font-size="14">다시 켠 유튜브, 3편</text>`;
+ const lg=(x,k,n)=>ic(k,x+9,10,18)+`<text x="${x+25}" y="15" font-size="15">${NM[k]} ${n}</text>`;
+ const ph=[[0,4,'인프라의 원리','VPN, 암호화, 캐시, 성능 분석'],[4,2,'AI 입문','RAG, 파인튜닝'],[6,3,'AI 서빙과 도구','LiteLLM, vLLM, GPU'],[9,3,'넓어진 폭','ECS, MLOps, 3D 게임']];
+ W(`<section class="pg">${head('한눈에 보는 2026년','아이콘 하나가 결과물 하나입니다. 글과 영상, 핸즈온과 사이드프로젝트를 더하면 190개입니다.')}
+ <svg class="a" style="left:68px;top:268px" width="658" height="20">${lg(0,'blog',85)}${lg(142,'video',3)}${lg(296,'lab',63)}${lg(416,'prod',39)}</svg>
+ <svg class="a fig" style="left:68px;top:308px" width="658" height="552">${s}</svg>
+ <div class="a b" style="left:68px;top:884px;width:658px;height:88px">${ph.map(([a,n,t,d],i)=>`<div class="a" style="left:${a*cw}px;width:${n*cw-8}px;border-top:4px solid ${i==2?B:K};padding-top:8px"><div class="h" style="font-size:17px;line-height:1.4;white-space:nowrap">${t}</div><div style="font-size:13px;line-height:1.5;color:#52525B">${d}</div></div>`).join('')}</div>${ft()}</section>`)}
+
+// 3. Claude Opus 5.6의 감상. [시기, 근거, 소제목, 본문]
+{const V=[['5~9월','RAG, GPU, vLLM, AI Gateway','인프라의 시선으로 바라본 AI','AI를 공부하면서도 질문은 인프라 쪽을 향했습니다. RAG는 AWS로 옮겨 보았고, 여러 pod가 GPU를 나눠 쓰는 방법과 vLLM이 메모리를 어디에 쓰는지를 물었습니다. 새 분야로 건너갔다기보다 익숙한 자리에서 AI를 바라본 것 같습니다.'],
+['2월과 11월','Site-to-Site VPN','한 번으로 끝내지 않은 주제','2월에 실습하고 글로 남긴 Site-to-Site VPN을 11월에는 영상으로 만들었습니다. vLLM의 KV cache도 실습한 뒤 글로 다시 정리했습니다. 같은 주제를 다른 형식으로 한 번 더 풀어낸 점이 가장 인상 깊었습니다.'],
+['11~12월','글 6편, 사이드프로젝트 12개','글보다 많아진 사이드프로젝트','11월과 12월은 사이드프로젝트가 글보다 많았던 유일한 두 달입니다. 이해한 것을 글로 남기던 데서 나아가 이제는 직접 만들어 보여 줍니다. 내년에는 이 가운데 무엇을 오래 쓰게 될지 궁금합니다.']];
+W(`<section class="pg">${head('Opus 5.6이 읽은 2026년','190개 기록의 제목과 날짜를 살펴본 Claude Opus 5.6의 감상입니다.')}<div class="a" style="left:68px;top:272px;width:658px">${V.map(([m,g,n,d])=>`<div class="card" style="height:224px;padding-top:24px"><div><div class="n h">${m}</div><div class="s b">${g}</div></div><div><h2 class="h" style="font-size:24px;margin-bottom:12px">${n}</h2><p class="b" style="font-size:17px;line-height:1.75">${d}</p></div></div>`).join('')}</div>${ft()}</section>`)}
+
+// 4~5. 장면: 달마다 여러 개. [날짜, 종류, 제목, 링크]
+const E=[
+[["1.1","blog","OAuth 프로토콜",T+889],["1.4","blog","GitHub Actions로 알아보는 OIDC",T+890],["1.18","lab","RDS IAM 인증",L+"aws/rds_with_iam"]],
+[["2.1","lab","Site-to-Site VPN과 IPsec",L+"aws/site-to-site-vpn-phase2"],["2.15","blog","git worktree 개념과 사용법",T+899],["2.18","blog","Claude Code 동작 원리",T+903],["2.22","prod","SLO 계산기, 첫 사이드프로젝트",P+"slo"]],
+[["3.2","prod","봉투암호화 시뮬레이터",P+"envelope_encryption_simulator"],["3.22","blog","Cache-Control, 브라우저부터 CDN까지",T+908],["3.28","lab","EKS Custom AMI",L+"aws/eks-custom-ami"],["3.28","prod","AI agent용 슬라이드 레퍼런스",P+"slide-reference"]],
+[["4.4","prod","티스토리 스킨",P+"tistory-skin/akbun"],["4.4","prod","AI 플러그인 모음, akbun-aitools",A],["4.5","blog","리눅스 소켓 누수 분석",T+913],["4.12","lab","JVM 웜업",L+"computer_science/jvm_warmup"],["4.19","blog","Kubernetes DNS 캐시",T+920]],
+[["5.1","lab","LangGraph로 만든 AI agent",L+"computer_science/ai/langgraph-agent-loop"],["5.10","blog","Kubernetes v1.36 살펴보기",T+929],["5.18","blog","로컬 RAG를 AWS로 옮기기",T+931],["5.25","lab","EKS에서 GenAI 시스템 구축",L+"computer_science/ai/genai-on-kubernetes/chapter5-chatbot/eks"]],
+[["6.3","lab","프록시를 지나는 TCP 연결",L+"computer_science/k8s_haproxy_tcp"],["6.15","blog","여러 pod가 GPU를 함께 쓰는 방법",T+938],["6.28","lab","Argo CD Pull Request Generator",L+"kubernetes/argocd/pull_request_generator"],["6.29","blog","GitHub App이 PAT보다 안전한 이유",T+940]],
+[["7.12","blog","LiteLLM QuickStart 세 편",T+943],["7.18","prod","JVM heap dump 분석 도구",P+"hprof-oom-analyzer"],["7.25","prod","git graph 앱, akbun-gitdesktop",P+"akbun-gitdesktop"],["7.31","prod","스크린샷 앱, akbun-screenshot",P+"akbun-screenshot"]],
+[["8.2","prod","영상 편집 앱, akbun-makevideo",P+"akbun-makevideo"],["8.18","prod","LLM 구조를 3D로 보는 visualizellm",P+"akbun-visualizellm"],["8.22","lab","KV cache와 vLLM 서빙 최적화",L+"computer_science/ai/study-llmserving/ch5-6"],["8.30","blog","하루에 쓴 vLLM 글 세 편",T+959]],
+[["9.4","prod","PDF 편집 앱, akbun-pdf",P+"akbun-pdf"],["9.13","blog","Kubernetes native sidecar",T+962],["9.20","blog","AI Gateway의 토큰 집계 방식",T+963],["9.23","lab","Bottlerocket 입문",L+"aws/bottlerocket"]],
+[["10.11","lab","ECS Service Auto Scaling",L+"aws/ecs/service-autoscaling"],["10.25","blog","MLOps 스터디 1주차",T+966],["10.27","video","PHP2Shell, 약 11개월 만의 새 영상",Y+"lDlTGWcJMZE"],["10.31","prod","사진 편집 앱, akbun-makephoto",P+"akbun-makephoto"]],
+[["11.3","video","Site-to-Site VPN",Y+"0Dv9myvQiNI"],["11.14","blog","Claude가 티스토리에 글을 올리는 원리",T+970],["11.15","prod","에이전트 태스크 큐, akbun-taskq",P+"akbun-taskq"],["11.15","prod","게임 실험 공간, akbun-games",O],["11.25","prod","피아노 연습 앱, akbun-piano-teacher",P+"akbun-piano-teacher"]],
+[["12.5","blog","AWS Emulator로 API 테스트하기",T+971],["12.8","video","AWS Emulator 사용법",Y+"Pyy7iQuzNJI"],["12.19","blog","MySQL USE INDEX 실험",T+972],["12.24","prod","3D 게임, downwhale과 onesixth",P+"akbun-downwhale"]]];
+[['올해의 장면, 상반기','인프라의 원리에서 출발해 AI에 닿기까지의 여섯 달입니다.'],['올해의 장면, 하반기','AI 서빙을 공부하고, 만들고 싶던 것을 만든 여섯 달입니다.']].forEach(([t,d],q)=>{const y0=252,L6=E.slice(q*6,q*6+6),Y6=[];L6.reduce((y,l)=>(Y6.push(y),y+l.length*26+(q?14:18)),y0);
+ W(`<section class="pg">${head(t,d)}<div class="a" style="left:189px;top:${y0+20}px;width:2px;height:${Y6[5]-y0+80}px;background:#D4D4D8"></div>${L6.map((l,i)=>`<div class="a h" style="left:68px;top:${Y6[i]}px;width:96px;text-align:right;font-size:40px;line-height:40px;color:${B}">${q*6+i+1}<span class="b" style="font-size:16px;color:#52525B;font-weight:400;margin-left:4px">월</span></div><div class="a" style="left:184px;top:${Y6[i]+14}px;width:12px;height:12px;border-radius:50%;background:${K};outline:4px solid #FAFAFA"></div>${l.map(([dt,k,n,u],j)=>`<a href="${u}" class="a b" style="left:224px;top:${Y6[i]+8+j*26}px;width:502px;display:flex;align-items:center;font-size:16px;line-height:24px;letter-spacing:-.02em;white-space:nowrap"><span style="width:52px;font-size:14px;color:#52525B">${dt}</span><svg width="18" height="18" viewBox="0 0 16 16" style="margin-right:12px">${I[k]}</svg>${n}</a>`).join('')}`).join('')}${ft()}</section>`)});
+
+// 6. akbun-aitools: 도구를 처음 추가한 날 순서. [월, 일, 이름, 하는 일, skill 수(0이면 mods 디렉터리)]
+{const Q=[[4,5,'akbun-writing','기술 글쓰기와 문서 교정',9],[4,5,'akbun-learning','개념 학습과 외국어 공부',7],[7,12,'akbun-presentation','발표 자료와 대본 작성',3],[7,17,'akbun-draw','그림과 만화, 썸네일 제작',33],[7,17,'akbun-draw-architecture','시스템 구조 다이어그램 제작',5],[8,7,'akbun-analysis','코드 변경 조사와 리뷰',5],[9,7,'akbun-pulse','GitHub 활동과 읽은 글 요약',3],[9,20,'akbun-agent-ops','에이전트의 기억과 맥락 관리',5],[9,22,'akbun-editvideo','영상 편집',20],[9,27,'akbun-youtube','유튜브 채널 관리',8],[11,13,'akbun-contentcreator','영상 주제 선정과 대본 작성',7],[11,18,'akbun-session-meter','AI 세션의 비용과 토큰 표시',0],[11,26,'akbun-thinking','근거로 판단하는 사고 원칙 적용',2],[11,29,'akbun-message-queue','AI에게 보낸 메시지 대기열 관리',0],[12,22,'akbun-session-list','AI 세션 목록 조회와 관리',0]];
+ const g=[...new Set(Q.map(q=>q[0]))],c='display:grid;grid-template-columns:112px 72px 226px 248px;align-items:center;font-size:15px;line-height:34px;white-space:nowrap';
+ W(`<section class="pg">${head('AI 도구 관리 저장소 개설',`4월에 GitHub 저장소 <a href="${A}" style="color:#1D4ED8;white-space:nowrap">akbun-aitools</a>를 만들고, 필요한 AI 도구를 하나씩 추가했습니다. 연말까지 15개가 모였습니다.`)}<div class="a b" style="left:68px;top:268px;width:658px"><div style="${c};font-size:13px;color:#52525B"><span></span><span>추가한 날</span><span>도구</span><span>하는 일</span></div>${g.map(m=>`<div style="border-top:1px solid #E4E4E7;padding:8px 0">${Q.filter(q=>q[0]==m).map(([,d,n,w,k],r)=>`<a href="${A}/tree/main/${k?'plugins':'mods'}/${n}" style="${c}"><span class="h" style="font-size:24px;color:${B}">${r?'':m+'월'}</span><span style="font-size:14px;color:#52525B">${m}.${d}</span><b>${n}</b><span>${w}</span></a>`).join('')}</div>`).join('')}</div>${ft()}</section>`)}
+
+// 7~10. 월별
+['겨울, 원리부터 다시','봄, AI로 옮겨 간 관심','여름, 가장 뜨거웠던 석 달','가을과 겨울, 넓어진 폭'].forEach((t,q)=>{
+ let s='';
+ for(let i=q*3;i<q*3+3;i++){const [h,p,l]=M[i];
+  const rows=['blog','lab','prod','video'].map(k=>[k,D[k][i]]).filter(r=>r[1]);
+  const c=rows.map(([k,v],j)=>ic(k,8,j*24+10,16)+`<text x="26" y="${j*24+15}" font-size="14">${NM[k]} ${v}</text>`).join('');
+  s+=`<div class="mo"><div><div class="n h">${i+1}<small class="b">월</small></div><svg class="c" width="192" height="${rows.length*24}">${c}</svg></div><div><h2 class="h">${h}</h2><p class="b">${p}</p><ul class="b">${l.map(([a,u])=>`<li><a href="${u}">${a}</a></li>`).join('')}</ul></div></div>`}
+ W(`<section class="pg">${head(t)}<div class="a" style="left:68px;top:208px;width:658px">${s}</div>${ft()}</section>`)});
+
+// 11. 실험 중인 게임. [시작 월, 장르, 이름, 소개]
+{const Z=[['11월','웹 전술 RPG','섀도우 블레이드','마을에서 퀘스트를 받고 격자 위에서 싸웁니다. 15~20분이면 끝까지 즐길 수 있습니다.'],
+['11월','웹 대전 게임','엘리멘탈 워','바람과 땅, 불과 물의 힘을 가진 캐릭터들이 3 대 3으로 축구를 합니다.'],
+['11월','3D 도시 건설','akbun-makecity','전기와 물, 교통을 살피며 도시를 키웁니다. AI에게 말로 건설을 맡길 수도 있습니다.'],
+['11월','웹 추측 게임','악분의 나이 계산 매점','진열대에서 추억의 물건을 담으면 나이를 맞힙니다.'],
+['12월','실시간 전술 RPG','신화 용병단','용병단을 이끌고 한국 설화 속 여덟 수호자에게 도전합니다.'],
+['12월','RPG','턴제 게임','소리가 사라진 세계에서 잃어버린 화음을 되찾습니다. 엔진과 음악, 이야기도 직접 만듭니다.']];
+W(`<section class="pg">${head('사이드로 만드는 게임','요즘은 사이드로 게임 만들기를 테스트하고 있습니다.')}<div class="a" style="left:68px;top:272px;width:658px">${Z.map(([m,g,n,d])=>`<div class="card"><div><div class="n h">${m}</div><div class="s b">${g}</div></div><div><h2 class="h">${n}</h2><p class="b">${d}</p></div></div>`).join('')}</div>${ft()}</section>`)}
+
+// 12. 공개한 3D 웹 작품
+W(`<section class="pg">${head('브라우저에서 떠나는 여행','12월에는 외부 라이브러리 없이 코드로 그린 3D 웹 작품 세 편을 공개했습니다.')}
+<img data-hero class="a" style="left:68px;top:272px;width:658px;height:345px;object-fit:cover" src="../product/akbun-onesixth/workspace/src/share.jpg" alt="달을 향해 떠 있는 우주비행사가 VICTORY 깃발을 든 akbun-onesixth 게임 화면">
+<div class="a b" style="left:68px;top:625px;font-size:13px;line-height:1.5;color:#52525B">달에서 6분의 1 중력으로 달리는 웹 게임, akbun-onesixth</div>
+<div class="a" style="left:68px;top:680px;width:658px">${[['12.23','자전거로 달리는 맨해튼','akbun-bikenyc'],['12.24','고래 옷을 입고 타는 스노보드','akbun-downwhale'],['12.24','홀로 떠나는 달 여행','akbun-onesixth']].map(([d,n,u])=>`<a href="${P+u}" style="display:grid;grid-template-columns:193px 433px;column-gap:32px;padding:16px 0;border-top:1px solid #E4E4E7"><span class="b" style="display:flex;align-items:center;font-size:14px;color:#52525B"><svg width="18" height="18" viewBox="0 0 16 16" style="margin-right:12px">${I.prod}</svg>${d}</span><span><span class="h" style="display:block;font-size:20px;line-height:1.4">${n}</span><span class="b" style="font-size:14px;color:#1D4ED8">${u}</span></span></a>`).join('')}</div>${ft()}</section>`);
+
+// 13. 맺음
+W(`<section class="pg">${head('계산기에서 스노보드까지','도구는 크게 바뀌었지만 공부하는 방식은 그대로였습니다.')}
+<img data-hero class="a" style="left:68px;top:264px;width:658px;height:345px;object-fit:cover" src="../product/akbun-downwhale/workspace/src/share.jpg" alt="고래가 스노보드를 타고 내려오는 akbun-downwhale 게임 화면">
+<div class="a b" style="left:68px;top:617px;font-size:13px;line-height:1.5;color:#52525B">12월에 만든 3D 웹 게임, akbun-downwhale</div>
+<div class="a b body" style="left:68px;top:672px;width:658px;font-size:16px;line-height:1.72;letter-spacing:-.025em"><p>2월에 만든 첫 사이드프로젝트는 HTML 한 장짜리 계산기였습니다. 열 달 뒤에는 고래가 눈 덮인 산을 내려오는 3D 게임을 만들었습니다.</p><p style="margin-top:16px">그사이 AI는 공부할 대상이자 함께 일하는 도구가 되었습니다. 그래도 원리를 이해하고, 직접 돌려 본 뒤, 글로 남기는 순서는 1월에도 12월에도 같았습니다.</p></div>${ft()}</section>`);
+document.fonts.ready.then(()=>{for(const t of document.querySelectorAll('.ttl')){for(const s of [40,36]){t.style.fontSize=s+'px';if(t.scrollWidth<=t.clientWidth)break}}});
+</script></body></html>
