@@ -1,5 +1,7 @@
 # akbun-tubespike
 
+> **Archived (deprecated) on 2026-12-25.** The source stays for reference and gets no further changes. The rest of this page describes the product as it ran. The reason is in [knowledge/decisions](./knowledge/decisions/2026-12-archived.md).
+
 A web page that lists YouTube videos watched far more than their channel usually gets, so you can see which fields and which videos are taking off. A click opens the video on YouTube.
 
 The name leaves out "YouTube" on purpose: the YouTube branding guidelines forbid it in an application name.

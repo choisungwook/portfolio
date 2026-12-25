@@ -1,5 +1,7 @@
 # Deployment
 
+> Archived (deprecated) on 2026-12-25. Do not deploy this again: it would bring back the site and the cron. See [the decision](../knowledge/decisions/2026-12-archived.md).
+
 Cloudflare builds and deploys this product by itself. Merging to `master` is the deployment. There is no server to manage and no GitHub Actions release job. A laptop is needed only for the first deployment.
 
 ## How a change reaches the site

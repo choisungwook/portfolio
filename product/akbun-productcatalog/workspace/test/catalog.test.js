@@ -202,7 +202,8 @@ test('every web product in the published catalog has a deployed domain', () => {
   const { products } = parseCatalog(raw);
 
   for (const product of products) {
-    if (product.kind !== 'web') continue;
+    // An archived product has no site any more. Its card links to the source.
+    if (product.kind !== 'web' || product.description.startsWith('보관, deprecated:')) continue;
     assert.ok(product.site, `${product.id} is kind web but has no site`);
   }
 });

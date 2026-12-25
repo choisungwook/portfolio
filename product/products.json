@@ -1,14 +1,13 @@
 {
   "repoBase": "https://github.com/choisungwook/portfolio/tree/master/product",
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "products": [
     {
       "id": "akbun-tubespike",
       "name": "akbun-tubespike",
-      "description": "채널 평소 조회수보다 몇 배 더 본 YouTube 영상을 기간·분야별로 모아 보여 주는 웹 페이지",
+      "description": "보관, deprecated: 채널 평소 조회수보다 몇 배 더 본 YouTube 영상을 기간·분야별로 모아 보여 주는 웹 페이지",
       "kind": "web",
       "tags": ["astro", "cloudflare", "youtube"],
-      "site": "https://tubespike.akbun.com",
       "released": "2026-12-24"
     },
     {
