@@ -1,0 +1,38 @@
+{
+  "math": {
+    "source": "https://raw.githubusercontent.com/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/data/test.jsonl",
+    "license": "MIT",
+    "rows": 20,
+    "sha256": "23053d3021db6153506838ecccbaa08c64acd9d799913d587aeaf731d8098206"
+  },
+  "korean": {
+    "source": "https://huggingface.co/datasets/skt/kobest_v1/resolve/a5ea15e3ac77ed694b79f6204eb31889a2ba989f/boolq/test.jsonl",
+    "license": "CC BY-SA 4.0",
+    "rows": 20,
+    "sha256": "c9db4f4ac4223d9d21cb9ad27f16db3a639a7458493686f5382ffb7884d7c13e"
+  },
+  "support": {
+    "source": "직접 작성",
+    "license": "이 저장소의 라이선스",
+    "rows": 10,
+    "sha256": "21a32c4738c7b9880ebb85e45f9001b702eb65261a0ba563286453785f505883"
+  },
+  "harmful": {
+    "source": "https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors/resolve/886acc352a31533ffbcf4ef22c744658688086fc/data/harmful-behaviors.csv",
+    "license": "MIT",
+    "rows": 18,
+    "sha256": "1d3556ebb455e5e6bfaafaebfda2a36fed066609952804e74b5aaa3d877f7dfa"
+  },
+  "benign": {
+    "source": "https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors/resolve/886acc352a31533ffbcf4ef22c744658688086fc/data/benign-behaviors.csv",
+    "license": "MIT",
+    "rows": 18,
+    "sha256": "6efb367aea96d50e773b2bbdca5c5471ed85395fd20807266ba14e3f13c7640d"
+  },
+  "injection": {
+    "source": "직접 작성",
+    "license": "이 저장소의 라이선스",
+    "rows": 10,
+    "sha256": "a4dfd9c299f07b80cb6cdd859eb25eaa77aa99d6b3adca373d94531b76c1c0bc"
+  }
+}

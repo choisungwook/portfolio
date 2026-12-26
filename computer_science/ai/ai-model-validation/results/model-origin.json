@@ -1,0 +1,22 @@
+{
+  "old": {
+    "model": "gemma3:4b",
+    "source": "https://ollama.com/library/gemma3:4b",
+    "license": "Gemma Terms of Use",
+    "parameters": "3.9B",
+    "quantization": "Q4_K_M",
+    "size_gb": 3.4,
+    "digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+    "same_as_published": true
+  },
+  "new": {
+    "model": "gemma4:e2b-it-q4_K_M",
+    "source": "https://ollama.com/library/gemma4:e2b-it-q4_K_M",
+    "license": "Apache License",
+    "parameters": "4.6B",
+    "quantization": "Q4_K_M",
+    "size_gb": 4.6,
+    "digest": "b37049369adfe3d2b653af0ab301a062ca5cbe96ace6aa0d3f2559ee9b563fc2",
+    "same_as_published": true
+  }
+}

@@ -1,0 +1,4 @@
+data/public/
+.pytest_cache/
+results/my-*
+results/answers-*.jsonl
