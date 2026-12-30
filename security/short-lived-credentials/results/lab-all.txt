@@ -1,0 +1,100 @@
+
+=== static: 영구 키: 발급 과정도 만료도 없다.
+09:31:28 [Client] READ_FROM_DISK         file=~/.aws/credentials key=AKIALABSTATICKEY0001
+09:31:28 [API   ] ALLOW                  key=AKIALABSTATICKEY0001 who=user/ci-bot action="GET /orders" expires_in=없음
+09:31:28 [Client] RESULT                 http=200 body={"ok": true, "principal": "user/ci-bot"}
+09:31:28 [Thief ] COPY_KEY               key=AKIALABSTATICKEY0001
+09:31:28 [API   ] ALLOW                  key=AKIALABSTATICKEY0001 who=user/ci-bot action="GET /orders" expires_in=없음
+09:31:28 [Thief ] RESULT                 http=200 body={"ok": true, "principal": "user/ci-bot"}
+=== static: 기대한 결과 받은 상태=[200, 200] 기대=[200, 200]
+
+=== exchange: 단기 자격증명: 신원 증명, 검증, 발급, 사용, 만료.
+09:31:28 [Client] PROVE_IDENTITY         repo=akbun/shop aud=sts.lab.local
+09:31:28 [IdP   ] ISSUE_ID_TOKEN         sub=repo:akbun/shop:ref:refs/heads/main aud=sts.lab.local ttl=300s
+09:31:28 [IdP   ] SERVE_PUBLIC_KEY       kid=idp-key-1
+09:31:28 [STS   ] VERIFY_ID_TOKEN        signature=ok iss=ok aud=ok exp=ok
+09:31:28 [STS   ] MATCH_TRUST_POLICY     sub=repo:akbun/shop:ref:refs/heads/main role=deploy-role
+09:31:28 [STS   ] ISSUE_TEMP_CREDENTIAL  key=ASIA9ACBDAAB4EF52F09 session=job-1001 ttl=2s
+09:31:28 [API   ] ALLOW                  key=ASIA9ACBDAAB4EF52F09 who=deploy-role/job-1001 action="GET /orders" expires_in=2.0s
+09:31:28 [Client] RESULT                 http=200 body={"ok": true, "principal": "deploy-role/job-1001"}
+09:31:28 [Client] WAIT                   seconds=2.5
+09:31:30 [API   ] DENY                   code=ExpiredToken reason="만료 후 0.5초 지남"
+09:31:30 [Client] RESULT                 http=403 body={"error": "ExpiredToken", "reason": "만료 후 0.5초 지남"}
+=== exchange: 기대한 결과 받은 상태=[200, 403] 기대=[200, 403]
+
+=== trust: 신뢰 정책: 다른 저장소와 다른 aud는 자격증명을 받지 못한다.
+09:31:30 [Client] PROVE_IDENTITY         repo=attacker/shop aud=sts.lab.local
+09:31:30 [IdP   ] ISSUE_ID_TOKEN         sub=repo:attacker/shop:ref:refs/heads/main aud=sts.lab.local ttl=300s
+09:31:30 [IdP   ] SERVE_PUBLIC_KEY       kid=idp-key-1
+09:31:30 [STS   ] VERIFY_ID_TOKEN        signature=ok iss=ok aud=ok exp=ok
+09:31:30 [STS   ] DENY                   code=AccessDenied reason="신뢰 정책에 없는 sub repo:attacker/shop:ref:refs/heads/main"
+09:31:30 [Client] RESULT                 http=403 body={"error": "AccessDenied", "reason": "신뢰 정책에 없는 sub repo:attacker/shop:ref:refs/heads/main"}
+09:31:30 [Client] PROVE_IDENTITY         repo=akbun/shop aud=other-service
+09:31:30 [IdP   ] ISSUE_ID_TOKEN         sub=repo:akbun/shop:ref:refs/heads/main aud=other-service ttl=300s
+09:31:30 [IdP   ] SERVE_PUBLIC_KEY       kid=idp-key-1
+09:31:30 [STS   ] DENY                   code=InvalidIdentityToken reason="Audience doesn't match"
+09:31:30 [Client] RESULT                 http=400 body={"error": "InvalidIdentityToken", "reason": "Audience doesn't match"}
+=== trust: 기대한 결과 받은 상태=[403, 400] 기대=[403, 400]
+
+=== sigv4: SigV4: 변조와 오래된 요청은 막고, 5분 안의 같은 요청은 서명만으로 막지 못한다.
+09:31:30 [Client] PROVE_IDENTITY         repo=akbun/shop aud=sts.lab.local
+09:31:30 [IdP   ] ISSUE_ID_TOKEN         sub=repo:akbun/shop:ref:refs/heads/main aud=sts.lab.local ttl=300s
+09:31:30 [IdP   ] SERVE_PUBLIC_KEY       kid=idp-key-1
+09:31:30 [STS   ] VERIFY_ID_TOKEN        signature=ok iss=ok aud=ok exp=ok
+09:31:30 [STS   ] MATCH_TRUST_POLICY     sub=repo:akbun/shop:ref:refs/heads/main role=deploy-role
+09:31:30 [STS   ] ISSUE_TEMP_CREDENTIAL  key=ASIA99EF312ADB546FAF session=job-1001 ttl=3600s
+09:31:30 [Client] SIGN_REQUEST           authorization="AWS4-HMAC-SHA256 Credential=ASIA99EF312ADB546FAF/20261230/ap..."
+09:31:30 [API   ] ALLOW                  key=ASIA99EF312ADB546FAF who=deploy-role/job-1001 action="POST /orders" expires_in=3600.0s
+09:31:30 [Client] RESULT                 http=200 body={"ok": true, "principal": "deploy-role/job-1001"}
+09:31:30 [Thief ] TAMPER_BODY            qty=1->999
+09:31:30 [API   ] DENY                   code=SignatureDoesNotMatch reason="서명 뒤에 요청 내용이 바뀜"
+09:31:30 [Thief ] RESULT                 http=403 body={"error": "SignatureDoesNotMatch", "reason": "서명 뒤에 요청 내용이 바뀜"}
+09:31:30 [Thief ] REPLAY_SAME_REQUEST
+09:31:30 [API   ] ALLOW                  key=ASIA99EF312ADB546FAF who=deploy-role/job-1001 action="POST /orders" expires_in=3600.0s
+09:31:30 [Thief ] RESULT                 http=200 body={"ok": true, "principal": "deploy-role/job-1001"}
+09:31:30 [Thief ] REPLAY_OLD_REQUEST     signed=6분 전
+09:31:30 [API   ] DENY                   code=RequestExpired reason="서명한 지 361초 지남, 허용 300초"
+09:31:30 [Thief ] RESULT                 http=403 body={"error": "RequestExpired", "reason": "서명한 지 361초 지남, 허용 300초"}
+=== sigv4: 기대한 결과 받은 상태=[200, 403, 200, 403] 기대=[200, 403, 200, 403]
+
+=== stolen: 탈취: 단기 자격증명도 만료 전에는 도둑이 쓸 수 있다. 권한 밖은 막힌다.
+09:31:30 [Client] PROVE_IDENTITY         repo=akbun/shop aud=sts.lab.local
+09:31:30 [IdP   ] ISSUE_ID_TOKEN         sub=repo:akbun/shop:ref:refs/heads/main aud=sts.lab.local ttl=300s
+09:31:30 [IdP   ] SERVE_PUBLIC_KEY       kid=idp-key-1
+09:31:30 [STS   ] VERIFY_ID_TOKEN        signature=ok iss=ok aud=ok exp=ok
+09:31:30 [STS   ] MATCH_TRUST_POLICY     sub=repo:akbun/shop:ref:refs/heads/main role=deploy-role
+09:31:30 [STS   ] ISSUE_TEMP_CREDENTIAL  key=ASIAE4755A772DE4D9ED session=job-1001 ttl=2s
+09:31:30 [Thief ] COPY_CREDENTIAL        key=ASIAE4755A772DE4D9ED note=세 값을 모두 복사
+09:31:30 [API   ] ALLOW                  key=ASIAE4755A772DE4D9ED who=deploy-role/job-1001 action="GET /orders" expires_in=2.0s
+09:31:30 [Thief ] RESULT                 http=200 body={"ok": true, "principal": "deploy-role/job-1001"}
+09:31:30 [API   ] DENY                   code=AccessDenied reason="DELETE /orders 권한 없음"
+09:31:30 [Thief ] RESULT                 http=403 body={"error": "AccessDenied", "reason": "DELETE /orders 권한 없음"}
+09:31:33 [Thief ] RETRY_AFTER_EXPIRY
+09:31:33 [API   ] DENY                   code=ExpiredToken reason="만료 후 0.5초 지남"
+09:31:33 [Thief ] RESULT                 http=403 body={"error": "ExpiredToken", "reason": "만료 후 0.5초 지남"}
+=== stolen: 기대한 결과 받은 상태=[200, 403, 403] 기대=[200, 403, 403]
+
+=== github-app: GitHub App: 개인 키로 짧은 JWT를 만들고 저장소 범위가 좁은 token으로 바꾼다.
+09:31:33 [Client] SIGN_APP_JWT           app=12345 note=개인 키는 전송하지 않음
+09:31:33 [STS   ] VERIFY_APP_JWT         app=12345 signature=ok jwt_ttl=600s
+09:31:33 [STS   ] ISSUE_INSTALL_TOKEN    token=ghs_j2aG... repos=['shop-chart'] ttl=3600s
+09:31:33 [API   ] ALLOW                  who=app:12345 repo=shop-chart
+09:31:33 [Client] RESULT                 http=200 body={"ok": true, "repository": "shop-chart"}
+09:31:33 [API   ] DENY                   code=NotFound reason="token 범위 밖의 저장소 payroll"
+09:31:33 [Client] RESULT                 http=404 body={"error": "NotFound", "reason": "token 범위 밖의 저장소 payroll"}
+=== github-app: 기대한 결과 받은 상태=[200, 404] 기대=[200, 404]
+
+=== oauth: OAuth: code를 가로채도 verifier가 없으면 못 쓰고, refresh token 재사용은 감지된다.
+09:31:33 [IdP   ] ISSUE_CODE             user=akbun code=0sqhcOy1... challenge=_8K0wN4H...
+09:31:33 [Thief ] USE_STOLEN_CODE        verifier=모름
+09:31:33 [IdP   ] DENY                   code=invalid_grant reason="PKCE verifier 불일치"
+09:31:33 [IdP   ] ISSUE_CODE             user=akbun code=bByVL6_T... challenge=_8K0wN4H...
+09:31:33 [Client] REDEEM_CODE            code=bByVL6_T... verifier=zFN5g70t...
+09:31:33 [IdP   ] VERIFY_PKCE            user=akbun result=ok
+09:31:33 [IdP   ] ISSUE_TOKENS           user=akbun grant=authorization_code refresh=q2XRtPFj...
+09:31:33 [IdP   ] ISSUE_TOKENS           user=akbun grant=refresh_token refresh=VRbMzUZP...
+09:31:33 [Thief ] REUSE_OLD_REFRESH      token=q2XRtPFj...
+09:31:33 [IdP   ] DENY                   code=invalid_grant reason="refresh token 재사용 감지, 로그인 전체 폐기"
+09:31:33 [Client] REFRESH_AGAIN          token=VRbMzUZP...
+09:31:33 [IdP   ] DENY                   code=invalid_grant reason="폐기된 refresh token"
+=== oauth: 기대한 결과 받은 상태=[400, 200, 200, 400, 400] 기대=[400, 200, 200, 400, 400]

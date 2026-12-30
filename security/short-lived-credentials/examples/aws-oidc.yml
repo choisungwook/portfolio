@@ -1,0 +1,25 @@
+# 레포의 .github/workflows/에 복사해 쓰는 예시. 이 저장소에서는 실행하지 않는다.
+# AWS_ROLE_ARN은 비밀이 아니므로 repository variable에 둔다.
+name: aws-oidc
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  whoami:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: gha-${{ github.run_id }}
+          role-duration-seconds: 900
+          aws-region: ap-northeast-2
+
+      - name: Show the temporary identity
+        run: aws sts get-caller-identity --query Arn --output text
