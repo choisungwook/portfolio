@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단기 토큰은 어떻게 발급되는가</title>
+<style>
+  :root { --bg:#252525; --text:#EBEBEB; --line:#FFFFFF; --dim:#8A8A8A; --point:#FFC000; --bad:#FF4B4B; --card:#303030; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif; }
+  nav { display:flex; flex-wrap:wrap; gap:8px; padding:12px 16px; }
+  footer { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; padding:10px 16px 18px; color:var(--dim); font-size:14px; }
+  button { font:inherit; font-size:15px; color:var(--text); background:none; border:1px solid #666; border-radius:6px; padding:8px 14px; cursor:pointer; }
+  button[aria-current="true"] { background:var(--point); border-color:var(--point); color:#000; font-weight:700; }
+  button:focus-visible { outline:3px solid var(--point); outline-offset:2px; }
+  #stage { display:block; width:100%; max-height:calc(100vh - 130px); }
+  body.record nav, body.record footer { display:none; }
+  body.record #stage { height:100vh; max-height:none; }
+  svg text { fill:var(--text); }
+</style>
+</head>
+<body>
+<nav id="tabs" aria-label="장면"></nav>
+<svg id="stage" viewBox="0 0 1920 1080" role="img" aria-live="polite" aria-label="토큰 발급 과정"></svg>
+<footer>
+  <button id="prev">이전</button>
+  <button id="play">자동 재생</button>
+  <button id="next">다음</button>
+  <span id="count"></span>
+  <span>방향키로 이동, 숫자키로 장면 선택, H로 녹화 화면</span>
+</footer>
+<script>
+const PHASES = ['신원 증명', '검증', '단기 발급', '사용', '만료'];
+
+// 단계: [보내는 쪽, 받는 쪽, 화살표 글, PHASES 번호(-1은 단계 밖의 주의), 카드 제목, 카드 줄, 자막, 문제 여부]
+// 보내는 쪽과 받는 쪽이 같으면 그 안에서 일어나는 처리다.
+const SCENES = [
+  { tab: '영구 키', title: '영구 키는 훔친 사람에게도 똑같이 통한다', noPhases: true, lanes: ['내 PC, CI', '도둑', '키 발급자', 'AWS API'],
+    left: '액세스 키 자체', steps: [
+      [2, 0, '액세스 키 발급', 2, '액세스 키', ['AKIA... + 비밀 키', '만료 시각: 없음'], '발급은 딱 한 번 일어나고, 키는 파일에 남습니다.'],
+      [0, 3, '키로 서명한 요청', 3, '요청', ['키가 맞는가: 예', '누가 쓰는가: 모름'], 'AWS는 키가 맞는지만 봅니다. 누가 들고 있는지는 알 수 없습니다.'],
+      [0, 1, '파일, 로그, 커밋으로 유출', -1, '유출된 키', ['원본과 똑같은 키', '만료 시각: 없음'], '키 문자열만 복사하면 도둑도 같은 사람이 됩니다.', true],
+      [1, 3, '같은 키로 서명한 요청', 3, '요청', ['키가 맞는가: 예', 'AWS 응답: 200'], '사람이 알아채고 폐기할 때까지 계속 통과합니다.', true] ] },
+  { tab: '공통 틀', title: '모든 단기 토큰은 같은 다섯 단계다', lanes: ['요청자', '신원 발급자', '토큰 발급자', '리소스'],
+    left: '신원을 증명하는 방법', steps: [
+      [0, 1, '나는 누구인가', 0, '신원의 근거', ['사람: 비밀번호 + MFA', '프로그램: 실행 환경, 개인 키'], '비밀을 꺼내 쓰는 대신, 먼저 내가 누구인지 증명합니다.'],
+      [1, 0, '서명된 신원 증명서', 0, '신원 증명서', ['누가: sub', '누구에게 보여줄 것인가: aud', '언제까지: exp'], '신원 발급자(IdP)가 증명서에 서명합니다.'],
+      [0, 2, '증명서를 토큰으로 교환', 1, '교환 요청', ['신원 증명서', '원하는 권한'], '증명서를 토큰 발급자에게 냅니다. AWS에서는 STS입니다.'],
+      [2, 2, '서명, 대상, 신뢰 정책 확인', 1, '검증 항목', ['서명이 진짜인가', '나에게 온 증명서인가', '이 신원을 믿기로 했는가'], '여기가 핵심입니다. 이 검사가 느슨하면 남도 토큰을 받습니다.'],
+      [2, 0, '단기 토큰', 2, '단기 토큰', ['권한: 필요한 만큼', '수명: 분에서 시간 단위'], '통과하면 권한과 수명을 줄인 토큰을 발급합니다.'],
+      [0, 3, '토큰으로 요청', 3, '요청', ['토큰이 유효한가', '이 동작이 허용되는가'], '리소스는 요청마다 만료와 권한을 확인합니다.'],
+      [3, 0, '만료 후에는 거절', 4, '만료', ['응답: ExpiredToken', '다시 1단계부터'], '시간이 지나면 저절로 못 쓰게 됩니다. 필요하면 다시 증명합니다.'] ] },
+  { tab: 'aws login', title: 'aws login: 액세스 키 대신 브라우저 로그인', lanes: ['터미널', '브라우저', 'AWS Sign-In', 'AWS API'],
+    left: '내 콘솔 로그인 수단', steps: [
+      [0, 1, '로그인 화면 열기 + 해시', 0, 'PKCE', ['verifier: 터미널만 아는 난수', '브라우저로는 해시만 보냄'], '터미널이 난수를 만들고, 그 해시만 브라우저로 넘깁니다.'],
+      [1, 2, '콘솔 로그인 + MFA', 0, '사람의 신원', ['평소 쓰는 콘솔 로그인', '비밀번호는 터미널에 없음'], '사람은 평소처럼 콘솔에 로그인합니다.'],
+      [2, 0, '한 번만 쓰는 code', 0, 'authorization code', ['1회용', 'code만으로는 못 씀'], '로그인이 끝나면 1회용 code가 터미널로 돌아옵니다.'],
+      [0, 2, 'code + 원래 난수', 1, '교환 요청', ['code', 'verifier'], '해시의 원본을 가진 터미널만 code를 바꿀 수 있습니다.'],
+      [2, 0, '임시 자격증명', 2, '임시 자격증명', ['ASIA... + 비밀 키 + 세션 토큰', '약 15분마다 갱신', '세션: 기본 최대 12시간'], '액세스 키 파일 대신 임시 자격증명이 들어옵니다.'],
+      [0, 3, 'SigV4로 서명한 요청', 3, '요청', ['비밀 키는 보내지 않음', '세션 토큰을 함께 보냄'], '이후 aws 명령은 그대로입니다. 바뀐 것은 키의 출처입니다.'],
+      [2, 0, '세션이 끝나면 다시 로그인', 4, '만료', ['aws login 다시 실행', '관리자가 최대 90일로 늘릴 수 있음'], '세션을 길게 늘리면 단기 토큰의 이점이 줄어듭니다.'] ] },
+  { tab: 'GITHUB_TOKEN', title: 'GITHUB_TOKEN: job마다 새로 받는 토큰', lanes: ['Actions job', 'GitHub', '내 레포', '다른 레포'],
+    left: '없음', steps: [
+      [1, 1, 'job 시작 전 토큰 준비', 0, '신원의 근거', ['GitHub이 직접 실행한 job', '사람이 등록한 비밀 없음'], 'GitHub이 job을 실행하니, 누구인지 이미 알고 있습니다.'],
+      [1, 0, 'GITHUB_TOKEN 발급', 2, 'GITHUB_TOKEN', ['범위: 이 레포 하나', '권한: permissions에 적은 만큼'], 'job마다 새 토큰을 받습니다. secret을 만들 필요가 없습니다.'],
+      [0, 2, '릴리스, PR comment', 3, '요청', ['이 레포인가: 예', '응답: 성공'], '같은 레포의 일은 이 토큰으로 끝납니다.'],
+      [0, 3, '다른 레포 접근', 3, '요청', ['이 레포인가: 아니오', '비공개 레포면 접근 불가'], '다른 레포에는 닿지 않습니다. 이때 GitHub App이 필요합니다.', true],
+      [1, 0, 'job이 끝나면 만료', 4, '만료', ['GitHub 호스팅: 최대 6시간', 'self-hosted: 최대 24시간'], '24시간은 self-hosted 러너의 한도입니다. 보통은 job과 함께 끝납니다.'] ] },
+  { tab: 'Actions → AWS', title: 'OIDC: AWS 키 없이 Actions에서 배포하기', lanes: ['Actions job', 'GitHub OIDC', 'AWS STS', 'AWS API'],
+    left: '없음', steps: [
+      [0, 1, '신원 증명서 요청', 0, 'job의 신원', ['permissions:', '  id-token: write'], 'job이 GitHub에 "내가 누구인지 써 달라"고 요청합니다.'],
+      [1, 0, '서명된 ID token', 0, 'ID token (JWT)', ['iss: token.actions...', 'aud: sts.amazonaws.com', 'sub: repo:akbun/shop:ref:...'], '레포와 브랜치 이름이 적힌 증명서입니다. GitHub이 서명합니다.'],
+      [0, 2, 'AssumeRoleWithWebIdentity', 1, '교환 요청', ['ID token', '받고 싶은 IAM Role'], '이 증명서를 AWS STS에 냅니다.'],
+      [2, 1, '공개 키로 서명 확인', 1, '공개 키 (JWKS)', ['GitHub의 공개 키', 'AWS에 저장된 비밀 없음'], 'STS는 GitHub의 공개 키로 서명을 확인합니다. 공유 비밀이 없습니다.'],
+      [2, 2, 'aud와 sub를 신뢰 정책과 비교', 1, 'Role 신뢰 정책', ['aud가 맞는가', 'sub가 내 레포, 내 브랜치인가'], 'sub 조건을 빠뜨리면 남의 레포도 내 Role을 받을 수 있습니다.'],
+      [2, 0, '임시 자격증명', 2, '임시 자격증명', ['ASIA... + 비밀 키 + 세션 토큰', '기본 1시간'], '레포 secret에 액세스 키를 둘 이유가 사라집니다.'],
+      [0, 3, 'SigV4로 서명한 요청', 3, '요청', ['Role 권한 안에서만', '만료되면 거절'], 'Role에 허용된 일만, 만료 전까지만 할 수 있습니다.'] ] },
+  { tab: 'GitHub App', title: 'GitHub App: 다른 레포로 넘어갈 때', lanes: ['Actions, 서버', 'GitHub', '허용한 레포', '허용 안 한 레포'],
+    left: 'App 개인 키', steps: [
+      [0, 0, '개인 키로 JWT 서명', 0, 'App JWT', ['iss: App의 ID', '수명: 최대 10분', '개인 키는 보내지 않음'], 'App의 개인 키로 짧은 증명서를 직접 만듭니다.'],
+      [0, 1, 'JWT를 내고 토큰 요청', 1, '교환 요청', ['App JWT', '필요한 레포와 권한'], '필요한 레포와 권한을 좁혀서 요청합니다.'],
+      [1, 1, '서명과 설치 범위 확인', 1, '검증 항목', ['등록된 공개 키로 서명 확인', '이 조직에 설치된 App인가'], '조직이 설치하고 허용한 레포만 후보가 됩니다.'],
+      [1, 0, '설치 토큰', 2, 'installation token', ['범위: 고른 레포와 권한', '수명: 1시간'], '사람 계정에 묶인 PAT 대신 1시간짜리 토큰을 받습니다.'],
+      [0, 2, 'clone, PR 생성', 3, '요청', ['허용한 레포인가: 예'], '다른 레포와 다른 조직의 일은 이 토큰으로 합니다.'],
+      [0, 3, '범위 밖 접근', 3, '요청', ['허용한 레포인가: 아니오'], '토큰이 새도 고른 레포 밖으로는 나가지 못합니다.', true],
+      [0, 0, '남는 것은 개인 키', -1, '남은 영구 비밀', ['App 개인 키에는 만료가 없음', 'KMS나 secret manager에 보관', 'Actions는 OIDC로 대체 가능', '(조직 App, public preview)'], '영구 비밀이 사라진 것이 아니라 한 곳으로 모였습니다. 이 키를 지켜야 합니다.', true] ] },
+  { tab: 'CodeBuild', title: 'CodeBuild: 토큰을 내가 만지지 않는다', lanes: ['빌드', 'git helper', 'CodeConnections', 'GitHub 레포'],
+    left: '없음', steps: [
+      [0, 0, 'service role의 임시 자격증명', 0, '빌드의 신원', ['CodeBuild service role', '액세스 키를 넣지 않음'], '빌드는 시작할 때 IAM Role로 신원을 받습니다.'],
+      [0, 1, 'git clone', 0, 'git의 질문', ['github.com 비밀번호가 뭐야?', 'git credential helper가 대답'], 'git이 자격증명을 물으면 helper가 대신 답합니다.'],
+      [1, 2, 'Role 권한으로 토큰 요청', 1, 'IAM 권한', ['codeconnections:', 'GetConnectionToken'], 'IAM Role에 이 연결을 쓸 권한이 있는지 확인합니다.'],
+      [2, 1, 'GitHub App 설치 토큰', 2, 'installation token', ['ghs_...', 'AWS가 만든 App의 토큰'], '연결 뒤에는 GitHub App이 있습니다. 같은 원리입니다.'],
+      [0, 3, '토큰으로 clone', 3, '요청', ['PAT 등록 없음', '빌드가 끝나면 남는 것 없음'], 'PAT를 등록하지 않고 비공개 레포를 받습니다.'],
+      [2, 2, 'App 설치 범위가 곧 권한', -1, '주의', ['App을 모든 레포에 설치하면', '빌드도 모든 레포에 닿음'], '설치할 때 레포를 골라야 토큰의 범위도 좁아집니다.', true] ] },
+  { tab: 'SigV4', title: 'SigV4는 토큰이 아니라 서명이다', lanes: ['클라이언트', '도둑', 'AWS API'],
+    left: '키의 종류에 따라 다름', steps: [
+      [0, 0, '비밀 키로 서명 키 유도', 3, '서명 키', ['비밀 키', '→ 날짜 → 리전 → 서비스', '비밀 키는 보내지 않음'], '비밀 키를 그대로 쓰지 않고, 날짜와 리전으로 좁힌 키를 만듭니다.'],
+      [0, 0, '요청 내용에 서명', 3, '서명 대상', ['메서드, 경로, 헤더', '본문의 해시', '요청 시각'], '요청 내용을 통째로 묶어 서명합니다.'],
+      [0, 2, '서명 + 요청', 3, 'Authorization 헤더', ['키 ID', '서명', '임시 자격증명이면 세션 토큰'], '비밀 키는 네트워크를 지나가지 않습니다.'],
+      [2, 2, '같은 계산을 다시 해서 비교', 3, '검증', ['같은 키로 서명을 다시 계산', '시각 차이 5분 이내'], 'AWS도 같은 계산을 해서 결과를 비교합니다.'],
+      [1, 2, '가로채서 내용 변조', 3, '변조된 요청', ['수량 1 → 999', 'SignatureDoesNotMatch'], '한 글자만 바꿔도 서명이 달라집니다.', true],
+      [1, 2, '키를 통째로 훔친 경우', 3, '훔친 자격증명', ['영구 키: 계속 통과', '임시 자격증명: 만료까지 통과'], 'SigV4는 키 도난을 막지 못합니다. 그래서 단기 자격증명이 필요합니다.', true] ] },
+  { tab: '유출 비교', title: '유출되면 얼마나 오래 쓰이나', chart: true, steps: [
+      ['영구 액세스 키', 24, '폐기할 때까지, 끝이 없음', true, '영구 키는 24시간이 지나도 그대로입니다.'],
+      ['GITHUB_TOKEN', 6, 'job이 끝날 때까지, 최대 6시간', false, 'GitHub 호스팅 러너 기준입니다. 대부분의 job은 훨씬 빨리 끝납니다.'],
+      ['OIDC로 받은 AWS 자격증명', 1, '기본 1시간', false, '배포에 필요한 만큼 15분까지 줄일 수 있습니다.'],
+      ['GitHub App 설치 토큰', 1, '1시간', false, '개인 키가 새면 이야기가 다릅니다. 개인 키에는 만료가 없습니다.'],
+      ['aws login 임시 자격증명', 0.25, '약 15분', false, '로그인 캐시까지 통째로 새면 세션이 끝날 때까지, 기본 최대 12시간입니다.'] ] },
+];
+
+const NS = 'http://www.w3.org/2000/svg';
+const stage = document.getElementById('stage');
+const query = new URLSearchParams(location.search);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches || query.has('still');
+let scene = Math.min(Math.max(Number(query.get('scene')) || 1, 1), SCENES.length) - 1;
+let step = Math.min(Math.max(Number(query.get('step')) || 1, 1), SCENES[scene].steps.length) - 1;
+let timer = null;
+
+function add(tag, attrs, text) {
+  const node = document.createElementNS(NS, tag);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+  if (text !== undefined) node.textContent = text;
+  stage.append(node);
+  return node;
+}
+
+function label(x, y, text, size, extra = {}) {
+  return add('text', { x, y, 'font-size': size, 'text-anchor': 'middle', ...extra }, text);
+}
+
+function drawPhases(current) {
+  PHASES.forEach((name, index) => {
+    const x = 90 + index * 236;
+    const on = index === current;
+    add('rect', { x, y: 122, width: 216, height: 48, rx: 24, fill: on ? 'var(--point)' : 'none', stroke: on ? 'var(--point)' : '#666', 'stroke-width': 2 });
+    label(x + 108, 155, name, 25, { style: `fill:${on ? '#000' : 'var(--dim)'}`, 'font-weight': on ? 700 : 400 });
+  });
+}
+
+function laneX(count, index) {
+  return count === 3 ? 230 + index * 450 : 190 + index * 325;
+}
+
+function drawLanes(names, active) {
+  names.forEach((name, index) => {
+    const x = laneX(names.length, index);
+    const on = active.includes(index);
+    add('line', { x1: x, y1: 272, x2: x, y2: 880, stroke: '#5A5A5A', 'stroke-width': 2, 'stroke-dasharray': '6 8' });
+    add('rect', { x: x - 135, y: 202, width: 270, height: 70, rx: 6, fill: 'var(--bg)', stroke: on ? 'var(--point)' : 'var(--line)', 'stroke-width': on ? 4 : 2 });
+    label(x, 247, name, 29, { 'font-weight': 700 });
+  });
+}
+
+function drawStep(names, data, index, current) {
+  const [from, to, text, , , , , bad] = data;
+  const y = 345 + index * 82;
+  const color = bad ? (current ? 'var(--bad)' : '#9A4040') : current ? 'var(--point)' : 'var(--dim)';
+  const textStyle = { style: `fill:${current ? 'var(--text)' : '#9A9A9A'}` };
+  const x1 = laneX(names.length, from);
+  const x2 = laneX(names.length, to);
+  if (from === to) {
+    const width = Math.max(300, text.length * 21 + 40);
+    const x = Math.min(Math.max(x1 - width / 2, 40), 1330 - width);
+    add('rect', { x, y: y - 34, width, height: 52, rx: 26, fill: 'var(--bg)', stroke: color, 'stroke-width': 3 });
+    label(x + width / 2, y + 1, text, 25, textStyle);
+    return;
+  }
+  const direction = Math.sign(x2 - x1);
+  add('line', { x1, y1: y + 10, x2: x2 - direction * 14, y2: y + 10, stroke: color, 'stroke-width': current ? 5 : 3 });
+  add('path', { d: `M ${x2} ${y + 10} l ${-direction * 20} -11 v 22 z`, style: `fill:${color}` });
+  label((x1 + x2) / 2, y - 6, text, 26, { ...textStyle, 'font-weight': current ? 700 : 400, stroke: 'var(--bg)', 'stroke-width': 8, 'paint-order': 'stroke' });
+  if (current && !still) {
+    const dot = add('circle', { cx: x1, cy: y + 10, r: 14, style: `fill:${color}` });
+    dot.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${x2 - x1}px)` }], { duration: 1400, iterations: Infinity, easing: 'ease-in-out' });
+  }
+}
+
+function drawCard(data, left) {
+  const [, , , , title, lines, , bad] = data;
+  const color = bad ? 'var(--bad)' : 'var(--point)';
+  add('text', { x: 1400, y: 232, 'font-size': 24, style: 'fill:var(--dim)' }, '지금 오가는 것');
+  add('rect', { x: 1400, y: 252, width: 450, height: 330, rx: 10, fill: 'var(--card)', stroke: color, 'stroke-width': 3 });
+  add('text', { x: 1428, y: 308, 'font-size': 32, 'font-weight': 700, style: `fill:${color}` }, title);
+  lines.forEach((line, index) => add('text', { x: 1428, y: 372 + index * 56, 'font-size': 26 }, line));
+  add('text', { x: 1400, y: 668, 'font-size': 24, style: 'fill:var(--dim)' }, '사람이 보관할 영구 비밀');
+  add('rect', { x: 1400, y: 688, width: 450, height: 84, rx: 10, fill: 'none', stroke: '#666', 'stroke-width': 2 });
+  add('text', { x: 1428, y: 741, 'font-size': 29, 'font-weight': 700 }, left);
+}
+
+function drawChart(rows, current) {
+  const x0 = 560;
+  const hour = 46;
+  [0, 6, 12, 18, 24].forEach((value) => {
+    add('line', { x1: x0 + value * hour, y1: 190, x2: x0 + value * hour, y2: 830, stroke: '#555', 'stroke-width': 2, 'stroke-dasharray': '6 8' });
+    label(x0 + value * hour, 868, `${value}시간`, 25, { style: 'fill:var(--dim)' });
+  });
+  rows.slice(0, current + 1).forEach(([name, hours, text, bad], index) => {
+    const y = 230 + index * 122;
+    const on = index === current;
+    const color = bad ? 'var(--bad)' : on ? 'var(--point)' : 'var(--line)';
+    const width = bad ? 1920 - x0 : hours * hour;
+    add('text', { x: x0 - 26, y: y + 38, 'font-size': 30, 'text-anchor': 'end', 'font-weight': on ? 700 : 400 }, name);
+    const bar = add('rect', { x: x0, y, width, height: 56, style: `fill:${color}` });
+    add('text', { x: bad ? x0 + 24 : x0 + width + 20, y: y + 38, 'font-size': 28, 'font-weight': 700, style: bad ? 'fill:#000' : '' }, text);
+    if (on && !still) {
+      bar.style.transformOrigin = `${x0}px 0`;
+      bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: bad ? 1800 : 700, easing: 'ease-out' });
+    }
+  });
+}
+
+function render() {
+  const data = SCENES[scene];
+  const now = data.steps[step];
+  stage.replaceChildren();
+  add('rect', { x: 0, y: 0, width: 1920, height: 1080, fill: 'var(--bg)' });
+  add('text', { x: 90, y: 84, 'font-size': 46, 'font-weight': 700 }, data.title);
+  if (data.chart) {
+    drawChart(data.steps, step);
+  } else {
+    if (!data.noPhases) drawPhases(now[3]);
+    drawLanes(data.lanes, [now[0], now[1]]);
+    data.steps.slice(0, step + 1).forEach((item, index) => drawStep(data.lanes, item, index, index === step));
+    drawCard(now, data.left);
+  }
+  add('line', { x1: 90, y1: 930, x2: 1830, y2: 930, stroke: '#555', 'stroke-width': 2 });
+  add('text', { x: 90, y: 1003, 'font-size': 38 }, data.chart ? now[4] : now[6]);
+  document.getElementById('count').textContent = `${step + 1} / ${data.steps.length}`;
+  [...document.getElementById('tabs').children].forEach((button, index) => button.setAttribute('aria-current', index === scene));
+}
+
+function show(nextScene, nextStep) {
+  scene = nextScene;
+  step = nextStep;
+  render();
+}
+
+function forward() {
+  if (step + 1 < SCENES[scene].steps.length) return show(scene, step + 1);
+  if (scene + 1 < SCENES.length) return show(scene + 1, 0);
+  stop();
+}
+
+function back() {
+  if (step > 0) show(scene, step - 1);
+  else if (scene > 0) show(scene - 1, SCENES[scene - 1].steps.length - 1);
+}
+
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  document.getElementById('play').textContent = '자동 재생';
+}
+
+function togglePlay() {
+  if (timer) return stop();
+  timer = setInterval(forward, 5000);
+  document.getElementById('play').textContent = '멈춤';
+}
+
+SCENES.forEach((data, index) => {
+  const button = document.createElement('button');
+  button.textContent = `${index + 1}. ${data.tab}`;
+  button.addEventListener('click', () => show(index, 0));
+  document.getElementById('tabs').append(button);
+});
+document.getElementById('prev').addEventListener('click', back);
+document.getElementById('next').addEventListener('click', forward);
+document.getElementById('play').addEventListener('click', togglePlay);
+document.addEventListener('keydown', (event) => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.key === 'ArrowRight') forward();
+  else if (event.key === 'ArrowLeft') back();
+  else if (event.key.toLowerCase() === 'h') document.body.classList.toggle('record');
+  else if (Number(event.key) >= 1 && Number(event.key) <= SCENES.length) show(Number(event.key) - 1, 0);
+});
+if (query.has('record')) document.body.classList.add('record');
+render();
+</script>
+</body>
+</html>

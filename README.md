@@ -155,6 +155,7 @@
 145. (미실습) [vLLM prefix cache 원리와 3D 시뮬레이션 (block hash chain·eviction·KVCacheManager 대조)](./computer_science/ai/vllm-prefix-cache/) (26.12.22)
 146. (미실습) [서빙 관점의 LoRA (동기·원리·multi-LoRA·vLLM 연동, 3D 시뮬레이션)](./computer_science/ai/lora-serving/) (26.12.22)
 147. (미실습) [AI 모델이 추가됐을 때 검증하는 방법 (성능·안전 비교, 우리만의 데이터셋 관리)](./computer_science/ai/ai-model-validation/) (26.12.25)
+148. [영구 자격증명을 단기 토큰으로 바꾸기 (OAuth·OIDC·STS·GitHub App·SigV4)](./security/short-lived-credentials/) (26.12.30)
 
 ## 직접 만든 제품
 

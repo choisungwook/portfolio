@@ -1,0 +1,24 @@
+# 레포의 .github/workflows/에 복사해 쓰는 예시. 이 저장소에서는 실행하지 않는다.
+# ID token 전체를 출력하지 않고 신뢰 정책에 필요한 claim만 보여 준다.
+name: oidc-claims
+
+on: workflow_dispatch
+
+permissions:
+  id-token: write
+
+jobs:
+  show-claims:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print claims without the token
+        run: |
+          curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" \
+            | python3 -c '
+          import base64, json, sys
+          payload = json.load(sys.stdin)["value"].split(".")[1]
+          claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+          for name in ("iss", "aud", "sub", "iat", "exp"):
+              print(name, "=", claims[name])
+          '

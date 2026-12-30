@@ -1,0 +1,25 @@
+# 레포의 .github/workflows/에 복사해 쓰는 예시. 이 저장소에서는 실행하지 않는다.
+# shop-chart는 App이 설치된 다른 비공개 레포의 자리 표시 이름이다.
+name: github-app-cross-repo
+
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  read-other-repo:
+    runs-on: ubuntu-latest
+    steps:
+      - id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: shop-chart
+          permission-contents: read
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/shop-chart
+          token: ${{ steps.app-token.outputs.token }}
