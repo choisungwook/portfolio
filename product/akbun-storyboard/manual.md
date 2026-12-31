@@ -118,6 +118,10 @@ Windows에서 SmartScreen 경고가 나오면 "추가 정보"를 누르고 "실�
 
 영상 전체의 핵심 메시지와 시청자는 메뉴의 About this video에 적는다. AI는 씬을 쓸 때 이 내용을 먼저 읽는다. 쇼츠처럼 세로로 만들 영상은 같은 곳의 Frame을 Vertical 9:16으로 바꾼다. Play 화면이 세로가 되고, 영상 생성 목록과 업로드 글도 세로 영상에 맞춰 나온다.
 
+![가로로 계획해 양옆이 잘린 경우와 처음부터 세로로 계획한 경우](./images/vertical-board-why.jpg)
+
+![Frame을 Vertical 9:16으로 바꾼 화면과 세로 재생 화면](./images/vertical-board.jpg)
+
 ## 씬 자세히 적기
 
 카드를 고르고 Details를 누르거나 Enter를 누른다.

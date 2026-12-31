@@ -75,6 +75,10 @@
 
 긴 영상에서 고친 곳만 확인하려면 앞뒤에 마커를 두고 Render 창의 Section에서 그 구간을 고른다. 마커 사이 구간이 목록에 나온다. 구간만 출력한 파일은 확인용이라 YouTube 업로드 버튼이 나오지 않는다.
 
+![전체를 다시 출력하는 경우와 고친 구간만 출력하는 경우](./docs/images/section-render-why.jpg)
+
+![Render 창의 Section에서 마커 사이 5초 구간을 고른 화면](./docs/images/section-render.jpg)
+
 - 중요한 편집 전에는 Save As…로 작업 전 복사본 보관
 - Source Monitor의 원본 재생만으로 최종 영상 확인을 대신하지 않음
 - FHD·4K는 긴 변 길이. 세로 프로젝트 비율은 유지
