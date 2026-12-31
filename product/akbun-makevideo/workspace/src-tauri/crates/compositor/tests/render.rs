@@ -13,8 +13,8 @@
 
 use makevideo_compositor::{pipeline, Compositor};
 use makevideo_render::{
-    ffmpeg, Asset, AssetKind, Clip, Project, ProjectSettings, Rate, Track, TrackKind,
-    FORMAT_VERSION,
+    ffmpeg, Asset, AssetKind, Clip, FrameRange, Project, ProjectSettings, Rate, Track, TrackKind,
+    Transition, FORMAT_VERSION,
 };
 use std::process::Command;
 use std::sync::atomic::AtomicBool;
@@ -195,6 +195,14 @@ fn near(got: (u8, u8, u8), want: (u8, u8, u8)) -> bool {
 }
 
 fn render(project: &Project, output: &str) -> Result<(), String> {
+    render_section(project, output, None)
+}
+
+fn render_section(
+    project: &Project,
+    output: &str,
+    section: Option<FrameRange>,
+) -> Result<(), String> {
     let compositor = Compositor::new();
     let slot = Arc::new(Mutex::new(None));
     let cancelled = Arc::new(AtomicBool::new(false));
@@ -207,6 +215,7 @@ fn render(project: &Project, output: &str) -> Result<(), String> {
             output,
             preset: ffmpeg::Preset::FHD,
             accel: None,
+            section,
         },
         &slot,
         &cancelled,
@@ -517,4 +526,81 @@ fn the_stopped_preview_frame_carries_the_colour_correction_too() {
     let index = ((height / 2 * width + width / 4) * 4) as usize;
     let (r, g, b) = (frame[index] as i32, frame[index + 1] as i32, frame[index + 2] as i32);
     assert!((r - g).abs() < 24 && (g - b).abs() < 24, "red should be grey: {r} {g} {b}");
+}
+
+/// A section has to be the frames the full render has there. This one starts
+/// inside a dissolve, which a copy of the project cut down to it would lose.
+#[test]
+fn a_section_starts_half_way_through_a_dissolve() {
+    let red = make_video("wide-red.mp4", "red", 320, 180, 4.0, true);
+    let blue = make_video("wide-blue.mp4", "blue", 320, 180, 4.0, true);
+    let project = Project {
+        bins: Default::default(),
+        timelines: Default::default(),
+        version: FORMAT_VERSION,
+        settings: ProjectSettings {
+            width: CANVAS_W,
+            height: CANVAS_H,
+            rate: Rate::fps(30),
+        },
+        assets: vec![
+            asset("red", &red, 320, 180, true),
+            asset("blue", &blue, 320, 180, true),
+        ],
+        tracks: vec![track(
+            "V1",
+            TrackKind::Video,
+            vec![clip("c1", "red", 0, 40), clip("c2", "blue", 40, 60)],
+        )],
+        transitions: vec![Transition {
+            id: "t1".into(),
+            track_id: "V1".into(),
+            from_clip_id: "c1".into(),
+            to_clip_id: "c2".into(),
+            duration: 20,
+            kind: Default::default(),
+        }],
+        markers: Vec::new(),
+    };
+    let path = |name: &str| temp_dir().join(name).to_string_lossy().to_string();
+    let (whole, output) = (path("section-whole.mp4"), path("section.mp4"));
+    render(&project, &whole).expect("the whole should render");
+    render_section(&project, &output, Some(FrameRange { start: 30, end: 75 }))
+        .expect("the section should render");
+
+    let (out_w, out_h) = output_size();
+    let mut mixed = false;
+    // Frames 30, 36, .. 60 of the timeline: before, inside and after it.
+    for step in 0..6 {
+        let at = step as f32 * 0.2;
+        let want = pixel_at(&whole, 1.0 + at, out_w / 2, out_h / 2);
+        let got = pixel_at(&output, at, out_w / 2, out_h / 2);
+        let close = |a: u8, b: u8| (a as i32 - b as i32).abs() <= 8;
+        assert!(
+            close(got.0, want.0) && close(got.2, want.2),
+            "{at}s into the section: got {got:?}, the full render has {want:?}"
+        );
+        mixed |= got.0 > 40 && got.2 > 40;
+    }
+    assert!(mixed, "the section should pass through the dissolve");
+
+    // The filter graph route writes the same frames and the same length.
+    let graph = temp_dir().join("section-graph.mp4").to_string_lossy().to_string();
+    let section = Some(FrameRange { start: 30, end: 75 });
+    let args =
+        ffmpeg::build_section_args(&project, &graph, ffmpeg::Preset::FHD, None, &[], section)
+            .unwrap();
+    let ran = Command::new(ffmpeg_path()).args(&args).output().expect("ffmpeg");
+    assert!(ran.status.success(), "{}", String::from_utf8_lossy(&ran.stderr));
+
+    for file in [&output, &graph] {
+        let probe = Command::new(std::env::var("FFPROBE").unwrap_or_else(|_| "ffprobe".into()))
+            .args(["-v", "error", "-count_frames", "-show_entries"])
+            .args(["stream=codec_type,nb_read_frames,duration", "-of", "csv=p=0", file])
+            .output()
+            .expect("ffprobe");
+        let text = String::from_utf8_lossy(&probe.stdout);
+        assert!(text.contains("video,1.500000,45"), "{file}: {text}");
+        assert!(text.contains("audio,1.50"), "{file}: {text}");
+    }
 }

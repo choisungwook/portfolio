@@ -18,7 +18,7 @@
 use crate::source::{Buffering, FfmpegReaders, FrameSource, Supply};
 use crate::{Compositor, Placement as Draw, Source};
 use makevideo_render::accel::Acceleration;
-use makevideo_render::{ffmpeg, layout, Project, RationalTime};
+use makevideo_render::{ffmpeg, layout, FrameRange, Project, RationalTime};
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::process::{Child, Command, Stdio};
@@ -126,6 +126,9 @@ pub struct Options<'a> {
     pub output: &'a str,
     pub preset: ffmpeg::Preset,
     pub accel: Option<&'a Acceleration>,
+    /// Write only these frames. They are drawn from the whole project, so each
+    /// one is the frame the full render has there.
+    pub section: Option<FrameRange>,
 }
 
 /// Runs the whole render. Blocks, so it is called from the render thread.
@@ -147,15 +150,21 @@ where
     let rate = project.rate();
     // The progress bar is the only thing here that still speaks milliseconds,
     // because that is what a progress bar is for.
-    let total_ms = project.duration().to_millis().max(0) as u64;
     let (width, height) = ffmpeg::output_size(&project.settings, options.preset);
     let frames = layout::frame_count(project);
     if frames == 0 {
         return Err("the timeline is empty, there is nothing to render".into());
     }
+    let section = options.section.unwrap_or(FrameRange { start: 0, end: frames });
+    let total_ms = layout::frame_time(section.end - section.start, rate).to_millis().max(0) as u64;
 
-    let encoder_args =
-        ffmpeg::encoder_args(project, options.output, options.preset, options.accel)?;
+    let encoder_args = ffmpeg::encoder_args(
+        project,
+        options.output,
+        options.preset,
+        options.accel,
+        options.section,
+    )?;
     let mut encoder = Command::new(options.ffmpeg)
         .args(&encoder_args)
         .stdin(Stdio::piped())
@@ -192,6 +201,9 @@ where
             options.accel.and_then(|a| a.hwaccel.as_deref()),
         )),
     );
+    if section.start > 0 {
+        source.seek_exact(section.start);
+    }
 
     let mut failure = None;
     'render: loop {
@@ -224,9 +236,13 @@ where
             failure = Some(format!("the encoder stopped taking frames: {error}"));
             break;
         }
-        if frame.frame % 10 == 0 || frame.frame + 1 == frames {
-            let position = layout::frame_time(frame.frame, rate).to_millis().max(0) as u64;
-            on_progress(position.min(total_ms), total_ms);
+        let last = frame.frame + 1 >= section.end;
+        if frame.frame % 10 == 0 || last {
+            let done = layout::frame_time(frame.frame - section.start, rate);
+            on_progress((done.to_millis().max(0) as u64).min(total_ms), total_ms);
+        }
+        if last {
+            break;
         }
     }
 

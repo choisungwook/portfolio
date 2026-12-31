@@ -22,6 +22,7 @@ pub mod tools;
 pub mod workspace;
 
 pub use makevideo_edit::{
+    FrameRange,
     asset_id, Asset, AssetKind, BlendMode, Clip, ClipPicture, Crop, Easing, GradientStop, Keyframe,
     KeyframeTrack, Paint, PaintPoint, Project, ProjectSettings, Shadow, ShapeKind, Stroke,
     TextAlign, TextBackground, TextStyle, Track, TrackKind, Transition, TransitionKind,

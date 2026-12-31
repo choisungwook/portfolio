@@ -670,7 +670,7 @@ fn a_decoder_uses_the_hardware_when_there_is_some() {
 
 #[test]
 fn the_encoder_takes_the_picture_from_the_pipe_and_the_sound_from_the_files() {
-    let args = encoder_args(&one_video_project(), "/out.mp4", Preset::FHD, None).unwrap();
+    let args = encoder_args(&one_video_project(), "/out.mp4", Preset::FHD, None, None).unwrap();
     let text = joined(&args);
     assert!(
         text.contains("-f rawvideo -pix_fmt rgba -s 1920x1080 -r 30 -i pipe:0"),
@@ -695,7 +695,7 @@ fn the_encoder_takes_the_picture_from_the_pipe_and_the_sound_from_the_files() {
 fn a_silent_project_encodes_video_only_from_the_pipe() {
     let mut project = one_video_project();
     project.assets[0].has_audio = false;
-    let args = encoder_args(&project, "/out.mp4", Preset::FHD, None).unwrap();
+    let args = encoder_args(&project, "/out.mp4", Preset::FHD, None, None).unwrap();
     let text = joined(&args);
     assert!(text.contains("-map 0:v"), "{text}");
     assert!(!text.contains("[aout]"), "{text}");
@@ -708,7 +708,7 @@ fn both_paths_encode_with_the_same_settings() {
     // The route the picture takes must not change what it is encoded as.
     let project = one_video_project();
     let graph = joined(&build_args(&project, "/o.mp4", Preset::FHD, None, &[]).unwrap());
-    let piped = joined(&encoder_args(&project, "/o.mp4", Preset::FHD, None).unwrap());
+    let piped = joined(&encoder_args(&project, "/o.mp4", Preset::FHD, None, None).unwrap());
     for setting in [
         "-c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p -r 30",
         "-c:a aac -b:a 192k -ar 48000",
@@ -723,7 +723,7 @@ fn both_paths_encode_with_the_same_settings() {
 fn the_piped_encoder_uses_the_hardware_encoder_too() {
     let hardware = videotoolbox();
     let args =
-        encoder_args(&one_video_project(), "/o.mp4", Preset::FHD, Some(&hardware)).unwrap();
+        encoder_args(&one_video_project(), "/o.mp4", Preset::FHD, Some(&hardware), None).unwrap();
     let text = joined(&args);
     assert!(text.contains("-c:v h264_videotoolbox -b:v 7465k"), "{text}");
     // The decode hint belongs on the decoders, not on a pipe of raw frames.
@@ -742,7 +742,7 @@ fn an_empty_timeline_has_nothing_to_encode_either() {
         transitions: Vec::new(),
         markers: Vec::new(),
     };
-    assert!(encoder_args(&project, "/o.mp4", Preset::FHD, None).is_err());
+    assert!(encoder_args(&project, "/o.mp4", Preset::FHD, None, None).is_err());
 }
 
 #[test]
@@ -993,4 +993,21 @@ fn the_loudness_gain_multiplies_the_fader_in_the_render() {
     project.tracks[0].clips[0].gain = 1.0;
     let filter = filter_of(&build_args(&project, "/out.mp4", Preset::FHD, None, &[]).unwrap());
     assert!(filter.contains("volume='0.500000'"), "{filter}");
+}
+
+#[test]
+fn a_section_is_cut_from_the_end_of_the_whole_graph() {
+    let project = one_video_project();
+    let section = Some(FrameRange { start: 60, end: 90 });
+    let whole = filter_of(&build_args(&project, "/o.mp4", Preset::FHD, None, &[]).unwrap());
+    let args = build_section_args(&project, "/o.mp4", Preset::FHD, None, &[], section).unwrap();
+    let cut = filter_of(&args);
+    let video = "trim=start_frame=60:end_frame=90,setpts=PTS-STARTPTS,";
+    let audio = ",apad,atrim=start_sample=96000:end_sample=144000,asetpts=PTS-STARTPTS";
+    assert!(cut.contains(video) && cut.contains(audio), "{cut}");
+    assert_eq!(cut.replace(video, "").replace(audio, ""), whole);
+    assert!(joined(&args).contains("-t 1.000000"), "{args:?}");
+
+    let piped = encoder_args(&project, "/o.mp4", Preset::FHD, None, section).unwrap();
+    assert!(joined(&piped).contains(audio) && joined(&piped).contains("-t 1.000000"));
 }

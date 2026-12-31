@@ -1641,34 +1641,15 @@ fn the_correction_is_the_identity_at_zero_and_keeps_grey_grey() {
 }
 
 #[test]
-fn an_excerpt_is_the_section_moved_to_zero_and_leaves_the_edit_alone() {
+fn a_section_stays_inside_the_timeline() {
     let mut document = document();
     add_linked(&mut document, 0);
-    let video = video_track(&document);
-    document
-        .apply(Command::SetTrackFlags {
-            track_id: video,
-            muted: None,
-            hidden: None,
-            locked: Some(true),
-            name: None,
-        })
-        .unwrap();
-    let before = document.project().clone();
-    let section = |start, end| before.excerpt(FrameRange { start, end });
-
-    // A locked track is cut like any other: nothing is edited here.
-    let part = section(90, 150).unwrap();
-    assert_eq!(part.duration_frames(), 60);
-    for track in &part.tracks[..2] {
-        assert_eq!(track.clips.len(), 1);
-        assert_eq!(track.clips[0].start, 0);
-        assert_eq!((track.clips[0].in_point, track.clips[0].out_point), (90, 150));
-    }
-    assert_eq!(document.project(), &before);
-
-    let total = before.duration_frames();
-    assert_eq!(section(0, total + 50).unwrap().duration_frames(), total);
+    let project = document.project();
+    let total = project.duration_frames();
+    let section = |start, end| project.section(FrameRange { start, end });
+    assert_eq!(section(90, 150).unwrap(), FrameRange { start: 90, end: 150 });
+    assert_eq!(section(0, total + 50).unwrap().end, total);
     assert!(section(total, total + 10).is_err());
     assert!(section(20, 20).is_err());
+    assert!(section(-1, 20).is_err());
 }

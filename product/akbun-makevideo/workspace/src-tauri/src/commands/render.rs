@@ -281,16 +281,15 @@ pub(crate) fn render_snapshot(
     crate::ai_edit::ensure_editable(&ai_runtime)?;
     let path = output.path().to_owned();
     let job = state.render_slot.begin(&path)?;
-    let (mut project, started_at) = snapshot;
+    let (project, started_at) = snapshot;
     if makevideo_render::job::overwrites_source(&project, &path) {
         return Err("That file is media this project uses. Choose another name.".into());
     }
     let partial = range.is_some();
-    if let Some(range) = range {
-        project = project.excerpt(range)?;
-    }
+    let section = range.map(|range| project.section(range)).transpose()?;
     // Only the progress bar wants this; every decision below is in frames.
-    let total_ms = project.duration().to_millis().max(0) as u64;
+    let length = section.map_or(project.duration_frames(), |s| s.end - s.start);
+    let total_ms = RationalTime::new(length, project.rate()).to_millis().max(0) as u64;
     let settings = state.settings.lock().unwrap().clone();
     let program = find_tool(&app, "ffmpeg", &settings.ffmpeg_dir).ok_or_else(|| {
         "ffmpeg was not found. Install it with `brew install ffmpeg`, or point Settings at the \
@@ -340,7 +339,7 @@ pub(crate) fn render_snapshot(
     let built = (|| -> Result<(), String> {
         if let Some(gpu) = gpu.as_ref() {
             // Validated now so a broken project fails before the sheet opens.
-            ffmpeg::encoder_args(&project, &path, preset, chosen.as_ref())?;
+            ffmpeg::encoder_args(&project, &path, preset, chosen.as_ref(), section)?;
             routes.push(Route::Composited {
                 label: format!("{} compositor, {accel_label} encoder", gpu.adapter()),
                 accel: chosen.clone(),
@@ -348,13 +347,20 @@ pub(crate) fn render_snapshot(
         } else if let Some(hardware) = chosen.as_ref() {
             routes.push(Route::Graph {
                 label: format!("ffmpeg filter graph, {accel_label} encoder"),
-                args: ffmpeg::build_args(&project, &path, preset, Some(hardware), &visuals)?,
+                args: ffmpeg::build_section_args(
+                    &project,
+                    &path,
+                    preset,
+                    Some(hardware),
+                    &visuals,
+                    section,
+                )?,
             });
         }
         // A filter graph only accepts static visual rasters. Do not turn a
         // failed dynamic render into a successful export with frozen paint.
         if !dynamic_paint {
-            let plain = ffmpeg::build_args(&project, &path, preset, None, &visuals)?;
+            let plain = ffmpeg::build_section_args(&project, &path, preset, None, &visuals, section)?;
             routes.push(Route::Graph {
                 label: "ffmpeg filter graph, CPU encoder".into(),
                 args: plain,
@@ -414,6 +420,7 @@ pub(crate) fn render_snapshot(
                             output: &path,
                             preset,
                             accel: accel.as_ref(),
+                            section,
                         },
                         &shared,
                         &cancelled,
