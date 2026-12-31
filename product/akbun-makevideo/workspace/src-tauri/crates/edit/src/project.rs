@@ -227,6 +227,34 @@ impl Project {
         self.markers.iter().find(|marker| marker.id == marker_id)
     }
 
+    /// A copy holding only these frames, moved to start at zero: what a render
+    /// of one section reads. It goes through the same removal the timeline
+    /// uses, so cuts, fades and keyframes at the edges follow one set of rules.
+    /// Locks guard the edit, not a copy of it, so they are dropped first.
+    pub fn excerpt(&self, range: crate::FrameRange) -> Result<Project, String> {
+        let total = self.duration_frames();
+        if range.start < 0 || range.end <= range.start || range.start >= total {
+            return Err(format!(
+                "choose a section inside the timeline, which is {total} frames long"
+            ));
+        }
+        let mut copy = self.clone();
+        for track in &mut copy.tracks {
+            track.locked = false;
+        }
+        let mut document = crate::Document::opened(copy);
+        let ranges = [(0, range.start), (range.end, total)]
+            .into_iter()
+            .filter(|(start, end)| end > start)
+            .map(|(start, end)| crate::FrameRange { start, end })
+            .collect();
+        document.apply(crate::Command::RemoveRanges { ranges })?;
+        if document.project().duration_frames() == 0 {
+            return Err("there is nothing on the timeline in that section".into());
+        }
+        Ok(document.project().clone())
+    }
+
     pub fn duration(&self) -> RationalTime {
         RationalTime::new(self.duration_frames(), self.rate())
     }

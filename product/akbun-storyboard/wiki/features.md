@@ -15,7 +15,7 @@ What a user can see and act on, by the name this wiki uses for it. Use these nam
 | Storyboard button | `#btn-project` | Title, scene count and length. Opens the menu |
 | Storyboard menu | `#menu` | Other storyboards, new, open and save `.zip`, About this video, exports, import, Connect AI, Storage, delete |
 | Comments button | `#btn-comments` | Open comment count; opens the comments panel |
-| Play | `#btn-play`, `#player` | Plays from the selected scene: picture, keyframe framing, captions, narration as subtitles, one track segment per scene |
+| Play | `#btn-play`, `#player` | Plays from the selected scene in the frame set in About this video (16:9 or 9:16): picture, keyframe framing, captions, narration as subtitles, one track segment per scene |
 | Page bar | `#pages` | Along the bottom edge. Switches between Storyboard and Sheets; the page is remembered |
 | Sheets page | `#sheets` | Covers the board. The list of sheets on the left, the open sheet on the right |
 | Sheet list | `#sheet-list` | Characters, Props, Places, Effects, each with a button to add one. Shows the first picture, status, and pictures drawn out of all |

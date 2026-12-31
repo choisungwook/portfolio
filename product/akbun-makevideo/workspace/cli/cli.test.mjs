@@ -51,6 +51,8 @@ test('paths are resolved against the shell and export forwards preset and qualit
   assert.equal(editor.calls[1].args.paths[0], path.resolve('clip.mov'));
   await run(['export', 'out.mp4', '--preset', '4k', '--quality', 'high'], editor.call);
   assert.deepEqual(editor.calls.at(-1).args, { stateToken: 't', path: path.resolve('out.mp4'), preset: '4k', quality: 'high' });
+  await run(['export', 'out.mp4', '--from', '30', '--to', '90'], editor.call);
+  assert.deepEqual(editor.calls.at(-1).args.range, { start: 30, end: 90 });
 });
 
 test('apply reads an edits file, and sample writes JPEG frames', async () => {

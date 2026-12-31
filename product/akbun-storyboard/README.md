@@ -7,7 +7,7 @@ A desktop storyboard for videos that a person and AI agents edit together. Scene
 - An endless board that pans and zooms. Scenes, notes and reference pictures go wherever you put them. One line shows the play order, which does not change when a card moves
 - Little to read at a time. From far away only pictures, numbers and section names remain; everything beyond the picture and two lines of text stays in a panel until you ask for it
 - Edit words where they are, drop or paste pictures onto a scene, drop a scene on the line between two others to reorder, undo with Cmd+Z
-- Play the board as a rough cut: each scene for its length, with narration as subtitles and keyframe zooms
+- Play the board as a rough cut, wide or vertical: each scene for its length, with narration as subtitles and keyframe zooms
 - Comments on a scene, a spot in its picture, or the whole board. Agents treat open comments as requests, resolve them and reply. Approved scenes are left alone
 - Sheets for characters, props, places and effects: fixed words and reference pictures that keep every scene looking the same, with the pictures still missing in plain sight
 - Timed keyframes inside a scene (image, framing, caption, sound cue), music over a range of scenes, and sound effects

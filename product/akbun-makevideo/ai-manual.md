@@ -68,7 +68,7 @@
 | sample_asset | assetId, startMs, endMs | 이미지 콘텐츠와 원본 시각 |
 | get_library | 없음 | 저장된 디자인 템플릿·분석 관찰 조회 |
 | save_project | stateToken, path | .akbunvideo 저장 |
-| export_video | stateToken, path, preset: hd, fhd 또는 4k, quality: high, medium 또는 low(생략 시 medium) | 새 영상 출력 시작 |
+| export_video | stateToken, path, preset: hd, fhd 또는 4k, quality: high, medium 또는 low(생략 시 medium), range: {start, end} 프레임(생략 시 전체, end 제외) | 새 영상 출력 시작 |
 | render_status | 없음 | running과 result |
 | cancel_render | 없음 | 진행 중 출력 취소 요청 |
 
@@ -166,7 +166,9 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 - 저장된 파일도 되돌릴 때는 목적 경로를 확인해 save_project 별도 실행
 - 복구 대상은 프로젝트 상태. 삭제된 원본 미디어·이미 출력한 MP4·앱 설정·디자인 라이브러리는 제외
 - export_video에는 기존 파일이 없는 새 경로 사용
+- 일부만 고친 뒤의 확인은 range로 바뀐 구간만 출력. 구간 경계에 걸친 전환 효과는 빠지고, 구간 끝에 clip이 없는 부분은 길이에 들어가지 않음. 최종 파일은 range 없이 출력
 - render_status의 running=false와 result.ok=true 확인
+- result.partial=true이면 구간만 출력한 파일이므로 완성본으로 보고하지 않음
 - result.edited=true이면 출력 도중 편집이 달라진 상태. 출력 파일이 현재 타임라인과 같다고 보고하지 않음
 - 코드·렌더 성공과 실제 시청 확인을 구분해서 보고
 

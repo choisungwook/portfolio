@@ -24,6 +24,8 @@ pub(crate) struct RenderDone {
     /// during a render or quietly let somebody believe the output matches what
     /// is on screen.
     edited: bool,
+    /// Only a section was asked for, so the file is a check and not the video.
+    partial: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -238,6 +240,7 @@ pub fn start_render(
     preset: String,
     quality: Option<String>,
     revision: u64,
+    range: Option<FrameRange>,
 ) -> Result<(), String> {
     let preset = parse_preset(&preset, quality.as_deref())?;
     let snapshot = {
@@ -248,7 +251,7 @@ pub fn start_render(
         (document.project().clone(), document.revision())
     };
     let output = reserve_output(&app, path)?;
-    render_snapshot(app, state, ai_runtime, output, preset, snapshot)
+    render_snapshot(app, state, ai_runtime, output, preset, snapshot, range)
 }
 
 /// The render request as the page and the MCP bridge send it: a resolution
@@ -273,11 +276,19 @@ pub(crate) fn render_snapshot(
     output: makevideo_render::job::OutputReservation,
     preset: ffmpeg::Preset,
     snapshot: (Project, u64),
+    range: Option<FrameRange>,
 ) -> Result<(), String> {
     crate::ai_edit::ensure_editable(&ai_runtime)?;
     let path = output.path().to_owned();
     let job = state.render_slot.begin(&path)?;
-    let (project, started_at) = snapshot;
+    let (mut project, started_at) = snapshot;
+    if makevideo_render::job::overwrites_source(&project, &path) {
+        return Err("That file is media this project uses. Choose another name.".into());
+    }
+    let partial = range.is_some();
+    if let Some(range) = range {
+        project = project.excerpt(range)?;
+    }
     // Only the progress bar wants this; every decision below is in frames.
     let total_ms = project.duration().to_millis().max(0) as u64;
     let settings = state.settings.lock().unwrap().clone();
@@ -448,6 +459,7 @@ pub(crate) fn render_snapshot(
                 fell_back: fell_back && ok,
                 accelerator: if ok { used } else { String::new() },
                 edited: ok && document.lock().unwrap().revision() != started_at,
+                partial,
             },
         );
     });

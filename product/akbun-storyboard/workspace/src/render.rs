@@ -57,7 +57,7 @@ fn markdown(store: &Store, p: &Value) -> String {
         p["id"], arr("scenes").len(), mmss(p["total_dur"].as_f64().unwrap_or(0.0))
     );
     o.push_str("## Plan\n\n");
-    for (label, k) in [("Status", "status"), ("Genre", "genre"), ("Core message", "message"), ("Audience", "audience"), ("Intent", "intent"), ("Source summary", "source_summary"), ("Answer scene", "answer_scene"), ("Motion style", "motion_style")] {
+    for (label, k) in [("Status", "status"), ("Frame", "aspect"), ("Genre", "genre"), ("Core message", "message"), ("Audience", "audience"), ("Intent", "intent"), ("Source summary", "source_summary"), ("Answer scene", "answer_scene"), ("Motion style", "motion_style")] {
         line(&mut o, label, &p[k]);
     }
     if p["reaction"].is_object() {
@@ -216,6 +216,7 @@ fn video(store: &Store, p: &Value) -> String {
     let mut o = String::new();
     let _ = writeln!(o, "# {} — video generation list\n", s(&p["title"]));
     let _ = writeln!(o, "{} scenes, {}. One clip per scene, as long as the scene. Name each clip by its scene number so the edit can be laid out in order.\n", scenes.len(), mmss(p["total_dur"].as_f64().unwrap_or(0.0)));
+    line(&mut o, "Frame for every clip", &p["aspect"]);
     line(&mut o, "Style for every clip", &p["motion_style"]);
     let no_prompt = numbers(&|sc| s(&sc["ai_prompt"]).is_empty());
     if !no_prompt.is_empty() {
@@ -283,6 +284,9 @@ fn chapters(p: &Value) -> std::result::Result<String, String> {
     Ok(starts.iter().map(|(start, title)| format!("{} {title}", chapter_time(*start, hours))).collect::<Vec<_>>().join("\n"))
 }
 
+/// YouTube shows a vertical video as a Short up to this many seconds.
+const SHORT_SECONDS: f64 = 180.0;
+
 /// The text a YouTube upload asks for: a title and a description that ends
 /// in chapters. The description block is ready to paste as it is.
 fn youtube(p: &Value) -> String {
@@ -291,7 +295,10 @@ fn youtube(p: &Value) -> String {
     let title: String = s(&p["title"]).replace(['<', '>'], "");
     let _ = writeln!(o, "## Title\n\n```text\n{}\n```\n", title.chars().take(100).collect::<String>());
     let mut description = s(&p["message"]).replace(['<', '>'], "");
-    let listed = chapters(p);
+    let total = p["total_dur"].as_f64().unwrap_or(0.0);
+    let vertical = p["aspect"] == "9:16";
+    let short = vertical && total <= SHORT_SECONDS;
+    let listed = if short { Err("a Short has no chapter list".into()) } else { chapters(p) };
     if let Ok(text) = &listed {
         if !description.is_empty() {
             description.push_str("\n\n");
@@ -299,7 +306,12 @@ fn youtube(p: &Value) -> String {
         description.push_str(text);
     }
     let _ = writeln!(o, "## Description\n\n```text\n{description}\n```");
-    if let Err(why) = listed {
+    if short {
+        let _ = writeln!(o, "\nVertical and {}, so YouTube makes this a Short. Chapters are left out. The link to the full video is the Related video field in YouTube Studio, which appears after processing.", mmss(total));
+    } else if vertical {
+        let _ = writeln!(o, "\nVertical but {}, which is over 3 minutes: YouTube does not make this a Short. Cut {} seconds to make it one.", mmss(total), (total - SHORT_SECONDS).ceil());
+    }
+    if let (Err(why), false) = (listed, short) {
         let _ = writeln!(o, "\nChapters are left out: {why}. YouTube shows chapters only with three or more, each at least 10 seconds.");
     }
     o
@@ -354,6 +366,15 @@ mod tests {
         assert!(!text.contains("0:00 Hook") && text.contains("Chapters are left out: \"Wrap up\" is shorter than 10 seconds"), "{text}");
         s.update(&SCENE, &json!({"id": ids[3], "dur": 10, "part": "body"})).unwrap();
         assert!(super::render(&s, pid, "youtube").unwrap().contains("fewer than three parts"));
+        // Vertical: a Short up to three minutes, an ordinary video past that.
+        s.update(&PROJECT, &json!({"id": pid, "aspect": "9:16"})).unwrap();
+        s.update(&SCENE, &json!({"id": ids[3], "part": "end", "dur": 133})).unwrap();
+        let text = super::render(&s, pid, "youtube").unwrap();
+        assert!(text.contains("makes this a Short") && !text.contains("0:00 Hook") && !text.contains("fewer than"), "{text}");
+        s.update(&SCENE, &json!({"id": ids[3], "dur": 133.5})).unwrap();
+        let text = super::render(&s, pid, "youtube").unwrap();
+        assert!(text.contains("Cut 1 seconds") && text.contains("0:00 Hook"), "{text}");
+        assert!(super::render(&s, pid, "video").unwrap().contains("**Frame for every clip**: 9:16"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

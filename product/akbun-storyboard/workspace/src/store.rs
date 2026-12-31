@@ -42,6 +42,7 @@ pub const PROJECT: Entity = Entity {
         ("answer_scene", Int, "Scene number where the hook's promise is shown"),
         ("reaction", Json, "{scene, text}: the element that makes viewers respond"),
         ("status", Text, "draft | ready | recording | editing | published"),
+        ("aspect", Text, "Shape of the picture: 16:9, or 9:16 for a vertical video such as a YouTube Short"),
     ],
 };
 
@@ -284,10 +285,11 @@ impl Store {
         conn.execute_batch("PRAGMA foreign_keys=ON;")?;
         conn.execute_batch(SCHEMA)?;
         // CREATE TABLE IF NOT EXISTS leaves existing tables alone, so later columns are added here.
-        for (table, col) in [("comments", "x"), ("comments", "y"), ("scenes", "x"), ("scenes", "y"), ("ideas", "x"), ("ideas", "y"), ("ideas", "w")] {
+        let aspect = "TEXT NOT NULL DEFAULT '16:9' CONSTRAINT aspect_is_16_9_or_9_16 CHECK(aspect IN ('16:9','9:16'))";
+        for (table, col, decl) in [("comments", "x", "REAL"), ("comments", "y", "REAL"), ("scenes", "x", "REAL"), ("scenes", "y", "REAL"), ("ideas", "x", "REAL"), ("ideas", "y", "REAL"), ("ideas", "w", "REAL"), ("projects", "aspect", aspect)] {
             let known: bool = conn.query_row("SELECT COUNT(*)>0 FROM pragma_table_info(?1) WHERE name=?2", [table, col], |r| r.get(0))?;
             if !known {
-                conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {col} REAL;"))?;
+                conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {col} {decl};"))?;
             }
         }
         // Check the current duration and image owner in the same write as the edit.
@@ -815,7 +817,7 @@ impl Store {
             sheets.push(json!({"id": s["id"], "type": s["type"], "name": s["name"], "status": s["status"], "look": s["look"], "avoid": s["avoid"],
                 "references": refs, "missing": missing}));
         }
-        let mut out = json!({"project": {"id": project["id"], "title": project["title"], "motion_style": project["motion_style"], "production": project["production"]}, "sheets": sheets});
+        let mut out = json!({"project": {"id": project["id"], "title": project["title"], "aspect": project["aspect"], "motion_style": project["motion_style"], "production": project["production"]}, "sheets": sheets});
         let keys = ["id", "number", "dur", "shot", "move", "description", "intent", "narration", "overlay", "sketch", "ai_prompt", "status", "media_id", "keyframes"];
         out["scene"] = Value::Object(keys.iter().map(|k| (k.to_string(), sc[*k].clone())).collect());
         Ok(out)
@@ -966,6 +968,9 @@ impl Store {
         if !t["answer_scene"].is_null() {
             d.insert("answer_cut".into(), t["answer_scene"].clone());
         }
+        if t["aspect"] == "9:16" {
+            d.insert("aspect".into(), t["aspect"].clone());
+        }
         if t["reaction"].is_object() {
             d.insert("reaction".into(), json!({"cut": t["reaction"]["scene"], "text": t["reaction"]["text"]}));
         }
@@ -1035,7 +1040,8 @@ impl Store {
             .any(|s| s["keyframes"].as_array().is_some_and(|k| !k.is_empty()));
         // The lowest version that can hold everything, so an older app opens what it can and refuses what it would drop.
         let sheets = t["sheets"].as_array().is_some_and(|s| !s.is_empty());
-        t["format"] = json!(if sheets { "akbun-storyboard/3" } else if timed { "akbun-storyboard/2" } else { "akbun-storyboard/1" });
+        let vertical = t["aspect"] == "9:16";
+        t["format"] = json!(if vertical { "akbun-storyboard/4" } else if sheets { "akbun-storyboard/3" } else if timed { "akbun-storyboard/2" } else { "akbun-storyboard/1" });
         out.insert(0, ("project.json".into(), serde_json::to_vec_pretty(&t)?));
         Ok(out)
     }
@@ -1096,7 +1102,7 @@ impl Store {
     fn project_unbundle(&self, json: &[u8], media_file: impl Fn(&str) -> Result<Vec<u8>>) -> Result<Value> {
         let t: Value = serde_json::from_slice(json).context("project.json is not valid JSON")?;
         let version = t["format"].as_str().and_then(|f| f.strip_prefix("akbun-storyboard/"));
-        if !matches!(version, Some("1" | "2" | "3")) {
+        if !matches!(version, Some("1" | "2" | "3" | "4")) {
             if version.is_some() {
                 bail!("this project was saved by a newer akbun-storyboard; update the app to open it");
             }
@@ -1471,7 +1477,7 @@ mod tests {
         assert_eq!(std::fs::read(&image).unwrap(), b"\x89PNG");
         fresh.delete(&PROJECT, copy).unwrap();
         assert!(!image.exists());
-        let newer = json!({"format": "akbun-storyboard/4"}).to_string();
+        let newer = json!({"format": "akbun-storyboard/5"}).to_string();
         assert!(s.project_unbundle(newer.as_bytes(), |_| Ok(vec![])).unwrap_err().to_string().contains("newer"));
 
         // The last use decides.
@@ -1655,6 +1661,14 @@ mod tests {
         assert_eq!(t["comments"][0]["scene_id"], t["scenes"][0]["id"]);
         assert_eq!(t["music"][0]["type"], "sfx");
         assert_eq!(t["media_bytes"], 5);
+        // A vertical board stays vertical, and an app that would flatten it refuses the file.
+        assert_eq!(t["aspect"], "16:9");
+        assert!(s.update(&PROJECT, &json!({"id": n, "aspect": "4:3"})).is_err());
+        s.update(&PROJECT, &json!({"id": n, "aspect": "9:16"})).unwrap();
+        let (_, saved) = s.project_bundle(n).unwrap().remove(0);
+        assert_eq!(serde_json::from_slice::<Value>(&saved).unwrap()["format"], "akbun-storyboard/4");
+        let v = s.project_load_zip(&s.project_zip(n).unwrap()).unwrap()["id"].as_i64().unwrap();
+        assert_eq!(s.project_tree(v).unwrap()["aspect"], "9:16");
         let z = s.project_zip(pid).unwrap();
         let zi = s.project_load_zip(&z).unwrap()["id"].as_i64().unwrap();
         let zt = s.project_tree(zi).unwrap();

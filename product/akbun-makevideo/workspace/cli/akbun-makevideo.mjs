@@ -41,7 +41,7 @@ Edit
 Media and render
   sample <assetId> --start <ms> --end <ms> [--out dir]   Save JPEG frames
   library                        Saved templates and B-roll notes
-  export <out.mp4> [--preset 480p|hd|fhd|4k] [--quality high|medium|low] [--wait]
+  export <out.mp4> [--preset 480p|hd|fhd|4k] [--quality high|medium|low] [--from <frame>] [--to <frame>] [--wait]
   render-status | cancel-render
 
 Options
@@ -60,6 +60,8 @@ const OPTIONS = {
   start: { type: 'string' },
   end: { type: 'string' },
   out: { type: 'string' },
+  from: { type: 'string' },
+  to: { type: 'string' },
   preset: { type: 'string', default: 'fhd' },
   quality: { type: 'string', default: 'medium' },
   wait: { type: 'boolean' },
@@ -193,7 +195,12 @@ export async function run(argv, call = request) {
     case 'library': return call('get_library');
     case 'export': {
       const output = absolute(need(rest[0], 'an output file'));
-      const started = await edit('export_video', { path: output, preset: o.preset, quality: o.quality });
+      const args = { path: output, preset: o.preset, quality: o.quality };
+      if (o.from !== undefined || o.to !== undefined) {
+        const end = o.to === undefined ? (await call('get_status')).durationFrames : integer(o.to, '--to');
+        args.range = { start: integer(o.from || '0', '--from'), end };
+      }
+      const started = await edit('export_video', args);
       return o.wait ? waitForRender(call, output) : started;
     }
     case 'render-status': return call('render_status');

@@ -105,6 +105,7 @@ Render timeline에서 세션 이름, 프로젝트 경로와 리비전, 타임라
 - 자막은 subtitle 트랙의 text visual item으로 생성·편집. 음성 전사는 앱의 기존 Captions 기능이나 별도 전사 결과 활용
 - sample_asset은 최대 60초 구간의 8개 표본 이미지 제공. 전체 움직임·음성 분석을 의미하지 않음
 - export_video는 기존 파일을 덮어쓰지 않으므로 새 파일명 지정
+- export_video에 range: {start, end} 프레임을 주면 그 구간만 출력. 긴 영상에서 고친 곳만 확인할 때 사용
 - 앱의 일반 수동 편집이 끼어들면 오래된 stateToken 거절
 
 ## 프롬프트 예시

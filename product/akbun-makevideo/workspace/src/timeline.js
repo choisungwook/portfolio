@@ -485,6 +485,18 @@ function waveformBucketRange(clip, rate, bucketsPerSecond) {
   };
 }
 
+/** The stretches of the edit between one marker and the next, start and end of
+ *  the timeline included. Empty when no marker divides the timeline, because
+ *  the one stretch left is the whole of it. */
+function markerSections(project) {
+  const total = projectDurationFrames(project);
+  const inside = (project.markers || []).filter((marker) => marker.frame > 0 && marker.frame < total);
+  const name = (frame) => ((project.markers || []).find((marker) => marker.frame === frame && marker.name) || {}).name || '';
+  const edges = [...new Set([0, ...inside.map((marker) => marker.frame), total])].sort((a, b) => a - b);
+  if (edges.length < 3) return [];
+  return edges.slice(0, -1).map((start, index) => ({ start, end: edges[index + 1], name: name(start) }));
+}
+
 /** h:mm:ss:ff. The frames field is what makes a two frame trim visible, which
  *  a fraction of a second never was. */
 function formatTimecode(frames, rate) {
@@ -602,6 +614,7 @@ const exported = {
   pxToFrames,
   laneIndexAtY,
   waveformBucketRange,
+  markerSections,
   formatTimecode,
   formatRulerLabel,
   tickStepFrames,

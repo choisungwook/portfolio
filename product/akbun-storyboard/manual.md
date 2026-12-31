@@ -116,7 +116,7 @@ Windows에서 SmartScreen 경고가 나오면 "추가 정보"를 누르고 "실�
 
 영상을 몇 구간으로 나누고 싶으면 씬의 Details에서 Section에 이름을 적는다. 구간의 첫 씬 위에 그 이름이 보이고, 보드에서 바로 눌러 고칠 수 있다. 두 씬 사이로 옮긴 씬은 양쪽이 같은 구간이면 그 구간을 따라간다.
 
-영상 전체의 핵심 메시지와 시청자는 메뉴의 About this video에 적는다. AI는 씬을 쓸 때 이 내용을 먼저 읽는다.
+영상 전체의 핵심 메시지와 시청자는 메뉴의 About this video에 적는다. AI는 씬을 쓸 때 이 내용을 먼저 읽는다. 쇼츠처럼 세로로 만들 영상은 같은 곳의 Frame을 Vertical 9:16으로 바꾼다. Play 화면이 세로가 되고, 영상 생성 목록과 업로드 글도 세로 영상에 맞춰 나온다.
 
 ## 씬 자세히 적기
 
@@ -249,7 +249,7 @@ Play를 누르면 고른 씬부터 각 씬의 길이대로 그림이 넘어간�
 | Export and import > Narration script | 시각과 내레이션만. 너무 빠른 씬에는 `fast`가 붙는다. 녹음할 때 쓴다 |
 | Export and import > Shot list (CSV) | 씬마다 한 줄. 스프레드시트로 촬영 순서를 짤 때 쓴다 |
 | Export and import > Video generation list | 씬마다 길이, 프롬프트, 첫 프레임 그림, 시트의 고정 외형. 영상 생성 모델에 넘길 때 쓴다. 프롬프트나 첫 프레임이 없는 씬은 맨 위에 나온다 |
-| Export and import > YouTube upload text | 업로드할 때 붙여 넣을 제목과 설명. 파트가 셋 이상이고 모두 10초 이상이면 설명 끝에 챕터가 붙는다 |
+| Export and import > YouTube upload text | 업로드할 때 붙여 넣을 제목과 설명. 파트가 셋 이상이고 모두 10초 이상이면 설명 끝에 챕터가 붙는다. 세로 영상은 3분 안이면 쇼츠라서 챕터를 빼고, 3분을 넘으면 몇 초를 줄여야 하는지 적는다 |
 | Export and import > storyboard.json with sketches | akbun-youtube-storyboard 스킬 형식으로 내보낸다 |
 | Export and import > Import storyboard.json | 스킬이 만든 파일과 옆의 `sketches/cut_NN.png`를 새 보드로 가져온다 |
 

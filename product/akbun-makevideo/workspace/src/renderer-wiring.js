@@ -739,6 +739,7 @@
       });
       el('rs-preset').addEventListener('change', fillRenderSummary);
       el('rs-quality').addEventListener('change', fillRenderSummary);
+      el('rs-range').addEventListener('change', fillRenderSummary);
       el('rs-start').addEventListener('click', () => {
         const preset = el('rs-preset').value;
         const quality = el('rs-quality').value;
