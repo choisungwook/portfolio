@@ -854,6 +854,7 @@ function projectPanel() {
   if (p.reaction?.text) more.push(el('label', { class: 'f' }, `Reaction${p.reaction.scene ? ` (scene ${p.reaction.scene})` : ''}`, el('textarea', { rows: 2, value: p.reaction.text, oninput: (e) => saveLater(op, p, 'reaction', { ...p.reaction, text: e.target.value }) })));
   return [head('About this video'),
     el('div', { class: 'stack' }, field('Title', p, op, 'title'), field('Message', p, op, 'message', 'textarea', { placeholder: 'The one thing viewers should take away' }), field('Audience', p, op, 'audience'),
+      field('Frame', p, op, 'aspect', 'select', { options: [['16:9', 'Wide 16:9'], ['9:16', 'Vertical 9:16 (Shorts)']] }),
       field('Status', p, op, 'status', 'select', { options: ['draft', 'ready', 'recording', 'editing', 'published'].map((x) => [x, x[0].toUpperCase() + x.slice(1)]) })),
     more.length > 0 && group('p-more', 'Production notes', String(more.length), more)];
 }
@@ -1095,6 +1096,7 @@ function play() {
   const list = scenes(), total = S.p.total_dur;
   if (!total) return;
   const box = $('#player');
+  box.style.setProperty('--ratio', S.p.aspect === '9:16' ? 9 / 16 : 16 / 9);
   const img = el('img', { alt: '' }), only = el('div', { class: 'words-only' }), cap = el('div', { class: 'cap' }), speech = el('div', { class: 'speech' }), time = el('span', {});
   const toggle = btn('Pause', () => { show.on = !show.on; toggle.textContent = show.on ? 'Pause' : 'Play'; if (show.on && show.t >= total) show.t = 0; });
   const track = list.map((s) => { const b = el('button', { title: `Scene ${s.number}`, 'aria-label': `Go to scene ${s.number}`, onclick: () => { show.t = s.start; } }); b.style.flex = `${s.dur} 1 0`; return b; });

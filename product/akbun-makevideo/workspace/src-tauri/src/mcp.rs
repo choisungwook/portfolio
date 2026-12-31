@@ -147,6 +147,7 @@ fn dispatch(app: &AppHandle, request: Value) -> Result<Value, String> {
         "export_video" => {
             let path = file(args)?;
             let preset = commands::parse_preset(text(args, "preset")?, args["quality"].as_str())?;
+            let range = serde_json::from_value(args["range"].clone()).map_err(|e| format!("Bad range: {e}"))?;
             let output = commands::reserve_output(app, path.to_string_lossy().into())?;
             if path.try_exists().map_err(|e| e.to_string())? || path.is_symlink() {
                 return Err("Choose a new export path; existing files are not overwritten.".into());
@@ -163,6 +164,7 @@ fn dispatch(app: &AppHandle, request: Value) -> Result<Value, String> {
                 output,
                 preset,
                 snapshot,
+                range,
             )?;
             Ok(
                 json!({"started":true,"path":path,"next":"Poll render_status until result.ok is true."}),

@@ -1639,3 +1639,17 @@ fn the_correction_is_the_identity_at_zero_and_keeps_grey_grey() {
     let [r, g, b] = strong.grade([0.5, 0.5, 0.5]);
     assert!((r - 0.5).abs() < 1e-6 && (g - 0.5).abs() < 1e-6 && (b - 0.5).abs() < 1e-6);
 }
+
+#[test]
+fn a_section_stays_inside_the_timeline() {
+    let mut document = document();
+    add_linked(&mut document, 0);
+    let project = document.project();
+    let total = project.duration_frames();
+    let section = |start, end| project.section(FrameRange { start, end });
+    assert_eq!(section(90, 150).unwrap(), FrameRange { start: 90, end: 150 });
+    assert_eq!(section(0, total + 50).unwrap().end, total);
+    assert!(section(total, total + 10).is_err());
+    assert!(section(20, 20).is_err());
+    assert!(section(-1, 20).is_err());
+}

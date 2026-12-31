@@ -36,6 +36,19 @@ impl OutputReservation {
     }
 }
 
+/// Whether writing to `output` would replace a file the project still reads.
+/// ffmpeg truncates its output before it finishes reading the inputs, so that
+/// render fails and takes the footage with it.
+pub fn overwrites_source(project: &crate::Project, output: &str) -> bool {
+    let Ok(output) = Path::new(output).canonicalize() else {
+        return false; // nothing there to overwrite
+    };
+    project
+        .assets
+        .iter()
+        .any(|asset| Path::new(&asset.path).canonicalize().is_ok_and(|path| path == output))
+}
+
 #[derive(Clone, Default)]
 pub struct RenderSlot(Arc<Mutex<Option<String>>>);
 
@@ -98,5 +111,19 @@ mod tests {
         };
         assert!(prepare().is_err());
         assert!(slot.begin("retry.mp4").is_ok());
+    }
+
+    #[test]
+    fn a_render_may_not_replace_its_own_footage() {
+        let dir = std::env::temp_dir().join(format!("render-source-test-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("clip.mp4");
+        fs::write(&source, b"footage").unwrap();
+        let mut project = crate::Project::new(crate::ProjectSettings::default());
+        let asset = serde_json::json!({ "id": "a1", "path": source, "kind": "video" });
+        project.assets.push(serde_json::from_value(asset).unwrap());
+        assert!(overwrites_source(&project, &dir.join(".").join("clip.mp4").display().to_string()));
+        assert!(!overwrites_source(&project, &dir.join("new.mp4").display().to_string()));
+        fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -19,6 +19,8 @@ there is a test asserting they are identical.
 -t <total> -movflags +faststart -progress pipe:1 -nostats <output>
 ```
 
+A section render draws the whole project and writes part of it, so keyframes, fades and dissolves at its edges are the ones the full render has there. The composited route seeks the frame source to the first frame and stops at the last; the graph route adds `trim` before `[vout]`. Both cut the finished mix with `atrim`, padded first so a section after the last sound is silent. The graph route and the sound still decode everything before the section. `job::overwrites_source` refuses an output that is one of the project's own media files, because ffmpeg truncates its output while still reading the inputs.
+
 `<rate>` is the ratio, not a decimal: `30000/1001` for 29.97, which ffmpeg takes anywhere a frame rate is wanted. `<in>`, `<len>`, `<total>` and the times in the graph are seconds with six decimal places, computed from a frame count with integer arithmetic. That conversion is the only rounding in the whole render, and it is four orders of magnitude below a frame.
 
 One input per clip rather than per asset. That costs an extra decoder when the same file is used twice, and buys input level seeking (`-ss` before `-i`, so ffmpeg skips to the in point instead of decoding everything before it) and a uniform way to give a still a length.

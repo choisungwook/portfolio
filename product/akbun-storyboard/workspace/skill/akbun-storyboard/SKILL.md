@@ -24,7 +24,7 @@ akbun-storyboard comment_add '{"project_id":1,"scene_id":12,"author":"codex","bo
 
 | Entity | Key fields | Notes |
 |---|---|---|
-| project | title, message, audience, intent, genre, status, production, motion_style | `project_get` returns the whole tree |
+| project | title, message, audience, intent, genre, status, aspect, production, motion_style | `project_get` returns the whole tree. `aspect` is `16:9` or `9:16` (vertical) |
 | part | key, title | Ordered. Scenes refer to a part by `key`. The board shows the title above the first scene of each part |
 | scene | part, dur, shot, move, source, description, narration, voice, sketch, beats, record, ai_prompt, media_id, status | Ordered. `number` and `start` (seconds) are computed. Status: todo, sketched, changes (person wants a redo), approved (keep as is), recorded, done. The card shows only the picture, `description` and `narration` in full, so keep both short: one idea each |
 | keyframe | scene_id, at, visual, prompt, caption, sfx, x, y, zoom, easing, media_id | One instant inside a scene. `project_get` includes each scene's `keyframes` in time order |
@@ -110,6 +110,16 @@ To go back to automatic rows, call `board_arrange project_id=<p>` without `items
 5. `project_render id=<p> format=narration` and fix every scene marked fast.
 6. `board_show project_id=<p>`, then leave one project comment summarising what you drafted and what the person should decide.
 
+### Plan a Short
+
+A Short is a vertical video of at most 3 minutes.
+
+1. Make it its own project with `aspect=9:16`. When it comes from a longer video, read that board with `project_render` first and say in `intent` which question the Short answers and what it leaves for the full video.
+2. Draft few, longer scenes. Cut a scene rather than shorten every scene to fit. `project_render format=youtube` says whether the length still makes it a Short.
+3. Wide footage goes in whole, across the full width, with bars above and below. Put the title in the upper bar and the caption in the lower one, so neither covers the picture. Write "wide footage, bars above and below" in `description`; do not plan a crop unless the person asks.
+4. `overlay` is one short sentence. When the same words belong to several scenes, repeat them exactly so the editor lays them as one caption.
+5. End with a scene that points to the full video. The link itself is set in YouTube Studio, not in the video.
+
 ### Edit a timed shot
 
 1. Find the scene by content in `project_get`. Use its id with `keyframe_list scene_id=3`. Times are seconds relative to that scene, including both ends. Convert an absolute cue by subtracting the scene start. For frame-accurate work divide the local frame number by the project's frame rate.
@@ -139,7 +149,7 @@ To go back to automatic rows, call `board_arrange project_id=<p>` without `items
 
 ### Export, back up, move
 
-- Whole board as a document: `project_render id=<p>` (Markdown), `format=narration` (script to record), `format=csv` (shot list), `format=video` (per scene: seconds, `ai_prompt`, first frame path and the fixed looks, with scenes missing a prompt or a first frame listed first; read it before generating clips and fill the gaps with `scene_update`), `format=youtube` (title and description with chapters from the parts). Add `path=/abs/file` to write a file.
+- Whole board as a document: `project_render id=<p>` (Markdown), `format=narration` (script to record), `format=csv` (shot list), `format=video` (per scene: seconds, `ai_prompt`, first frame path and the fixed looks, with scenes missing a prompt or a first frame listed first; read it before generating clips and fill the gaps with `scene_update`), `format=youtube` (title and description with chapters from the parts, or for a vertical board whether its length makes it a Short). Add `path=/abs/file` to write a file.
 - Backup with images: `project_save id=<p> path=/abs/backup.zip`; reopen with `project_load path=/abs/backup.zip` (it becomes a new project).
 - Storyboard skills: `project_import path=/abs/<dir>/storyboard.json` reads a skill output and its `sketches/cut_NN.png`; `project_export id=<p> path=/abs/<dir>/storyboard.json` writes it back so the skills can rebuild their pptx.
 

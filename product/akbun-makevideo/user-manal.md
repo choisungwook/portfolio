@@ -29,7 +29,7 @@
 | 마커 | 편집 위치 표시와 탐색 | Marker |
 | YouTube 업로드 | 브라우저 로그인으로 채널 연결, 여러 채널 중 선택과 기본 채널, 제목·설명·챕터·공개 범위, 진행률 ([설정 방법](./docs/04-youtube-upload.md)) | Render → Upload to YouTube… |
 | 재생 보조 | 프록시·파형, 그래픽 장치와 미리보기 품질 설정 | Settings → Proxy Media / Preview & Tools |
-| 영상 출력 | HD·FHD·4K와 High·Medium·Low 품질의 MP4, 진행 표시·취소, 지원 장치의 하드웨어 인코딩 | Render |
+| 영상 출력 | HD·FHD·4K와 High·Medium·Low 품질의 MP4, 마커 사이 구간만 출력, 세로·정사각 영상의 쇼츠 길이(3분) 확인, 진행 표시·취소, 지원 장치의 하드웨어 인코딩 | Render |
 | 복구 | 일반 Undo/Redo, MCP 작업의 영속 복구 지점 | Edit 또는 MCP |
 | 앱 관리 | 테마·단축키·도구 설정, 업데이트 확인 | Settings |
 
@@ -37,6 +37,7 @@
 - `.akbunvideo`는 편집 정보와 원본 파일 경로 저장. 미디어 자체를 포함하는 패키지 아님
 - 원본 파일을 이동·삭제하면 미리보기와 렌더에 영향
 - 프록시는 재생용이며 출력은 원본 미디어 사용
+- 프로젝트가 쓰는 원본 파일 이름으로는 출력할 수 없음. 다른 이름 선택
 
 ## 시작 준비
 
@@ -71,6 +72,12 @@
 8. Project → Save로 프로젝트 저장
 9. Render → Render…(Cmd+E)에서 해상도와 품질 선택 후 새 MP4 경로 지정
 10. 완료 메시지와 출력 파일 재생 확인
+
+긴 영상에서 고친 곳만 확인하려면 앞뒤에 마커를 두고 Render 창의 Section에서 그 구간을 고른다. 마커 사이 구간이 목록에 나온다. 구간만 출력한 파일은 확인용이라 YouTube 업로드 버튼이 나오지 않는다.
+
+![전체를 다시 출력하는 경우와 고친 구간만 출력하는 경우](./docs/images/section-render-why.jpg)
+
+![Render 창의 Section에서 마커 사이 5초 구간을 고른 화면](./docs/images/section-render.jpg)
 
 - 중요한 편집 전에는 Save As…로 작업 전 복사본 보관
 - Source Monitor의 원본 재생만으로 최종 영상 확인을 대신하지 않음

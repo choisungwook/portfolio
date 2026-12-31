@@ -50,6 +50,7 @@ akbun-makevideo save ~/Documents/akbun-makevideo/trip/project.akbunvideo
 akbun-makevideo export ~/Movies/trip.mp4 --preset fhd --quality high --wait
 ```
 
+- 고친 구간만 확인할 때는 --from 900 --to 1200처럼 타임라인 프레임을 지정. --to 프레임은 제외하고, 한쪽을 생략하면 타임라인의 처음이나 끝까지 출력
 - --wait 없이 시작만 하고 akbun-makevideo render-status로 확인 가능
 - 출력 실패 시 종료 코드 1
 
@@ -71,7 +72,7 @@ akbun-makevideo export ~/Movies/trip.mp4 --preset fhd --quality high --wait
 | checkpoints / checkpoint / restore | 복구 지점 목록·생성·복원 |
 | sample ASSET_ID --start --end [--out] | 구간의 JPEG 프레임 저장 |
 | library | 저장된 디자인 템플릿과 B-roll 메모 |
-| export / render-status / cancel-render | 출력 시작·상태·취소 |
+| export / render-status / cancel-render | 출력 시작(구간은 --from, --to 프레임)·상태·취소 |
 
 ## 종료 코드
 

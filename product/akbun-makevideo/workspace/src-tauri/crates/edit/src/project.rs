@@ -227,6 +227,18 @@ impl Project {
         self.markers.iter().find(|marker| marker.id == marker_id)
     }
 
+    /// The frames a render of one section writes: inside the timeline, end
+    /// exclusive, with an end past the last frame pulled back to it.
+    pub fn section(&self, range: crate::FrameRange) -> Result<crate::FrameRange, String> {
+        let total = self.duration_frames();
+        if range.start < 0 || range.end <= range.start || range.start >= total {
+            return Err(format!(
+                "choose a section inside the timeline, which is {total} frames long"
+            ));
+        }
+        Ok(crate::FrameRange { end: range.end.min(total), ..range })
+    }
+
     pub fn duration(&self) -> RationalTime {
         RationalTime::new(self.duration_frames(), self.rate())
     }

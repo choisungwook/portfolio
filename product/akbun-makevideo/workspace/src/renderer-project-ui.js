@@ -91,6 +91,12 @@ function toggleSnap() {
     let reviewedDocument;
     let reviewedPath;
     const history = [];
+    let sections = [];
+    // YouTube shows a square or vertical video as a Short up to this length.
+    const SHORT_SECONDS = 180;
+
+    /** The section picked in the sheet, or null for the whole timeline. */
+    const renderRange = () => sections[Number(el('rs-range').value || NaN)] || null;
 
     function fillRenderSheet() {
       reviewedDocument = state.doc;
@@ -111,6 +117,13 @@ function toggleSnap() {
         item.textContent = text;
         return item;
       }));
+      sections = L.markerSections(state.project);
+      const ranges = el('rs-range');
+      ranges.options.length = 1; // Whole timeline stays
+      sections.forEach(({ start, end, name }, index) => ranges.add(new Option(
+        `${L.formatTimecode(start, rate())} – ${L.formatTimecode(end, rate())}${name ? ` · ${name}` : ''}`, String(index))));
+      ranges.disabled = !sections.length;
+      ranges.title = sections.length ? '' : 'Add markers (M) to render the part between two of them';
       el('rs-start').disabled = state.rendering || L.projectDurationFrames(state.project) <= 0;
       el('rs-preset').value = RENDER_LONG_EDGE[state.settings.renderPreset] ? state.settings.renderPreset : 'fhd';
       el('rs-quality').value = ['high', 'medium', 'low'].includes(state.settings.renderQuality)
@@ -123,12 +136,15 @@ function toggleSnap() {
       const { width, height } = renderSize(el('rs-preset').value);
       const hardware =
         state.settings.renderAcceleration !== 'cpu' && state.boot && state.boot.acceleration && state.boot.acceleration.available;
-      const frames = L.projectDurationFrames(state.project);
+      const range = renderRange();
+      const frames = range ? range.end - range.start : L.projectDurationFrames(state.project);
+      const short = height < width ? '' : frames / T.rateToNumber(rate()) <= SHORT_SECONDS
+        ? ' · fits YouTube Shorts' : ' · over 3 minutes, so not a YouTube Short';
       el('rs-upscale').hidden = width <= state.project.settings.width && height <= state.project.settings.height;
       el('rs-summary').textContent =
         `${width} × ${height} · ${T.rateLabel(rate())} fps · ` +
         `H.264 + AAC 192k · ${hardware ? hardware.label : 'CPU (libx264)'} · ` +
-        `${L.formatTimecode(frames, rate())} long`;
+        `${L.formatTimecode(frames, rate())} long${short}`;
     }
 
     async function startRender(preset, quality = 'medium') {
@@ -149,8 +165,10 @@ function toggleSnap() {
       // holding the edit and what came out of it.
       const reviewed = reviewedDocument;
       const source = reviewedPath;
+      const range = renderRange();
       const dir = projectDir();
-      const file = `${projectName().toLowerCase().replace(/\s+/g, '-')}-${preset}-${quality}.mp4`;
+      const part = range ? `-${range.start}-${range.end}` : '';
+      const file = `${projectName().toLowerCase().replace(/\s+/g, '-')}-${preset}-${quality}${part}.mp4`;
       const output = await window.api.pickRenderOutput(dir ? `${dir}/${file}` : file);
       if (!output) return;
       if (state.doc !== reviewed || state.path !== source) {
@@ -178,7 +196,7 @@ function toggleSnap() {
         // No project goes with the request. Rust takes its own copy of the
         // document and remembers which revision it took, so an edit made while
         // this runs cannot half reach the file being written.
-        await window.api.startRender(output, preset, quality, reviewed.revision);
+        await window.api.startRender(output, preset, quality, reviewed.revision, range && { start: range.start, end: range.end });
       } catch (error) {
         reportError(error, 'render:start');
         state.rendering = false;
@@ -214,10 +232,11 @@ function toggleSnap() {
       state.rendering = false;
       dom.renderCancel.hidden = true;
       dom.renderClose.hidden = false;
-      // The file that just came out is the one an upload would send.
-      el('render-upload').hidden = !payload.ok;
+      // The file that just came out is the one an upload would send, and a
+      // section rendered to check it is not the video.
+      el('render-upload').hidden = !payload.ok || payload.partial;
       if (payload.ok) {
-        state.lastRender = payload.path;
+        if (!payload.partial) state.lastRender = payload.path;
         dom.renderBar.style.width = '100%';
         dom.renderTitle.textContent = 'Render finished';
         const how = payload.fellBack

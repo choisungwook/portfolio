@@ -11,7 +11,7 @@
 
 use crate::accel::Acceleration;
 use crate::layout;
-use crate::{AssetKind, Clip, Crop, Flip, Project, ProjectSettings, Rate, RationalTime, TrackKind};
+use crate::{AssetKind, Clip, Crop, Flip, FrameRange, Project, ProjectSettings, Rate, RationalTime, TrackKind};
 
 /// Everything is resampled to this on the way in, so a sample count means the
 /// same thing in every chain.
@@ -147,6 +147,22 @@ pub fn build_args(
     accel: Option<&Acceleration>,
     visuals: &[VisualInput],
 ) -> Result<Vec<String>, String> {
+    build_section_args(project, output, preset, accel, visuals, None)
+}
+
+/// [`build_args`] writing only `section`. The graph is the whole timeline's and
+/// the section is cut from its end, so keyframes, fades and dissolves at the
+/// edge are what the full render has there.
+// ponytail: everything before the section is still decoded; seek the inputs if
+// checking the end of a long timeline this way gets slow.
+pub fn build_section_args(
+    project: &Project,
+    output: &str,
+    preset: Preset,
+    accel: Option<&Acceleration>,
+    visuals: &[VisualInput],
+    section: Option<FrameRange>,
+) -> Result<Vec<String>, String> {
     let rate = project.rate();
     let duration = project.duration();
     if duration.value() == 0 {
@@ -275,7 +291,10 @@ pub fn build_args(
         ));
         last_video = format!("ovg{offset}");
     }
-    chains.push(format!("[{last_video}]format=yuv420p[vout]"));
+    let cut = section.map_or(String::new(), |s| {
+        format!("trim=start_frame={}:end_frame={},setpts=PTS-STARTPTS,", s.start, s.end)
+    });
+    chains.push(format!("[{last_video}]{cut}format=yuv420p[vout]"));
 
     let mut audio_labels: Vec<String> = Vec::new();
     for (index, item) in items.iter().enumerate() {
@@ -287,7 +306,7 @@ pub fn build_args(
     }
     let has_audio = !audio_labels.is_empty();
     if has_audio {
-        chains.push(mix_chain(&audio_labels));
+        chains.push(mix_chain(&audio_labels, section, rate));
     }
 
     args.extend(["-filter_complex".into(), chains.join(";")]);
@@ -302,7 +321,7 @@ pub fn build_args(
     args.extend([
         // The base already ends at the right time; this bounds the audio too.
         "-t".into(),
-        total,
+        section.map_or(total, |s| secs(RationalTime::new(s.end - s.start, rate))),
         "-movflags".into(),
         "+faststart".into(),
         // The progress block is the only thing the app reads from stdout.
@@ -442,9 +461,19 @@ fn with_gain_placement(item: &layout::AudioPlacement, rate: Rate) -> String {
 
 /// normalize=0 keeps a single clip at its own level instead of dividing it by
 /// the number of inputs.
-fn mix_chain(labels: &[String]) -> String {
+fn mix_chain(labels: &[String], section: Option<FrameRange>, rate: Rate) -> String {
+    // Padded first, so a section after the last sound is silent, not a stream
+    // with nothing in it.
+    let cut = section.map_or(String::new(), |s| {
+        let at = |frame| RationalTime::new(frame, rate).to_samples(AUDIO_HZ);
+        format!(
+            ",apad,atrim=start_sample={}:end_sample={},asetpts=PTS-STARTPTS",
+            at(s.start),
+            at(s.end)
+        )
+    });
     format!(
-        "{}amix=inputs={}:normalize=0:dropout_transition=0[aout]",
+        "{}amix=inputs={}:normalize=0:dropout_transition=0{cut}[aout]",
         labels.concat(),
         labels.len()
     )
@@ -753,7 +782,7 @@ pub fn mix_reference_args(project: &Project, output: &str) -> Option<Vec<String>
         chains.push(audio_chain(item, index, rate));
         labels.push(format!("[a{index}]"));
     }
-    chains.push(mix_chain(&labels));
+    chains.push(mix_chain(&labels, None, rate));
 
     args.extend(["-filter_complex".into(), chains.join(";")]);
     args.extend(["-map".into(), "[aout]".into()]);
@@ -804,7 +833,7 @@ pub fn analysis_audio_args(project: &Project, output: &str) -> Option<Vec<String
         chains.push(audio_chain(item, index, rate));
         labels.push(format!("[a{index}]"));
     }
-    chains.push(mix_chain(&labels));
+    chains.push(mix_chain(&labels, None, rate));
     args.extend(["-filter_complex".into(), chains.join(";")]);
     args.extend(["-map".into(), "[aout]".into()]);
     args.extend([
@@ -863,6 +892,7 @@ pub fn encoder_args(
     output: &str,
     preset: Preset,
     accel: Option<&Acceleration>,
+    section: Option<FrameRange>,
 ) -> Result<Vec<String>, String> {
     let rate = project.rate();
     let duration = project.duration();
@@ -870,7 +900,7 @@ pub fn encoder_args(
         return Err("the timeline is empty, there is nothing to render".into());
     }
     let (width, height) = output_size(&project.settings, preset);
-    let total = secs(duration);
+    let total = secs(section.map_or(duration, |s| RationalTime::new(s.end - s.start, rate)));
 
     let mut args: Vec<String> = vec![
         "-hide_banner".into(),
@@ -913,11 +943,7 @@ pub fn encoder_args(
             chains.push(audio_placement_chain(item, input, rate));
             labels.push(format!("[a{input}]"));
         }
-        chains.push(format!(
-            "{}amix=inputs={}:normalize=0:dropout_transition=0[aout]",
-            labels.concat(),
-            labels.len()
-        ));
+        chains.push(mix_chain(&labels, section, rate));
         args.extend(["-filter_complex".into(), chains.join(";")]);
     }
 

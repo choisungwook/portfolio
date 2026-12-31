@@ -18,7 +18,7 @@ use makevideo_compositor::{Backend, Compositor};
 // Aliased because this file also spawns processes, and two things called
 // Command in one file is one too many.
 use makevideo_edit::{
-    Command as Edit, Document, DocumentState, ProjectSettings, TextStyle, TrackKind, VisualContent,
+    Command as Edit, Document, DocumentState, FrameRange, ProjectSettings, TextStyle, TrackKind, VisualContent,
     VisualTransform,
 };
 use makevideo_present::fallback::{choose, Choice};
