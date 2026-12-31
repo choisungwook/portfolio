@@ -289,7 +289,9 @@ pub(crate) fn render_snapshot(
     let section = range.map(|range| project.section(range)).transpose()?;
     // Only the progress bar wants this; every decision below is in frames.
     let length = section.map_or(project.duration_frames(), |s| s.end - s.start);
-    let total_ms = RationalTime::new(length, project.rate()).to_millis().max(0) as u64;
+    let total_ms = makevideo_render::RationalTime::new(length, project.rate())
+        .to_millis()
+        .max(0) as u64;
     let settings = state.settings.lock().unwrap().clone();
     let program = find_tool(&app, "ffmpeg", &settings.ffmpeg_dir).ok_or_else(|| {
         "ffmpeg was not found. Install it with `brew install ffmpeg`, or point Settings at the \
@@ -360,7 +362,8 @@ pub(crate) fn render_snapshot(
         // A filter graph only accepts static visual rasters. Do not turn a
         // failed dynamic render into a successful export with frozen paint.
         if !dynamic_paint {
-            let plain = ffmpeg::build_section_args(&project, &path, preset, None, &visuals, section)?;
+            let plain =
+                ffmpeg::build_section_args(&project, &path, preset, None, &visuals, section)?;
             routes.push(Route::Graph {
                 label: "ffmpeg filter graph, CPU encoder".into(),
                 args: plain,
