@@ -22,7 +22,7 @@
 | PIP·B-roll | 원본 영상 오버레이, 크롭·테두리·둥근 모서리·오디오 설정 | Source Monitor → PIP 아이콘, Inspector |
 | 전환 | 맞닿은 클립 사이 디졸브, 클립 시작의 페이드 인과 끝의 페이드 아웃 | 타임라인의 클립 경계, Inspector |
 | 자막 | SRT 가져오기·내보내기, 목록에서 한꺼번에 문구·시각 수정, 스타일·음영 편집 | 타임라인 도구의 Tracks and subtitles 메뉴, Captions, Inspector |
-| 다른 편집기로 보내기 | 열린 타임라인을 FCPXML로, 자막을 SRT로 저장. DaVinci Resolve의 File → Import → Timeline에서 연다 | Deliver → Timeline for DaVinci Resolve… |
+| 다른 편집기로 보내기 | 열린 타임라인을 FCPXML로, 자막을 SRT로 저장. DaVinci Resolve의 File → Import → Timeline에서 열고, 자막 SRT는 Media Pool에 넣어 타임라인 맨 앞에 놓는다 | Deliver → Timeline for DaVinci Resolve… |
 | 마커 | 편집 위치 표시와 탐색 | Marker |
 | YouTube 업로드 | 브라우저 로그인으로 채널 연결, 여러 채널 중 선택과 기본 채널, 제목·설명·챕터·공개 범위, 진행률 ([설정 방법](./docs/04-youtube-upload.md)) | Deliver → Upload a video to YouTube… |
 | 재생 보조 | 프록시·파형, 그래픽 장치와 미리보기 품질 설정 | Settings → Proxy Media / Preview & Tools |

@@ -1,8 +1,10 @@
 //! The open timeline as FCPXML, the exchange format other editors import.
 //!
 //! Every time is a fraction of a second in the file, so a clip keeps its exact
-//! place whatever rate its source runs at. Each track becomes one storyline on
-//! its own lane. What the format has no word for is left out and named in
+//! place whatever rate its source runs at. Each track becomes one lane of
+//! separate clips over an empty base; only clips joined by a dissolve share a
+//! storyline, because a storyline holding gaps is imported as one sealed
+//! compound clip. What the format has no word for is left out and named in
 //! `left_out`, so nobody finds a missing effect by watching the result.
 
 use crate::layout;
@@ -87,7 +89,11 @@ struct Writer<'a> {
     titles: usize,
 }
 
-/// One thing in a storyline: where it is, how long it lasts, and its element.
+/// Stands for the lane and offset of an element until its lane is known. It is
+/// the first attribute, so no text of the user's can come before it.
+const PLACE: &str = "{place}";
+
+/// One thing on a lane: where it is, how long it lasts, and its element.
 struct Element {
     start: i64,
     duration: i64,
@@ -188,20 +194,26 @@ impl Writer<'_> {
                 self.left_out("blend modes");
             }
         }
-        let xml = self.media(asset, clip.start, duration, local, sound, enabled, &body);
+        let xml = self.media(asset, duration, local, sound, enabled, &body);
         Element { start: clip.start, duration, xml }
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn media(&self, asset: &Asset, start: i64, duration: i64, local: (i64, i64), sound: bool, enabled: bool, body: &str) -> String {
-        let (tag, which) = match (asset.kind, sound) {
-            (AssetKind::Image, _) => ("video", ""),
-            (_, true) => ("asset-clip", " srcEnable=\"audio\" audioRole=\"dialogue\""),
-            (_, false) => ("asset-clip", " srcEnable=\"video\""),
+    fn media(&self, asset: &Asset, duration: i64, local: (i64, i64), sound: bool, enabled: bool, body: &str) -> String {
+        let id = escape(&reference(asset));
+        let (tag, of, inner) = if asset.kind == AssetKind::Image {
+            ("video", format!(" ref=\"{id}\""), String::new())
+        } else {
+            // The clip holds only its picture or only its sound. A clip of the
+            // whole file with one half switched off is imported with both.
+            let (half, channels) = if sound { ("audio", " srcCh=\"1, 2\" role=\"dialogue\"") } else { ("video", "") };
+            let from = seconds(self.source_time(asset, 0.0));
+            let whole = seconds((asset.duration_ms as i64, 1000));
+            let inner = format!("<{half} ref=\"{id}\" offset=\"{from}\" start=\"{from}\" duration=\"{whole}\"{channels}/>");
+            ("clip", String::new(), inner)
         };
         format!(
-            "<{tag} ref=\"{}\" name=\"{}\" offset=\"{}\" start=\"{}\" duration=\"{}\"{which}{}>{body}</{tag}>",
-            escape(&reference(asset)), escape(&asset.name), self.time(start), seconds(local), self.time(duration),
+            "<{tag} {PLACE}{of} name=\"{}\" start=\"{}\" duration=\"{}\"{}>{body}{inner}</{tag}>",
+            escape(&asset.name), seconds(local), self.time(duration),
             if enabled { "" } else { " enabled=\"0\"" },
         )
     }
@@ -263,7 +275,7 @@ impl Writer<'_> {
                 let (width, height) = (asset.width.max(1) as f32, asset.height.max(1) as f32);
                 let fit = (frame.0 / width).min(frame.1 / height);
                 let body = self.transform(item, (width * fit, height * fit), local);
-                self.media(asset, item.start, item.duration, local, false, enabled, &body)
+                self.media(asset, item.duration, local, false, enabled, &body)
             }
             VisualContent::Text { text, style } => self.title(item, text, style, enabled),
             VisualContent::Shape { .. } => {
@@ -298,52 +310,61 @@ impl Writer<'_> {
         let frame = (self.project.settings.width as f32, self.project.settings.height as f32);
         let at = self.transform(item, (item.transform.width.max(1.0), item.transform.height.max(1.0)), (0, 1));
         format!(
-            "<title ref=\"title\" name=\"{name}\" offset=\"{}\" start=\"0s\" duration=\"{}\"{}><text><text-style ref=\"ts{id}\">{}</text-style></text><text-style-def id=\"ts{id}\"><text-style font=\"{}\" fontSize=\"{:.1}\" fontColor=\"{}\" alignment=\"{align}\"/></text-style-def>{at}</title>",
-            self.time(item.start), self.time(item.duration), if enabled { "" } else { " enabled=\"0\"" },
+            "<title {PLACE} ref=\"title\" name=\"{name}\" start=\"0s\" duration=\"{}\"{}><text><text-style ref=\"ts{id}\">{}</text-style></text><text-style-def id=\"ts{id}\"><text-style font=\"{}\" fontSize=\"{:.1}\" fontColor=\"{}\" alignment=\"{align}\"/></text-style-def>{at}</title>",
+            self.time(item.duration), if enabled { "" } else { " enabled=\"0\"" },
             escape(text), escape(&style.font_family), style.font_size * 1080.0 / frame.1.max(1.0), colour(fill),
             name = escape(text.lines().next().unwrap_or("Text")), id = self.titles,
         )
     }
 
-    /// One lane: the elements in order with gaps between, and the dissolves.
-    fn storyline(&self, lane: i64, mut elements: Vec<Element>, track: Option<&Track>) -> String {
-        if elements.is_empty() {
-            return String::new();
-        }
+    /// One lane: each element on its own, or in a storyline with its dissolves.
+    fn lane(&self, lane: i64, mut elements: Vec<Element>, track: Option<&Track>) -> String {
         elements.sort_by_key(|element| element.start);
-        // Every lane starts at zero, with a gap in front if need be. Readers
-        // disagree on whether offsets inside count from the lane or the timeline.
-        let mut xml = format!("<spine lane=\"{lane}\" offset=\"0s\">");
-        let mut at = 0;
-        for element in elements {
-            if element.start > at {
-                write!(xml, "<gap name=\"Gap\" offset=\"{}\" start=\"0s\" duration=\"{}\"/>", self.time(at), self.time(element.start - at)).unwrap();
+        // The dissolve or fade whose clip, picked by `side`, is this element.
+        let found = |element: &Element, side: fn(&Transition) -> &String| {
+            let track = track?;
+            self.project.transitions.iter().find(|entry| {
+                entry.track_id == track.id && track.clip(side(entry)).is_some_and(|clip| clip.start == element.start)
+            })
+        };
+        let dissolve = |offset: i64, duration: i64| {
+            format!(
+                "<transition name=\"Cross Dissolve\" offset=\"{}\" duration=\"{}\"><filter-video ref=\"dissolve\"/></transition>",
+                self.time(offset), self.time(duration)
+            )
+        };
+        let mut xml = String::new();
+        // Where the open storyline starts. Offsets inside count from there.
+        let mut open: Option<i64> = None;
+        for (at, element) in elements.iter().enumerate() {
+            let into = found(element, |entry| &entry.to_clip_id);
+            let out = found(element, |entry| &entry.from_clip_id).filter(|entry| entry.to_clip_id.is_empty());
+            let next = elements.get(at + 1).and_then(|next| found(next, |entry| &entry.to_clip_id));
+            let joined = next.is_some_and(|entry| !entry.from_clip_id.is_empty());
+            if open.is_none() && (into.is_some() || out.is_some() || joined) {
+                write!(xml, "<spine lane=\"{lane}\" offset=\"{}\">", self.time(element.start)).unwrap();
+                open = Some(element.start);
             }
-            at = element.start + element.duration;
-            // The dissolve or fade whose clip, picked by `side`, is this element.
-            let found = |side: fn(&Transition) -> &String| {
-                let track = track?;
-                self.project.transitions.iter().find(|entry| {
-                    entry.track_id == track.id
-                        && track.clip(side(entry)).is_some_and(|clip| clip.start == element.start)
-                })
+            let Some(base) = open else {
+                let place = format!("lane=\"{lane}\" offset=\"{}\"", self.time(element.start));
+                xml += &element.xml.replacen(PLACE, &place, 1);
+                continue;
             };
-            let dissolve = |start: i64, duration: i64| {
-                format!(
-                    "<transition name=\"Cross Dissolve\" offset=\"{}\" duration=\"{}\"><filter-video ref=\"dissolve\"/></transition>",
-                    self.time(start), self.time(duration)
-                )
-            };
-            if let Some(entry) = found(|entry| &entry.to_clip_id) {
+            let start = element.start - base;
+            if let Some(entry) = into {
                 let lead = if entry.from_clip_id.is_empty() { 0 } else { entry.duration };
-                xml += &dissolve(element.start - lead, entry.duration);
+                xml += &dissolve(start - lead, entry.duration);
             }
-            xml += &element.xml;
-            if let Some(entry) = found(|entry| &entry.from_clip_id).filter(|entry| entry.to_clip_id.is_empty()) {
-                xml += &dissolve(at - entry.duration, entry.duration);
+            xml += &element.xml.replacen(PLACE, &format!("offset=\"{}\"", self.time(start)), 1);
+            if let Some(entry) = out {
+                xml += &dissolve(start + element.duration - entry.duration, entry.duration);
+            }
+            if !joined {
+                xml += "</spine>";
+                open = None;
             }
         }
-        xml + "</spine>"
+        xml
     }
 }
 
@@ -352,7 +373,7 @@ fn reference(asset: &Asset) -> String {
     format!("a-{}", asset.id.replace(|c: char| !c.is_ascii_alphanumeric(), "-"))
 }
 
-/// Elements that overlap cannot share a storyline, so each goes to the first
+/// Elements that overlap cannot share a lane, so each goes to the first
 /// one that is free at that point.
 fn without_overlap(elements: Vec<Element>) -> Vec<Vec<Element>> {
     let mut lanes: Vec<Vec<Element>> = Vec::new();
@@ -378,7 +399,7 @@ pub fn export(project: &Project, starts: &Starts) -> Exported {
     );
     let mut lanes = String::new();
     let mut lane = 0;
-    let mut sound_lane = 0;
+    let mut sounds: Vec<Vec<Element>> = Vec::new();
     for track in project.tracks_of(TrackKind::Video) {
         let mut picture = Vec::new();
         let mut sound = Vec::new();
@@ -392,7 +413,7 @@ pub fn export(project: &Project, starts: &Starts) -> Exported {
         }
         if !picture.is_empty() {
             lane += 1;
-            lanes += &writer.storyline(lane, picture, Some(track));
+            lanes += &writer.lane(lane, picture, Some(track));
         }
         let mut items: Vec<_> = track.visual_items.iter().collect();
         items.sort_by_key(|item| item.z_index);
@@ -401,7 +422,7 @@ pub fn export(project: &Project, starts: &Starts) -> Exported {
             if let VisualContent::VideoOverlay { asset_id, in_point, audio_enabled: true, .. } = &item.content {
                 if let Some(asset) = project.asset(asset_id).filter(|asset| layout::carries_sound(asset, track)) {
                     let local = writer.source_time(asset, *in_point as f64);
-                    let xml = writer.media(asset, item.start, item.duration, local, true, true, "");
+                    let xml = writer.media(asset, item.duration, local, true, true, "");
                     sound.push(Element { start: item.start, duration: item.duration, xml });
                 }
             }
@@ -409,12 +430,9 @@ pub fn export(project: &Project, starts: &Starts) -> Exported {
         }
         for overlays in without_overlap(overlays) {
             lane += 1;
-            lanes += &writer.storyline(lane, overlays, None);
+            lanes += &writer.lane(lane, overlays, None);
         }
-        for sound in without_overlap(sound) {
-            sound_lane -= 1;
-            lanes += &writer.storyline(sound_lane, sound, None);
-        }
+        sounds.extend(without_overlap(sound));
     }
     for track in project.tracks_of(TrackKind::Audio) {
         let clips = track.clips.iter().filter(|clip| clip.duration_frames() > 0);
@@ -424,8 +442,13 @@ pub fn export(project: &Project, starts: &Starts) -> Exported {
                 Some(writer.clip(clip, asset, true, track.contributes()))
             })
             .collect();
-        sound_lane -= 1;
-        lanes += &writer.storyline(sound_lane, sound, None);
+        sounds.push(sound);
+    }
+    sounds.retain(|sound| !sound.is_empty());
+    // The lowest lane is imported as the first audio track.
+    let lowest = -(sounds.len() as i64);
+    for (lane, sound) in (lowest..).zip(sounds) {
+        lanes += &writer.lane(lane, sound, None);
     }
     for marker in &project.markers {
         write!(lanes, "<marker start=\"{}\" duration=\"{}\" value=\"{}\"/>", writer.time(marker.frame), writer.time(1), escape(&marker.name)).unwrap();
@@ -511,13 +534,42 @@ mod tests {
         project.transitions.push(fade);
         let starts = Starts::from([("v 1".to_string(), (3600, 1))]);
         let xml = export(&project, &starts).xml;
-        assert!(xml.contains("<transition name=\"Cross Dissolve\" offset=\"9/2s\" duration=\"1/2s\">"), "{xml}");
         assert!(xml.contains("src=\"file:///media/%ED%95%9C%20%EA%B8%80%26.mp4\""), "{xml}");
-        assert!(xml.contains("name=\"a &amp; b\" offset=\"3s\" start=\"3602s\" duration=\"2s\" srcEnable=\"video\""), "{xml}");
-        assert!(xml.contains("<spine lane=\"1\" offset=\"0s\"><gap name=\"Gap\" offset=\"0s\" start=\"0s\" duration=\"1s\"/>"), "{xml}");
-        assert!(xml.contains("<transition name=\"Cross Dissolve\" offset=\"5/2s\" duration=\"1/2s\">"), "{xml}");
+        // One storyline for the joined pair, counted from its own start.
+        assert!(xml.contains("<spine lane=\"1\" offset=\"1s\"><clip offset=\"0s\" name=\"a &amp; b\" start=\"3600s\""), "{xml}");
+        assert!(xml.contains("<transition name=\"Cross Dissolve\" offset=\"3/2s\" duration=\"1/2s\">"), "{xml}");
+        assert!(xml.contains("<clip offset=\"2s\" name=\"a &amp; b\" start=\"3602s\" duration=\"2s\">"), "{xml}");
+        assert!(xml.contains("<transition name=\"Cross Dissolve\" offset=\"7/2s\" duration=\"1/2s\">"), "{xml}");
         // No partner on an audio track, so the picture's own sound is there too.
-        assert_eq!(xml.matches("srcEnable=\"audio\"").count(), 2);
+        assert_eq!(xml.matches("<audio ref=").count(), 2);
+    }
+
+    #[test]
+    fn clips_without_a_dissolve_stay_separate_and_hold_one_half_each() {
+        let mut project = project();
+        project.tracks[0].clips[1].start = 120;
+        let xml = export(&project, &Starts::new()).xml;
+        assert_eq!(xml.matches("<spine").count(), 1, "only the base: {xml}");
+        assert_eq!(xml.matches("<gap").count(), 1, "{xml}");
+        assert!(xml.contains("<clip lane=\"1\" offset=\"4s\" name=\"a &amp; b\" start=\"2s\" duration=\"2s\"><video ref=\"a-v-1\" offset=\"0s\" start=\"0s\" duration=\"10s\"/></clip>"), "{xml}");
+        assert!(!xml.contains("srcEnable") && !xml.contains(PLACE), "{xml}");
+    }
+
+    #[test]
+    fn the_first_audio_track_is_on_the_lowest_lane() {
+        let mut project = project();
+        project.tracks[0].clips.truncate(1);
+        let mut music = project.assets[0].clone();
+        music.id = "m".into();
+        music.kind = AssetKind::Audio;
+        project.assets.push(music);
+        let mut song = clip("song", 0, 0, 30);
+        song.asset_id = "m".into();
+        let audio = project.tracks.iter_mut().find(|track| track.kind == TrackKind::Audio).unwrap();
+        audio.clips = vec![song];
+        let xml = export(&project, &Starts::new()).xml;
+        assert!(xml.find("<clip lane=\"-2\"").unwrap() < xml.find("<clip lane=\"-1\"").unwrap(), "{xml}");
+        assert!(xml.contains("<clip lane=\"-1\" offset=\"0s\"") && xml.contains("<clip lane=\"-2\" offset=\"1s\""), "{xml}");
     }
 
     #[test]
