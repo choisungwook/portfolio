@@ -55,6 +55,7 @@ Cmd on macOS, Ctrl elsewhere.
 | I / O | Mark the source in / out point |
 | M | Add a marker at the playhead |
 | = / - | Zoom the timeline in / out (Cmd or pinch with the wheel does the same) |
+| Shift+= / Shift+- | Make the tracks taller / shorter (Shift with the wheel does the same) |
 | Shift+Z | Zoom the timeline to fit the edit |
 | Cmd+1 / Cmd+2 | Show or hide the Media Pool / the Source Monitor |
 | Cmd+B | Split at the playhead |

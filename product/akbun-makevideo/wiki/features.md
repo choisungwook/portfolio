@@ -8,6 +8,9 @@
 | Media Pool: timelines | `#timeline-list`, `#btn-new-timeline` | Click opens a timeline, right-click renames, duplicates or deletes it. New offers the same, wide, vertical or square size |
 | Media Pool: files | `#pool-files`, `#asset-search`, `#btn-import`, `#btn-remove-unused` | Files of the open bin. Import puts new files in that bin |
 | Program monitor zoom | `#monitor-zoom-out`, `#monitor-zoom-label`, `#monitor-zoom-in` | Zoom out, return to Fit, zoom in |
+| Pane sizes | `.split`, `workspace-layout.js` | Drag the gutter between two panes, double-click to reset. Sizes and track height stay in the browser storage of this app |
+| Guides | `#source-guides`, `#program-guides`, `guides.js` | Safe areas, subtitle area, thirds and centre lines on both monitors. Rust draws them on the native picture (`present/src/surface.rs`) |
+| Timecode, track height | `#timeline-time`, `#track-height` | Playhead and timeline length, height of every track |
 | Timeline tools | `#timeline-toolbar` | Icons with their names on hover |
 | Transition | `.timeline-transition`, `.transition-handle`, `add-transition` | A dissolve where clips touch, a fade at a free edge. The handle drags the length |
 | Snapping | `#btn-magnet`, `#menu-snap`, `toggle-snap` (N) | Switches the magnet, also during a drag |

@@ -10,8 +10,9 @@
 }
 
 #monitor-workspace {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: calc((100% - var(--gutter)) * var(--source-share)) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   column-gap: var(--gutter);
   min-width: 0;
@@ -39,6 +40,8 @@
 #preview-panel {
   grid-row: 1 / -1;
   grid-template-rows: subgrid;
+  /* Without this a narrow pane is as wide as its widest row of buttons. */
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   border-radius: var(--radius-l);
   background: var(--panel);
@@ -54,10 +57,11 @@
    first, on the same line as the Source Monitor's. */
 #transport {
   grid-row: 3 / 5;
-  flex-wrap: wrap;
   align-content: flex-start;
 }
 
+/* The room a picture of this shape leaves over is the pane, not the picture.
+   Painted dark it reads as black bars in the video. */
 .monitor-stage-wrap {
   position: relative;
   display: flex;
@@ -65,7 +69,7 @@
   justify-content: center;
   min-height: 0;
   overflow: hidden;
-  background: var(--monitor);
+  background: var(--panel);
 }
 
 .monitor-stage {
@@ -99,6 +103,7 @@
 .monitor-transport,
 #source-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
@@ -106,7 +111,6 @@
 }
 
 #source-actions {
-  flex-wrap: wrap;
   font-size: 11px;
 }
 
@@ -298,7 +302,7 @@
   justify-content: center;
   min-height: 0;
   min-width: 0;
-  background: var(--monitor);
+  background: var(--panel);
   overflow: hidden;
 }
 
@@ -361,6 +365,7 @@
   pointer-events: none;
 }
 
+#source-overlay,
 #stage-overlay {
   position: absolute;
   inset: 0;

@@ -406,6 +406,7 @@ function toggleSnap() {
       el('as-title-safe-area').checked = state.settings.showTitleSafeArea;
       el('as-rule-of-thirds').checked = state.settings.showRuleOfThirds;
       el('as-center-lines').checked = state.settings.showCenterLines;
+      el('as-subtitle-area').checked = state.settings.showSubtitleArea;
       el('as-theme').value = state.settings.theme;
       el('as-workspace').value = state.settings.workspaceDir;
       el('as-delete-project-folder').checked = state.settings.deleteProjectFolder;
@@ -446,7 +447,7 @@ function toggleSnap() {
       dom.previewQuality.value = next.previewQuality;
       showSnap();
       stageController.syncEditorOverlay();
-      stageController.renderStageOverlay();
+      stageController.showGuides();
       stageController.drawStageVisuals();
       // Rust applies settings to an active session before saveSettings returns.
       // The idempotent attach is only needed when there is no native monitor yet,

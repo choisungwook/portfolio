@@ -7,29 +7,29 @@
     .on { fill: #3a3450; }
   </style>
   <rect width="1440" height="900" fill="#1c1c1e"/>
-  <text x="16" y="26">Project　 Edit　 View　 Render　 Playback　 Settings</text>
-  <text x="1010" y="26">Media Pool　 Source　 |　 Inspector　 Shape　 Marker　 AI</text>
+  <text x="16" y="26">Project　 Edit　 View　 Playback　 Settings</text>
+  <text x="1010" y="26">Media Pool　 Source　 |　 Inspector　 Shape　 Marker　 Captions</text>
 
-  <rect class="pane" x="6" y="42" width="340" height="440" rx="12"/>
+  <rect class="pane" x="6" y="42" width="420" height="440" rx="12"/>
   <text class="head" x="18" y="66">Bins</text><text x="18" y="94">All media</text>
   <text class="head" x="18" y="160">Timelines</text>
   <rect class="on" x="12" y="172" width="116" height="26" rx="6"/><text x="18" y="189">Timeline 1</text>
   <text class="head" x="142" y="66">All media</text><text x="142" y="102">Search media</text>
 
-  <rect class="pane" x="352" y="42" width="398" height="440" rx="12"/>
-  <text class="head" x="364" y="66">Source Monitor</text>
-  <rect class="stage" x="352" y="78" width="398" height="290"/>
+  <rect class="pane" x="432" y="42" width="358" height="440" rx="12"/>
+  <text class="head" x="444" y="66">Source Monitor</text>
+  <rect class="stage" x="432" y="122" width="358" height="201"/>
 
-  <rect class="pane" x="756" y="42" width="398" height="440" rx="12"/>
-  <text class="head" x="768" y="66">Timeline 1</text><text x="1084" y="66">-　Fit　+</text>
-  <rect class="stage" x="756" y="78" width="398" height="290"/>
+  <rect class="pane" x="796" y="42" width="358" height="440" rx="12"/>
+  <text class="head" x="808" y="66">Timeline 1</text><text x="1084" y="66">-　Fit　+</text>
+  <rect class="stage" x="796" y="122" width="358" height="201"/>
 
   <rect class="pane" x="1160" y="42" width="274" height="440" rx="12"/>
   <text class="head" x="1172" y="66">Inspector</text>
 
   <rect class="pane" x="6" y="488" width="1428" height="372" rx="12"/>
-  <text x="18" y="514">split  snap  delete  ripple delete  |  link  dissolve  |  text  subtitle  tracks menu</text>
-  <text class="head" x="1300" y="514">Zoom</text>
+  <text x="18" y="514">00:00:03:00 / 00:00:12:00  |  split  snap  delete  ripple delete  |  link  dissolve  |  text  subtitle  tracks menu</text>
+  <text class="head" x="1240" y="514">Track height　 Zoom</text>
   <rect x="138" y="532" width="1296" height="316" fill="#1a1a1b"/>
   <text x="18" y="580">V1</text><rect x="138" y="560" width="360" height="48" rx="5" fill="#35617f"/>
   <text x="18" y="640">S1</text><rect x="220" y="620" width="120" height="48" rx="5" fill="#b5a787"/>

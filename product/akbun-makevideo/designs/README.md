@@ -10,12 +10,13 @@
 
 - Title Bar: 좌측 메뉴, 우측 Global Action Bar
 - 기본 상태: 우측 선택 패널 닫힘
-- Edit page: Media Pool 340px / Source 1fr / Program 1fr / Selected Panel 280px. Media Pool은 빈과 타임라인 목록 124px, 나머지가 파일 목록
-- Deliver page: Render Settings 340px / Program 1fr / Render Queue 280px. 아래 timeline은 그대로 둔다
+- Edit page: Media Pool 420px / Source 1fr / Program 1fr / Selected Panel 280px. Media Pool은 빈과 타임라인 목록 124px, 나머지가 파일 목록
+- Deliver page: Render Settings 420px / Program 1fr / Render Queue 280px. 아래 timeline은 그대로 둔다
+- pane 사이 간격을 끌어 크기를 바꾼다: 왼쪽 pane, 오른쪽 pane, 두 monitor의 경계, timeline 높이. 더블클릭하면 기본 크기로 돌아간다. 작은 창에서는 왼쪽 40vw, 오른쪽 30vw를 넘지 않는다
 - Page Bar: 창 맨 아래. 왼쪽 project 이름, 가운데 page tab, 오른쪽 테마 전환과 설정 아이콘
 - Global Action Bar: Media Pool / Source / Inspector / Shape / Marker / Captions. Debug는 View 메뉴에서 연다
 - Panel Tab Bar: 선택한 대상이 가진 속성 묶음만 표시 (Video / Audio / Transition). 묶음이 하나뿐이면 tab bar를 숨김
-- Timeline: 편집 툴바 / ruler와 tracks
+- Timeline: 편집 툴바 / ruler와 tracks. 툴바 왼쪽 끝은 재생 위치와 전체 길이, 오른쪽 끝은 트랙 높이와 가로 확대
 - 색상 token과 시스템 글꼴은 Visual system 절을 따름
 
 ## Visual system
@@ -57,7 +58,7 @@
 | `--clip-visual` | `#86627b` | `#75566c` | text, shape layer 채움 |
 | `--clip-subtitle` | `#cdbf9f` | `#b5a787` | subtitle 채움. 밝은 색이라 글자만 어두운 `--clip-subtitle-ink`를 쓴다 |
 
-값을 유지한 token: `--monitor`(monitor 배경), `--select`, `--on-select`, `--mark-in`, `--mark-out`, `--clip-missing`, `--keyframe`, 크기 변수.
+값을 유지한 token: `--monitor`(전체 화면의 monitor 배경), `--select`, `--on-select`, `--mark-in`, `--mark-out`, `--clip-missing`, `--keyframe`, 크기 변수.
 
 모양 token:
 
@@ -72,6 +73,7 @@
 - 메뉴와 context menu: 행 높이 28px, hover와 keyboard focus 행은 `--accent` 배경에 `--on-accent` 글자, 묶음 사이 구분선.
 - Global Action Bar: 열린 패널의 버튼은 `--accent-soft` 배경에 `--accent` 글자. Media Pool과 Source 토글은 둘 다 기본으로 켜져 있어 켜짐을 `--control` 채움으로, 꺼짐을 `--muted` 글자로만 표시한다.
 - Panel head: 12px 굵은 `--muted` 제목. 아래 테두리 없음.
+- Monitor: 그림 비율 때문에 남는 자리는 `--panel`로 둔다. 어둡게 칠하면 영상에 든 검은 띠로 보인다.
 - Monitor transport: Source Monitor와 Program Monitor의 재생 버튼과 timecode는 같은 높이의 한 줄에 둔다. Program Monitor는 아래 줄에 둘 control이 없으므로 transport가 두 줄 높이를 차지하되 내용은 첫 줄에 붙인다. Preview quality는 글자 라벨 대신 아이콘을 쓰고 같은 줄 오른쪽 끝에 둔다.
 - Program Monitor 전체 화면에서는 `#panels`의 여백과 pane 모서리를 없앤다. 영상이 창을 채워야 하기 때문이다.
 - Timeline toolbar: timeline pane 위의 평평한 한 줄이다. 도구 묶음은 자기 표면을 갖지 않고 묶음 사이의 1px `--border`로만 나뉜다. 좁은 창에서 줄이 바뀌어도 Zoom은 오른쪽 끝에 둔다. 묶음은 편집 도구(split, snap, delete, ripple delete) / clip(link, dissolve) / 추가(text, subtitle, track 메뉴) / 오른쪽 끝 Zoom. 버튼은 아이콘이고 이름은 tooltip으로 보인다. 가끔 쓰는 track 추가와 SRT 입출력은 track 메뉴 하나에 모은다. 항상 보이는 버튼이 많을수록 자주 쓰는 도구를 찾기 어렵기 때문이다.

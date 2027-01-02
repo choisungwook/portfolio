@@ -186,7 +186,7 @@ function formatTimecode(frames, value) {
   const seconds = Math.floor(whole / perSecond);
   const pad = (number) => String(number).padStart(2, '0');
   return [
-    Math.floor(seconds / 3600),
+    pad(Math.floor(seconds / 3600)),
     pad(Math.floor((seconds % 3600) / 60)),
     pad(seconds % 60),
     pad(whole % perSecond),

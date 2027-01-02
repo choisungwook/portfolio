@@ -321,15 +321,15 @@ test('a project with no rate in it is read as 30 rather than as nothing', () => 
 });
 
 test('the clock reads in frames, which is what a two frame trim is visible in', () => {
-  assert.strictEqual(L.formatTimecode(0, T.fps(30)), '0:00:00:00');
-  assert.strictEqual(L.formatTimecode(109837, T.fps(30)), '1:01:01:07');
-  assert.strictEqual(L.formatTimecode(-5, T.fps(30)), '0:00:00:00');
+  assert.strictEqual(L.formatTimecode(0, T.fps(30)), '00:00:00:00');
+  assert.strictEqual(L.formatTimecode(109837, T.fps(30)), '01:01:01:07');
+  assert.strictEqual(L.formatTimecode(-5, T.fps(30)), '00:00:00:00');
 });
 
 test('a ruler label drops the hour and the frames when they are zero', () => {
-  assert.strictEqual(L.formatRulerLabel(150, T.fps(30)), '00:05');
-  assert.strictEqual(L.formatRulerLabel(153, T.fps(30)), '00:05:03');
-  assert.strictEqual(L.formatRulerLabel(108000, T.fps(30)), '1:00:00');
+  assert.strictEqual(L.formatRulerLabel(150, T.fps(30)), '00:00:05');
+  assert.strictEqual(L.formatRulerLabel(153, T.fps(30)), '00:00:05:03');
+  assert.strictEqual(L.formatRulerLabel(108000, T.fps(30)), '01:00:00');
 });
 
 test('ruler ticks stay far enough apart to read at any zoom', () => {
@@ -337,7 +337,7 @@ test('ruler ticks stay far enough apart to read at any zoom', () => {
   for (const pxPerSecond of [2, 10, 60, 200, 800]) {
     const step = L.tickStepFrames(pxPerSecond, rate);
     assert.ok(
-      L.framesToPx(step, rate, pxPerSecond) >= 70 || step === 600 * 30,
+      L.framesToPx(step, rate, pxPerSecond) >= 80 || step === 600 * 30,
       `${pxPerSecond}px/s gave ${step} frames`
     );
   }

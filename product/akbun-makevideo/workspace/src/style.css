@@ -62,7 +62,14 @@
   --ease: 140ms cubic-bezier(0.2, 0.7, 0.3, 1);
 
   color-scheme: light dark;
-  --pool-width: 340px;
+  --pool-width: 420px;
+  --side-width: 280px;
+  --source-share: 0.5;
+  --lower-height: max(260px, 42vh);
+  /* What the grid uses: the chosen size, capped for a small window. */
+  --pool: min(var(--pool-width), 40vw);
+  --side: min(var(--side-width), 30vw);
+  --lower: clamp(160px, var(--lower-height), calc(100vh - 340px));
   --head-width: 132px;
   --ruler-height: 26px;
   --lane-video: 62px;
@@ -166,6 +173,10 @@ body.program-monitor-fullscreen #panels {
 
 body.program-monitor-fullscreen #preview-panel {
   border-radius: 0;
+}
+
+body.program-monitor-fullscreen #stage-wrap {
+  background: var(--monitor);
 }
 
 body.program-monitor-fullscreen #upper,
@@ -518,7 +529,7 @@ body.hide-assets #upper {
 }
 
 body.hide-assets #upper.panel-open {
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) var(--side);
 }
 
 body.hide-source #monitor-workspace {
@@ -557,7 +568,8 @@ body.hide-source #preview-panel {
 
 #panels {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(260px, 42vh);
+  position: relative;
+  grid-template-rows: minmax(0, 1fr) var(--lower);
   gap: var(--gutter);
   min-height: 0;
   padding: 0 var(--gutter);
@@ -585,13 +597,64 @@ body.hide-source #preview-panel {
 
 #upper {
   display: grid;
-  grid-template-columns: var(--pool-width) minmax(0, 1fr);
+  position: relative;
+  grid-template-columns: var(--pool) minmax(0, 1fr);
   gap: var(--gutter);
   min-height: 0;
 }
 
 #upper.panel-open {
-  grid-template-columns: var(--pool-width) minmax(0, 1fr) 280px;
+  grid-template-columns: var(--pool) minmax(0, 1fr) var(--side);
+}
+
+/* Handles in the gutters. They stay inside them because the native picture is
+   drawn over the page and would cover anything wider. */
+.split {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  width: var(--gutter);
+  border-radius: var(--radius-s);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.split.across {
+  top: auto;
+  right: var(--gutter);
+  bottom: var(--lower);
+  left: var(--gutter);
+  width: auto;
+  height: var(--gutter);
+  cursor: row-resize;
+}
+
+.split:hover,
+.split:active,
+.split:focus-visible {
+  background: var(--accent);
+  outline: none;
+}
+
+#split-pool {
+  left: var(--pool);
+}
+
+#split-side {
+  right: var(--side);
+}
+
+#split-monitors {
+  left: calc((100% - var(--gutter)) * var(--source-share));
+}
+
+body.hide-assets:not(.page-deliver) #split-pool,
+body:not(.page-deliver) #upper:not(.panel-open) > #split-side,
+body.hide-source #split-monitors,
+body.page-deliver #split-monitors,
+body.program-monitor-fullscreen .split {
+  display: none;
 }
 
 .panel-head {

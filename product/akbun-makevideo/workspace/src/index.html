@@ -155,6 +155,17 @@
         <path d="M3 7V4h3M14 4h3v3M17 13v3h-3M6 16H3v-3" />
         <rect x="6.5" y="7.5" width="7" height="5" rx="1" />
       </g>
+      <!-- The frame with the safe area inside it. -->
+      <g id="icon-guides">
+        <rect x="2.5" y="4" width="15" height="12" rx="1.5" />
+        <path d="M6 9V7h2M14 9V7h-2M6 11v2h2M14 11v2h-2" />
+      </g>
+      <g id="icon-track-height">
+        <path d="M3 3.5h14M3 16.5h14M10 6v8M7.8 8 10 5.8 12.2 8M7.8 12l2.2 2.200 2.2-2.200" />
+      </g>
+      <g id="icon-track-width">
+        <path d="M3.5 3v14M16.5 3v14M6 10h8M8 7.8 5.8 10 8 12.200M12 7.8l2.200 2.2-2.200 2.200" />
+      </g>
       <g id="icon-folder">
         <path d="M2.5 6A1.5 1.5 0 0 1 4 4.5h3.5l2 2H16A1.5 1.5 0 0 1 17.5 8v6.5A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5Z" />
       </g>
@@ -255,6 +266,10 @@
           <li><button id="menu-monitor-zoom-out" data-action="monitor-zoom-out">Zoom Out</button></li>
           <li><button id="menu-monitor-fit" data-action="monitor-fit">Fit Monitor</button></li>
           <li><button data-action="monitor-fullscreen">Program Monitor Full Screen<kbd data-shortcut="monitor-fullscreen"></kbd></button></li>
+          <li class="sep"></li>
+          <li><button data-action="track-height-in">Taller Tracks<kbd data-shortcut="track-height-in"></kbd></button></li>
+          <li><button data-action="track-height-out">Shorter Tracks<kbd data-shortcut="track-height-out"></kbd></button></li>
+          <li><button data-action="reset-layout">Reset Pane Sizes</button></li>
           <li class="sep"></li>
           <li><button data-action="toggle-debug">Debug</button></li>
         </ul>
@@ -390,7 +405,11 @@
         <div class="deliver-actions"><button id="rs-add" class="primary" type="button">Add to Render Queue</button></div>
       </section>
 
+      <div id="split-pool" class="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the left pane"></div>
+      <div id="split-side" class="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the right pane"></div>
+
       <div id="monitor-workspace">
+        <div id="split-monitors" class="split" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the Source Monitor"></div>
         <section id="source-panel">
           <header class="panel-head">
             <h2>Source Monitor</h2>
@@ -398,6 +417,7 @@
           <div id="source-stage-wrap" class="monitor-stage-wrap">
             <div id="source-stage" class="monitor-stage">
               <div id="source-stage-inner" class="monitor-stage-inner"></div>
+              <canvas id="source-overlay" aria-hidden="true"></canvas>
             </div>
             <p id="source-hint">Select an asset to preview it before placing it.</p>
           </div>
@@ -405,15 +425,17 @@
             <button id="source-play" class="icon" data-tip="Play or pause the source" aria-label="Play or pause the source">
               <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-play" /></svg>
             </button>
-            <span id="source-clock" class="mono">0:00:00:00</span>
+            <span id="source-clock" class="mono">00:00:00:00</span>
             <span class="dim mono">/</span>
-            <span id="source-duration" class="mono dim">0:00:00:00</span>
+            <span id="source-duration" class="mono dim">00:00:00:00</span>
             <button id="source-mark-in" class="icon" data-tip="Set the source in point" aria-label="Set the source in point" data-tip-action="source-mark-in">
               <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-mark-in" /></svg>
             </button>
             <button id="source-mark-out" class="icon" data-tip="Set the source out point" aria-label="Set the source out point" data-tip-action="source-mark-out">
               <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-mark-out" /></svg>
             </button>
+            <span class="menubar-gap"></span>
+            <button id="source-guides" class="icon" type="button" data-tip="Safe areas and guide lines" aria-label="Safe areas and guide lines" aria-haspopup="menu" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-guides" /></svg></button>
           </div>
           <div id="source-actions">
             <div id="source-seek-wrap">
@@ -425,7 +447,7 @@
                 <span id="source-out-marker" class="source-boundary-marker out" data-label="OUT"></span>
               </div>
             </div>
-            <span id="source-range" class="mono dim">0:00:00:00 – 0:00:00:00</span>
+            <span id="source-range" class="mono dim">00:00:00:00 – 00:00:00:00</span>
             <label class="check toggle" data-tip="Include the source video">
               <input id="source-video" type="checkbox" checked aria-label="Include the source video" />
               <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-video" /></svg>
@@ -474,10 +496,11 @@
             <button id="btn-play" class="icon" data-tip="Play or pause" aria-label="Play or pause" data-tip-action="toggle-playback">
               <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-play" /></svg>
             </button>
-            <span id="clock" class="mono">0:00:00.00</span>
+            <span id="clock" class="mono">00:00:00:00</span>
             <span class="dim mono">/</span>
-            <span id="duration" class="mono dim">0:00:00.00</span>
+            <span id="duration" class="mono dim">00:00:00:00</span>
             <span class="menubar-gap"></span>
+            <button id="program-guides" class="icon" type="button" data-tip="Safe areas and guide lines" aria-label="Safe areas and guide lines" aria-haspopup="menu" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-guides" /></svg></button>
             <label class="inline scope" data-tip="Preview quality">
               <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-quality" /></svg>
               <select id="preview-quality" aria-label="Preview quality">
@@ -692,8 +715,11 @@
       </section>
     </section>
 
+    <div id="split-lower" class="split across" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Height of the timeline"></div>
+
     <section id="lower">
       <div id="timeline-toolbar">
+        <div id="timeline-time" class="mono" role="group" aria-label="Playhead and timeline length"><span id="timeline-clock">00:00:00:00</span><span id="timeline-length" class="dim">/ 00:00:00:00</span></div>
         <div class="capsule">
           <button id="btn-split" class="icon" data-tip="Split at the playhead" aria-label="Split at the playhead" data-tip-action="split">
             <svg viewBox="0 0 20 20"><use href="#icon-split" /></svg>
@@ -719,7 +745,8 @@
         </div>
         <span id="proxy-progress" class="dim small-text" hidden></span>
         <div class="capsule zoom-capsule">
-          <label class="inline">Zoom <input type="range" id="zoom" min="0" max="100" value="45" /></label>
+          <label class="inline scope" data-tip="Track height. Shift and the wheel do the same"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-track-height" /></svg><input type="range" id="track-height" min="0.6" max="3" step="0.05" value="1" aria-label="Track height. Shift and the wheel do the same" /></label>
+          <label class="inline scope" data-tip="Timeline zoom. Command and the wheel do the same"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-track-width" /></svg><input type="range" id="zoom" min="0" max="100" value="45" aria-label="Timeline zoom. Command and the wheel do the same" /></label>
         </div>
       </div>
 
@@ -954,6 +981,10 @@
         <input type="checkbox" id="as-center-lines" />
         Show centre lines
       </label>
+      <label class="row check">
+        <input type="checkbox" id="as-subtitle-area" />
+        Show subtitle area
+      </label>
       <p class="dim small-text">Monitor-only guides never reach rendered video.</p>
       <label class="row">Theme
         <select id="as-theme">
@@ -1067,6 +1098,7 @@
   <script src="guides.js"></script>
   <script src="monitor.js"></script>
   <script src="latest.js"></script>
+  <script src="workspace-layout.js"></script>
   <script src="program-monitor-ui.js"></script>
   <script src="inspector-ui.js"></script>
   <script src="keyboard-ui.js"></script>

@@ -138,6 +138,17 @@
       dom.scroll.scrollLeft = 0;
     }
 
+    const workspaceLayout = globalThis.workspaceLayoutLib.createWorkspaceLayout({
+      document,
+      storage: window.localStorage,
+      slider: el('track-height'),
+      onChange: () => {
+        if (preview) preview.layout();
+        if (sourcePreview) sourcePreview.layout();
+        relayoutTimeline();
+      },
+    });
+
     const actions = {
       'new-project': newProject,
       'open-project': openProject,
@@ -163,6 +174,9 @@
       'timeline-zoom-in': () => stepTimelineZoom(8),
       'timeline-zoom-out': () => stepTimelineZoom(-8),
       'timeline-zoom-fit': zoomTimelineToFit,
+      'track-height-in': () => workspaceLayout.setTrackScale(workspaceLayout.trackScale() * 1.2),
+      'track-height-out': () => workspaceLayout.setTrackScale(workspaceLayout.trackScale() / 1.2),
+      'reset-layout': () => workspaceLayout.reset(),
       'toggle-assets-panel': () => toggleWorkspacePanel('assets'),
       'toggle-source-monitor': () => toggleWorkspacePanel('source'),
       'previous-frame': () => seekTimelineOffset(-1),
@@ -438,15 +452,12 @@
         stepTimelineZoom(Math.max(-8, Math.min(8, step)));
       }, { passive: false });
       dom.scroll.addEventListener('wheel', timelineInteractions.scrollHorizontally, { passive: false });
-      let trackScale = 1;
       dom.scroll.addEventListener('wheel', (event) => {
-        const next = globalThis.timelineInteractionsLib.trackHeightScale(trackScale, event);
         if (!event.shiftKey || event.ctrlKey || event.metaKey) return;
         event.preventDefault();
-        if (next === trackScale) return;
-        trackScale = next;
-        document.documentElement.style.setProperty('--lane-video', `${Math.round(62 * next)}px`);
-        document.documentElement.style.setProperty('--lane-audio', `${Math.round(56 * next)}px`);
+        const scale = workspaceLayout.trackScale();
+        const next = globalThis.timelineInteractionsLib.trackHeightScale(scale, event);
+        if (next !== scale) workspaceLayout.setTrackScale(next);
       }, { passive: false });
       dom.zoom.addEventListener('input', () => {
         const frame = preview.position();
@@ -454,6 +465,7 @@
         state.pxPerSecond = zoomToPxPerSecond(dom.zoom.value);
         relayoutTimeline({ frame, offset });
       });
+      workspaceLayout.wire();
       dom.btnSplit.addEventListener('click', splitAtPlayhead);
       dom.btnMagnet.addEventListener('click', toggleSnap);
       dom.btnDelete.addEventListener('click', () => deleteSelected(false));
@@ -480,6 +492,12 @@
         label: 'Text',
       }));
       dom.btnAddMarker.addEventListener('click', () => addMarker());
+      for (const button of dom.guideButtons) {
+        button.addEventListener('click', () => {
+          const box = button.getBoundingClientRect();
+          openTimelineContextMenu({ clientX: box.left, clientY: box.bottom + 4 }, stageController.guideMenuItems());
+        });
+      }
       dom.btnTracks.addEventListener('click', () => {
         const box = dom.btnTracks.getBoundingClientRect();
         const count = (kind) => L.tracksOf(state.project, kind).length;
@@ -736,6 +754,7 @@
           showTitleSafeArea: el('as-title-safe-area').checked,
           showRuleOfThirds: el('as-rule-of-thirds').checked,
           showCenterLines: el('as-center-lines').checked,
+          showSubtitleArea: el('as-subtitle-area').checked,
           theme: el('as-theme').value,
           compositor: el('as-compositor').value,
           gpuDevice: el('as-gpu-device').value,

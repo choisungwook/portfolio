@@ -135,7 +135,9 @@
 - 레인 빈 곳 우클릭 → Close All Gaps on This Track: 그 트랙의 간격을 한 번에 닫음
 - Shift+↑ / Shift+↓: 이전·다음 마커로 이동
 - Media Pool 검색창: 이름으로 거르기. 쓰이지 않는 미디어는 `unused`로 표시되고 Remove unused로 한 번에 삭제
-- 타임라인에서 Shift+휠: 트랙 높이, Option+휠: 가로 스크롤, Cmd+휠: 확대·축소
+- pane 사이 경계를 끌기: 패널 크기 조절. 경계를 더블클릭하면 기본 크기, View → Reset Pane Sizes는 전체를 기본으로
+- 모니터 아래 가이드 아이콘: Action safe, Title safe, 자막 자리, 삼등분선, 중심선. 두 모니터에 함께 보이고 출력에는 들어가지 않음
+- 타임라인에서 Shift+휠, 오른쪽 위 첫 번째 슬라이더, Shift+= / Shift+-: 트랙 높이, Option+휠: 가로 스크롤, Cmd+휠: 확대·축소
 - 텍스트 입력 중에는 단축키가 입력 필드에 작용할 수 있으므로 포커스 확인
 - 미디어 누락: 원본 파일 경로 확인
 - 출력 실패: Settings → Preview & Tools에서 ffmpeg 경로 확인

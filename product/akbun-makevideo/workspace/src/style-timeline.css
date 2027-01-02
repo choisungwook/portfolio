@@ -19,6 +19,23 @@
   padding: 6px 10px;
 }
 
+#timeline-time {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+}
+
+#timeline-clock {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+#timeline-time + .capsule {
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+
 .capsule {
   display: flex;
   align-items: center;

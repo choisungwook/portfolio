@@ -19,6 +19,13 @@ test('safe areas use the documented frame percentages', () => {
   assert.deepStrictEqual(guides[1], { kind: 'title', x: 96, y: 54, width: 1728, height: 972 });
 });
 
+test('the subtitle area sits low on a wide picture and clear of the phone on an upright one', () => {
+  const [wide] = G.lines({ showSubtitleArea: true }, 1000, 500);
+  assert.deepStrictEqual([wide.y, wide.y + wide.height], [425, 450]);
+  const [upright] = G.lines({ showSubtitleArea: true }, 1080, 1920);
+  assert.ok(upright.y >= 268 && upright.y + upright.height <= 1920 - 489);
+});
+
 test('rule of thirds and centre lines follow the displayed frame', () => {
   const guides = G.lines({ showRuleOfThirds: true, showCenterLines: true }, 900, 600);
   assert.deepStrictEqual(guides, [

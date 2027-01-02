@@ -128,11 +128,11 @@ test('audio lands on a sample rather than on a millisecond', () => {
 });
 
 test('timecode counts frames, which is what a two frame trim is visible in', () => {
-  assert.strictEqual(T.formatTimecode(0, T.fps(30)), '0:00:00:00');
-  assert.strictEqual(T.formatTimecode(45, T.fps(30)), '0:00:01:15');
-  assert.strictEqual(T.formatTimecode(30 * 60 * 60, T.fps(30)), '1:00:00:00');
+  assert.strictEqual(T.formatTimecode(0, T.fps(30)), '00:00:00:00');
+  assert.strictEqual(T.formatTimecode(45, T.fps(30)), '00:00:01:15');
+  assert.strictEqual(T.formatTimecode(30 * 60 * 60, T.fps(30)), '01:00:00:00');
   // Non drop: 29.97 counts thirty frames to the timecode second.
-  assert.strictEqual(T.formatTimecode(30, T.ntsc(30)), '0:00:01:00');
-  assert.strictEqual(T.formatTimecode(23, T.ntsc(24)), '0:00:00:23');
-  assert.strictEqual(T.formatTimecode(24, T.ntsc(24)), '0:00:01:00');
+  assert.strictEqual(T.formatTimecode(30, T.ntsc(30)), '00:00:01:00');
+  assert.strictEqual(T.formatTimecode(23, T.ntsc(24)), '00:00:00:23');
+  assert.strictEqual(T.formatTimecode(24, T.ntsc(24)), '00:00:01:00');
 });

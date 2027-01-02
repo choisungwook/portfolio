@@ -77,6 +77,8 @@ const SHORTCUTS = [
   { action: 'timeline-zoom-in', label: 'Zoom Timeline In', keys: ['Equal'] },
   { action: 'timeline-zoom-out', label: 'Zoom Timeline Out', keys: ['Minus'] },
   { action: 'timeline-zoom-fit', label: 'Zoom Timeline to Fit', keys: ['Shift+KeyZ'] },
+  { action: 'track-height-in', label: 'Taller Tracks', keys: ['Shift+Equal'] },
+  { action: 'track-height-out', label: 'Shorter Tracks', keys: ['Shift+Minus'] },
   { action: 'toggle-assets-panel', label: 'Show or Hide Media Pool', keys: ['Meta+Digit1'] },
   { action: 'toggle-source-monitor', label: 'Show or Hide Source Monitor', keys: ['Meta+Digit2'] },
 ];

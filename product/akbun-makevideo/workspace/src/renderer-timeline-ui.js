@@ -510,6 +510,7 @@
       inspectorController.render();
       updatePlayhead(preview ? preview.position() : 0);
       dom.duration.textContent = L.formatTimecode(L.projectDurationFrames(state.project), rate());
+      dom.timelineLength.textContent = `/ ${dom.duration.textContent}`;
       updateLinkUi();
       updateHistoryUi();
       updateMonitorZoomUi();
@@ -590,6 +591,7 @@
     function updatePlayhead(frame) {
       dom.playhead.style.left = `${L.framesToPx(frame, rate(), state.pxPerSecond)}px`;
       dom.clock.textContent = L.formatTimecode(frame, rate());
+      dom.timelineClock.textContent = dom.clock.textContent;
       dom.stageHint.hidden = L.projectDurationFrames(state.project) > 0 || preview.mode() === 'asset';
       stageController.syncEditorOverlay();
       stageController.renderStageOverlay();

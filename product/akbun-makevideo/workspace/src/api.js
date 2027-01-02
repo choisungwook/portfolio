@@ -76,6 +76,7 @@ if (!window.__TAURI__) {
         showTitleSafeArea: false,
         showRuleOfThirds: false,
         showCenterLines: false,
+        showSubtitleArea: false,
         deleteProjectFolder: true,
         logDir: '',
         logRotationSize: 5,

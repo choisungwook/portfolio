@@ -566,12 +566,10 @@ function formatTimecode(frames, rate) {
   return T.formatTimecode(frames, rate);
 }
 
-/** The same clock with the leading hour and the trailing frames dropped when
- *  they are zero, because a ruler tick has no room for either. */
+/** The same clock without the frames when they are zero. The hour stays, so the
+ *  ruler starts at 00:00:00 and reads like the timecode above it. */
 function formatRulerLabel(frames, rate) {
-  const [hours, minutes, seconds, frameField] = formatTimecode(frames, rate).split(':');
-  const head = hours === '0' ? `${minutes}:${seconds}` : `${hours}:${minutes}:${seconds}`;
-  return frameField === '00' ? head : `${head}:${frameField}`;
+  return formatTimecode(frames, rate).replace(/:00$/, '');
 }
 
 /** Ruler tick spacing that stays readable at every zoom, so the labels never
@@ -579,7 +577,7 @@ function formatRulerLabel(frames, rate) {
  *  and converted, because the useful steps are wall clock ones. */
 function tickStepFrames(pxPerSecond, rate) {
   const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
-  const chosen = steps.find((seconds) => seconds * pxPerSecond >= 70) || steps[steps.length - 1];
+  const chosen = steps.find((seconds) => seconds * pxPerSecond >= 80) || steps[steps.length - 1];
   return Math.max(1, Math.round(chosen * T.rateToNumber(rate)));
 }
 

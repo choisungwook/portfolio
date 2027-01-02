@@ -28,6 +28,7 @@ pub struct Guides {
     pub title_safe_area: bool,
     pub rule_of_thirds: bool,
     pub center_lines: bool,
+    pub subtitle_area: bool,
 }
 
 struct GuideLayer {
@@ -50,7 +51,11 @@ impl GuideOverlay {
 
 impl Guides {
     pub fn visible(self) -> bool {
-        self.action_safe_area || self.title_safe_area || self.rule_of_thirds || self.center_lines
+        self.action_safe_area
+            || self.title_safe_area
+            || self.rule_of_thirds
+            || self.center_lines
+            || self.subtitle_area
     }
 }
 
@@ -391,6 +396,30 @@ fn guide_overlay(width: u32, height: u32, guides: Guides) -> Option<GuideOverlay
             3 * scale,
         ));
     }
+    if guides.subtitle_area {
+        // The same box as guides.js, in thousandths of the height.
+        let (top, tall) = if width >= height {
+            (850, 50)
+        } else {
+            (140, 605)
+        };
+        let rect = GuideRect {
+            x: width / 20,
+            y: height.saturating_mul(top) / 1_000,
+            w: width.saturating_sub(width / 10).max(1),
+            h: (height.saturating_mul(tall) / 1_000).max(1),
+        };
+        dashed_rect(
+            &mut layers,
+            width,
+            height,
+            rect,
+            [0x7f, 0xd1, 0xff, 0xff],
+            scale,
+            6 * scale,
+            4 * scale,
+        );
+    }
     Some(GuideOverlay { layers })
 }
 
@@ -586,6 +615,19 @@ mod tests {
     }
 
     #[test]
+    fn the_subtitle_area_follows_the_shape_of_the_picture() {
+        let guides = Guides {
+            subtitle_area: true,
+            ..Guides::default()
+        };
+        let blue = [0x7f, 0xd1, 0xff, 0xff];
+        let wide = guide_overlay(200, 100, guides).unwrap();
+        assert_eq!(overlay_pixel(&wide, 10, 85), blue);
+        let upright = guide_overlay(100, 200, guides).unwrap();
+        assert_eq!(overlay_pixel(&upright, 5, 28), blue);
+    }
+
+    #[test]
     fn thirds_and_centres_are_monitor_overlay_pixels() {
         let overlay = guide_overlay(
             90,
@@ -612,6 +654,7 @@ mod tests {
                 title_safe_area: true,
                 rule_of_thirds: true,
                 center_lines: true,
+                subtitle_area: true,
             },
         )
         .unwrap();

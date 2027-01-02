@@ -88,7 +88,7 @@ body.page-deliver #global-actions {
 
 body.page-deliver:not(.program-monitor-fullscreen) #upper,
 body.page-deliver:not(.program-monitor-fullscreen) #upper.panel-open {
-  grid-template-columns: var(--pool-width) minmax(0, 1fr) 280px;
+  grid-template-columns: var(--pool) minmax(0, 1fr) var(--side);
 }
 
 body.page-deliver #monitor-workspace {

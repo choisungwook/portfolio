@@ -23,6 +23,7 @@ pub struct Settings {
     pub show_title_safe_area: bool,
     pub show_rule_of_thirds: bool,
     pub show_center_lines: bool,
+    pub show_subtitle_area: bool,
     /// The resolution a new project starts with.
     pub default_width: u32,
     pub default_height: u32,
@@ -105,6 +106,7 @@ impl Default for Settings {
             show_title_safe_area: false,
             show_rule_of_thirds: false,
             show_center_lines: false,
+            show_subtitle_area: false,
             default_width: 1920,
             default_height: 1080,
             default_rate: Rate::fps(30),

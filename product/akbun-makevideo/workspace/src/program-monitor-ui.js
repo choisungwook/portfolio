@@ -224,11 +224,47 @@
       scheduleExactFrame();
     }
 
+    /** The Source Monitor is always drawn by the page, so its guides are too. */
+    function renderSourceGuides() {
+      const canvas = dom.sourceOverlay;
+      const ratio = window.devicePixelRatio || 1;
+      const { width, height } = dom.sourceStage.getBoundingClientRect();
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const context = canvas.getContext('2d');
+      if (!context) return;
+      context.scale(ratio, ratio);
+      G.draw(context, state.settings, width, height);
+    }
+
+    function showGuides() {
+      const on = G.visible(state.settings);
+      for (const button of dom.guideButtons) {
+        button.classList.toggle('on', on);
+        button.setAttribute('aria-pressed', String(on));
+      }
+      renderSourceGuides();
+      renderStageOverlay();
+    }
+
+    /** One set of guides for both monitors. Rust draws them on the native
+     *  picture as soon as the setting is saved. */
+    function guideMenuItems() {
+      return G.CHOICES.map(([key, label]) => ({
+        label: `${state.settings[key] ? '\u2713' : '\u2003'} ${label}`,
+        run: () => {
+          state.settings[key] = !state.settings[key];
+          showGuides();
+          persistSettingsInBackground();
+        },
+      }));
+    }
+
     function renderStageOverlay() {
       const canvas = dom.stageOverlay;
       const item = selectedVisualItem();
       const showGuides = G.visible(state.settings) &&
-        (!getPreview() || !getPreview().usesNativeMonitor());
+        (!getPreview() || !getPreview().usesNativeMonitor() || editorOverlayActive);
       if (!canvas || (!item && !showGuides)) {
         if (canvas) canvas.width = 0;
         return;
@@ -745,7 +781,9 @@
       drawStageVisuals,
       editorOverlayWanted,
       exitFullscreen,
+      guideMenuItems,
       orderedStops,
+      renderSourceGuides,
       renderStageOverlay,
       resetDocumentUi,
       scheduleExactFrame,
@@ -753,6 +791,7 @@
       selectedVisualItem,
       selectVisualItem,
       setStageMode,
+      showGuides,
       syncEditorOverlay,
       toggleFullscreen,
       wireTransport,

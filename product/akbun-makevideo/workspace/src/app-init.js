@@ -249,6 +249,11 @@
           preview.place();
         });
         stageResizeObserver.observe(dom.stage);
+        // Opening the side panel narrows the Source Monitor without a window resize.
+        new ResizeObserver(() => {
+          sourcePreview.layout();
+          stageController.renderSourceGuides();
+        }).observe(dom.sourceStageWrap);
       }
 
       setRuntime({

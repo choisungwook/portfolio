@@ -119,7 +119,7 @@
     "assetsPanelWidth": {
       "$type": "dimension",
       "$value": {
-        "value": 340,
+        "value": 420,
         "unit": "px"
       }
     },
