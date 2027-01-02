@@ -345,6 +345,14 @@ button.icon.on {
   background: var(--clip-audio);
   border: 1px solid var(--clip-audio-edge);
   color: var(--clip-audio-ink);
+  align-items: flex-start;
+}
+
+/* The name sits above the waveform instead of over it. */
+.clip.audio .clip-name {
+  padding: 0 8px;
+  font-size: 10px;
+  line-height: 14px;
 }
 
 /* A layer that lies over a clip or another layer gets a row of its own above
@@ -395,11 +403,10 @@ button.icon.on {
 
 .clip-waveform {
   position: absolute;
-  inset: 50% 8px auto;
-  width: calc(100% - 16px);
-  height: 32px;
-  transform: translateY(-50%);
-  opacity: 0.72;
+  inset: 14px 0 0;
+  width: 100%;
+  height: calc(100% - 14px);
+  opacity: 0.8;
   pointer-events: none;
 }
 

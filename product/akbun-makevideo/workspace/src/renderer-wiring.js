@@ -179,7 +179,6 @@
       'monitor-fit': () => { preview.fit(); updateMonitorZoomUi(); },
       'monitor-fullscreen': () => stageController.toggleFullscreen(),
       'page-edit': () => showPage('edit'),
-      'page-deliver': () => showPage('deliver'),
       'render-open': () => showPage('deliver'),
       'toggle-inspector': () => toggleSelectedPanel('inspector'),
       'toggle-markers': () => toggleSelectedPanel('marker'),
@@ -201,7 +200,6 @@
           await window.api.message(String(error), { title: 'Timeline was not exported', kind: 'error' });
         }
       },
-      'cancel-render': () => window.api.cancelRender(),
       'youtube-upload': () => void openYoutube(),
       'proxy-media': () => {
         fillProxySheet();
@@ -266,18 +264,23 @@
 
     // --- wiring ----------------------------------------------------------------
 
+    function runAction(event) {
+      const item = event.target.closest('[data-action]');
+      if (!item) return;
+      closeMenus();
+      const run = actions[item.dataset.action];
+      if (run) Promise.resolve().then(run).catch((error) => reportError(error, `menu:${item.dataset.action}`));
+    }
+
     function wireMenus() {
+      el('deliver-more').addEventListener('click', runAction);
       dom.menus.addEventListener('click', (event) => {
         const title = event.target.closest('.menu-title');
         if (title) {
           openMenu(title.dataset.menu);
           return;
         }
-        const item = event.target.closest('[data-action]');
-        if (!item) return;
-        closeMenus();
-        const run = actions[item.dataset.action];
-        if (run) Promise.resolve().then(run).catch((error) => reportError(error, `menu:${item.dataset.action}`));
+        runAction(event);
       });
       dom.menus.addEventListener('pointerover', (event) => {
         const title = event.target.closest('.menu-title');
@@ -442,7 +445,7 @@
         if (next === trackScale) return;
         trackScale = next;
         document.documentElement.style.setProperty('--lane-video', `${Math.round(62 * next)}px`);
-        document.documentElement.style.setProperty('--lane-audio', `${Math.round(46 * next)}px`);
+        document.documentElement.style.setProperty('--lane-audio', `${Math.round(56 * next)}px`);
       }, { passive: false });
       dom.zoom.addEventListener('input', () => {
         const frame = preview.position();

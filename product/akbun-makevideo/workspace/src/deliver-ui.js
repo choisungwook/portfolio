@@ -97,6 +97,9 @@
         : total() <= 0 ? 'The timeline is empty.' : '';
       showProblem(problem);
       el('rs-add').disabled = Boolean(problem);
+      el('deliver-timeline').disabled = total() <= 0;
+      // The SRT is written from the first subtitle track.
+      el('deliver-srt').disabled = !L.tracksOf(state.project, 'subtitle')[0]?.visualItems?.length;
     }
 
     function showProblem(text) {

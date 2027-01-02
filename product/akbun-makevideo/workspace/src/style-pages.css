@@ -166,6 +166,19 @@ body.page-deliver #preview-panel {
   border-top: 1px solid var(--border);
 }
 
+#deliver-more {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+}
+
+#deliver-more h3 {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 #queue-list {
   margin: 0;
   padding: 0;

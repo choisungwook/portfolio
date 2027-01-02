@@ -31,7 +31,7 @@ project
 - Clip and visual-item `blendMode` is `normal`, `multiply` or `screen`.
 - Text and shape content share `fills[]`, `stroke` and `shadow`. Fills paint bottom to top and each paint is solid, linear gradient, radial gradient, image or video.
 - Rectangle, rounded rectangle, ellipse, line, polygon and star use the same transform and visual style. Rounded rectangle alone reads `cornerRadius`; line alone reads its arrow flags.
-- Clicking Text or Shape creates or reuses a clip-free top video track. At the four-video-track limit it uses the existing top video track instead. Track creation and item creation are one undo step.
+- A new Text, Shape or picture-in-picture takes a clip-free video track that is free for its whole time with nothing above it, or makes one. At the eight-video-track limit it uses the top video track instead. Track creation and item creation are one undo step.
 - Selection borders, transform handles and guides are editor state and never appear in `visualItems`.
 - `hidden` on a video track removes it from the preview, the render **and** the timeline length. `muted` silences a track but keeps its picture.
 - `gain` is a fixed multiplier on a clip's sound, set by loudness levelling and capped at 24 dB. It is separate from `volume`, which stays the 0..1 fader. `picture` mirrors the clip and corrects its colour, each value -1..1 with 0 meaning as shot. Both are left out of the file while they are at their defaults, so a project nobody levelled or corrected reads the same as before.

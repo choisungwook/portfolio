@@ -22,13 +22,13 @@
 | PIP·B-roll | 원본 영상 오버레이, 크롭·테두리·둥근 모서리·오디오 설정 | Source Monitor → PIP 아이콘, Inspector |
 | 전환 | 인접 클립 사이 디졸브 | 타임라인의 클립 경계, Inspector |
 | 자막 | SRT 가져오기·내보내기, 문구·시각·스타일·음영 편집 | 타임라인 도구의 Tracks and subtitles 메뉴, Inspector |
-| 다른 편집기로 보내기 | 열린 타임라인을 FCPXML로, 자막을 SRT로 저장. DaVinci Resolve의 File → Import → Timeline에서 연다 | Project → Export Timeline for DaVinci Resolve… |
+| 다른 편집기로 보내기 | 열린 타임라인을 FCPXML로, 자막을 SRT로 저장. DaVinci Resolve의 File → Import → Timeline에서 연다 | Deliver → Timeline for DaVinci Resolve… |
 | 음성 기반 편집 | 제공자 API를 통한 자막 생성, 로컬 무음 감지·제거, 로컬 모델의 군더더기 말 검토 후 제거 | Edit → AI, AI → Captions / Silence / Find fillers |
 | Astra Studio | 자막 기반 컷 제안, B-roll 표본 분석, 그래픽·음악 배치 제안 | AI → Studio |
 | 디자인 재사용 | 선택한 텍스트·도형의 디자인·애니메이션과 자막 스타일 저장·적용 | Studio → Finish |
 | AI 대화 | Codex 기반 대화와 이미지 요청 | AI → Chat |
 | 마커 | 편집 위치 표시와 탐색 | Marker |
-| YouTube 업로드 | 브라우저 로그인으로 채널 연결, 여러 채널 중 선택과 기본 채널, 제목·설명·챕터·공개 범위, 진행률 ([설정 방법](./docs/04-youtube-upload.md)) | Render → Upload to YouTube… |
+| YouTube 업로드 | 브라우저 로그인으로 채널 연결, 여러 채널 중 선택과 기본 채널, 제목·설명·챕터·공개 범위, 진행률 ([설정 방법](./docs/04-youtube-upload.md)) | Deliver → Upload a video to YouTube… |
 | 재생 보조 | 프록시·파형, 그래픽 장치와 미리보기 품질 설정 | Settings → Proxy Media / Preview & Tools |
 | 타임라인 여러 개 | 한 프로젝트에 가로·세로 타임라인을 함께 두고 클릭으로 전환, 복제·이름 변경 | Media Pool → Timelines |
 | 빈 | 파일을 묶음으로 정리, 끌어서 옮기기 | Media Pool → Bins |

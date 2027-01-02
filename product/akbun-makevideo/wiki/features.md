@@ -10,7 +10,7 @@
 | Program monitor zoom | `#monitor-zoom-out`, `#monitor-zoom-label`, `#monitor-zoom-in` | Zoom out, return to Fit, zoom in |
 | Timeline tools | `#timeline-toolbar` | Icons with their names on hover |
 | Tracks and subtitles menu | `#btn-tracks` | Add a video, audio or subtitle track, import or export SRT |
-| Timeline export | `data-action="export-timeline"` | Open timeline as FCPXML plus one SRT per subtitle track; names what was left out |
+| Other outputs | `#deliver-more`, `#deliver-timeline`, `#deliver-srt` | Open timeline as FCPXML plus one SRT per subtitle track, the first subtitle track as SRT, or a video file to YouTube |
 | Clip source | `#clip-slip-back`, `#clip-slip-forward`, clip context menu | Slip by one frame, or replace the source with the file selected in the Media Pool |
 | Render settings | `#deliver-settings`, `#rs-range`, `#rs-summary`, `#rs-add` | Name, folder, range, size and quality of the next job |
 | Render queue | `#deliver-queue`, `#queue-list`, `#queue-start`, `#queue-cancel` | Jobs with progress, missing fonts and the YouTube upload of a finished whole render |

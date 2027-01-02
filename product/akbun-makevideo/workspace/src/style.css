@@ -66,7 +66,7 @@
   --head-width: 132px;
   --ruler-height: 26px;
   --lane-video: 62px;
-  --lane-audio: 46px;
+  --lane-audio: 56px;
   /* Set on a track whose layers need rows above its clips. */
   --layers: 0px;
 }

@@ -45,7 +45,7 @@ pub const MAX_SUBTITLE_TRACKS: usize = 4;
 /// More than four videos at one time is what playback cannot keep up with, and
 /// the page warns about that by itself.
 pub const MAX_VIDEO_TRACKS: usize = 8;
-/// See `adr/2026-12-audio-tracks-and-fitted-caption-box.md`.
+/// See `knowledge/decisions/2026-12-steamdeal-episode-on-makevideo.md`.
 pub const MAX_AUDIO_TRACKS: usize = 8;
 
 impl TrackKind {

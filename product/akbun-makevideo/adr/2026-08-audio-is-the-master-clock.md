@@ -12,8 +12,6 @@ Keep a test that mixes the same project through the engine and through the rende
 
 Treat an output that changes or disappears as an ordinary case: one thread owns the stream and rebuilds it on whatever the default output is now, leaving the ring, the clock and the decoders alone.
 
-Land it headless, as the frame source was landed. The engine is driven by `audio-soak` and by tests, and is not connected to the window in this step.
-
 ## Why
 
 - A frame shown late is a frame most people never notice; a gap in the sound is a click and everybody hears it, so the cheap correction is the picture and the expensive one is the sound.

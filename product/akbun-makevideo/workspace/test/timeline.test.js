@@ -532,3 +532,11 @@ test('a layer that lies over something is drawn a row above it', () => {
   assert.strictEqual(L.rangeIsFree({ clips: [clip], visualItems: [] }, 60, 90), true);
   assert.strictEqual(L.rangeIsFree({ clips: [clip], visualItems: [] }, 59, 90), false);
 });
+
+test('a quiet waveform is drawn tall enough to see and a loud one taller', () => {
+  assert.strictEqual(L.waveformHeight(0), 0);
+  assert.strictEqual(L.waveformHeight(0.25), 0.5);
+  assert.strictEqual(L.waveformHeight(-0.25), -0.5);
+  assert.ok(L.waveformHeight(0.5) > L.waveformHeight(0.25));
+  assert.strictEqual(L.waveformHeight(1.2), 1);
+});

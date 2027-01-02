@@ -4,7 +4,7 @@
 
 - [editor-layout.svg](./editor-layout.svg): Figma에서 import 가능한 편집기 레이아웃
 - [tokens.tokens.json](./tokens.tokens.json): Design Tokens Community Group 형식의 크기와 색상
-- [../adr/index.md](../adr/index.md): UI 구현에 영향을 주는 아키텍처 결정
+- [../knowledge/decisions/index.md](../knowledge/decisions/index.md): UI 구현에 영향을 주는 결정
 
 ## Layout
 

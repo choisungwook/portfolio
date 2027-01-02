@@ -85,7 +85,8 @@ pub struct ProxyState {
 
 #[derive(Debug, Default)]
 pub struct WaveformState {
-    project_path: String,
+    /// Empty for a project that is not saved yet, None while nothing is wanted.
+    project_path: Option<String>,
     entries: HashMap<String, WaveformStatus>,
 }
 
@@ -333,7 +334,7 @@ fn stop_proxy_workers(app: &AppHandle, state: &State<AppState>) {
 fn stop_waveform_workers(app: &AppHandle, state: &State<AppState>) {
     {
         let mut waveforms = state.waveforms.lock().unwrap();
-        waveforms.project_path.clear();
+        waveforms.project_path = None;
         waveforms.entries.clear();
     }
     let _ = app.emit("waveform:status", Vec::<WaveformStatus>::new());

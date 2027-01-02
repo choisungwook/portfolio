@@ -29,6 +29,5 @@ Do not add a separate application keyframe index while decoding remains an ffmpe
 
 ## Consequence
 
-- The all-seeks-restart rule in [2026-08-prefetch-frame-source.md](./2026-08-prefetch-frame-source.md) is superseded
 - `supply-soak` measures repeated short-forward and backward seeks separately
 - `present-soak` fails when audio advances by more than two project frames while the accepted visible frame does not advance

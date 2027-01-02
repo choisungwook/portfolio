@@ -291,9 +291,9 @@
     }
 
     async function prepareWaveforms() {
-      if (!state.path || !window.api.available) return;
+      if (!window.api.available) return;
       try {
-        adoptWaveformStatuses(await window.api.startWaveforms(state.path));
+        adoptWaveformStatuses(await window.api.startWaveforms(state.path || ''));
       } catch (error) {
         reportError(error, 'waveform:start');
       }

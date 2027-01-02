@@ -573,6 +573,13 @@ function visibleTickRange({ scrollLeft, viewportWidth, totalFrames, stepFrames, 
   return { first, last };
 }
 
+/** How far from the middle a sample is drawn. Speech peaks near a quarter of
+ *  full scale, which on a linear scale is a thin line; the square root opens
+ *  the quiet part up and still draws a louder sound taller. */
+function waveformHeight(sample) {
+  return Math.sign(sample) * Math.sqrt(Math.min(1, Math.abs(sample)));
+}
+
 /** Everything a clip's waveform picture depends on. Two clips with the same
  *  key draw the same pixels, so a canvas drawn once can be put back as it is
  *  on the next redraw instead of being painted again column by column. */
@@ -657,6 +664,7 @@ const exported = {
   formatRulerLabel,
   tickStepFrames,
   visibleTickRange,
+  waveformHeight,
   waveformKey,
 };
 

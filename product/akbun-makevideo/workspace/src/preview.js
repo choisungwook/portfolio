@@ -7,7 +7,7 @@
 // There is no compositor here and no decoding in Rust. One element per clip
 // sits in the stage, the playhead decides which are visible, and the browser
 // does the drawing. That is why the preview is an approximation of the render
-// rather than the render itself; see adr/2026-08-preview-in-the-webview.md.
+// rather than the render itself; see wiki/architecture/preview.md.
 //
 // The position this reports and takes is a frame on the project rate, because
 // that is what the timeline is counted in. It is allowed a fraction, because a

@@ -21,7 +21,7 @@ Desktop video editor: a multi track timeline, a live preview, and a render to HD
 - Filler removal: word timestamps from the speech endpoint (a local whisper server keeps it offline) and a local chat model through an OpenAI-compatible endpoint such as Ollama or LM Studio pick filler words and false starts; the cuts are reviewed in a checklist, then ripple-deleted as one undoable edit
 - Inspector: edit a selected layer's position, size, rotation and opacity, plus text, shape, subtitle or clip-specific properties
 - The older preview — stacked media elements, with the composited frame swapped in when the playhead stops — is still there as a setting and as the automatic fallback when the monitor cannot start
-- Timeline: up to four video and four audio tracks, linked picture and sound from video assets, drag to move, drag an edge to trim
+- Timeline: up to eight video and eight audio tracks, linked picture and sound from video assets, drag to move, drag an edge to trim
 - Frame rates including the broadcast ones — 23.976, 29.97 and 59.94 are held as the exact ratios they are, so a camera file stays in step with itself. The clock reads in timecode and the arrow keys step a frame at a time
 - Split at the playhead, from the toolbar button or Cmd+B
 - Undo and redo across everything: moves, trims, splits, imports, track changes and the timebase. A drop that imports three files and lays down three clips comes back on one press

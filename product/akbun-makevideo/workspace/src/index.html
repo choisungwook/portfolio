@@ -222,8 +222,6 @@
           <li class="sep"></li>
           <li><button data-action="import-assets">Import Media…<kbd data-shortcut="import-assets"></kbd></button></li>
           <li><button data-action="import-srt">Import Subtitles…</button></li>
-          <li><button data-action="export-srt">Export Subtitles…</button></li>
-          <li><button data-action="export-timeline">Export Timeline for DaVinci Resolve…</button></li>
           <li class="sep"></li>
           <li><button id="menu-delete-project" data-action="delete-project">Delete Project…</button></li>
           <li><button data-action="close-project">Close Project<kbd data-shortcut="close-project"></kbd></button></li>
@@ -257,7 +255,7 @@
         <button class="menu-title" data-menu="view">View</button>
         <ul class="menu-list" data-list="view">
           <li><button data-action="page-edit">Edit Page</button></li>
-          <li><button data-action="page-deliver">Deliver Page</button></li>
+          <li><button data-action="render-open">Deliver Page<kbd data-shortcut="render-open"></kbd></button></li>
           <li class="sep"></li>
           <li><button data-action="toggle-assets-panel">Media Pool<kbd data-shortcut="toggle-assets-panel"></kbd></button></li>
           <li><button data-action="toggle-source-monitor">Source Monitor<kbd data-shortcut="toggle-source-monitor"></kbd></button></li>
@@ -270,16 +268,6 @@
           <li><button data-action="monitor-fullscreen">Program Monitor Full Screen<kbd data-shortcut="monitor-fullscreen"></kbd></button></li>
           <li class="sep"></li>
           <li><button data-action="toggle-debug">Debug</button></li>
-        </ul>
-      </div>
-
-      <div class="menu">
-        <button class="menu-title" data-menu="render">Render</button>
-        <ul class="menu-list" data-list="render">
-          <li><button data-action="render-open">Open Deliver Page<kbd data-shortcut="render-open"></kbd></button></li>
-          <li><button data-action="youtube-upload">Upload to YouTube…</button></li>
-          <li class="sep"></li>
-          <li><button data-action="cancel-render">Cancel Render</button></li>
         </ul>
       </div>
 
@@ -842,6 +830,12 @@
         <div class="deliver-actions">
           <button id="queue-cancel" type="button" hidden>Cancel</button>
           <button id="queue-start" class="primary" type="button" disabled>Render</button>
+        </div>
+        <div id="deliver-more">
+          <h3>Other outputs</h3>
+          <button id="deliver-timeline" type="button" data-action="export-timeline">Timeline for DaVinci Resolve…</button>
+          <button id="deliver-srt" type="button" data-action="export-srt">Subtitles (SRT)…</button>
+          <button type="button" data-action="youtube-upload">Upload a video to YouTube…</button>
         </div>
       </section>
     </section>

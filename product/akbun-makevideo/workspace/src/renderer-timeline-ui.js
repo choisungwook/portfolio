@@ -292,7 +292,7 @@
     function drawWaveform(canvas, clip, waveform, cssWidth) {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const width = waveformPixelWidth(cssWidth);
-      const height = Math.ceil(32 * ratio);
+      const height = Math.ceil(64 * ratio);
       canvas.width = width;
       canvas.height = height;
       const context = canvas.getContext('2d');
@@ -316,8 +316,10 @@
           min = Math.min(min, waveform.peaks[index][0]);
           max = Math.max(max, waveform.peaks[index][1]);
         }
-        context.moveTo(x + 0.5, ((1 - max) * height) / 2);
-        context.lineTo(x + 0.5, ((1 - min) * height) / 2);
+        // Silence still draws a line, so it reads as sound that is quiet.
+        const top = ((1 - L.waveformHeight(max)) * height) / 2;
+        context.moveTo(x + 0.5, top);
+        context.lineTo(x + 0.5, Math.max(top + ratio, ((1 - L.waveformHeight(min)) * height) / 2));
       }
       context.stroke();
     }
