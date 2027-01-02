@@ -113,12 +113,6 @@ function framesFromMillis(millis, value) {
   return divRound(millis * value.num, value.den * 1000);
 }
 
-/** Rounded, and only for the places that still speak milliseconds. Nothing
- *  that decides where a frame goes may go through here. */
-function framesToMillis(frames, value) {
-  return divRound(frames * value.den * 1000, value.num);
-}
-
 function framesToSeconds(frames, value) {
   return (frames * value.den) / value.num;
 }
@@ -129,49 +123,13 @@ function secondsToFrames(seconds, value) {
   return (seconds * value.num) / value.den;
 }
 
-function framesToSamples(frames, value, hz) {
-  return divRound(frames * value.den * (hz || AUDIO_HZ), value.num);
-}
-
-// --- rescale, add, subtract, compare, clamp --------------------------------
+// --- rescale ---------------------------------------------------------------
 
 /** The same instant counted on another rate, rounded to the nearest whole
  *  frame of it. Exact whenever the rates divide. */
 function rescale(frames, from, to) {
   if (sameRate(from, to)) return frames;
   return divRound(frames * from.den * to.num, from.num * to.den);
-}
-
-/** A value and the rate it is counted in, for the few places that hold times
- *  from two rates at once — mainly changing the project rate. Within the
- *  timeline everything is on the project rate and these are not needed. */
-function time(value, rateOf) {
-  return { value, rate: rateOf };
-}
-
-/** Answers on the left hand rate, because that is the one the caller is
- *  working in. */
-function add(a, b) {
-  return time(a.value + rescale(b.value, b.rate, a.rate), a.rate);
-}
-
-function sub(a, b) {
-  return time(a.value - rescale(b.value, b.rate, a.rate), a.rate);
-}
-
-/** Negative, zero or positive, comparing the instants rather than the counts:
- *  frame 1 of 30 and frame 2 of 60 are the same moment. */
-function compare(a, b) {
-  const left = a.value * a.rate.den * b.rate.num;
-  const right = b.value * b.rate.den * a.rate.num;
-  return left === right ? 0 : left < right ? -1 : 1;
-}
-
-/** Held between two bounds and answered on this time's own rate. */
-function clamp(value, low, high) {
-  const lowest = rescale(low.value, low.rate, value.rate);
-  const highest = Math.max(lowest, rescale(high.value, high.rate, value.rate));
-  return time(Math.min(Math.max(value.value, lowest), highest), value.rate);
 }
 
 // --- reading a time --------------------------------------------------------
@@ -206,16 +164,9 @@ const exported = {
   nearestRate,
   parseRate,
   framesFromMillis,
-  framesToMillis,
   framesToSeconds,
   secondsToFrames,
-  framesToSamples,
   rescale,
-  time,
-  add,
-  sub,
-  compare,
-  clamp,
   formatTimecode,
 };
 

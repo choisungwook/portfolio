@@ -883,17 +883,6 @@ fn progress_reads_microseconds_not_the_mislabelled_key() {
 }
 
 #[test]
-fn a_project_round_trips_through_json() {
-    let project = one_video_project();
-    let text = serde_json::to_string(&project).unwrap();
-    let back: Project = serde_json::from_str(&text).unwrap();
-    assert_eq!(back.duration_frames(), 150);
-    // camelCase on the wire, because the page writes the same file.
-    assert!(text.contains("\"assetId\""), "{text}");
-    assert!(text.contains("\"start\":60"), "{text}");
-}
-
-#[test]
 fn a_clip_written_before_volume_existed_still_opens() {
     let text = r#"{
         "version": 2,

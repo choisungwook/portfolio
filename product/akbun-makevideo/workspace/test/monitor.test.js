@@ -1632,36 +1632,6 @@ test('a status poll cannot outrun an unacknowledged seek command', async () => {
   }
 });
 
-test('a native monitor is used and reports nothing', () => {
-  assert.deepStrictEqual(readChoice({ engine: 'native', fellBack: null }), {
-    native: true,
-    notice: null,
-  });
-});
-
-test('a fallback carries its reason to the page', () => {
-  assert.deepStrictEqual(
-    readChoice({ engine: 'media-element', fellBack: 'no graphics adapter' }),
-    { native: false, notice: 'no graphics adapter' }
-  );
-});
-
-// A preference and a fallback both end at the media elements, and only one of
-// them is worth telling somebody about. Reporting the first would be the app
-// complaining about a setting the user chose.
-test('choosing media elements is not reported as a fallback', () => {
-  assert.deepStrictEqual(readChoice({ engine: 'media-element', fellBack: null }), {
-    native: false,
-    notice: null,
-  });
-});
-
-test('an answer that is not an answer leaves the page on media elements', () => {
-  for (const answer of [null, undefined, 'native', 42]) {
-    assert.deepStrictEqual(readChoice(answer), { native: false, notice: null }, String(answer));
-  }
-});
-
 // The router stands in for `preview.js` everywhere in renderer.js, so a call it
 // does not answer is a TypeError at the moment somebody presses a button rather
 // than a failure anything catches. This is the list renderer.js actually calls.
@@ -1851,40 +1821,26 @@ const showing = {
   native: true, timeline: true, hasContent: true, roomy: true, covered: false,
 };
 
-test('a native monitor showing a timeline with clips on it is visible', () => {
+test('the native view shows only while nothing is in its way', () => {
   assert.strictEqual(shouldShowMonitor(showing), true);
+  const reasons = [
+    { native: false }, { timeline: false }, { hasContent: false }, { roomy: false }, { covered: true },
+  ];
+  for (const one of reasons) {
+    assert.strictEqual(shouldShowMonitor({ ...showing, ...one }), false, JSON.stringify(one));
+  }
+  // Closing a sheet over an asset preview must not put the monitor on top of it.
+  assert.strictEqual(shouldShowMonitor({ ...showing, timeline: false, covered: false }), false);
 });
 
-test('an asset preview hides the view, or it covers the asset', () => {
-  assert.strictEqual(shouldShowMonitor({ ...showing, timeline: false }), false);
-});
-
-test('an empty timeline hides the view, or it covers the drop hint', () => {
-  assert.strictEqual(shouldShowMonitor({ ...showing, hasContent: false }), false);
-});
-
-test('a sheet or an open menu hides the view', () => {
-  assert.strictEqual(shouldShowMonitor({ ...showing, covered: true }), false);
-});
-
-// A panel dragged shut has no box to place a view at, and a view placed at
-// nothing is a pixel of black in the corner rather than an absence.
-test('a panel with no room in it hides the view', () => {
-  assert.strictEqual(shouldShowMonitor({ ...showing, roomy: false }), false);
-});
-
-test('with no native session there is nothing to show', () => {
-  assert.strictEqual(shouldShowMonitor({ ...showing, native: false }), false);
-});
-
-// The reason to make this one rule rather than a call at each covering site:
-// two reasons to hide have to survive one of them going away. Closing a sheet
-// while an asset is being previewed must not put the monitor back on top of it.
-test('one reason going away does not reveal the view while another holds', () => {
-  const both = { ...showing, timeline: false, covered: true };
-  assert.strictEqual(shouldShowMonitor(both), false);
-  assert.strictEqual(shouldShowMonitor({ ...both, covered: false }), false);
-  assert.strictEqual(shouldShowMonitor({ ...both, timeline: true }), false);
+test('only a failed native engine is reported, not a choice or a broken answer', () => {
+  const cases = [
+    [{ engine: 'native', fellBack: null }, { native: true, notice: null }],
+    [{ engine: 'media-element', fellBack: 'no graphics adapter' }, { native: false, notice: 'no graphics adapter' }],
+    [{ engine: 'media-element', fellBack: null }, { native: false, notice: null }],
+    ...[null, undefined, 'native', 42].map((answer) => [answer, { native: false, notice: null }]),
+  ];
+  for (const [answer, expected] of cases) assert.deepStrictEqual(readChoice(answer), expected);
 });
 
 test('the page default compositor is not a value the setting can hold', () => {

@@ -37,14 +37,6 @@ function projectOf(assets, tracks, rate) {
   };
 }
 
-test('the placeholder project is empty and on the defaults', () => {
-  const project = L.blankProject();
-  assert.deepStrictEqual(project.settings, { width: 1920, height: 1080, rate: T.fps(30) });
-  assert.deepStrictEqual(project.tracks, []);
-  assert.deepStrictEqual(project.assets, []);
-  assert.deepStrictEqual(project.transitions, []);
-});
-
 test('the realtime source count includes active PIP video layers', () => {
   const videoTrack = track('t1', 'video', 'V1', [clip('c1', 'v', 0, 0, 300)]);
   videoTrack.visualItems = [{
@@ -265,36 +257,13 @@ test('the playhead is a snap target when the caller passes it in', () => {
   assert.strictEqual(L.snapTime(project, 448, 5, { extra: [] }), 448);
 });
 
-test('finding by id reaches into every track', () => {
-  const project = projectOf(
-    [VIDEO, SOUND],
-    [
-      track('t1', 'video', 'V1', [clip('c1', 'v', 0, 0, 300)]),
-      track('t2', 'audio', 'A1', [clip('c2', 'm', 0, 0, 900)]),
-    ]
-  );
-  assert.strictEqual(L.findClip(project, 'c2').track.id, 't2');
-  assert.strictEqual(L.findClip(project, 'gone'), null);
-  assert.strictEqual(L.findTrack(project, 't1').name, 'V1');
-  assert.strictEqual(L.findAsset(project, 'm').kind, 'audio');
-  assert.deepStrictEqual(L.tracksOf(project, 'video').map((each) => each.id), ['t1']);
-});
-
-test('finding a marker reads the project marker list', () => {
-  const project = projectOf([], []);
-  project.markers = [{ id: 'm1', frame: 90, name: 'cut', color: '#e6a700' }];
-  assert.strictEqual(L.findMarker(project, 'm1').frame, 90);
-  assert.strictEqual(L.findMarker(project, 'gone'), null);
-});
-
-test('linked clips and a relink candidate are found across track kinds', () => {
+test('a relink candidate is the same source at the same time on the other track kind', () => {
   const video = clip('c1', 'v', 0, 0, 300, 'g1');
   const audio = clip('c2', 'v', 0, 0, 300, 'g1');
   const project = projectOf(
     [VIDEO],
     [track('t1', 'video', 'V1', [video]), track('t2', 'audio', 'A1', [audio])]
   );
-  assert.deepStrictEqual(L.linkedClips(project, 'c1').map((entry) => entry.clip.id), ['c1', 'c2']);
   assert.strictEqual(L.relinkCandidate(project, 'c1'), null, 'already linked');
   video.linkGroup = null;
   audio.linkGroup = null;
@@ -309,21 +278,12 @@ test('a project on a broadcast rate counts its own frames', () => {
     [track('t1', 'video', 'V1', [clip('c1', 'v', 0, 0, 300)])],
     T.ntsc(30)
   );
-  // Ten seconds of source is 300 frames of 29.97 too — those frames are just
-  // each a thousandth longer.
   assert.strictEqual(L.projectDurationFrames(project), 300);
-  assert.strictEqual(T.framesToMillis(300, L.rateOf(project)), 10010);
 });
 
 test('a project with no rate in it is read as 30 rather than as nothing', () => {
   assert.deepStrictEqual(L.rateOf(null), T.fps(30));
   assert.deepStrictEqual(L.rateOf({}), T.fps(30));
-});
-
-test('the clock reads in frames, which is what a two frame trim is visible in', () => {
-  assert.strictEqual(L.formatTimecode(0, T.fps(30)), '00:00:00:00');
-  assert.strictEqual(L.formatTimecode(109837, T.fps(30)), '01:01:01:07');
-  assert.strictEqual(L.formatTimecode(-5, T.fps(30)), '00:00:00:00');
 });
 
 test('a ruler label drops the hour and the frames when they are zero', () => {

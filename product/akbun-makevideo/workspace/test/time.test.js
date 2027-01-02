@@ -39,35 +39,12 @@ test('a decimal frame rate snaps back to the ratio it meant', () => {
   assert.deepStrictEqual(T.nearestRate(0), T.fps(30));
 });
 
-test('a frame index is its own time, so nothing accumulates', () => {
-  // The millisecond model rounded here and the error added up. Ten thousand
-  // frames on has to be exactly ten thousand frames on, at every rate.
-  for (const rate of RATES) {
-    let running = T.time(0, rate);
-    for (let index = 0; index < 10000; index += 1) {
-      running = T.add(running, T.time(1, rate));
-    }
-    assert.strictEqual(running.value, 10000, T.rateLabel(rate));
-  }
-});
-
 test('milliseconds go in and the nearest frame comes out', () => {
   assert.strictEqual(T.framesFromMillis(1000, T.fps(30)), 30);
   assert.strictEqual(T.framesFromMillis(1000, T.ntsc(30)), 30);
   assert.strictEqual(T.framesFromMillis(1001, T.ntsc(30)), 30);
   assert.strictEqual(T.framesFromMillis(0, T.ntsc(24)), 0);
   assert.strictEqual(T.framesFromMillis(-1000, T.fps(25)), -25);
-});
-
-test('milliseconds come back within half a frame on every rate', () => {
-  // Not within a millisecond: ten seconds is 239.76 frames of 23.976 and there
-  // is no such frame. Landing on the nearest one and staying there is the
-  // bargain; what must not happen is drifting further than that.
-  for (const rate of RATES) {
-    const back = T.framesToMillis(T.framesFromMillis(10000, rate), rate);
-    const halfFrame = 500 / T.rateToNumber(rate);
-    assert.ok(Math.abs(back - 10000) <= halfFrame + 1, `${T.rateLabel(rate)} gave ${back}`);
-  }
 });
 
 test('seconds keep their fraction, because a media clock is not on a frame', () => {
@@ -94,37 +71,6 @@ test('rescaling holds the instant still on every pair of rates', () => {
       );
     }
   }
-});
-
-test('times compare as instants rather than as counts', () => {
-  assert.strictEqual(T.compare(T.time(1, T.fps(30)), T.time(2, T.fps(60))), 0);
-  assert.strictEqual(T.compare(T.time(1, T.fps(30)), T.time(1, T.fps(25))), -1);
-  // 29.97 runs slower than 30, so the same frame number is later on it.
-  assert.strictEqual(T.compare(T.time(100, T.ntsc(30)), T.time(100, T.fps(30))), 1);
-});
-
-test('adding a length on another rate answers on this one', () => {
-  const start = T.time(30, T.fps(30));
-  const length = T.time(60, T.fps(60));
-  const end = T.add(start, length);
-  assert.deepStrictEqual(end, T.time(60, T.fps(30)));
-  assert.deepStrictEqual(T.sub(end, length), start);
-});
-
-test('clamping answers on the clamped time own rate', () => {
-  const rate = T.ntsc(30);
-  const low = T.time(0, rate);
-  const high = T.time(100, rate);
-  assert.strictEqual(T.clamp(T.time(-5, rate), low, high).value, 0);
-  assert.strictEqual(T.clamp(T.time(500, rate), low, high).value, 100);
-  assert.strictEqual(T.clamp(T.time(50, rate), low, high).value, 50);
-  // An upside down pair does not throw.
-  assert.strictEqual(T.clamp(T.time(50, rate), high, low).value, 100);
-});
-
-test('audio lands on a sample rather than on a millisecond', () => {
-  assert.strictEqual(T.framesToSamples(60, T.fps(30), 48000), 96000);
-  assert.strictEqual(T.framesToSamples(60, T.ntsc(30), 48000), 96096);
 });
 
 test('timecode counts frames, which is what a two frame trim is visible in', () => {

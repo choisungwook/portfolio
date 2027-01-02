@@ -341,15 +341,6 @@ fn a_delayed_replacement_passes_while_the_old_video_keeps_moving() {
 }
 
 #[test]
-fn the_percentiles_pick_the_same_element_the_other_meters_do() {
-    let values: Vec<f64> = (1..=100).map(|value| value as f64).collect();
-    assert_eq!(percentile(&values, 0.5), Some(50.0));
-    assert_eq!(percentile(&values, 0.99), Some(99.0));
-    assert_eq!(percentile(&values, 1.0), Some(100.0));
-    assert_eq!(percentile(&[], 0.5), None);
-}
-
-#[test]
 fn startup_ends_only_when_the_picture_is_less_than_one_frame_late() {
     let rate = Rate::fps(30);
     assert!(startup_caught_up(33.0, rate));

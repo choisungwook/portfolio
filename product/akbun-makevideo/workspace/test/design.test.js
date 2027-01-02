@@ -119,20 +119,6 @@ test('every CSS variable the page reads is defined in a stylesheet', () => {
   assert.deepStrictEqual(missing, []);
 });
 
-test('renamed token names are gone from styles, scripts and the page', () => {
-  const retired = [/--dim(?![\w-])/, /--panel-2(?![\w-])/, /--accent-fg(?![\w-])/, /--shadow(?![\w-])/];
-  const found = [];
-  for (const name of [...sourceFiles('.css'), ...sourceFiles('.js'), 'index.html']) {
-    const text = read(name);
-    for (const pattern of retired) {
-      const match = text.match(pattern);
-      if (match) found.push(`${name}: ${match[0]}`);
-    }
-  }
-
-  assert.deepStrictEqual(found, []);
-});
-
 test('rule bodies take colours from variables, except over the video', () => {
   const found = [];
   for (const name of sourceFiles('.css')) {

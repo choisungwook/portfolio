@@ -69,8 +69,9 @@
       sections = L.markerSections(state.project);
       const ranges = el('rs-range');
       ranges.options.length = 2;
-      sections.forEach(({ start, end, name }, index) => ranges.add(new Option(
-        `${clock(start)} – ${clock(end)}${name ? ` · ${name}` : ''}`, String(index))));
+      for (const [index, { start, end, name }] of sections.entries()) {
+        ranges.add(new Option(`${clock(start)} – ${clock(end)}${name ? ` · ${name}` : ''}`, String(index)));
+      }
       ranges.value = chosen;
       if (ranges.value !== chosen) ranges.value = '';
       el('rs-rate').textContent = `${T.rateLabel(rate())} fps, as the timeline`;

@@ -188,32 +188,6 @@ impl Project {
         })
     }
 
-    /// The compositor order at one frame. Track order is primary and z-index
-    /// only orders items that belong to the same track.
-    pub fn visual_items_at(&self, frame: i64) -> Vec<VisualItemAt> {
-        let mut visible = Vec::new();
-        for track in &self.tracks {
-            if !matches!(track.kind, TrackKind::Video | TrackKind::Subtitle) || track.hidden {
-                continue;
-            }
-            let mut items: Vec<&VisualItem> = track
-                .visual_items
-                .iter()
-                .filter(|item| item.contains_frame(frame))
-                .collect();
-            items.sort_by(|left, right| {
-                left.z_index
-                    .cmp(&right.z_index)
-                    .then_with(|| left.id.cmp(&right.id))
-            });
-            visible.extend(items.into_iter().map(|item| VisualItemAt {
-                track_id: track.id.clone(),
-                item: item.clone(),
-            }));
-        }
-        visible
-    }
-
     pub fn linked_placements(&self, clip_id: &str) -> Vec<ClipAt> {
         let Some(clip) = self.clip(clip_id) else {
             return Vec::new();

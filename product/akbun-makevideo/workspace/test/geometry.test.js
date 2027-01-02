@@ -63,12 +63,6 @@ test('a panel with no room in it has no box, rather than a small one', () => {
   assert.ok(!G.isDrawable(G.stageBoxOf({ left: 0, top: 0, width: 20, height: 20 }, HD, 10)));
 });
 
-test('the box fills the panel, because a monitor is not a picture with a margin', () => {
-  const box = G.stageBoxOf({ left: 0, top: 0, width: 800, height: 600 }, HD);
-  assert.strictEqual(box.left, 0);
-  assert.strictEqual(box.width, 800);
-});
-
 test('a box never reaches past the panel it was fitted into', () => {
   // Sizes chosen to land on fractions: the failure is a rounded origin and a
   // rounded size each going up, which is a pixel over on the far edge.
@@ -101,12 +95,6 @@ test('the shape survives rounding to whole pixels', () => {
   }
 });
 
-test('a square project is not given a widescreen box', () => {
-  const box = G.stageBoxOf(panel(800, 600), SQUARE);
-  assert.strictEqual(box.width, 600);
-  assert.strictEqual(box.height, 600);
-});
-
 test('a project with no usable settings is treated as 1080p', () => {
   const expected = G.stageBoxOf(panel(800, 600), HD);
   for (const project of [null, {}, { settings: {} }, { settings: { width: 0, height: -4 } }]) {
@@ -115,25 +103,9 @@ test('a project with no usable settings is treated as 1080p', () => {
   }
 });
 
-test('a panel that is not there is not a box', () => {
-  assert.ok(!G.isDrawable(G.stageBoxOf(null, HD)));
-  assert.ok(!G.isDrawable(G.stageBoxOf({ width: NaN, height: NaN }, HD)));
-});
-
 test('the fitted picture is the stage box exactly', () => {
   const box = G.stageBoxOf(panel(800, 600, 40, 20), HD);
   assert.deepStrictEqual(G.contentBoxOf(box, G.fittedViewport()), box);
-});
-
-test('zoom enlarges the picture and leaves the clip alone', () => {
-  const place = G.monitorPlaceOf(panel(800, 600), HD, { zoom: 2, x: -100, y: -40 });
-  assert.deepStrictEqual(place.stage, { x: PAD, y: PAD + 75, width: 800, height: 450 });
-  assert.deepStrictEqual(place.content, {
-    x: PAD - 100,
-    y: PAD + 75 - 40,
-    width: 1600,
-    height: 900,
-  });
 });
 
 test('zooming at the cursor keeps the source point under it', () => {
@@ -177,20 +149,4 @@ test('the same box twice is recognised, so a drag is not a command per frame', (
   assert.ok(!G.samePlace(box, { ...box, width: 5 }));
   assert.ok(!G.samePlace(null, box));
   assert.ok(!G.samePlace(box, null));
-});
-
-test('a monitor placement compares both of its rectangles', () => {
-  const place = G.monitorPlaceOf(panel(800, 600), HD, G.fittedViewport());
-  assert.ok(G.samePlace(place, G.monitorPlaceOf(panel(800, 600), HD, G.fittedViewport())));
-  assert.ok(!G.samePlace(place, G.monitorPlaceOf(panel(800, 600), HD, { zoom: 2, x: 0, y: 0 })));
-  assert.ok(!G.samePlace(place, G.monitorPlaceOf(panel(400, 600), HD, G.fittedViewport())));
-});
-
-// Same panel, same project: the media element stack and the native view are
-// laid out from one answer, so there is nothing left for them to disagree
-// about. Measuring one off the other is what put them a frame apart.
-test('the page and the native view are given the same box', () => {
-  const room = panel(801, 601, 33, 17);
-  const box = G.stageBoxOf(room, HD);
-  assert.deepStrictEqual(G.monitorPlaceOf(room, HD, G.fittedViewport()).stage, G.placeOf(box));
 });

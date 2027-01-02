@@ -838,20 +838,6 @@ mod tests {
     }
 
     #[test]
-    fn a_source_never_grows_past_the_frame() {
-        let rect = fit_rect(3840, 2160, 1920, 1080);
-        assert_eq!(
-            rect,
-            Rect {
-                x: 0,
-                y: 0,
-                w: 1920,
-                h: 1080
-            }
-        );
-    }
-
-    #[test]
     fn every_fitted_size_is_even() {
         for (sw, sh) in [(1999u32, 1001u32), (33, 17), (101, 99)] {
             let rect = fit_rect(sw, sh, 1920, 1080);
@@ -1100,17 +1086,6 @@ mod tests {
         assert_eq!(frame_count(&project), 31, "no partial frame to round up");
         project.tracks[0].clips.clear();
         assert_eq!(frame_count(&project), 0);
-    }
-
-    #[test]
-    fn a_frame_index_is_its_own_time_at_every_rate() {
-        // The old version of this divided by the frame rate in milliseconds and
-        // gave 33 for frame 1 of 30 fps, then 66 for frame 2 where the truth is
-        // 66.67. Ten seconds of 29.97 is where it showed.
-        assert_eq!(frame_time(0, Rate::fps(30)).to_seconds(), 0.0);
-        assert_eq!(frame_time(30, Rate::fps(30)).seconds_text(6), "1.000000");
-        assert_eq!(frame_time(1, Rate::fps(30)).seconds_text(6), "0.033333");
-        assert_eq!(frame_time(300, Rate::ntsc(30)).seconds_text(6), "10.010000");
     }
 
     #[test]

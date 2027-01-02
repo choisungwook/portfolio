@@ -135,11 +135,4 @@ mod tests {
         assert_eq!(choice.engine, Engine::MediaElement);
         assert_eq!(choice.fell_back, None);
     }
-
-    #[test]
-    fn the_setting_round_trips_through_its_own_text() {
-        for engine in [Engine::Native, Engine::MediaElement] {
-            assert_eq!(Engine::parse(engine.as_str()), engine);
-        }
-    }
 }

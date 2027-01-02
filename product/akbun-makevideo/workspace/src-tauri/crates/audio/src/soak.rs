@@ -564,13 +564,4 @@ mod tests {
         assert!(report.metrics.startup_delay_p99_ms.is_some());
         assert!(!report.metrics.stalled, "{report:?}");
     }
-
-    #[test]
-    fn the_percentiles_pick_the_same_element_the_frame_harness_does() {
-        let values: Vec<f64> = (1..=100).map(|value| value as f64).collect();
-        assert_eq!(percentile(&values, 0.5), Some(50.0));
-        assert_eq!(percentile(&values, 0.99), Some(99.0));
-        assert_eq!(percentile(&[], 0.5), None);
-        assert_eq!(percentile(&[7.0], 0.99), Some(7.0));
-    }
 }

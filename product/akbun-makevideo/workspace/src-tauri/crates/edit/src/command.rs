@@ -561,10 +561,6 @@ pub struct Ids {
 }
 
 impl Ids {
-    pub fn seeded(from: u64) -> Ids {
-        Ids { next: from }
-    }
-
     /// Pushed past whatever is already in a project that was just opened, so
     /// the first clip added after an open cannot collide with one already
     /// there.

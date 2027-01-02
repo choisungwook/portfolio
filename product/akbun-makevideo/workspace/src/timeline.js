@@ -227,18 +227,6 @@ function findMarker(project, markerId) {
   return (project.markers || []).find((marker) => marker.id === markerId) || null;
 }
 
-function linkedClips(project, clipId) {
-  const found = findClip(project, clipId);
-  if (!found || !found.clip.linkGroup) return found ? [found] : [];
-  const linked = [];
-  for (const track of project.tracks) {
-    for (const clip of track.clips) {
-      if (clip.linkGroup === found.clip.linkGroup) linked.push({ track, clip });
-    }
-  }
-  return linked;
-}
-
 function relinkCandidate(project, clipId) {
   const found = findClip(project, clipId);
   if (!found || found.clip.linkGroup) return null;
@@ -667,7 +655,6 @@ const exported = {
   findClip,
   findAsset,
   findMarker,
-  linkedClips,
   relinkCandidate,
   canAccept,
   clipDuration,

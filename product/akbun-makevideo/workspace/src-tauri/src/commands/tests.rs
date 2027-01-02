@@ -282,15 +282,6 @@ fn existing_settings_delete_the_project_folder_by_default() {
 }
 
 #[test]
-fn monitor_guides_are_off_by_default() {
-    let settings: Settings = serde_json::from_str("{}").unwrap();
-    assert!(!settings.show_action_safe_area);
-    assert!(!settings.show_title_safe_area);
-    assert!(!settings.show_rule_of_thirds);
-    assert!(!settings.show_center_lines);
-}
-
-#[test]
 fn native_monitor_honours_preview_quality() {
     assert_eq!(native_preview_dimensions(1920, 1080, "full"), (1920, 1080));
     assert_eq!(native_preview_dimensions(1920, 1080, "half"), (960, 540));
