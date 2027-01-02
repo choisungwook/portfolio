@@ -108,6 +108,18 @@ test('the executable talks to the socket and reports a closed app as running=fal
   }
 });
 
+test('a job that fails while the queue starts fails the command that waits for it', async () => {
+  const jobs = [{ id: 1, state: 'failed' }, { id: 2, state: 'queued' }];
+  const editor = fakeEditor({
+    render_queue: () => ({ jobs: structuredClone(jobs), running: false }),
+    start_render_queue: () => {
+      jobs[1].state = 'failed';
+      return { jobs: structuredClone(jobs), running: false };
+    },
+  });
+  assert.equal((await run(['queue-start', '--wait'], editor.call)).result.ok, false);
+});
+
 test('the queue, timelines and a rendered frame are reachable from a terminal', async () => {
   const project = { timelineName: 'Long', timelines: { Short: {} }, settings: { width: 1920, height: 1080, rate: { num: 30, den: 1 } } };
   const rendered = { jobs: [{ id: 1, state: 'failed' }, { id: 2, state: 'done' }, { id: 3, state: 'failed' }] };

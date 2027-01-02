@@ -153,15 +153,19 @@ async function waitForRender(call, output, intervalMs = 1000) {
   }
 }
 
-async function waitForQueue(call, started, intervalMs = 1000) {
-  // Jobs that ended before this start keep their result in the list; they are not ours.
-  const ours = new Set((started.jobs || []).filter((job) => job.state !== 'done' && job.state !== 'failed' && job.state !== 'cancelled').map((job) => job.id));
+const unfinished = (job) => ['queued', 'rendering'].includes(job.state);
+
+/** Jobs that ended before this start keep their result in the list and are not
+ *  ours. `before` is the list from ahead of the start, because a job that
+ *  cannot be prepared has already failed by the time the start answers. */
+async function waitForQueue(call, before, started, intervalMs = 1000) {
+  const ours = new Set([...(before.jobs || []), ...(started.jobs || [])].filter(unfinished).map((job) => job.id));
   for (;;) {
     const now = await call('render_queue');
     const jobs = (now.jobs || []).filter((job) => ours.has(job.id));
     // A cancel stops the queue, and what is left waits for a person.
     const stopped = now.running === false && !jobs.some((job) => job.state === 'rendering');
-    if (stopped || !jobs.some((job) => ['queued', 'rendering'].includes(job.state))) {
+    if (stopped || !jobs.some(unfinished)) {
       return { ...now, result: { ok: jobs.every((job) => job.state === 'done') } };
     }
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
@@ -243,8 +247,9 @@ export async function run(argv, call = request) {
     case 'queue': return call('render_queue');
     case 'queue-add': return edit('queue_render', { path: absolute(need(rest[0], 'an output file')), ...await renderArgs() });
     case 'queue-start': {
+      const before = o.wait && await call('render_queue');
       const started = await call('start_render_queue');
-      return o.wait ? waitForQueue(call, started) : started;
+      return o.wait ? waitForQueue(call, before, started) : started;
     }
     case 'queue-remove': return call('remove_render_job', { id: integer(need(rest[0], 'a job id'), 'The job id') });
     case 'view': {
