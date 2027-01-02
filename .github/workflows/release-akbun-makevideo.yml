@@ -6,11 +6,9 @@ on:
       - master
     paths:
       - 'product/akbun-makevideo/**'
-      - 'crates/akbun-ai/**'
   pull_request:
     paths:
       - 'product/akbun-makevideo/**'
-      - 'crates/akbun-ai/**'
       # A change to this workflow is verified by the jobs it changes. Not on
       # push: a release without a version bump would fail on the existing tag.
       - '.github/workflows/release-akbun-makevideo.yml'
@@ -45,9 +43,6 @@ jobs:
       - name: Verify
         working-directory: .
         run: python3 .github/scripts/verify.py product/akbun-makevideo
-
-      - name: Run shared AI runtime tests
-        run: cargo test --manifest-path ../../../crates/akbun-ai/Cargo.toml
 
       # The compositor has a software backend that needs nothing, so this runs
       # the whole pipeline on a machine with no graphics stack at all. It is

@@ -12,7 +12,6 @@
     "start": "tauri dev",
     "build:alpha": "tauri build --debug --bundles app --config src-tauri/tauri.alpha.conf.json",
     "test": "node --test test/*.test.js",
-    "test:ai": "cargo test --manifest-path ../../../crates/akbun-ai/Cargo.toml",
     "test:time": "cargo test --manifest-path src-tauri/Cargo.toml -p makevideo-time",
     "test:edit": "cargo test --manifest-path src-tauri/Cargo.toml -p makevideo-edit",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml -p makevideo-render",

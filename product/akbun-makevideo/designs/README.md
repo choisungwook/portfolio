@@ -13,12 +13,10 @@
 - Edit page: Media Pool 340px / Source 1fr / Program 1fr / Selected Panel 280px. Media Pool은 빈과 타임라인 목록 124px, 나머지가 파일 목록
 - Deliver page: Render Settings 340px / Program 1fr / Render Queue 280px. 아래 timeline은 그대로 둔다
 - Page Bar: 창 맨 아래. 왼쪽 project 이름, 가운데 page tab, 오른쪽 테마 전환과 설정 아이콘
-- Global Action Bar: Media Pool / Source / Inspector / Shape / Marker / AI. Debug는 View 메뉴에서 연다
+- Global Action Bar: Media Pool / Source / Inspector / Shape / Marker / Captions. Debug는 View 메뉴에서 연다
 - Panel Tab Bar: 선택한 대상이 가진 속성 묶음만 표시 (Video / Audio / Transition). 묶음이 하나뿐이면 tab bar를 숨김
 - Timeline: 편집 툴바 / ruler와 tracks
-- AI Edit studio: Prepare / Story / Layers / Finish 단계, 스크롤 가능한 내용과 하단 요청 입력
-- 편집 제안: 실제 적용 전에 변경 목록 표시, 컷 구간 버튼으로 원본 위치 탐색
-- 색상 token과 시스템 글꼴은 Visual system 절을 따름, 준비 단계에서는 입력창을 접어 분석 영역 확보
+- 색상 token과 시스템 글꼴은 Visual system 절을 따름
 
 ## Visual system
 
@@ -79,7 +77,7 @@
 - Timeline toolbar: timeline pane 위의 평평한 한 줄이다. 도구 묶음은 자기 표면을 갖지 않고 묶음 사이의 1px `--border`로만 나뉜다. 좁은 창에서 줄이 바뀌어도 Zoom은 오른쪽 끝에 둔다. 묶음은 편집 도구(split, snap, delete, ripple delete) / clip(link, dissolve) / 추가(text, subtitle, track 메뉴) / 오른쪽 끝 Zoom. 버튼은 아이콘이고 이름은 tooltip으로 보인다. 가끔 쓰는 track 추가와 SRT 입출력은 track 메뉴 하나에 모은다. 항상 보이는 버튼이 많을수록 자주 쓰는 도구를 찾기 어렵기 때문이다.
 - Track head: 이름 아래에 target(글자)과 상태 토글 아이콘을 둔다. video와 subtitle track은 hide·mute·lock, audio track은 mute·lock이다. 아이콘은 상태마다 그림이 다르다(눈/사선 그은 눈, 스피커/X 붙은 스피커, 열린 자물쇠/잠긴 자물쇠). 기본이 아닌 상태는 `--select` 채움으로 한 번 더 표시한다. tooltip은 flag 이름이 아니라 누르면 일어날 일을 적는다.
 - 잠긴 lane: clip의 채도를 낮추고 pointer를 받지 않게 한다. 숨긴 lane처럼 흐리게 하지 않는다. 잠긴 track은 재생과 render에 그대로 들어가기 때문이다.
-- 분할 control(`.segmented`, Panel Tab Bar, AI section tab, AI workflow step): `--control` 바탕에 선택 칸만 `--chip` 배경과 `--shadow-1`.
+- 분할 control(`.segmented`, Panel Tab Bar): `--control` 바탕에 선택 칸만 `--chip` 배경과 `--shadow-1`.
 - Sheet: 테두리 없이 `--shadow-2`. dark에서는 배경과 겹치지 않도록 1px `--border`를 남긴다.
 
 선택 표시:

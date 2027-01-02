@@ -72,10 +72,10 @@ Media Pool의 빈은 파일 묶음이고, MCP의 setBin은 같은 파일을 여�
 
 ## MCP에 노출되지 않은 기능
 
-- 음성 전사와 무음 감지 작업 시작·취소: 앱의 Captions / Silence 이용
+- 음성 전사와 무음 감지: 앱에 없음. 앱 밖에서 구한 SRT와 구간을 import_srt와 removeRanges로 적용
 - 재생·일시정지·재생 위치 이동·현재 선택 항목 조회: 화면 조작 이용
 - YouTube 업로드: 앱의 Deliver 페이지 이용
-- 디자인 라이브러리 저장·삭제: get_library는 조회만 제공, 앱 Studio에서 관리
+- 디자인 라이브러리 저장·삭제: get_library는 0.56까지 저장한 것을 조회만 함
 - 프로젝트 파일 삭제, 원본 파일 수정, 앱 설정·업데이트 조작: 전용 도구 없음
 - 임의 JavaScript·셸·ffmpeg 명령 실행, 미디어 다운로드·생성: 도구 없음
 - 위 기능이 필요하면 사용자의 허용 범위에서 화면 조작으로 전환하거나 가능한 대안 설명
@@ -105,7 +105,7 @@ Media Pool의 빈은 파일 묶음이고, MCP의 setBin은 같은 파일을 여�
 - 하나의 apply_edits는 개수 제한 없이 모든 명령을 원자적으로 적용하며 일반 Undo 한 번으로 취소
 - 각 편집·프로젝트 전환·복구 직전에 별도 영속 스냅샷 자동 저장
 - 작업 전체 롤백은 첫 create_checkpoint ID 사용
-- 자막은 subtitle 트랙의 text visual item으로 생성·편집. 음성 전사는 앱의 기존 Captions 기능이나 별도 전사 결과 활용
+- 자막은 subtitle 트랙의 text visual item으로 생성·편집. 음성 전사는 앱 밖에서 만든 결과 활용
 - sample_asset은 최대 60초 구간의 8개 표본 이미지 제공. 전체 움직임·음성 분석을 의미하지 않음
 - export_video는 기존 파일을 덮어쓰지 않으므로 새 파일명 지정
 - export_video에 range: {start, end} 프레임을 주면 그 구간만 출력. 긴 영상에서 고친 곳만 확인할 때 사용

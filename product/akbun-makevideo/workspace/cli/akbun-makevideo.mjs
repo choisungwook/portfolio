@@ -159,7 +159,7 @@ async function waitForQueue(call, started, intervalMs = 1000) {
   for (;;) {
     const now = await call('render_queue');
     const jobs = (now.jobs || []).filter((job) => ours.has(job.id));
-    // A cancel or an AI edit stops the queue, and what is left waits for a person.
+    // A cancel stops the queue, and what is left waits for a person.
     const stopped = now.running === false && !jobs.some((job) => job.state === 'rendering');
     if (stopped || !jobs.some((job) => ['queued', 'rendering'].includes(job.state))) {
       return { ...now, result: { ok: jobs.every((job) => job.state === 'done') } };
@@ -209,7 +209,7 @@ export async function run(argv, call = request) {
     case 'instances': return instances();
     case 'status': return status(call);
     case 'launch': return launch({ call, session: o.session });
-    case 'guide': return { usage: require('../src/ai-workflow.js').clientGuide };
+    case 'guide': return { usage: require('../mcp/edit-guide.cjs').clientGuide };
     case 'project': {
       const state = await call('get_project');
       if (!o.summary) return state;

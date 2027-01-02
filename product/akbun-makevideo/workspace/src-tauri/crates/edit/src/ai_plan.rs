@@ -61,7 +61,7 @@ pub fn validate(commands: &[Command]) -> Result<(), String> {
             _ => false,
         };
         if !allowed {
-            return Err("This operation is not available to AI editing.".into());
+            return Err("This operation is not available over CLI or MCP.".into());
         }
     }
     Ok(())
@@ -72,20 +72,6 @@ pub fn preview(project: &Project, commands: Vec<Command>) -> Result<DocumentStat
     let mut preview = Document::opened(project.clone());
     preview.apply_all(commands)?;
     Ok(preview.state())
-}
-
-pub fn apply(
-    document: &mut Document,
-    expected: &Project,
-    revision: u64,
-    commands: Vec<Command>,
-) -> Result<DocumentState, String> {
-    if document.revision() != revision || document.project() != expected {
-        return Err("The project changed. Request a new edit proposal.".into());
-    }
-    preview(expected, commands.clone())?;
-    document.apply_all_named("AI edit", commands)?;
-    Ok(document.state())
 }
 
 #[cfg(test)]
@@ -136,8 +122,8 @@ mod tests {
     }
 
     #[test]
-    fn preview_is_detached_and_apply_is_one_undo() {
-        let mut doc = Document::new(ProjectSettings::default());
+    fn preview_is_detached() {
+        let doc = Document::new(ProjectSettings::default());
         let before = doc.project().clone();
         assert_eq!(
             preview(&before, vec![marker(), marker()])
@@ -148,52 +134,33 @@ mod tests {
             2
         );
         assert!(doc.project().markers.is_empty());
-        apply(&mut doc, &before, 0, vec![marker(), marker()]).unwrap();
-        doc.undo().unwrap();
-        assert_eq!(*doc.project(), before);
     }
 
     #[test]
-    fn rejects_stale_or_different_project_and_file_commands() {
-        let mut doc = Document::new(ProjectSettings::default());
-        let before = doc.project().clone();
-        doc.apply(marker()).unwrap();
-        assert!(apply(&mut doc, &before, 0, vec![marker()]).is_err());
-        let mut other = before.clone();
-        other.settings.width += 2;
-        let mut fresh = Document::opened(other);
-        assert!(apply(&mut fresh, &before, 0, vec![marker()]).is_err());
+    fn rejects_file_commands_and_nested_transactions() {
         assert!(validate(&[Command::AddAssets { assets: vec![] }]).is_err());
         assert!(validate(&[Command::Transaction {
             commands: vec![marker()]
         }])
         .is_err());
     }
-
-    #[test]
-    fn invalid_batch_leaves_document_untouched() {
-        let mut doc = Document::new(ProjectSettings::default());
-        let before = doc.project().clone();
-        let bad = Command::RemoveClip {
-            clip_id: "missing".into(),
-        };
-        assert!(apply(&mut doc, &before, 0, vec![marker(), bad]).is_err());
-        assert_eq!(*doc.project(), before);
-        assert!(!doc.can_undo());
-    }
 }
 
 #[cfg(test)]
-mod astra_fixture_tests {
+mod fixture_tests {
     use super::*;
 
     #[test]
-    fn astra_generated_motion_graphic_round_trips_through_the_editor() {
+    fn a_generated_motion_graphic_round_trips_through_the_editor() {
         let commands: Vec<Command> =
-            serde_json::from_str(include_str!("../fixtures/astra-motion.json")).unwrap();
+            serde_json::from_str(include_str!("../fixtures/motion-graphic.json")).unwrap();
         let mut doc = Document::new(crate::ProjectSettings::default());
         let before = doc.state();
-        let after = apply(&mut doc, &before.project, 0, commands).unwrap();
+        let after = {
+            validate(&commands).unwrap();
+            doc.apply_all(commands).unwrap();
+            doc.state()
+        };
         let title = after
             .project
             .tracks

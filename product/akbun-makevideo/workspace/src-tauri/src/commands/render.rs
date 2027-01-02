@@ -249,13 +249,11 @@ pub(crate) fn reserve_output(
 pub(crate) fn render_snapshot(
     app: AppHandle,
     state: State<AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
     output: makevideo_render::job::OutputReservation,
     preset: ffmpeg::Preset,
     snapshot: (Project, u64),
     range: Option<FrameRange>,
 ) -> Result<(), String> {
-    crate::ai_edit::ensure_editable(&ai_runtime)?;
     let path = output.path().to_owned();
     let job = state.render_slot.begin(&path)?;
     // Cleared here and not once everything is built, so a cancel pressed while

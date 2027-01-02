@@ -357,22 +357,7 @@
         dom.toolWarning.title = 'Open Settings to inspect the error log location';
       }
 
-      const aiOptions = {
-        project: () => state.project,
-        document: () => state.doc,
-        selection: () => ({ clipId: state.selectedClipId, itemId: state.selectedVisualItemId, assetId: state.selectedAssetId, playhead: Math.round(preview?.position() || 0) }),
-        seek: (frame) => preview?.seek(frame),
-        settings: () => state.settings,
-        version: () => state.boot?.version || '',
-        edit,
-        syncDocument: async () => {
-          adopt(await window.api.editState());
-          refresh();
-        },
-      };
-      await globalThis.makevideoAiEditPanel.initialize(aiOptions);
-      await globalThis.makevideoAiPanel.initialize(aiOptions);
-      await globalThis.makevideoAiStudio.initialize(aiOptions);
+      globalThis.makevideoCaptionsPanel.initialize({ project: () => state.project, edit });
 
       // The system's font families, for the text inspectors' pickers. Off the
       // boot path on purpose: reading every font file's name takes long enough to

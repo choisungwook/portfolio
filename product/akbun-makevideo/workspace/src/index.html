@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="style-timeline.css" />
   <link rel="stylesheet" href="style-panel.css" />
   <link rel="stylesheet" href="style-overlays.css" />
-  <link rel="stylesheet" href="style-ai-studio.css" />
   <link rel="stylesheet" href="style-pages.css" />
 </head>
 <body>
@@ -145,10 +144,6 @@
       <g id="icon-debug">
         <path d="M6 7.5h8v5a4 4 0 0 1-8 0v-5ZM8 7.5V5a2 2 0 0 1 4 0v2.5M3.5 9h2.5M14 9h2.5M3.5 13h2.5M14 13h2.5M6 16l-2 2M14 16l2 2" />
       </g>
-      <g id="icon-ai">
-        <path d="M10 2.5 11.7 7l4.3 1.8-4.3 1.7L10 15l-1.7-4.5L4 8.8 8.3 7 10 2.5Z" />
-        <path d="m15.5 13 .7 1.8L18 15.5l-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
-      </g>
       <g id="icon-plus">
         <path d="M10 4v12M4 10h12" />
       </g>
@@ -242,15 +237,6 @@
           <li class="sep"></li>
           <li><button data-action="add-transition">Add Transition<kbd data-shortcut="add-transition"></kbd></button></li>
           <li><button id="menu-snap" data-action="toggle-snap"><span>Turn Snapping Off</span><kbd data-shortcut="toggle-snap"></kbd></button></li>
-          <li class="sep"></li>
-          <li class="menu-submenu">
-            <button type="button" aria-haspopup="menu">AI <span aria-hidden="true">›</span></button>
-            <ul class="menu-submenu-list">
-              <li><button id="menu-ai-captions" data-action="ai-captions">Generate Captions…</button></li>
-              <li><button id="menu-ai-silence" data-action="ai-silence">Remove Silence…</button></li>
-              <li><button id="menu-ai-cancel" data-action="ai-cancel" disabled>Cancel AI Edit</button></li>
-            </ul>
-          </li>
         </ul>
       </div>
 
@@ -328,9 +314,9 @@
         <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-marker" /></svg>
         <span>Marker</span>
       </button>
-      <button class="global-action" type="button" data-panel-action="ai" aria-controls="selected-panel" aria-expanded="false" aria-pressed="false">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-ai" /></svg>
-        <span>AI</span>
+      <button class="global-action" type="button" data-panel-action="captions" aria-controls="selected-panel" aria-expanded="false" aria-pressed="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-subtitle" /></svg>
+        <span>Captions</span>
       </button>
     </div>
   </header>
@@ -680,147 +666,10 @@
           </div>
           <pre id="debug-log" class="debug-log" hidden></pre>
         </section>
-        <section id="ai-view" class="selected-panel-view" hidden>
-          <div class="ai-section-tabs" aria-label="AI panel">
-            <button type="button" data-ai-section="studio" aria-pressed="false">Edit studio</button>
-            <button type="button" data-ai-section="conversations" aria-pressed="true">Conversations</button>
-            <button type="button" data-ai-section="captions" aria-pressed="false">Captions</button>
-          </div>
-          <div id="ai-workflow-view" class="ai-studio" hidden>
-            <header class="ai-studio-header"><h3>Edit with Astra</h3><span>GPT-6 Astra</span></header>
-            <nav class="ai-workflow-steps" aria-label="Editing workflow">
-              <button type="button" data-studio-step="prepare" aria-pressed="true">1 Prepare</button>
-              <button type="button" data-studio-step="story" aria-pressed="false">2 Story</button>
-              <button type="button" data-studio-step="layers" aria-pressed="false">3 Layers</button>
-              <button type="button" data-studio-step="finish" aria-pressed="false">4 Finish</button>
-            </nav>
-            <div class="ai-studio-scroll">
-              <section data-studio-page="prepare">
-                <h4>Give Astra context</h4>
-                <p>Transcribe speech first, then describe the B-roll you want to use.</p>
-                <button id="studio-transcribe" type="button">Transcribe &amp; edit captions</button>
-                <label for="studio-asset">B-roll asset</label><select id="studio-asset"></select>
-                <div class="ai-studio-range"><label>From (s)<input id="studio-from" type="number" min="0" value="0" step="0.1"></label><label>To (s)<input id="studio-to" type="number" min="0" value="30" step="0.1"></label></div>
-                <p class="dim">Analyze up to 60 seconds at a time. Eight sampled frames are sent to OpenAI through your Codex account; audio is not sent.</p>
-                <button id="studio-analyze" type="button">Analyze selected interval</button>
-                <label for="studio-search">Find B-roll</label><input id="studio-search" type="search" placeholder="Cat, desk, outdoors…">
-                <div id="studio-observations" class="ai-studio-list"></div>
-              </section>
-              <section data-studio-page="story" hidden>
-                <h4>Get the story right</h4><p>Review the cuts before adding graphics. Use captions to find repeated takes and unnecessary phrases.</p>
-                <button type="button" data-studio-prompt="Use the transcript to remove repeated takes and filler phrases. Preserve complete sentences and explain each removed interval. Do not add overlays yet.">Clean up talking head</button>
-                <button type="button" data-studio-prompt="Using existing captions, condense the narrative to approximately 60 seconds. Preserve the strongest opening, essential points and conclusion. Explain the removed intervals.">Make a 60-second cut</button>
-                <button id="studio-silence" type="button">Remove silence locally…</button>
-              </section>
-              <section data-studio-page="layers" hidden>
-                <h4>Build on the edit</h4><p>Astra can place imported B-roll, animate editable graphics and mix your music.</p>
-                <button type="button" data-studio-prompt="Match the analyzed B-roll observations to the voiceover captions. Add relevant video overlays without replacing the speech. Use only analyzed sample times and imported assets.">Match B-roll to speech</button>
-                <button type="button" data-studio-prompt="Create an editable animated title at the playhead. Use text and shapes with easing keyframes. Describe your design before the operation list.">Create a motion graphic</button>
-                <button type="button" data-studio-prompt="Add suitable imported music and sound effects to audio tracks, keeping speech intelligible. Use volume and fades; do not invent assets.">Layer music &amp; sound</button>
-              </section>
-              <section data-studio-page="finish" hidden>
-                <h4>Polish and reuse</h4>
-                <button type="button" data-studio-prompt="Style existing captions for clear reading. Keep their original wording and timestamps, use a consistent high-contrast style and stay within the canvas.">Style captions</button>
-                <button type="button" data-studio-prompt="Add a subtle animated zoom using a video overlay of the selected clip or an existing visual item. Preserve audio and use easing. Keep the effect within the selected interval.">Add a subtle zoom</button>
-                <h4>Saved graphics &amp; caption styles</h4><p>Select a text or shape in the timeline to save its design and animation.</p>
-                <label for="studio-template-name">Template name</label><input id="studio-template-name" maxlength="80" placeholder="Opening title">
-                <button id="studio-save-template" type="button">Save selected design</button>
-                <div id="studio-templates" class="ai-studio-list"></div>
-              </section>
-              <section id="studio-review" hidden>
-                <div class="ai-studio-review-heading"><h4>Review proposed edits</h4><button id="studio-discard" type="button">Discard</button></div>
-                <p id="studio-summary"></p><ol id="studio-operations"></ol>
-                <p class="dim">Applies as one undo step. If the project changes, request a new proposal.</p>
-                <button id="studio-apply" type="button" class="primary">Apply edits</button>
-              </section>
-            </div>
-            <div class="ai-studio-composer">
-              <p id="studio-context" class="dim"></p>
-              <label for="studio-prompt">Describe your edit</label><textarea id="studio-prompt" rows="3" maxlength="12000" placeholder="Keep only the parts about…"></textarea>
-              <div class="ai-studio-actions"><button id="studio-cancel" type="button" hidden>Stop</button><button id="studio-propose" type="button" class="primary">Propose edits</button></div>
-              <p id="studio-status" role="status" aria-live="polite"></p>
-            </div>
-          </div>
-          <div id="ai-conversations-view">
-          <div id="ai-list-view" class="ai-panel-page">
-            <header class="ai-panel-header">
-              <div>
-                <h3>Conversations</h3>
-                <p>Saved on this device</p>
-              </div>
-              <button id="btn-ai-new" type="button" class="primary">New</button>
-            </header>
-            <div id="ai-connection-banner" class="ai-connection-banner" data-state="checking">
-              <span class="ai-status-dot" aria-hidden="true"></span>
-              <span id="ai-connection-text">Checking Codex…</span>
-            </div>
-            <p id="ai-list-status" class="ai-panel-status" aria-live="polite"></p>
-            <div id="ai-session-list" class="ai-session-list"></div>
-          </div>
-          <div id="ai-chat-view" class="ai-panel-page ai-chat-view" hidden>
-            <header class="ai-chat-header">
-              <button id="btn-ai-back" type="button">Back</button>
-              <div>
-                <h3 id="ai-chat-title">New conversation</h3>
-                <p id="ai-chat-meta"></p>
-              </div>
-            </header>
-            <div id="ai-messages" class="ai-messages" aria-live="polite"></div>
-            <div id="ai-readonly-notice" class="ai-readonly-notice" hidden></div>
-            <div id="ai-composer" class="ai-composer">
-              <div id="ai-mode-picker" class="ai-mode-picker" role="group" aria-label="AI output">
-                <button type="button" class="active" data-ai-mode="text" aria-pressed="true">Text</button>
-                <button type="button" data-ai-mode="image" aria-pressed="false">Image</button>
-              </div>
-              <textarea id="ai-prompt" rows="4" maxlength="100000" placeholder="Ask for editing advice, narration, captions, or an image…"></textarea>
-              <div class="ai-composer-actions">
-                <span id="ai-turn-status" aria-live="polite"></span>
-                <button id="btn-ai-stop" type="button" hidden>Stop</button>
-                <button id="btn-ai-send" type="button" class="primary">Send</button>
-              </div>
-            </div>
-          </div>
-          </div>
-          <div id="ai-captions-view" class="ai-panel-page" hidden>
-            <header class="ai-panel-header">
-              <div>
-                <h3>Captions</h3>
-                <p>Timestamped speech and silence edits</p>
-              </div>
-            </header>
-            <p id="ai-edit-provider" class="dim small-text"></p>
-            <label class="row">Session credential
-              <span class="row-input">
-                <input id="ai-edit-credential" type="password" autocomplete="off" placeholder="API key, gateway key, or OAuth token" />
-                <button id="btn-ai-credential-clear" type="button" class="small">Clear</button>
-              </span>
-            </label>
-            <p class="dim small-text">Held in memory until the app closes. Local LiteLLM may leave this empty.</p>
-            <div class="ai-edit-actions">
-              <button id="btn-ai-caption-generate" type="button" class="primary">Generate captions</button>
-              <button id="btn-ai-silence-remove" type="button">Remove silence</button>
-              <button id="btn-ai-filler-find" type="button">Find fillers</button>
-              <button id="btn-ai-edit-cancel" type="button" hidden>Cancel</button>
-            </div>
-            <div id="ai-edit-progress" class="ai-edit-progress" hidden>
-              <div class="progress"><div id="ai-edit-progress-bar"></div></div>
-              <p id="ai-edit-status" class="dim small-text" aria-live="polite"></p>
-            </div>
-            <p id="ai-edit-summary" class="ai-panel-status" aria-live="polite"></p>
-            <div id="filler-review" hidden>
-              <div class="caption-list-head">
-                <h4>Proposed cuts</h4>
-                <button id="btn-ai-filler-apply" type="button" class="primary small">Remove checked</button>
-              </div>
-              <div id="filler-review-list" class="caption-editor-list"></div>
-            </div>
-            <div class="caption-list-head">
-              <h4>Timeline captions</h4>
-              <span id="caption-count" class="dim small-text"></span>
-            </div>
-            <div id="caption-editor-list" class="caption-editor-list"></div>
-            <p id="caption-editor-empty" class="dim small-text">No captions on the timeline.</p>
-          </div>
+        <section id="captions-view" class="selected-panel-view" hidden>
+          <p id="caption-count" class="dim small-text"></p>
+          <div id="caption-editor-list" class="caption-editor-list"></div>
+          <p id="caption-editor-empty" class="dim small-text">No captions on the timeline. Import a SubRip file or add a subtitle.</p>
         </section>
       </aside>
 
@@ -1070,67 +919,6 @@
   <div id="app-settings" class="overlay" hidden>
     <div class="sheet">
       <h3>Preview &amp; Tools</h3>
-      <section class="settings-ai-section">
-        <h4>AI</h4>
-        <p class="dim small-text">Uses the ChatGPT subscription connected through the installed Codex CLI. API key authentication is not supported.</p>
-        <div id="settings-ai-status" class="settings-ai-status" data-state="checking">
-          <span class="ai-status-dot" aria-hidden="true"></span>
-          <div>
-            <strong id="settings-ai-status-title">Checking Codex…</strong>
-            <p id="settings-ai-status-detail">Looking for Codex CLI and ChatGPT authentication.</p>
-          </div>
-        </div>
-        <button id="btn-ai-refresh" type="button">Refresh AI status</button>
-        <label class="row">Conversation model
-          <select id="as-ai-model">
-            <option value="gpt-5.6-luna">GPT-5.6-Luna — default</option>
-          </select>
-        </label>
-        <label class="row">Reasoning effort
-          <select id="as-ai-effort">
-            <option value="medium">Medium — default</option>
-          </select>
-        </label>
-        <h4>Speech recognition</h4>
-        <p class="dim small-text">OpenAI speech APIs are billed separately from ChatGPT. Google, Azure, and gateway credentials are held only for the current app session.</p>
-        <label class="row">Provider
-          <select id="as-transcription-provider">
-            <option value="openai">OpenAI transcription</option>
-            <option value="litellm">LiteLLM gateway</option>
-            <option value="google">Google Cloud Speech-to-Text</option>
-            <option value="azure">Microsoft Azure Speech</option>
-            <option value="custom">Custom OpenAI-compatible</option>
-          </select>
-        </label>
-        <label class="row">Endpoint
-          <input id="as-transcription-endpoint" type="url" />
-        </label>
-        <label class="row">Speech model
-          <input id="as-transcription-model" type="text" />
-        </label>
-        <label class="row">Language
-          <input id="as-transcription-language" type="text" placeholder="ko or ko-KR" />
-        </label>
-        <p id="as-transcription-note" class="dim small-text"></p>
-        <h4>Silence removal</h4>
-        <label class="row">Threshold (dB)
-          <input id="as-silence-threshold" type="number" min="-80" max="-5" step="1" />
-        </label>
-        <label class="row">Minimum silence (ms)
-          <input id="as-silence-duration" type="number" min="100" max="10000" step="50" />
-        </label>
-        <label class="row">Speech edge padding (ms)
-          <input id="as-silence-padding" type="number" min="0" max="2000" step="10" />
-        </label>
-        <h4>Filler removal</h4>
-        <p class="dim small-text">Words come from the speech recognition settings above; point them at a local whisper server to stay offline. A local chat model then picks filler words and false starts.</p>
-        <label class="row">Chat endpoint
-          <input id="as-cleanup-endpoint" type="url" placeholder="Ollama http://127.0.0.1:11434/v1 · LM Studio http://127.0.0.1:1234/v1" />
-        </label>
-        <label class="row">Chat model
-          <input id="as-cleanup-model" type="text" placeholder="gemma3:4b" />
-        </label>
-      </section>
       <label class="row">Preview quality
         <select id="as-quality">
           <option value="full">Full</option>
@@ -1265,12 +1053,7 @@
   </div>
 
   <script src="api.js"></script>
-  <script src="ai.js"></script>
-  <script src="ai-edit-panel.js"></script>
-  <script src="ai-structured.js"></script>
-  <script src="ai-panel.js"></script>
-  <script src="ai-workflow.js"></script>
-  <script src="ai-studio.js"></script>
+  <script src="captions-panel.js"></script>
   <script src="time.js"></script>
   <script src="geometry.js"></script>
   <script src="timeline.js"></script>

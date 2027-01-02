@@ -213,17 +213,7 @@
       'app-settings': () => {
         fillAppSheet();
         openSheet('app-settings');
-        void globalThis.makevideoAiPanel.refreshStatus();
       },
-      'ai-captions': () => {
-        if (state.activePanel !== 'ai') toggleSelectedPanel('ai');
-        globalThis.makevideoAiEditPanel.showCaptions('captions');
-      },
-      'ai-silence': () => {
-        if (state.activePanel !== 'ai') toggleSelectedPanel('ai');
-        globalThis.makevideoAiEditPanel.showCaptions('silence');
-      },
-      'ai-cancel': () => window.api.aiEditCancel(),
       'shortcut-settings': () => {
         shortcutController.fillSheet();
         openSheet('shortcut-settings');
@@ -373,6 +363,12 @@
         edit(...unused.map((assetId) => ({ op: 'removeAsset', assetId })));
       });
       dom.sourceStage.addEventListener('pointerdown', timelineInteractions.beginSourceDrag);
+      // The timeline cancels the press it drags with, which would leave a text
+      // field focused and what was typed in it not applied.
+      el('timeline').addEventListener('pointerdown', (event) => {
+        const field = document.activeElement;
+        if (field !== event.target && field?.matches('input, textarea')) field.blur();
+      }, true);
       dom.sourceStage.addEventListener('dragstart', (event) => event.preventDefault());
       window.addEventListener('pointermove', (event) => {
         timelineInteractions.updateAssetDrag(event);
@@ -732,8 +728,6 @@
         void fillGraphicsDevices();
       });
       el('as-save').addEventListener('click', async () => {
-        const silencePaddingText = el('as-silence-padding').value.trim();
-        const silencePadding = Number(silencePaddingText);
         const next = Object.assign({}, state.settings, {
           previewQuality: el('as-quality').value,
           previewMuteWhileScrubbing: el('as-scrub-mute').checked,
@@ -756,29 +750,7 @@
             Math.max(1, Math.floor(Number(el('as-log-size').value) || 5)),
           ),
           logRotationUnit: el('as-log-unit').value,
-          aiModel: el('as-ai-model').value || 'gpt-5.6-luna',
-          aiEffort: el('as-ai-effort').value || 'medium',
-          transcriptionProvider: el('as-transcription-provider').value,
-          transcriptionEndpoint: el('as-transcription-endpoint').value.trim(),
-          transcriptionModel: el('as-transcription-model').value.trim(),
-          transcriptionLanguage: el('as-transcription-language').value.trim(),
-          cleanupEndpoint: el('as-cleanup-endpoint').value.trim(),
-          cleanupModel: el('as-cleanup-model').value.trim(),
           defaultTransitionSeconds: Math.min(5, Math.max(0.1, Number(el('as-transition-seconds').value) || 0.5)),
-          silenceThresholdDb: Math.min(-5, Math.max(-80, Number(el('as-silence-threshold').value) || -35)),
-          silenceMinDurationMs: Math.min(
-            10000,
-            Math.max(100, Math.round(Number(el('as-silence-duration').value) || 450)),
-          ),
-          silencePaddingMs: Math.min(
-            2000,
-            Math.max(
-              0,
-              Math.round(silencePaddingText === '' || !Number.isFinite(silencePadding)
-                ? 120
-                : silencePadding),
-            ),
-          ),
         });
         closeSheet('app-settings');
         await persistSettings(next, {

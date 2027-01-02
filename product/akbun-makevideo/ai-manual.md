@@ -15,7 +15,7 @@
 - 시각 항목: 텍스트·도형·이미지·영상 오버레이 등. 자막은 subtitle 트랙의 텍스트 항목
 - 편집 기능: 배치·이동·트림·분할·삭제·구간 제거·음량·속도·페이드·자막·그래픽·키프레임·PIP·디졸브
 - 한 프로젝트에 타임라인 여러 개. 타임라인마다 화면 크기가 다를 수 있고 미디어와 빈은 공유
-- 앱 추가 기능: 음성 전사, 무음 감지·제거, 프록시·파형, 디자인 재사용, 업데이트
+- 앱 추가 기능: 프록시·파형, 업데이트. 앱 안에는 AI 기능이 없음
 - 출력은 480p·HD·FHD·4K의 긴 변 기준이며 프로젝트 가로세로 비율 유지
 
 ## 조작 방식 선택
@@ -24,11 +24,9 @@
 | --- | --- | --- |
 | 외부 MCP | 도구가 등록되고 로컬 편집기가 실행 중 | 즉시 적용, 작업 전 checkpoint와 일반 Undo |
 | Computer Use | MCP가 없거나 도구에 노출되지 않은 기능 필요 | 화면 조작, 작업 전 Save As… 복사본과 Undo |
-| 앱 내부 Astra Studio | 앱의 AI → Studio 사용 | 앱 내부 제안을 사람이 검토해 적용 |
 
 - 외부 MCP는 Codex·Claude에 공통 제공. 모델 선택·추론은 클라이언트의 역할
 - 로컬 stdio 연결이며 별도 MCP 로그인 없음. 현재 macOS 연결 지원
-- 외부 MCP를 쓰기 위해 앱 내부 Astra 세션을 켤 필요 없음
 - MCP 연결 준비: [설치·연결 가이드](./docs/01-mcp-setup.md)
 - 도구가 목록에 없으면 호출한 것처럼 흉내 내지 않고 연결 필요 또는 화면 조작 대안 설명
 
@@ -123,11 +121,11 @@
 
 ## MCP의 지원 한계
 
-- 음성 전사·무음 감지·군더더기 말 분석 시작 도구 없음. 앱의 Captions / Silence / Find fillers 또는 제공된 자막·구간 정보 필요
+- 음성 전사·무음 감지 기능 없음. 앱 밖에서 구한 SRT는 import_srt로, 잘라낼 구간은 removeRanges로 적용
 - 재생·일시정지·재생 위치 이동 도구 없음. 영상 재생 확인은 Computer Use나 별도 재생 도구 필요
 - 앱 설정 변경·프로젝트 삭제·원본 파일 수정 도구 없음
 - YouTube 업로드 도구 없음. 앱의 Deliver 페이지 이용
-- 디자인 라이브러리 저장·삭제는 앱 Studio 이용. get_library는 조회용
+- get_library는 0.56까지 저장한 디자인 조회용. 새로 저장하는 기능 없음
 - 외부 미디어 검색·다운로드·생성, 임의 셸·JavaScript·ffmpeg 실행 도구 없음
 - 구체적인 값과 실제 지원 여부는 preview_edits 검증 결과 우선
 
@@ -217,7 +215,7 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 | 하단 Timeline | 트랙, 클립, 자막, 그래픽, 재생 위치 편집 |
 | 우측 상단 Inspector | 선택한 클립·레이어 속성 |
 | 우측 상단 Shape / Marker | 도형 추가·마커 작업 |
-| 우측 상단 AI | Studio, Chat, Captions 등 AI 도구 |
+| 우측 상단 Captions | 타임라인 자막 전체를 목록으로 보고 문구·시각 수정 |
 
 - 패널 버튼을 다시 누르면 닫힘
 - 전체 화면으로 Program Monitor만 보이면 Esc로 편집 화면 복귀
@@ -258,14 +256,11 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 
 - 자막 가져오기: 타임라인 도구의 Tracks and subtitles 아이콘 → Import Subtitles…
 - 자막 트랙 추가: 같은 메뉴의 Add Subtitle Track
-- 자막 편집: AI → Captions의 Timeline captions, 또는 선택 항목의 Inspector(문구·시각·글꼴·음영)
-- 음성 자막 생성: Edit → AI 또는 AI → Captions에서 소스와 제공자 설정 확인 후 Generate captions
-- 전사에 필요한 인증 정보가 없으면 추측 입력하지 않고 사용자에게 요청
+- 자막 편집: 우측 상단 Captions의 목록, 또는 선택 항목의 Inspector(문구·시각·글꼴·음영)
 - 제목 추가: 타임라인 도구의 T 아이콘, 재생 위치에 추가된 항목을 선택해 Inspector에서 수정
 - 도형 추가: 상단 Shape, 추가 후 Inspector에서 위치·크기·색 확인
 - B-roll/PIP: Media Pool에서 영상 선택 → Source Monitor 구간 지정 → PIP 아이콘(Place the selected video over the timeline at the playhead)
 - Program Monitor에서 제목 위치·자막 겹침·B-roll 노출 시간을 확인
-- AI → Studio의 Prepare / Story / Layers / Finish는 내부 Astra 편집 도구. 외부 AI가 화면을 조작할 때 반드시 사용할 필요는 없음
 
 ## 재생과 단축키
 

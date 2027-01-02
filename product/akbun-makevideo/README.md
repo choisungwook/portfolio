@@ -9,16 +9,10 @@ Desktop video editor: a multi track timeline, a live preview, and a render to HD
 - Media Pool: bins and timelines on the left, the files of the open bin on the right. Drag a file onto a bin to move it, click a timeline to open it; each timeline has its own frame size. Drop files from Finder or import them, with kind, length and size read by ffprobe. **Importing references the file where it is — media is never copied into the project**
 - Program monitor: the render's own compositor draws straight onto a surface in the window, and the audio clock decides when each frame is shown. Playing and stopped are the same picture, so what is on screen is what will be in the file
 - Source monitor: preview an asset independently, mark frame-aligned in and out points, then insert, overwrite or append video, audio or both
-- Global Action Bar: toggle Inspector, Shape, Marker and AI in the shared right panel, and hide the Media Pool or the Source Monitor to give the Program Monitor the room. Debug is in the View menu
-- AI panel: stream text or generated images through a separately installed Codex CLI using its ChatGPT subscription login; choose an available subscription model and reasoning effort; conversations stay in app-owned bounded storage
-- [Astra edit studio](./wiki/architecture/astra-editing.md): 단계별 컷·B-roll·모션 그래픽·음악·자막 편집 제안과 검토 후 일괄 적용
-- B-roll 구간의 시각 표본 분석과 검색, text/shape 애니메이션·자막 스타일 재사용 라이브러리
-- AI captions: extract timeline audio as mono 16 kHz 48 kbps MP3, transcribe it through OpenAI, LiteLLM, Google Cloud Speech-to-Text, Azure Speech or a compatible endpoint, then edit timestamped subtitles in the right panel
-- Silence removal: detect configurable quiet ranges with ffmpeg and ripple-delete them across every track as one undoable edit
+- Global Action Bar: toggle Inspector, Shape, Marker and Captions in the shared right panel, and hide the Media Pool or the Source Monitor to give the Program Monitor the room. Debug is in the View menu
 - Loudness levelling: one checkbox per clip measures its sound and holds a single gain that puts it at -16 LUFS without letting the peak past -1 dBTP. A fixed gain rather than a riding filter, so the clip sounds the same wherever playback starts and in the render
 - Mirror a clip left to right or top to bottom, and correct its brightness, contrast and saturation, from the Inspector. The correction sits on top of the clip's LUT and is drawn by the same compositor in preview and render
 - Noise reduction: a per-clip toggle and strength in the Inspector, applied as the same ffmpeg `afftdn` filter in preview and render; no model download
-- Filler removal: word timestamps from the speech endpoint (a local whisper server keeps it offline) and a local chat model through an OpenAI-compatible endpoint such as Ollama or LM Studio pick filler words and false starts; the cuts are reviewed in a checklist, then ripple-deleted as one undoable edit
 - Inspector: edit a selected layer's position, size, rotation and opacity, plus text, shape, subtitle or clip-specific properties
 - The older preview — stacked media elements, with the composited frame swapped in when the playhead stops — is still there as a setting and as the automatic fallback when the monitor cannot start
 - Timeline: up to eight video and eight audio tracks, linked picture and sound from video assets, drag to move, drag an edge to trim
@@ -35,7 +29,8 @@ Desktop video editor: a multi track timeline, a live preview, and a render to HD
 - Upload to YouTube: sign in through the browser (OAuth, no password in the app), connect several channels or brand accounts, pick one per upload with a default preselected, and send the render with a title, description, chapters from markers, visibility and progress. [Setup](./docs/04-youtube-upload.md)
 - Dark by default. The sun or moon at the bottom right switches to light and back, and Settings can follow the system instead
 - Self update from Settings → Check for Updates
-- Local MCP server for AI clients, installable as a one-file .mcpb bundle, and a terminal CLI over the same socket: [MCP setup](./docs/01-mcp-setup.md), [CLI](./docs/03-cli.md)
+- Captions panel: every subtitle on the timeline as one list, with its text and times editable in place
+- No AI inside the app. AI works on the edit from outside, over a local MCP server, installable as a one-file .mcpb bundle, and a terminal CLI over the same socket: [MCP setup](./docs/01-mcp-setup.md), [CLI](./docs/03-cli.md)
 
 ## Requirements
 
@@ -48,14 +43,6 @@ brew install ffmpeg
 Everything else works without it. An app launched from Finder does not inherit a login shell, so `/opt/homebrew/bin` is not on its PATH; the app looks there directly, and Settings → Preview & Tools takes a folder if ffmpeg lives somewhere else.
 
 Homebrew's ffmpeg is built with VideoToolbox, so GPU encoding works out of the box on a Mac. Settings → Preview & Tools says which encoder was found, or why none was.
-
-AI conversations additionally need Codex CLI on `PATH` and a ChatGPT login made with `codex login`. Speech recognition is billed separately by its provider; its credential is kept only in memory for the app session and is never stored in settings.
-
-Filler removal can run fully offline: point Speech recognition at a local OpenAI-compatible whisper server (Custom provider) and Settings → Filler removal at a local chat model. With Ollama that is:
-
-```bash
-ollama pull gemma3:4b
-```
 
 ## Shortcuts
 
@@ -116,7 +103,6 @@ Run the tests, which need neither an app binary nor ffmpeg:
 
 ```bash
 npm test
-npm run test:ai
 npm run test:edit
 npm run test:rust
 npm run test:present

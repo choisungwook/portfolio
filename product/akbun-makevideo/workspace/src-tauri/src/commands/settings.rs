@@ -79,22 +79,6 @@ pub struct Settings {
     /// User changes to the page's built-in keyboard shortcuts. Missing actions
     /// keep their code-defined defaults, so new actions reach existing users.
     pub shortcut_overrides: HashMap<String, Vec<String>>,
-    /// Codex App Server model and effort for the subscription-backed AI panel.
-    pub ai_model: String,
-    pub ai_effort: String,
-    /// Speech recognition is a separate media API from the ChatGPT
-    /// subscription. Credentials stay in memory and are never written here.
-    pub transcription_provider: String,
-    pub transcription_endpoint: String,
-    pub transcription_model: String,
-    pub transcription_language: String,
-    pub silence_threshold_db: f32,
-    pub silence_min_duration_ms: u64,
-    pub silence_padding_ms: u64,
-    /// OpenAI-compatible chat server that picks filler words, local by
-    /// default: Ollama on 11434, LM Studio on 1234.
-    pub cleanup_endpoint: String,
-    pub cleanup_model: String,
     pub default_transition_seconds: f32,
 }
 
@@ -137,17 +121,6 @@ impl Default for Settings {
             log_rotation_size: 5,
             log_rotation_unit: "mb".into(),
             shortcut_overrides: HashMap::new(),
-            ai_model: "gpt-5.6-luna".into(),
-            ai_effort: "medium".into(),
-            transcription_provider: "openai".into(),
-            transcription_endpoint: "https://api.openai.com/v1".into(),
-            transcription_model: "whisper-1".into(),
-            transcription_language: "ko".into(),
-            silence_threshold_db: -35.0,
-            silence_min_duration_ms: 450,
-            silence_padding_ms: 120,
-            cleanup_endpoint: "http://127.0.0.1:11434/v1".into(),
-            cleanup_model: "gemma3:4b".into(),
             default_transition_seconds: 0.5,
         }
     }

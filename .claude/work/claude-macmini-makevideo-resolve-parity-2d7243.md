@@ -15,6 +15,7 @@
 - [x] 7-3. 첫 클립에 맞춘 트랙 생성, 겹치는 레이어는 위 트랙에
 - [x] 7-4. Render 메뉴를 Deliver로 통합, 저장 전 파형, 낡은 ADR 정리
 - [x] 7-5. 빈 레이어 추가, 전환의 페이드·길이 손잡이·편집 거절 수정, 자석 단축키
+- [x] 7-6. 앱 안 AI 제거, 자막 목록은 Captions 패널로
 - [ ] 7-2. DaVinci Resolve에서 가져오기 확인 (열린 프로젝트를 닫게 되므로 사용자 허락 필요)
 - [ ] 8. 문서, 리뷰, PR
 - [ ] 9. 릴리즈와 설치본 업데이트
@@ -23,4 +24,4 @@
 
 - 앱 시험은 `npm run build:alpha`로 만든 앱을 `--session parity`로 실행한다
 - CLI·MCP 테스트는 로컬 소켓을 열어서 sandbox 안에서는 실패한다
-- 다음 묶음: 앱 안 AI 제거, clip relink·fade 속성, 볼륨 곡선·ducking·녹음, YouTube 썸네일, Photo 페이지
+- 다음 묶음: clip relink·fade 속성, 볼륨 곡선·ducking·녹음, YouTube 썸네일, Photo 페이지

@@ -173,7 +173,6 @@ fn advance(app: &AppHandle) {
             commands::render_snapshot(
                 app.clone(),
                 app.state(),
-                app.state(),
                 output,
                 preset,
                 job.snapshot,
@@ -182,20 +181,16 @@ fn advance(app: &AppHandle) {
         });
         let Err(error) = started else { return };
         // Something else holding the editor is no fault of the job, which waits:
-        // for the other render to end, or for a person once an AI edit is over.
+        // for the other render to end.
         let rendering = app.state::<AppState>().render_slot.path().is_some();
-        let editing = crate::ai_edit::ensure_editable(&app.state()).is_err();
         let queue = app.state::<RenderQueue>();
         let mut jobs = queue.0.lock().unwrap();
-        if editing {
-            jobs.running = false;
-        }
         if let Some(entry) = jobs.list.iter_mut().find(|entry| entry.id == job.id) {
             // One broken job does not hold up the ones behind it.
-            entry.state = if rendering || editing { JobState::Queued } else { JobState::Failed };
+            entry.state = if rendering { JobState::Queued } else { JobState::Failed };
             entry.message = error;
         }
-        if rendering || editing {
+        if rendering {
             drop(jobs);
             let _ = app.emit("render:queue", list(app));
             return;
@@ -295,7 +290,6 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     if app.state::<AppState>().render_slot.path().is_some() {
         return Err("A render is already running.".into());
     }
-    crate::ai_edit::ensure_editable(&app.state())?;
     {
         let queue = app.state::<RenderQueue>();
         let mut jobs = queue.0.lock().unwrap();

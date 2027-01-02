@@ -840,29 +840,6 @@ fn a_project_with_nothing_audible_has_no_reference_mix() {
 }
 
 #[test]
-fn speech_analysis_uses_a_small_mono_mp3() {
-    let text = joined(&analysis_audio_args(&one_video_project(), "/tmp/analysis.mp3").unwrap());
-    assert!(text.contains("-map [aout]"), "{text}");
-    assert!(text.contains("-ac 1 -ar 16000 -b:a 48k"), "{text}");
-    assert!(text.ends_with("/tmp/analysis.mp3"), "{text}");
-}
-
-#[test]
-fn a_transcription_chunk_is_reencoded_at_exact_millisecond_bounds() {
-    let text = joined(&analysis_chunk_args(
-        "/tmp/analysis.mp3",
-        1250,
-        55_000,
-        "/tmp/chunk.mp3",
-    ));
-    assert!(
-        text.contains("-ss 1.250 -t 55.000 -i /tmp/analysis.mp3"),
-        "{text}"
-    );
-    assert!(text.contains("-ac 1 -ar 16000 -b:a 48k"), "{text}");
-}
-
-#[test]
 fn the_export_takes_the_same_clips_the_playback_mixer_will() {
     // Both sides ask layout::carries_sound, and this is the check that the
     // render really routes through it rather than keeping a copy.

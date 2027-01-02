@@ -51,7 +51,7 @@ Three things follow from that shape:
 - A transaction is judged as a whole. One command in it touching a locked track refuses all of it.
 - Undo and redo do not pass through `apply`, so they are never refused. They replay edits that were allowed when they were made.
 
-The page keeps a locked lane from taking part in the first place — its clips ignore the pointer and it is not a drop target — so the refusal is what a keyboard shortcut, the MCP server or an AI plan runs into.
+The page keeps a locked lane from taking part in the first place — its clips ignore the pointer and it is not a drop target — so the refusal is what a keyboard shortcut, the CLI or the MCP server runs into.
 
 ## The revision
 

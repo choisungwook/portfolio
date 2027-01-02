@@ -362,10 +362,8 @@ fn move_to_trash(path: &Path) -> Result<(), String> {
 pub fn delete_project(
     app: AppHandle,
     state: State<AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
     project_path: String,
 ) -> Result<(), String> {
-    crate::ai_edit::ensure_editable(&ai_runtime)?;
     if state.render_slot.path().is_some() {
         return Err("wait for the active render to finish before deleting the project".into());
     }
@@ -549,10 +547,8 @@ pub fn edit_state(state: State<AppState>) -> DocumentState {
 #[tauri::command]
 pub fn edit_apply(
     state: State<AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
     commands: Vec<Edit>,
 ) -> Result<DocumentState, String> {
-    crate::ai_edit::ensure_editable(&ai_runtime)?;
     let mut document = state.document.lock().unwrap();
     document.apply_all(commands)?;
     Ok(document.state())
@@ -561,9 +557,7 @@ pub fn edit_apply(
 #[tauri::command]
 pub fn edit_undo(
     state: State<AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
 ) -> Result<DocumentState, String> {
-    crate::ai_edit::ensure_editable(&ai_runtime)?;
     let mut document = state.document.lock().unwrap();
     document.undo()?;
     Ok(document.state())
@@ -572,9 +566,7 @@ pub fn edit_undo(
 #[tauri::command]
 pub fn edit_redo(
     state: State<AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
 ) -> Result<DocumentState, String> {
-    crate::ai_edit::ensure_editable(&ai_runtime)?;
     let mut document = state.document.lock().unwrap();
     document.redo()?;
     Ok(document.state())
@@ -585,13 +577,11 @@ pub fn edit_redo(
 #[tauri::command]
 pub fn describe_asset(
     state: State<AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
     asset_id: String,
     duration_ms: u64,
     width: u32,
     height: u32,
 ) -> Result<DocumentState, String> {
-    crate::ai_edit::ensure_editable(&ai_runtime)?;
     let mut document = state.document.lock().unwrap();
     document.describe_asset(&asset_id, duration_ms, width, height)?;
     Ok(document.state())
@@ -601,9 +591,7 @@ pub fn describe_asset(
 #[tauri::command]
 pub fn new_document(
     state: State<AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
 ) -> Result<DocumentState, String> {
-    crate::ai_edit::ensure_editable(&ai_runtime)?;
     let settings = state.settings.lock().unwrap().clone();
     let mut document = state.document.lock().unwrap();
     *state.current_path.lock().unwrap() = None;
@@ -619,10 +607,8 @@ pub fn new_document(
 pub async fn open_project(
     app: AppHandle,
     state: State<'_, AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
     path: String,
 ) -> Result<DocumentState, String> {
-    crate::ai_edit::ensure_editable(&ai_runtime)?;
     let configured = state.settings.lock().unwrap().ffmpeg_dir.clone();
     let (reader_app, reader_path) = (app.clone(), path.clone());
     let project = blocking(move || read_project(&reader_app, &configured, &reader_path)).await??;
@@ -694,10 +680,8 @@ fn read_project(app: &AppHandle, configured: &str, path: &str) -> Result<Project
 pub fn save_project(
     app: AppHandle,
     state: State<AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
     path: String,
 ) -> Result<(), String> {
-    crate::ai_edit::ensure_editable(&ai_runtime)?;
     let document = state.document.lock().unwrap();
     let text = serde_json::to_string_pretty(document.project()).map_err(|error| error.to_string())?;
     // A project folder deleted from Finder between two saves should not lose

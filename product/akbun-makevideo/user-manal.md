@@ -1,8 +1,8 @@
 # akbun-makevideo 사용자 매뉴얼
 
 - 로컬 영상·음성·이미지를 타임라인에서 편집하고 MP4로 출력하는 데스크톱 앱
-- 기준: 저장소의 0.53.0 구현. 설치본 버전과 기능 차이가 있으면 Settings → About에서 확인
-- 사용 방식: 직접 화면 편집, 앱 내부 Astra Studio, 외부 Codex·Claude의 MCP 제어
+- 기준: 저장소의 0.57.0 구현. 설치본 버전과 기능 차이가 있으면 Settings → About에서 확인
+- 사용 방식: 직접 화면 편집, 외부 Codex·Claude의 MCP 제어, 터미널 CLI
 - AI에게 제품 설명을 전달할 때: [ai-manual.md](./ai-manual.md)
 
 ## 현재 기능
@@ -21,12 +21,8 @@
 | 그래픽 스타일 | 색·그라데이션·미디어 채우기·외곽선·그림자 | Inspector의 Text / Shape |
 | PIP·B-roll | 원본 영상 오버레이, 크롭·테두리·둥근 모서리·오디오 설정 | Source Monitor → PIP 아이콘, Inspector |
 | 전환 | 맞닿은 클립 사이 디졸브, 클립 시작의 페이드 인과 끝의 페이드 아웃 | 타임라인의 클립 경계, Inspector |
-| 자막 | SRT 가져오기·내보내기, 문구·시각·스타일·음영 편집 | 타임라인 도구의 Tracks and subtitles 메뉴, Inspector |
+| 자막 | SRT 가져오기·내보내기, 목록에서 한꺼번에 문구·시각 수정, 스타일·음영 편집 | 타임라인 도구의 Tracks and subtitles 메뉴, Captions, Inspector |
 | 다른 편집기로 보내기 | 열린 타임라인을 FCPXML로, 자막을 SRT로 저장. DaVinci Resolve의 File → Import → Timeline에서 연다 | Deliver → Timeline for DaVinci Resolve… |
-| 음성 기반 편집 | 제공자 API를 통한 자막 생성, 로컬 무음 감지·제거, 로컬 모델의 군더더기 말 검토 후 제거 | Edit → AI, AI → Captions / Silence / Find fillers |
-| Astra Studio | 자막 기반 컷 제안, B-roll 표본 분석, 그래픽·음악 배치 제안 | AI → Studio |
-| 디자인 재사용 | 선택한 텍스트·도형의 디자인·애니메이션과 자막 스타일 저장·적용 | Studio → Finish |
-| AI 대화 | Codex 기반 대화와 이미지 요청 | AI → Chat |
 | 마커 | 편집 위치 표시와 탐색 | Marker |
 | YouTube 업로드 | 브라우저 로그인으로 채널 연결, 여러 채널 중 선택과 기본 채널, 제목·설명·챕터·공개 범위, 진행률 ([설정 방법](./docs/04-youtube-upload.md)) | Deliver → Upload a video to YouTube… |
 | 재생 보조 | 프록시·파형, 그래픽 장치와 미리보기 품질 설정 | Settings → Proxy Media / Preview & Tools |
@@ -47,9 +43,7 @@
 
 - 영상 분석·출력에 ffmpeg 필요
 - 직접 편집에는 AI 계정 불필요
-- 앱 내부 AI 대화·Studio와 음성 전사의 준비 사항은 [README의 Requirements](./README.md#requirements) 참고
 - 외부 AI 연결과 개발 실행은 [로컬 MCP 설치·연결](./docs/01-mcp-setup.md) 참고
-- 앱 내부 Astra 설정과 외부 MCP 연결은 서로 다른 기능
 
 ## 화면 읽기
 
@@ -85,19 +79,11 @@
 - Source Monitor의 원본 재생만으로 최종 영상 확인을 대신하지 않음
 - FHD·4K는 긴 변 길이. 세로 프로젝트 비율은 유지
 
-## 자막과 AI Studio
+## 자막과 소리
 
 - 이미 자막 파일이 있으면 타임라인 도구의 Tracks and subtitles 메뉴에서 Import Subtitles… 사용
-- 음성 전사가 필요하면 AI → Captions에서 소스·제공자·언어 설정 후 Generate captions
-- 전사 결과의 고유명사·숫자·타이밍은 직접 확인
+- 가져온 자막은 우측 상단 Captions에서 목록으로 보며 문구와 시각 수정
 - 잡음 제거: 클립 선택 후 Inspector의 Audio(audio clip은 바로 표시)의 Reduce noise와 Strength. 미리보기와 출력에 같은 ffmpeg 필터 적용, 모델 불필요
-- 군더더기 말 제거: AI → Captions의 Find fillers. 단어 시각은 Speech recognition 설정의 전사 서버, 판단은 Settings의 Filler removal 채팅 모델(Ollama·LM Studio 등 OpenAI 호환)이 담당
-- 오프라인 사용: Speech recognition을 Custom OpenAI-compatible로 두고 로컬 whisper 서버 주소 입력, 채팅 모델은 로컬 Ollama(gemma3:4b 등)
-- Find fillers는 바로 자르지 않음. Proposed cuts 목록에서 체크를 확인한 뒤 Remove checked, Undo 한 번으로 복원
-- 분석 뒤 타임라인을 고치면 적용이 거부됨. 다시 Find fillers 실행
-- Studio의 Prepare에서 자막과 B-roll 문맥 준비
-- Story에서 컷 정리, Layers에서 B-roll·그래픽·음악 배치, Finish에서 자막 스타일·디자인 재사용
-- Studio의 제안은 변경 목록 검토 후 적용
 - 외부 MCP의 apply_edits는 별도 Apply 버튼 없이 즉시 적용
 
 ## MCP로 가능한 편집
@@ -119,7 +105,8 @@
 
 - 상세 도구·명령·제한: [MCP 편집 범위 정의](./docs/02-mcp-editing.md)
 - B-roll 분석은 최대 60초 구간의 최대 8개 이미지 표본. 전체 영상을 보거나 음성을 들은 것과 다름
-- 자동 음성 전사·무음 감지 시작, YouTube 업로드, 재생 버튼 제어, 앱 설정 변경, 프로젝트 삭제는 현재 MCP에 전용 도구 없음
+- 음성 전사와 무음 감지는 앱에 없음. 앱 밖에서 만든 SRT를 가져와 사용
+- YouTube 업로드, 재생 버튼 제어, 앱 설정 변경, 프로젝트 삭제는 현재 MCP에 전용 도구 없음
 - 모델이 자료 없이 발화 내용이나 보지 않은 장면을 정확히 판단할 수는 없음
 - 로컬에 없는 음악·영상의 다운로드나 생성은 MCP 기능에 포함되지 않음
 

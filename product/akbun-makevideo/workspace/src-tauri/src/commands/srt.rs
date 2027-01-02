@@ -135,11 +135,9 @@ pub(crate) fn srt_of_track(project: &Project, track_id: &str) -> Result<String, 
 #[tauri::command]
 pub fn import_srt(
     state: State<AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
     track_id: String,
     path: String,
 ) -> Result<DocumentState, String> {
-    crate::ai_edit::ensure_editable(&ai_runtime)?;
     let mut document = state.document.lock().unwrap();
     let commands = srt_edits(document.project(), &track_id, &path)?;
     document.apply_all(commands)?;

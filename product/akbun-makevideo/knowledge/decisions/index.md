@@ -18,10 +18,8 @@
 * [잡음 제거 강도는 감쇠량과 잡음 바닥을 함께 올린다](2026-11-denoise-strength-sets-the-noise-floor.md) - afftdn 잡음 추적을 끄고 강도로 nr과 nf를 정한 측정 결과.
 * [updater 공개키는 서명 secret과 같은 키쌍에서 가져오고 release가 key id를 검사한다](2026-11-updater-key-matches-signing-secret.md) - 공개키 불일치로 업데이트가 조용히 실패한 뒤 release에 key id 검사를 둔 결정.
 * [Rust 모듈은 테스트를 빼고 1000줄을 넘기지 않는다](2026-11-rust-modules-stay-under-1000-lines.md) - 큰 파일을 tests.rs 분리와 주제별 하위 모듈로 나누는 상한과 방식.
+* [AI는 앱 밖에서 CLI와 MCP로 접근한다](2027-01-ai-stays-outside-the-app.md) - 앱 안 AI를 없앤 이유와 CLI·MCP를 위해 남긴 것.
 * [외부 AI 편집은 로컬 MCP와 영속 복구 지점을 사용한다](2026-09-local-mcp-checkpoints.md) - 외부 AI 편집과 앱 재시작 후 복구 경계.
-* [Astra 편집은 검토 가능한 명령 제안과 표본 B-roll 설명을 사용한다](2026-09-astra-proposals-and-sampled-broll.md) - 검토·원자적 적용·디자인 재사용 경계.
-* [AI media 작업이 분석부터 편집 적용까지 소유한다](2026-09-ai-media-jobs-own-the-apply-boundary.md) - 전사와 무음 분석의 취소, revision 검사, 단일 undo 적용 경계를 정한 결정.
-* [Codex AI 세션은 앱이 제한된 로컬 데이터로 소유한다](2026-09-codex-ai-sessions-are-app-owned.md) - Codex thread와 앱의 로컬 대화 저장 경계를 분리한 결정.
 * [PIP와 디졸브는 기존 compositor placement로 합성한다](2026-09-overlays-and-transitions-share-the-compositor.md) - PIP와 디졸브를 기존 preview/export 합성 경로에 연결하는 결정.
 * [clip 속도는 source 범위를 바꾸지 않고 timeline 길이를 결정한다](2026-09-clip-speed-derives-duration.md) - source in-out을 유지하고 duration을 speed에서 파생하는 결정.
 * [Program Monitor 전체 화면은 편집 레이아웃을 숨겨 보존한다](2026-09-program-monitor-fullscreen-preserves-layout.md) - Cmd+F와 Esc가 layout 상태를 바꾸지 않고 Program Monitor 표시만 전환하는 결정.

@@ -1,7 +1,6 @@
 use crate::{
-    ai_edit, ai_workflow,
     commands::{self, AppState},
-    queue,
+    queue, sampling,
 };
 use makevideo_control::{check, token, Checkpoints};
 use makevideo_edit::{Command, Document, Project};
@@ -129,8 +128,8 @@ fn dispatch(app: &AppHandle, request: Value) -> Result<Value, String> {
                 json!({"checkpointId":checkpoints(app)?.save(doc.project(), text(args,"label")?)?, "stateToken":token(&doc)}),
             )
         }
-        "get_library" => ai_workflow::ai_load_library(app.clone()),
-        "sample_asset" => tauri::async_runtime::block_on(ai_workflow::ai_sample_asset(
+        "get_library" => sampling::load_library(app.clone()),
+        "sample_asset" => tauri::async_runtime::block_on(sampling::sample_asset(
             app.clone(),
             state,
             app.state(),
@@ -202,7 +201,6 @@ fn dispatch(app: &AppHandle, request: Value) -> Result<Value, String> {
             commands::render_snapshot(
                 app.clone(),
                 state,
-                app.state(),
                 output,
                 preset,
                 snapshot,
@@ -265,7 +263,6 @@ fn check_luts(commands: &Value) -> Result<(), String> {
 }
 
 fn mutate(app: &AppHandle, method: &str, args: &Value) -> Result<Value, String> {
-    ai_edit::ensure_editable(&app.state())?;
     let state = app.state::<AppState>();
     let store = checkpoints(app)?;
     let incoming: Option<Project> = match method {

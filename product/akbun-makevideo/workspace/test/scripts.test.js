@@ -27,7 +27,7 @@ test('classic page scripts do not leak conflicting declarations', () => {
     'program-monitor-ui.js', 'inspector-ui.js', 'keyboard-ui.js', 'tooltip.js',
     'timeline-interactions.js', 'app-init.js', 'renderer-assets-ui.js',
     'renderer-timeline-ui.js', 'renderer-project-ui.js', 'renderer-wiring.js',
-    'ai.js', 'ai-edit-panel.js', 'ai-structured.js', 'ai-panel.js', 'ai-workflow.js', 'ai-studio.js',
+    'captions-panel.js',
   ];
   for (const name of names) {
     const file = path.join(__dirname, '..', 'src', name);
@@ -108,7 +108,7 @@ test('the editor exposes one toggleable selected panel from the title bar', () =
   assert.doesNotMatch(page, /role="tab(?:list|panel)?"/);
   assert.deepStrictEqual(
     [...page.matchAll(/data-panel-action="([^"]+)"/g)].map((match) => match[1]),
-    ['inspector', 'shape', 'marker', 'ai'],
+    ['inspector', 'shape', 'marker', 'captions'],
   );
   assert.deepStrictEqual(
     [...page.matchAll(/data-inspector-tab="([^"]+)"/g)].map((match) => match[1]),

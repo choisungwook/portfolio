@@ -7,7 +7,7 @@ import { request, forSession, instances } from './bridge.mjs';
 import { status, launch } from './app.mjs';
 
 const require = createRequire(import.meta.url);
-const { clientGuide: guide } = require('../src/ai-workflow.js');
+const { clientGuide: guide } = require('./edit-guide.cjs');
 const token = z.string().min(1).describe('stateToken from the latest get_project or successful edit. A stale token is rejected.');
 const absolutePath = z.string().min(1).describe('Absolute local file path.');
 const label = z.string().min(1).max(200).describe('Human-readable purpose of this editing step.');

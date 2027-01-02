@@ -205,7 +205,7 @@
       shape: 'Shape',
       marker: 'Marker',
       debug: 'Debug',
-      ai: 'AI',
+      captions: 'Captions',
     };
 
     function activateSelectedPanel(panel) {
@@ -216,7 +216,7 @@
       dom.shapeToolView.hidden = panel !== 'shape';
       dom.markerToolView.hidden = panel !== 'marker';
       dom.debugPanel.hidden = panel !== 'debug';
-      dom.aiView.hidden = panel !== 'ai';
+      dom.captionsView.hidden = panel !== 'captions';
       dom.panelTabBar.hidden = panel !== 'inspector';
       dom.selectedPanelTitle.textContent = panel ? PANEL_TITLES[panel] : 'Inspector';
       if (panel === 'inspector' && inspectorController) inspectorController.render();
@@ -227,7 +227,7 @@
       }
       if (panel === 'debug') startDebug();
       else stopDebug();
-      if (panel === 'ai') void globalThis.makevideoAiPanel.open();
+      if (panel === 'captions') globalThis.makevideoCaptionsPanel.renderCaptions();
       window.requestAnimationFrame(() => {
         if (preview) preview.layout();
         if (sourcePreview) sourcePreview.layout();

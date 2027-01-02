@@ -23,4 +23,3 @@ Records from before `knowledge/`. New decisions go to [knowledge/decisions](../k
 | [2026-08-edit-point-navigation.md](./2026-08-edit-point-navigation.md) | Visible clip boundaries drive previous and next edit navigation |
 | [2026-08-live-playback-reconfiguration.md](./2026-08-live-playback-reconfiguration.md) | Play and pause keep one pipeline alive, and settings switch after the replacement picture is ready |
 | [2026-08-reusable-seek-decoder.md](./2026-08-reusable-seek-decoder.md) | Short forward seeks reuse a decoder and may show two earlier frames |
-| [2026-09-provider-neutral-speech-editing.md](./2026-09-provider-neutral-speech-editing.md) | Speech APIs normalize to timestamped segments; silence detection remains local; fillers are reviewed before the cut |

@@ -64,17 +64,6 @@ const DEFAULT_SETTINGS = {
   logRotationSize: 5,
   logRotationUnit: 'mb',
   shortcutOverrides: {},
-  aiModel: 'gpt-5.6-luna',
-  aiEffort: 'medium',
-  transcriptionProvider: 'openai',
-  transcriptionEndpoint: 'https://api.openai.com/v1',
-  transcriptionModel: 'whisper-1',
-  transcriptionLanguage: 'ko',
-  silenceThresholdDb: -35,
-  silenceMinDurationMs: 450,
-  silencePaddingMs: 120,
-  cleanupEndpoint: 'http://127.0.0.1:11434/v1',
-  cleanupModel: 'gemma3:4b',
   defaultTransitionSeconds: 0.5,
 };
 
@@ -90,7 +79,7 @@ const dom = {
   inspectorView: el('inspector-view'),
   shapeToolView: el('shape-tool-view'),
   markerToolView: el('marker-tool-view'),
-  aiView: el('ai-view'),
+  captionsView: el('captions-view'),
   toolWarning: el('tool-warning'),
   playbackWarning: el('playback-warning'),
   assetList: el('asset-list'),
@@ -602,7 +591,7 @@ function refresh(...args) {
   mediaPool.render();
   if (state.page === 'deliver') deliverUi.fill();
   const result = timelineUi.refresh(...args);
-  globalThis.makevideoAiEditPanel?.renderCaptions();
+  globalThis.makevideoCaptionsPanel.renderCaptions();
   return result;
 }
 function updatePlayhead(...args) { return timelineUi.updatePlayhead(...args); }
