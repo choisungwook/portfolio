@@ -107,9 +107,26 @@ pub enum Command {
         name: String,
         asset_ids: Option<Vec<String>>,
     },
+    /// Copy the timeline being edited under a new name and stay on this one.
     SaveTimeline {
         name: String,
     },
+    /// An empty timeline, which becomes the one being edited. Without settings
+    /// it has the size and rate of the one it is made from.
+    CreateTimeline {
+        name: String,
+        #[serde(default)]
+        settings: Option<ProjectSettings>,
+    },
+    /// Put the timeline being edited away under its own name and edit another.
+    SwitchTimeline {
+        name: String,
+    },
+    RenameTimeline {
+        name: String,
+        to: String,
+    },
+    /// Replace what is being edited with a copy of a saved timeline.
     LoadTimeline {
         name: String,
     },
@@ -118,6 +135,9 @@ pub enum Command {
     },
     PutTimeline {
         name: String,
+        snapshot: crate::TimelineSnapshot,
+    },
+    SetWorkingTimeline {
         snapshot: crate::TimelineSnapshot,
     },
     #[serde(rename_all = "camelCase")]
@@ -587,7 +607,10 @@ impl Command {
         match self {
             Command::SetBin { .. } => "Organize media",
             Command::SaveTimeline { .. } | Command::PutTimeline { .. } => "Save timeline",
-            Command::LoadTimeline { .. } => "Load timeline",
+            Command::CreateTimeline { .. } => "New timeline",
+            Command::SwitchTimeline { .. } => "Switch timeline",
+            Command::RenameTimeline { .. } => "Rename timeline",
+            Command::LoadTimeline { .. } | Command::SetWorkingTimeline { .. } => "Load timeline",
             Command::DeleteTimeline { .. } => "Delete timeline",
             Command::SlipClip { .. } => "Slip clip",
             Command::ReplaceSource { .. } => "Replace source",
@@ -690,52 +713,14 @@ impl Command {
                     },
                 })
             }
-            Command::SaveTimeline { name } => {
-                check_name(&name)?;
-                if project.timelines.contains_key(&name) {
-                    return Err("Timeline already exists".into());
-                }
-                let snapshot = crate::TimelineSnapshot {
-                    tracks: project.tracks.clone(),
-                    transitions: project.transitions.clone(),
-                    markers: project.markers.clone(),
-                };
-                Command::PutTimeline { name, snapshot }.perform(project, ids)
-            }
-            Command::PutTimeline { name, snapshot } => {
-                check_name(&name)?;
-                if project.timelines.contains_key(&name) {
-                    return Err("Timeline already exists".into());
-                }
-                project.timelines.insert(name.clone(), snapshot.clone());
-                Ok(Applied {
-                    resolved: Command::PutTimeline {
-                        name: name.clone(),
-                        snapshot,
-                    },
-                    inverse: Command::DeleteTimeline { name },
-                })
-            }
-            Command::DeleteTimeline { name } => {
-                let snapshot = project.timelines.remove(&name).ok_or("Unknown timeline")?;
-                Ok(Applied {
-                    resolved: Command::DeleteTimeline { name: name.clone() },
-                    inverse: Command::PutTimeline { name, snapshot },
-                })
-            }
-            Command::LoadTimeline { name } => {
-                let t = project
-                    .timelines
-                    .get(&name)
-                    .ok_or("Unknown timeline")?
-                    .clone();
-                Ok(restore_timeline(
-                    project,
-                    t.tracks,
-                    t.transitions,
-                    t.markers,
-                ))
-            }
+            Command::SaveTimeline { name } => save_timeline(project, name),
+            Command::CreateTimeline { name, settings } => create_timeline(project, name, settings),
+            Command::SwitchTimeline { name } => switch_timeline(project, name),
+            Command::RenameTimeline { name, to } => rename_timeline(project, name, to),
+            Command::LoadTimeline { name } => load_timeline(project, name),
+            Command::PutTimeline { name, snapshot } => put_timeline(project, name, snapshot),
+            Command::DeleteTimeline { name } => delete_timeline(project, name),
+            Command::SetWorkingTimeline { snapshot } => Ok(set_working_timeline(project, snapshot)),
             Command::SlipClip { clip_id, frames } => {
                 let (t, c) = project.locate(&clip_id).ok_or("Unknown clip")?;
                 let clip = &mut project.tracks[t].clips[c];
@@ -1053,3 +1038,5 @@ mod properties;
 use properties::*;
 mod restore;
 use restore::*;
+mod timelines;
+use timelines::*;

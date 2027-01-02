@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="style-panel.css" />
   <link rel="stylesheet" href="style-overlays.css" />
   <link rel="stylesheet" href="style-ai-studio.css" />
+  <link rel="stylesheet" href="style-pages.css" />
 </head>
 <body>
   <!-- The hidden attribute does not take an svg out of the layout on its own,
@@ -148,6 +149,63 @@
         <path d="M10 2.5 11.7 7l4.3 1.8-4.3 1.7L10 15l-1.7-4.5L4 8.8 8.3 7 10 2.5Z" />
         <path d="m15.5 13 .7 1.8L18 15.5l-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" />
       </g>
+      <g id="icon-plus">
+        <path d="M10 4v12M4 10h12" />
+      </g>
+      <g id="icon-minus">
+        <path d="M4 10h12" />
+      </g>
+      <!-- A frame with the picture pulled out to its corners. -->
+      <g id="icon-fit">
+        <path d="M3 7V4h3M14 4h3v3M17 13v3h-3M6 16H3v-3" />
+        <rect x="6.5" y="7.5" width="7" height="5" rx="1" />
+      </g>
+      <g id="icon-folder">
+        <path d="M2.5 6A1.5 1.5 0 0 1 4 4.5h3.5l2 2H16A1.5 1.5 0 0 1 17.5 8v6.5A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5Z" />
+      </g>
+      <g id="icon-timeline">
+        <path d="M2.5 6h9M7 10h10.5M4 14h8" stroke-width="3" />
+      </g>
+      <!-- A file going down into an open tray. -->
+      <g id="icon-import">
+        <path d="M10 3v9M6.5 8.5 10 12l3.5-3.5M3 12v3.5A1.5 1.5 0 0 0 4.5 17h11a1.5 1.5 0 0 0 1.5-1.5V12" />
+      </g>
+      <g id="icon-image">
+        <rect x="2.5" y="4" width="15" height="12" rx="2" />
+        <path d="M3 14l4.5-4.5 3.5 3.5 2-2 4 4" />
+        <circle cx="13" cy="7.5" r="1.2" />
+      </g>
+      <g id="icon-link">
+        <path d="M8.5 11.5a3 3 0 0 0 4.3 0l2.7-2.7a3 3 0 0 0-4.3-4.3L10 5.7" />
+        <path d="M11.5 8.500a3 3 0 0 0-4.3 0l-2.7 2.700a3 3 0 0 0 4.3 4.300L10 14.3" />
+      </g>
+      <g id="icon-text">
+        <path d="M4 6V4h12v2M10 4v12M7.5 16h5" />
+      </g>
+      <!-- Two shots crossing over. -->
+      <g id="icon-transition">
+        <rect x="2.5" y="5" width="15" height="10" rx="1.5" />
+        <path d="M2.5 15 17.5 5M2.5 5l15 10" />
+      </g>
+      <g id="icon-subtitle">
+        <rect x="2.5" y="4" width="15" height="12" rx="2" />
+        <path d="M5.5 12.500h4M12 12.500h2.500M5.5 9.500h2M10 9.500h4.5" />
+      </g>
+      <g id="icon-tracks">
+        <rect x="2.5" y="3.5" width="15" height="4" rx="1" />
+        <rect x="2.5" y="9.5" width="9" height="4" rx="1" />
+        <path d="M15 11v6M12 14h6" />
+      </g>
+      <g id="icon-deliver">
+        <path d="M10 12.500V3M6.5 6.5 10 3l3.5 3.500M4.5 9.5 3 14.500V17h14v-2.500l-1.5-5" />
+      </g>
+      <g id="icon-sun"><circle cx="10" cy="10" r="3.4" /><path d="M10 2.6v1.8M10 15.6v1.8M2.6 10h1.8M15.6 10h1.8M4.8 4.8l1.2 1.2M14 14l1.2 1.2M4.8 15.2 6 14M14 6l1.2-1.2" /></g>
+      <g id="icon-moon"><path d="M16.4 11.9A6.8 6.8 0 0 1 8.1 3.6a6.8 6.8 0 1 0 8.3 8.3Z" /></g>
+      <g id="icon-settings">
+        <path d="M3 6h7M14 6h3M3 14h3M10 14h7" />
+        <circle cx="12" cy="6" r="2" />
+        <circle cx="8" cy="14" r="2" />
+      </g>
     </defs>
   </svg>
 
@@ -163,6 +221,8 @@
           <li><button data-action="save-project-as">Save As…<kbd data-shortcut="save-project-as"></kbd></button></li>
           <li class="sep"></li>
           <li><button data-action="import-assets">Import Media…<kbd data-shortcut="import-assets"></kbd></button></li>
+          <li><button data-action="import-srt">Import Subtitles…</button></li>
+          <li><button data-action="export-srt">Export Subtitles…</button></li>
           <li class="sep"></li>
           <li><button id="menu-delete-project" data-action="delete-project">Delete Project…</button></li>
           <li><button data-action="close-project">Close Project<kbd data-shortcut="close-project"></kbd></button></li>
@@ -193,9 +253,29 @@
       </div>
 
       <div class="menu">
+        <button class="menu-title" data-menu="view">View</button>
+        <ul class="menu-list" data-list="view">
+          <li><button data-action="page-edit">Edit Page</button></li>
+          <li><button data-action="page-deliver">Deliver Page</button></li>
+          <li class="sep"></li>
+          <li><button data-action="toggle-assets-panel">Media Pool<kbd data-shortcut="toggle-assets-panel"></kbd></button></li>
+          <li><button data-action="toggle-source-monitor">Source Monitor<kbd data-shortcut="toggle-source-monitor"></kbd></button></li>
+          <li><button data-action="toggle-inspector">Inspector</button></li>
+          <li><button data-action="toggle-markers">Markers</button></li>
+          <li class="sep"></li>
+          <li><button id="menu-monitor-zoom-in" data-action="monitor-zoom-in">Zoom In</button></li>
+          <li><button id="menu-monitor-zoom-out" data-action="monitor-zoom-out">Zoom Out</button></li>
+          <li><button id="menu-monitor-fit" data-action="monitor-fit">Fit Monitor</button></li>
+          <li><button data-action="monitor-fullscreen">Program Monitor Full Screen<kbd data-shortcut="monitor-fullscreen"></kbd></button></li>
+          <li class="sep"></li>
+          <li><button data-action="toggle-debug">Debug</button></li>
+        </ul>
+      </div>
+
+      <div class="menu">
         <button class="menu-title" data-menu="render">Render</button>
         <ul class="menu-list" data-list="render">
-          <li><button data-action="render-open">Render…</button></li>
+          <li><button data-action="render-open">Open Deliver Page<kbd data-shortcut="render-open"></kbd></button></li>
           <li><button data-action="youtube-upload">Upload to YouTube…</button></li>
           <li class="sep"></li>
           <li><button data-action="cancel-render">Cancel Render</button></li>
@@ -209,11 +289,6 @@
           <li><button data-action="next-edit">Next Edit<kbd data-shortcut="next-edit"></kbd></button></li>
           <li><button data-action="timeline-start">Timeline Start<kbd data-shortcut="timeline-start"></kbd></button></li>
           <li><button data-action="timeline-end">Timeline End<kbd data-shortcut="timeline-end"></kbd></button></li>
-          <li class="sep"></li>
-          <li><button id="menu-monitor-zoom-in" data-action="monitor-zoom-in">Zoom In</button></li>
-          <li><button id="menu-monitor-zoom-out" data-action="monitor-zoom-out">Zoom Out</button></li>
-          <li><button id="menu-monitor-fit" data-action="monitor-fit">Fit Monitor</button></li>
-          <li><button data-action="monitor-fullscreen">Program Monitor Full Screen<kbd data-shortcut="monitor-fullscreen"></kbd></button></li>
           <li class="sep"></li>
           <li><button data-action="proxy-media">Proxy Media…</button></li>
         </ul>
@@ -239,8 +314,14 @@
     <button id="tool-warning" hidden title="Rendering needs ffmpeg on this machine">ffmpeg not found</button>
     <span id="playback-warning" class="dim small-text" hidden></span>
     <div id="workspace-toggles" role="toolbar" aria-label="Workspace panels">
-      <button class="global-action" type="button" data-workspace-toggle="assets" aria-pressed="true" title="Show or hide Assets (⌘1)">Assets</button>
-      <button class="global-action" type="button" data-workspace-toggle="source" aria-pressed="true" title="Show or hide the Source Monitor (⌘2)">Source</button>
+      <button class="global-action" type="button" data-workspace-toggle="assets" aria-pressed="true" title="Show or hide the Media Pool (⌘1)">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-folder" /></svg>
+        <span>Media Pool</span>
+      </button>
+      <button class="global-action" type="button" data-workspace-toggle="source" aria-pressed="true" title="Show or hide the Source Monitor (⌘2)">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-video" /></svg>
+        <span>Source</span>
+      </button>
     </div>
     <div id="global-actions" role="toolbar" aria-label="Global panels">
       <button class="global-action" type="button" data-panel-action="inspector" aria-controls="selected-panel" aria-expanded="false" aria-pressed="false">
@@ -255,10 +336,6 @@
         <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-marker" /></svg>
         <span>Marker</span>
       </button>
-      <button class="global-action" type="button" data-panel-action="debug" aria-controls="selected-panel" aria-expanded="false" aria-pressed="false">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-debug" /></svg>
-        <span>Debug</span>
-      </button>
       <button class="global-action" type="button" data-panel-action="ai" aria-controls="selected-panel" aria-expanded="false" aria-pressed="false">
         <svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-ai" /></svg>
         <span>AI</span>
@@ -268,22 +345,72 @@
 
   <main id="panels">
     <section id="upper">
-      <aside id="assets-panel">
-        <header class="panel-head">
-          <h2>Assets</h2>
-          <button id="btn-import" class="small">Import…</button>
-        </header>
-        <div class="asset-tools">
-          <input id="asset-search" type="search" placeholder="Search media" aria-label="Search media" />
-          <button id="btn-remove-unused" class="small" data-tip="Remove media no clip or layer uses" aria-label="Remove media no clip or layer uses" hidden>Remove unused</button>
-        </div>
-        <div class="asset-tools library-row">
-          <select id="bin-filter" aria-label="Filter media by bin"><option value="">All media</option></select>
-          <button class="small" id="organize">Bins & cuts…</button>
-        </div>
-        <ul id="asset-list"></ul>
-        <p id="asset-empty">Drop video, audio or image files here, or use Import.</p>
+      <aside id="assets-panel" aria-label="Media Pool">
+        <nav id="pool-nav" aria-label="Bins and timelines">
+          <header class="panel-head">
+            <h2>Bins</h2>
+            <button id="btn-new-bin" class="icon" type="button" data-tip="New bin" aria-label="New bin"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-plus" /></svg></button>
+          </header>
+          <ul id="bin-list" class="pool-list"></ul>
+          <header class="panel-head">
+            <h2>Timelines</h2>
+            <button id="btn-new-timeline" class="icon" type="button" data-tip="New timeline" aria-label="New timeline"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-plus" /></svg></button>
+          </header>
+          <ul id="timeline-list" class="pool-list"></ul>
+        </nav>
+        <section id="pool-files">
+          <header class="panel-head">
+            <h2 id="pool-heading">All media</h2>
+            <button id="btn-remove-unused" class="icon" type="button" data-tip="Remove media no clip or layer uses" aria-label="Remove media no clip or layer uses" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-trash" /></svg></button>
+            <button id="btn-import" class="icon" type="button" data-tip="Import media" aria-label="Import media" data-tip-action="import-assets"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-import" /></svg></button>
+          </header>
+          <div class="asset-tools">
+            <input id="asset-search" type="search" placeholder="Search media" aria-label="Search media" />
+          </div>
+          <ul id="asset-list"></ul>
+          <p id="asset-empty">Drop video, audio or image files here, or press Import.</p>
+        </section>
       </aside>
+
+      <section id="deliver-settings" aria-label="Render settings">
+        <header class="panel-head"><h2>Render Settings</h2></header>
+        <div class="deliver-body">
+          <div class="deliver-presets" role="group" aria-label="Render presets">
+            <button type="button" data-deliver-preset="youtube">YouTube</button>
+            <button type="button" data-deliver-preset="master">4K master</button>
+            <button type="button" data-deliver-preset="review">Quick review</button>
+          </div>
+          <label class="row">File name <input id="rs-name" type="text" maxlength="120" spellcheck="false" /></label>
+          <label class="row">Location <span class="row-input"><input id="rs-folder" type="text" readonly /><button id="rs-browse" class="small" type="button">Browse…</button></span></label>
+          <label class="row">Render <select id="rs-range"><option value="">Entire timeline</option><option value="custom">In to out range</option></select></label>
+          <div id="rs-custom" class="row" hidden>
+            <span id="rs-custom-range" class="mono"></span>
+            <span class="row-input"><button id="rs-in" class="icon" type="button" data-tip="Start the render at the playhead" aria-label="Start the render at the playhead"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-mark-in" /></svg></button><button id="rs-out" class="icon" type="button" data-tip="End the render at the playhead" aria-label="End the render at the playhead"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-mark-out" /></svg></button></span>
+          </div>
+          <h3>Video</h3>
+          <div class="row">Format <span>MP4, H.264 and AAC</span></div>
+          <label class="row">Resolution
+            <select id="rs-preset">
+              <option value="480p">480p</option>
+              <option value="hd">720p</option>
+              <option value="fhd">1080p</option>
+              <option value="4k">4K</option>
+            </select>
+          </label>
+          <div class="row">Frame rate <span id="rs-rate"></span></div>
+          <label class="row">Quality
+            <select id="rs-quality">
+              <option value="high">High, larger file</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low, smaller file</option>
+            </select>
+          </label>
+          <p id="rs-summary" class="dim small-text" aria-live="polite"></p>
+          <p id="rs-upscale" class="small-text" hidden>This is larger than the timeline, so it adds no detail.</p>
+          <p id="rs-problem" class="small-text danger-text" role="alert" hidden></p>
+        </div>
+        <div class="deliver-actions"><button id="rs-add" class="primary" type="button">Add to Render Queue</button></div>
+      </section>
 
       <div id="monitor-workspace">
         <section id="source-panel">
@@ -350,7 +477,11 @@
 
         <section id="preview-panel">
           <header class="panel-head">
-            <h2>Program Monitor</h2>
+            <h2 id="program-heading">Program Monitor</h2>
+            <span class="menubar-gap"></span>
+            <button id="monitor-zoom-out" class="icon" type="button" data-tip="Zoom the monitor out" aria-label="Zoom the monitor out"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-minus" /></svg></button>
+            <button id="monitor-zoom-label" class="small" type="button" data-tip="Fit the picture to the monitor" aria-label="Fit the picture to the monitor">Fit</button>
+            <button id="monitor-zoom-in" class="icon" type="button" data-tip="Zoom the monitor in" aria-label="Zoom the monitor in"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-plus" /></svg></button>
           </header>
           <div id="stage-wrap">
             <div id="stage">
@@ -404,6 +535,12 @@
           </div>
           <div id="clip-panel" hidden>
             <p id="clip-summary" class="dim small-text"></p>
+            <div class="row">Slip source
+              <span class="flip-buttons">
+                <button id="clip-slip-back" type="button" class="small">−1f</button>
+                <button id="clip-slip-forward" type="button" class="small">+1f</button>
+              </span>
+            </div>
             <div id="clip-video-panel">
               <label class="row">Opacity <input id="clip-opacity" type="range" min="0" max="1" step="0.01" /></label>
               <label class="row">Blend <select id="clip-blend-mode"><option value="normal">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option></select></label>
@@ -455,7 +592,8 @@
             <h3>Text</h3>
             <div id="text-inspector">
               <label class="row">Text <input id="text-value" type="text" /></label>
-              <label class="row">Font <input id="text-font" type="text" list="font-options" placeholder="sans-serif" /></label>
+              <label class="row">Font <select id="text-font"></select></label>
+              <label class="row">Style <select id="text-font-face"></select></label>
               <label class="row">Size <input id="text-size" type="number" min="8" max="512" /></label>
               <label class="row">Fill <select id="text-fill-kind"><option value="solid">Solid</option><option value="linearGradient">Linear gradient</option><option value="radialGradient">Radial gradient</option><option value="image">Image</option><option value="video">Video</option></select></label>
               <label class="row">Fill color <input id="text-color" type="color" /></label>
@@ -511,7 +649,8 @@
               <label class="row">Text <textarea id="subtitle-value" rows="3"></textarea></label>
               <label class="row">Start <input id="subtitle-start" type="number" min="0" /></label>
               <label class="row">End <input id="subtitle-end" type="number" min="1" /></label>
-              <label class="row">Font <input id="subtitle-font" type="text" list="font-options" /></label>
+              <label class="row">Font <select id="subtitle-font"></select></label>
+              <label class="row">Style <select id="subtitle-font-face"></select></label>
               <label class="row">Size <input id="subtitle-size" type="number" min="8" max="512" /></label>
               <label class="row">Color <input id="subtitle-color" type="color" /></label>
               <label class="row">Shade <input id="subtitle-shade" type="checkbox" /></label>
@@ -519,7 +658,6 @@
               <label class="row">Shade opacity <input id="subtitle-shade-opacity" type="range" min="0" max="100" step="5" /></label>
             </div>
           </div>
-          <datalist id="font-options"></datalist>
           </div>
         </div>
         <section id="shape-tool-view" class="selected-panel-view" hidden>
@@ -693,6 +831,18 @@
           </div>
         </section>
       </aside>
+
+      <section id="deliver-queue" aria-label="Render queue">
+        <header class="panel-head"><h2>Render Queue</h2></header>
+        <div class="deliver-body">
+          <p id="queue-empty" class="dim small-text">Choose the settings, then add the timeline to the queue.</p>
+          <ol id="queue-list"></ol>
+        </div>
+        <div class="deliver-actions">
+          <button id="queue-cancel" type="button" hidden>Cancel</button>
+          <button id="queue-start" class="primary" type="button" disabled>Render</button>
+        </div>
+      </section>
     </section>
 
     <section id="lower">
@@ -712,18 +862,13 @@
           </button>
         </div>
         <div class="capsule">
-          <button id="btn-link" class="small" title="Link or unlink synchronized audio and video clips">Link Clips</button>
-          <button id="btn-add-text" class="small" title="Add a 4 second title at the playhead — or drag onto a video track">+ Text</button>
-          <button id="btn-add-transition" class="small" data-tip="Add the default dissolve at the cut nearest the playhead" aria-label="Add the default dissolve at the cut nearest the playhead" data-tip-action="add-transition">+ Transition</button>
+          <button id="btn-link" class="icon" type="button" data-tip="Link or unlink the clip and its sound" aria-label="Link or unlink the clip and its sound"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-link" /></svg></button>
+          <button id="btn-add-transition" class="icon" type="button" data-tip="Add the default dissolve at the cut nearest the playhead" aria-label="Add the default dissolve at the cut nearest the playhead" data-tip-action="add-transition"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-transition" /></svg></button>
         </div>
         <div class="capsule">
-          <button id="btn-add-video" class="small">+ Video track</button>
-          <button id="btn-add-audio" class="small">+ Audio track</button>
-          <button id="btn-add-subtitle" class="small" data-tip="Add a subtitle at the playhead (Option+S). Double-click a subtitle to type in it." aria-label="Add a subtitle at the playhead (Option+S). Double-click a subtitle to type in it." data-tip-action="add-subtitle">+ Subtitle</button>
-        </div>
-        <div class="capsule">
-          <button id="btn-import-srt" class="small">Import SRT</button>
-          <button id="btn-export-srt" class="small">Export SRT</button>
+          <button id="btn-add-text" class="icon" type="button" data-tip="Add a title at the playhead, or drag it onto a video track" aria-label="Add a title at the playhead, or drag it onto a video track"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-text" /></svg></button>
+          <button id="btn-add-subtitle" class="icon" type="button" data-tip="Add a subtitle at the playhead" aria-label="Add a subtitle at the playhead" data-tip-action="add-subtitle"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-subtitle" /></svg></button>
+          <button id="btn-tracks" class="icon" type="button" data-tip="Add tracks, import or export subtitles" aria-label="Add tracks, import or export subtitles" aria-haspopup="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-tracks" /></svg></button>
         </div>
         <span id="proxy-progress" class="dim small-text" hidden></span>
         <div class="capsule zoom-capsule">
@@ -744,66 +889,19 @@
     </section>
   </main>
 
+  <footer id="page-bar">
+    <span id="page-project" class="dim"></span>
+    <nav id="page-tabs" aria-label="Pages">
+      <button type="button" data-page="edit" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-timeline" /></svg><span>Edit</span></button>
+      <button type="button" data-page="deliver"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-deliver" /></svg><span>Deliver</span></button>
+    </nav>
+    <div id="page-tools">
+      <button id="page-theme" class="icon" type="button" data-tip="Switch between dark and light" aria-label="Switch between dark and light"><svg viewBox="0 0 20 20" aria-hidden="true"><use class="theme-light" href="#icon-sun" /><use class="theme-dark" href="#icon-moon" /></svg></button>
+      <button id="page-settings" class="icon" type="button" data-tip="App settings" aria-label="App settings"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-settings" /></svg></button>
+    </div>
+  </footer>
+
   <div id="timeline-context-menu" class="timeline-context-menu" hidden></div>
-
-  <div id="render-overlay" class="overlay" hidden>
-    <div class="sheet">
-      <h3 id="render-title">Rendering</h3>
-      <div class="progress"><div id="render-bar"></div></div>
-      <p id="render-status" class="dim">Starting ffmpeg…</p>
-      <div class="sheet-actions">
-        <button id="render-cancel">Cancel</button>
-        <button id="render-upload" hidden>Upload to YouTube…</button>
-        <button id="render-close" hidden class="primary">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="render-settings" class="overlay" hidden>
-    <div class="sheet delivery" role="dialog" aria-labelledby="rs-title">
-      <header><h3 id="rs-title">Render timeline</h3><span id="rs-session"></span></header>
-      <div class="delivery-grid">
-        <section>
-          <h4>Current edit</h4>
-          <strong id="rs-project"></strong>
-          <p class="dim" id="rs-path"></p>
-          <p id="rs-source"></p>
-          <p class="dim" id="rs-content"></p>
-        </section>
-        <section>
-          <h4>MP4 output</h4>
-      <label class="row">Resolution
-        <select id="rs-preset">
-          <option value="480p">Review — 854 long edge (480p)</option>
-          <option value="hd">HD — 1280 long edge</option>
-          <option value="fhd">FHD — 1920 long edge</option>
-          <option value="4k">4K — 3840 long edge</option>
-        </select>
-      </label>
-      <label class="row">Section
-        <select id="rs-range">
-          <option value="">Whole timeline</option>
-        </select>
-      </label>
-      <label class="row">Quality
-        <select id="rs-quality">
-          <option value="high">High — larger file</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low — smaller, faster upload</option>
-        </select>
-      </label>
-          <p id="rs-summary" aria-live="polite"></p>
-          <p id="rs-upscale" hidden>Output exceeds the timeline size. Check source detail before delivery.</p>
-        </section>
-      </div>
-      <h4>Recent renders in this session</h4>
-      <ol id="rs-history"></ol>
-      <div class="sheet-actions">
-        <button data-close="render-settings">Cancel</button>
-        <button id="rs-start" class="primary">Choose File and Render</button>
-      </div>
-    </div>
-  </div>
 
   <div id="youtube-sheet" class="overlay" hidden>
     <div class="sheet">
@@ -1073,9 +1171,9 @@
       <p class="dim small-text">Monitor-only guides never reach rendered video.</p>
       <label class="row">Theme
         <select id="as-theme">
-          <option value="system">Follow the system</option>
-          <option value="light">Light</option>
           <option value="dark">Dark</option>
+          <option value="light">Light</option>
+          <option value="system">Follow the system</option>
         </select>
       </label>
       <label class="row">Workspace folder
@@ -1168,29 +1266,6 @@
     </div>
   </div>
 
-  <dialog id="library-dialog" aria-labelledby="library-heading">
-    <form method="dialog"><button class="small">Done</button></form>
-    <h2 id="library-heading">Bins & cuts</h2>
-    <section>
-      <h3>Media bins</h3>
-      <div><input id="bin-name" aria-label="New bin name" placeholder="New bin name" maxlength="48"><button id="bin-create">Create</button></div>
-      <div><select id="bin-target" aria-label="Target bin"></select><button id="bin-delete">Delete bin</button></div>
-      <div><select id="media-target" aria-label="Media file"></select><button id="bin-toggle">Add file</button></div>
-      <output id="media-location"></output>
-      <div><button id="bin-add-visible">Add filtered files</button><button id="bin-show">Show bin</button></div>
-    </section>
-    <section>
-      <h3>Timeline versions</h3>
-      <output id="cut-summary"></output>
-      <div><input id="cut-name" aria-label="New timeline version" placeholder="Version name" maxlength="48"><button id="cut-save">Save version</button></div>
-      <div><select id="cut-target" aria-label="Saved versions"></select><button id="cut-load">Restore</button><button id="cut-delete">Delete</button></div>
-    </section>
-    <section>
-      <h3>Selected clip</h3>
-      <output id="clip-detail"></output>
-      <div><button id="clip-back">Slip −1f</button><button id="clip-forward">Slip +1f</button><button id="clip-swap">Use file above</button></div>
-    </section>
-  </dialog>
   <script src="api.js"></script>
   <script src="ai.js"></script>
   <script src="ai-edit-panel.js"></script>
@@ -1222,6 +1297,8 @@
   <script src="renderer-project-ui.js"></script>
   <script src="youtube.js"></script>
   <script src="youtube-ui.js"></script>
+  <script src="media-pool-ui.js"></script>
+  <script src="deliver-ui.js"></script>
   <script src="renderer-wiring.js"></script>
   <script src="renderer.js"></script>
 </body>

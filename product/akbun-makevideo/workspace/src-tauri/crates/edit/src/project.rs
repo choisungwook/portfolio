@@ -11,6 +11,7 @@ impl Project {
             assets: Vec::new(),
             bins: Default::default(),
             timelines: Default::default(),
+            timeline_name: "Timeline 1".into(),
             tracks: vec![
                 Track {
                     id: "t1".into(),

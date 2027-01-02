@@ -39,7 +39,7 @@ test('official MCP client discovers tools, validates input, forwards edits and r
     const tools = (await client.listTools()).tools;
     assert.ok(tools.some(t=>t.name==='restore_checkpoint'));
     assert.ok(tools.some(t=>t.name==='export_video'));
-    assert.equal(tools.length,22);
+    assert.equal(tools.length,31);
     const manifest = JSON.parse(await readFile(new URL('./manifest.json', import.meta.url), 'utf8'));
     assert.deepEqual(manifest.tools.map(t=>t.name).sort(), tools.map(t=>t.name).sort());
     const pkg = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'));

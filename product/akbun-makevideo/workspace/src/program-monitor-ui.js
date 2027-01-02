@@ -70,6 +70,7 @@
       visualDrag = null;
       editorOverlayActive = false;
       dom.stage.classList.remove('editing');
+      dom.stage.style.transform = '';
       const preview = getPreview();
       if (preview) preview.setEditing(false);
     }
@@ -200,11 +201,27 @@
       if (deferTimelineOverlaySync()) return;
       editorOverlayActive = active;
       getPreview().setEditing(active);
+      applyPageZoom();
       if (active) scheduleExactFrame();
       else {
         getPreview().clearExact();
         getPreview().redraw();
       }
+    }
+
+    /** While an item is selected the page draws the picture, not the native view,
+     *  so the page applies the zoom. Everything here measures #stage on screen,
+     *  which means handles and pointer positions follow the transform. */
+    function applyPageZoom() {
+      const zoom = getPreview() ? getPreview().zoomState() : null;
+      const transform = zoom && zoom.available && editorOverlayActive && zoom.zoom > 1
+        ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.zoom})`
+        : '';
+      if (dom.stage.style.transform === transform) return;
+      dom.stage.style.transform = transform;
+      drawStageVisuals();
+      renderStageOverlay();
+      scheduleExactFrame();
     }
 
     function renderStageOverlay() {
@@ -681,7 +698,8 @@
       dom.stage.addEventListener('wheel', (event) => {
         if (!event.metaKey) return;
         const box = dom.stage.getBoundingClientRect();
-        const cursor = { x: event.clientX - box.left, y: event.clientY - box.top };
+        const held = dom.stage.style.transform ? getPreview().zoomState() : { x: 0, y: 0 };
+        const cursor = { x: event.clientX - box.left + held.x, y: event.clientY - box.top + held.y };
         const changed = event.deltaY < 0 ? getPreview().zoomIn(cursor) : getPreview().zoomOut(cursor);
         if (changed) {
           event.preventDefault();
@@ -704,6 +722,7 @@
         if (!monitorPan) return;
         getPreview().panBy(event.clientX - monitorPan.x, event.clientY - monitorPan.y);
         monitorPan = { x: event.clientX, y: event.clientY };
+        applyPageZoom();
       });
       dom.stage.addEventListener('pointerup', (event) => {
         if (visualDrag) {
@@ -722,6 +741,7 @@
 
 
     return {
+      applyPageZoom,
       drawStageVisuals,
       editorOverlayWanted,
       exitFullscreen,

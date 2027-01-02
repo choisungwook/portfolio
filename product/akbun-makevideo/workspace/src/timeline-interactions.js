@@ -30,6 +30,8 @@
       getSourceDrag,
       hydrateDuration,
       insertSourceAt,
+      mediaPool,
+      addAssetsCommands,
       probePaths,
       rate,
       renderTimeline,
@@ -458,6 +460,7 @@
         node.classList.toggle('drop-target', node === lane);
       }
       dom.sourcePanel.classList.toggle('drop-target', Boolean(sourcePanel) && !lane);
+      mediaPool.markDropTarget(mediaPool.binAt(event.clientX, event.clientY));
     }
 
     /** Put the page back the way it was and report the drag that was running, if it
@@ -475,6 +478,7 @@
       document.body.classList.remove('dragging');
       for (const node of dom.lanes.querySelectorAll('.lane')) node.classList.remove('drop-target');
       dom.sourcePanel.classList.remove('drop-target');
+      mediaPool.markDropTarget(null);
       return current;
     }
 
@@ -482,6 +486,7 @@
       const current = clearAssetDrag();
       if (!current) return;
 
+      if (mediaPool.dropAsset(current.asset.id, event.clientX, event.clientY)) return;
       const lane = laneAtPoint(event.clientX, event.clientY);
       if (sourcePanelAtPoint(event.clientX, event.clientY)) {
         selectAsset(current.asset.id);
@@ -600,7 +605,7 @@
         return;
       }
       const made = await edit(
-        { op: 'addAssets', assets: found },
+        ...addAssetsCommands(found),
         ...commands
       );
       if (sourcePanel) selectAsset(found[0].id);

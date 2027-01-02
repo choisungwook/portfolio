@@ -230,7 +230,7 @@
         dom.subtitleStart.value = item.start;
         dom.subtitleEnd.value = item.start + item.duration;
         const subtitleStyle = track.subtitleStyle || {};
-        dom.subtitleFont.value = subtitleStyle.fontFamily || 'sans-serif';
+        showFont(dom.subtitleFont, dom.subtitleFontFace, subtitleStyle.fontFamily);
         dom.subtitleSize.value = subtitleStyle.fontSize || 64;
         dom.subtitleColor.value = hexColor(paintColors(topPaint(subtitleStyle, '#ffffff'), '#ffffff')[0], '#ffffff');
         const shade = I.subtitleShade(subtitleStyle.background);
@@ -241,7 +241,7 @@
       }
       const style = text.style || {};
       dom.textValue.value = text.text || '';
-      dom.textFont.value = style.fontFamily || 'sans-serif';
+      showFont(dom.textFont, dom.textFontFace, style.fontFamily);
       dom.textSize.value = style.fontSize || 64;
       showFillEditor(
         dom.textFillKind, dom.textColor, dom.textFillEndColor, dom.textFillAsset,
@@ -404,13 +404,31 @@
       ).catch((error) => reportError(error, 'subtitle:edit'));
     }
 
+    /** The family and the weight of one font value. The weight list holds the
+     *  value that is saved; the family list only decides what it offers. */
+    function showFont(family, face, value) {
+      const picked = I.fontChoice(state.fonts, value);
+      family.replaceChildren(...picked.families.map((name) => new Option(name, name)));
+      family.value = picked.family;
+      face.replaceChildren(...picked.faces.map((entry) => new Option(entry.label, entry.value)));
+      face.value = picked.value;
+      face.disabled = picked.faces.length < 2;
+    }
+
+    function wireFont(family, face) {
+      family.addEventListener('change', () => {
+        showFont(family, face, family.value);
+        face.dispatchEvent(new Event('change'));
+      });
+    }
+
     function updateSubtitleStyle() {
       const item = selectedVisualItem();
       const track = item && state.project.tracks.find((candidate) => (candidate.visualItems || []).some((entry) => entry.id === item.id));
       if (!track || track.kind !== 'subtitle') return;
       const style = {
         ...(track.subtitleStyle || {}),
-        fontFamily: dom.subtitleFont.value || 'sans-serif',
+        fontFamily: dom.subtitleFontFace.value || 'sans-serif',
         fontSize: Math.max(8, Number(dom.subtitleSize.value) || 64),
         fills: [{
           kind: 'solid',
@@ -452,7 +470,7 @@
       const previousShadow = previousStyle.shadow || {};
       const style = {
         ...(item.content.style || {}),
-        fontFamily: dom.textFont.value || 'sans-serif',
+        fontFamily: dom.textFontFace.value || 'sans-serif',
         fontSize: Math.max(8, Number(dom.textSize.value) || 64),
         fills,
         align: dom.textAlign.value,
@@ -467,20 +485,11 @@
           blur: Math.max(0, Number(dom.textShadowBlur.value) || 0),
         } : null,
       };
-      Promise.resolve(api.fontAvailable(style.fontFamily))
-        .then((available) => {
-          if (!available) {
-            return api.message(
-              `"${style.fontFamily}" is not installed. A sans-serif fallback will be used.`,
-              { title: 'Font unavailable', kind: 'warning' },
-            );
-          }
-        })
-        .then(() => edit({
-          op: 'setVisualContent',
-          itemId: item.id,
-          content: { kind: 'text', text: dom.textValue.value, style },
-        }))
+      edit({
+        op: 'setVisualContent',
+        itemId: item.id,
+        content: { kind: 'text', text: dom.textValue.value, style },
+      })
         .then(() => selectVisualItem(item.id))
         .catch((error) => reportError(error, 'text:edit'));
     }
@@ -730,12 +739,17 @@
     }
 
     function wire() {
+      wireFont(dom.textFont, dom.textFontFace);
+      wireFont(dom.subtitleFont, dom.subtitleFontFace);
+      for (const [button, frames] of [[dom.clipSlipBack, -1], [dom.clipSlipForward, 1]]) {
+        button.addEventListener('click', () => edit({ op: 'slipClip', clipId: liveSelection(), frames }));
+      }
       for (const button of dom.panelTabBar.querySelectorAll('[data-inspector-tab]')) {
         button.addEventListener('click', () => activateInspectorTab(button.dataset.inspectorTab));
         button.addEventListener('keydown', moveInspectorTab);
       }
       for (const input of [
-        dom.textValue, dom.textFont, dom.textSize, dom.textFillKind, dom.textColor,
+        dom.textValue, dom.textFontFace, dom.textSize, dom.textFillKind, dom.textColor,
         dom.textFillEndColor, dom.textFillAsset, dom.textAlign, dom.textStrokeColor,
         dom.textStrokeWidth, dom.textShadowEnabled, dom.textShadowColor,
         dom.textShadowX, dom.textShadowY, dom.textShadowBlur,
@@ -754,7 +768,7 @@
       for (const input of [dom.subtitleValue, dom.subtitleStart, dom.subtitleEnd]) {
         input.addEventListener('change', updateSelectedSubtitle);
       }
-      for (const input of [dom.subtitleFont, dom.subtitleSize, dom.subtitleColor, dom.subtitleShade, dom.subtitleShadeColor, dom.subtitleShadeOpacity]) {
+      for (const input of [dom.subtitleFontFace, dom.subtitleSize, dom.subtitleColor, dom.subtitleShade, dom.subtitleShadeColor, dom.subtitleShadeOpacity]) {
         input.addEventListener('change', updateSubtitleStyle);
       }
       for (const input of [

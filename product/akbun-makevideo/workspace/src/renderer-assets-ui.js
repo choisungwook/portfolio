@@ -328,12 +328,7 @@
       dom.assetList.textContent = '';
       const fragment = document.createDocumentFragment();
       const uses = L.assetUseCounts(state.project);
-      const filter = el('bin-filter');
-      const bins = state.project.bins || {};
-      const current = filter.value;
-      filter.replaceChildren(new Option('All media', ''), ...Object.keys(bins).map(name => new Option(name, name)));
-      filter.value = Object.hasOwn(bins, current) ? current : '';
-      const members = filter.value ? new Set(bins[filter.value]) : null;
+      const members = state.activeBin ? new Set((state.project.bins || {})[state.activeBin]) : null;
       const query = dom.assetSearch.value.trim().toLowerCase();
       dom.btnRemoveUnused.hidden = ![...uses.values()].includes(0);
       for (const asset of state.project.assets) {
@@ -344,6 +339,13 @@
         item.dataset.id = asset.id;
         item.title = asset.path;
         if (asset.id === state.selectedAssetId) item.classList.add('selected');
+
+        const kind = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        kind.setAttribute('viewBox', '0 0 20 20');
+        kind.setAttribute('aria-hidden', 'true');
+        const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        use.setAttribute('href', `#icon-${asset.kind}`);
+        kind.appendChild(use);
 
         const name = document.createElement('span');
         name.className = 'asset-name';
@@ -357,11 +359,16 @@
         remove.title = 'Remove this asset and its clips';
         remove.textContent = '×';
 
-        item.append(name, meta, remove);
+        item.append(kind, name, meta, remove);
         fragment.appendChild(item);
       }
       dom.assetList.appendChild(fragment);
-      dom.assetEmpty.hidden = state.project.assets.length > 0;
+      dom.assetEmpty.hidden = dom.assetList.children.length > 0;
+      dom.assetEmpty.textContent = query
+        ? 'No media matches the search.'
+        : state.activeBin
+          ? 'This bin is empty. Drag media onto it, or import while it is open.'
+          : 'Drop video, audio or image files here, or press Import.';
     }
 
     function selectedSourceAsset() {
@@ -512,15 +519,14 @@
     async function probePaths(paths) {
       if (!paths || !paths.length) return [];
       // Each file is measured with ffprobe, which takes a moment per file.
-      const label = dom.btnImport.textContent;
       dom.btnImport.disabled = true;
-      dom.btnImport.textContent = `Importing ${paths.length}…`;
+      dom.btnImport.classList.add('on');
       let found;
       try {
         found = await window.api.importAssets(paths);
       } finally {
         dom.btnImport.disabled = false;
-        dom.btnImport.textContent = label;
+        dom.btnImport.classList.remove('on');
       }
       if (!found.length) {
         await window.api.message('None of those files are video, audio or images.', {
@@ -530,16 +536,27 @@
       return found;
     }
 
+    /** New files land in the bin that is open. */
+    function addAssetsCommands(found) {
+      const members = (state.project.bins || {})[state.activeBin];
+      return [
+        { op: 'addAssets', assets: found },
+        ...(members
+          ? [{ op: 'setBin', name: state.activeBin, assetIds: [...new Set([...members, ...found.map(({ id }) => id)])] }]
+          : []),
+      ];
+    }
+
     async function importViaDialog() {
       const picked = await window.api.pickMedia();
       if (!picked) return;
       const found = await probePaths(Array.isArray(picked) ? picked : [picked]);
       if (!found.length) return;
-      await edit({ op: 'addAssets', assets: found });
+      await edit(...addAssetsCommands(found));
       for (const asset of found) hydrateDuration(asset);
     }
 
-    return { setRuntime, assetSummary, playbackPath, adoptProxyStatuses, proxySummary, renderProxySummary, renderProxyProgress, byteText, millisecondsText, playbackDebugLines, clipDragDebugLines, refreshDebug, startDebug, stopDebug, activateSelectedPanel, toggleSelectedPanel, toggleWorkspacePanel, restoreWorkspacePanels, prepareProxies, adoptWaveformStatuses, prepareWaveforms, prepareDerivedMedia, onProxyStatus, onWaveformStatus, renderAssets, selectedSourceAsset, sourceTime, renderSourceMonitor, setSourceMark, sourceDragPayload, insertSourceAt, placeSource, hydrateDuration, probePaths, importViaDialog };
+    return { setRuntime, assetSummary, playbackPath, adoptProxyStatuses, proxySummary, renderProxySummary, renderProxyProgress, byteText, millisecondsText, playbackDebugLines, clipDragDebugLines, refreshDebug, startDebug, stopDebug, activateSelectedPanel, toggleSelectedPanel, toggleWorkspacePanel, restoreWorkspacePanels, prepareProxies, adoptWaveformStatuses, prepareWaveforms, prepareDerivedMedia, onProxyStatus, onWaveformStatus, renderAssets, selectedSourceAsset, sourceTime, renderSourceMonitor, setSourceMark, sourceDragPayload, insertSourceAt, placeSource, hydrateDuration, probePaths, addAssetsCommands, importViaDialog };
   }
 
   return { createRendererAssetsUi };

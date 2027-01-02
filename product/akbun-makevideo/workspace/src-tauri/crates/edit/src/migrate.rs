@@ -35,6 +35,8 @@ pub struct WireProject {
     #[serde(default)]
     timelines: std::collections::BTreeMap<String, crate::TimelineSnapshot>,
     #[serde(default)]
+    timeline_name: String,
+    #[serde(default)]
     tracks: Vec<WireTrack>,
     #[serde(default)]
     transitions: Vec<Transition>,
@@ -146,16 +148,30 @@ impl From<WireProject> for Project {
         // from it: the keys on the clip are what say which format it is in.
         let _ = wire.version;
         let mut seen: Vec<TrackKind> = Vec::new();
+        let settings = ProjectSettings {
+            width: wire.settings.width.unwrap_or(defaults.width),
+            height: wire.settings.height.unwrap_or(defaults.height),
+            rate,
+        };
+        let mut timelines = wire.timelines;
+        for timeline in timelines.values_mut() {
+            timeline.settings.get_or_insert(settings);
+        }
+        let timeline_name = if wire.timeline_name.is_empty() {
+            (1..)
+                .map(|number| format!("Timeline {number}"))
+                .find(|name| !timelines.contains_key(name))
+                .expect("some number is free")
+        } else {
+            wire.timeline_name
+        };
         Project {
             version: FORMAT_VERSION,
-            settings: ProjectSettings {
-                width: wire.settings.width.unwrap_or(defaults.width),
-                height: wire.settings.height.unwrap_or(defaults.height),
-                rate,
-            },
+            settings,
             assets: wire.assets,
             bins: wire.bins,
-            timelines: wire.timelines,
+            timelines,
+            timeline_name,
             transitions: wire.transitions,
             markers: wire.markers,
             tracks: wire

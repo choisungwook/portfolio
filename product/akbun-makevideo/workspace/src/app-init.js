@@ -38,9 +38,9 @@
       liveSelection,
       loadDocument,
       onProxyStatus,
-      onRenderDone,
-      onRenderFallback,
-      onRenderProgress,
+      deliverUi,
+      mediaPool,
+      addAssetsCommands,
       onWaveformStatus,
       openProjectPath,
       persistSettingsInBackground,
@@ -228,6 +228,8 @@
         getSourceDrag: sourceDragPayload,
         hydrateDuration,
         insertSourceAt,
+        mediaPool,
+        addAssetsCommands,
         probePaths,
         rate,
         renderTimeline,
@@ -309,9 +311,10 @@
           prepareDerivedMedia();
         });
       }
-      subscribe('events:render-progress', window.api.onRenderProgress, onRenderProgress);
-      subscribe('events:render-done', window.api.onRenderDone, onRenderDone);
-      subscribe('events:render-fallback', window.api.onRenderFallback, onRenderFallback);
+      subscribe('events:render-progress', window.api.onRenderProgress, deliverUi.onProgress);
+      subscribe('events:render-done', window.api.onRenderDone, deliverUi.onDone);
+      subscribe('events:render-queue', window.api.onRenderQueue, deliverUi.onQueue);
+      deliverUi.onQueue(await window.api.renderQueue());
       subscribe('events:proxy-status', window.api.onProxyStatus, onProxyStatus);
       subscribe('events:waveform-status', window.api.onWaveformStatus, onWaveformStatus);
       subscribe('events:file-drop', window.api.onFileDrop, (payload) => {
@@ -377,13 +380,8 @@
       // notice, and nothing before the first font edit needs the list.
       Promise.resolve(window.api.listFonts())
         .then((families) => {
-          if (!dom.fontOptions || !Array.isArray(families)) return;
-          dom.fontOptions.textContent = '';
-          for (const family of families) {
-            const option = document.createElement('option');
-            option.value = family;
-            dom.fontOptions.appendChild(option);
-          }
+          state.fonts = families || [];
+          inspectorController.render();
         })
         .catch(() => {});
 

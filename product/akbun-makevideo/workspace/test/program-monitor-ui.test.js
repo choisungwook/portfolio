@@ -28,6 +28,7 @@ test('loading a document resets program monitor editing state through its contro
   const controller = createProgramMonitorUi({
     dom: {
       stage: {
+        style: { transform: 'scale(2)' },
         classList: {
           remove: (name) => calls.push(['remove', name]),
         },
@@ -84,4 +85,33 @@ test('a subtitle background box is as wide as each line, not the whole track', (
   assert.strictEqual(width, 10 * 20 + 2 * 28, 'text width plus the padding on both sides');
   assert.strictEqual(left, (1920 - 192) / 2 - 100 - 28, 'centred on the caption');
   assert.strictEqual(boxes[0].fill, '#0e1116d9');
+});
+
+test('the page applies the monitor zoom only while it draws the picture itself', () => {
+  const stage = { style: { transform: '' }, classList: { toggle() {} } };
+  const state = {
+    settings: {}, selectedVisualItemId: null,
+    project: { settings: { width: 1920, height: 1080 }, tracks: [] },
+  };
+  const controller = createProgramMonitorUi({
+    dom: { stage },
+    state,
+    G: { visible: () => false },
+    deferTimelineOverlaySync: () => false,
+    api: { available: false },
+    getPreview: () => ({
+      mode: () => 'timeline', usesNativeMonitor: () => true, isPlaying: () => false,
+      setEditing() {}, clearExact() {}, redraw() {},
+      zoomState: () => ({ zoom: 2, x: -40, y: -20, available: true }),
+    }),
+  });
+
+  controller.applyPageZoom();
+  assert.strictEqual(stage.style.transform, '', 'the native view zooms by itself');
+  state.selectedVisualItemId = 's1';
+  controller.syncEditorOverlay();
+  assert.strictEqual(stage.style.transform, 'translate(-40px, -20px) scale(2)');
+  state.selectedVisualItemId = null;
+  controller.syncEditorOverlay();
+  assert.strictEqual(stage.style.transform, '');
 });

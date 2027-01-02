@@ -1,13 +1,16 @@
-use crate::{Command, Document, DocumentState, Project, VisualContent};
+use crate::{Command, Document, DocumentState, Project};
 
 pub fn validate(commands: &[Command]) -> Result<(), String> {
-    if commands.is_empty() || commands.len() > 256 {
-        return Err("An edit proposal needs 1–256 operations.".into());
+    if commands.is_empty() {
+        return Err("An edit needs at least one operation.".into());
     }
     for command in commands {
         let allowed = match command {
             Command::SetBin { .. }
             | Command::SaveTimeline { .. }
+            | Command::CreateTimeline { .. }
+            | Command::SwitchTimeline { .. }
+            | Command::RenameTimeline { .. }
             | Command::LoadTimeline { .. }
             | Command::DeleteTimeline { .. }
             | Command::SlipClip { .. }
@@ -33,12 +36,28 @@ pub fn validate(commands: &[Command]) -> Result<(), String> {
             | Command::SetSubtitleStyle { .. }
             | Command::SetTrackFlags { .. }
             | Command::AddTransition { .. }
-            | Command::AddMarker { .. } => true,
-            Command::AddOverlayVisualItem { content, .. }
-            | Command::AddVisualItem { content, .. }
-            | Command::SetVisualContent { content, .. } => {
-                !matches!(content, VisualContent::Adjustment { .. })
-            }
+            | Command::AddMarker { .. }
+            | Command::SetMarker { .. }
+            | Command::RemoveMarker { .. }
+            | Command::SetTransitionDuration { .. }
+            | Command::RemoveTransition { .. }
+            | Command::RemoveAsset { .. }
+            | Command::RemoveTrack { .. }
+            | Command::OverwriteSource { .. }
+            | Command::AppendSource { .. }
+            | Command::LinkClips { .. }
+            | Command::UnlinkClips { .. }
+            | Command::RippleDelete { .. }
+            | Command::RippleDeleteGap { .. }
+            | Command::RemoveClipVolumeKeyframe { .. }
+            | Command::RemoveVisualKeyframe { .. }
+            | Command::SetVisualZIndex { .. }
+            | Command::SetLayerBlendMode { .. }
+            | Command::SetClipLut { .. }
+            | Command::AddOverlayVisualItem { .. }
+            | Command::AddVisualItem { .. }
+            | Command::SetVisualContent { .. }
+            | Command::SetSettings { .. } => true,
             _ => false,
         };
         if !allowed {

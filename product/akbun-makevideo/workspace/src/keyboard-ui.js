@@ -94,7 +94,7 @@
         if (event.key === 'Escape') {
           closeTimelineContextMenu();
           for (const sheet of document.querySelectorAll('.overlay')) {
-            if (sheet.id !== 'render-overlay' || !state.rendering) sheet.hidden = true;
+            sheet.hidden = true;
           }
           // After the sheets, so the monitor comes back once nothing covers it.
           closeMenus();

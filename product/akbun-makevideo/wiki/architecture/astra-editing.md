@@ -24,7 +24,7 @@
 ## 적용 경계
 
 - 모델 응답은 구조화된 편집 제안이며 직접 실행되지 않음
-- Rust allowlist로 허용 명령만 수용, 최대 256개
+- Rust allowlist로 허용 명령만 수용. 앱 안 제안은 최대 256개, MCP와 CLI는 개수 제한 없음
 - 별도 Document에서 명령 전체를 사전 검증
 - 적용 시 원본 snapshot과 revision 재검사
 - 실제 Document에 단일 transaction으로 적용

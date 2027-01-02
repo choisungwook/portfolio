@@ -130,6 +130,7 @@ fn audio_track(id: &str, clips: Vec<Clip>) -> Track {
 fn project(rate: Rate, a: &str, b: &str) -> Project {
     Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {

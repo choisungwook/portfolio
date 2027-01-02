@@ -308,3 +308,12 @@ fn memory_includes_descendants_but_not_neighbours() {
 fn process_metrics_rejects_invalid_rows() {
     assert!(process_metrics_rows("10 1 100 0.2\nbroken row\n").is_err());
 }
+
+#[test]
+fn an_unpicked_system_theme_becomes_dark_once() {
+    let read = |json: &str| serde_json::from_str::<Settings>(json).unwrap().migrated().theme;
+    assert_eq!(read("{}"), "dark");
+    assert_eq!(read(r#"{"theme":"system"}"#), "dark");
+    assert_eq!(read(r#"{"theme":"light"}"#), "light");
+    assert_eq!(read(r#"{"theme":"system","themeChosen":true}"#), "system");
+}

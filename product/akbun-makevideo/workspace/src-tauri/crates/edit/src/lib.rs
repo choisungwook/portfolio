@@ -116,6 +116,8 @@ pub struct Project {
     pub bins: std::collections::BTreeMap<String, Vec<String>>,
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub timelines: std::collections::BTreeMap<String, TimelineSnapshot>,
+    /// What the timeline being edited is called. `timelines` holds the others.
+    pub timeline_name: String,
     pub tracks: Vec<Track>,
     #[serde(default)]
     pub transitions: Vec<Transition>,
@@ -561,6 +563,11 @@ mod tests;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimelineSnapshot {
+    /// The size and rate its frame numbers were counted at, so a vertical cut
+    /// can sit beside a wide one. Missing in files from before 0.57, where
+    /// every timeline shared the project's.
+    #[serde(default)]
+    pub settings: Option<ProjectSettings>,
     pub tracks: Vec<Track>,
     pub transitions: Vec<Transition>,
     pub markers: Vec<Marker>,

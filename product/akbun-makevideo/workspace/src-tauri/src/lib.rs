@@ -4,6 +4,7 @@ mod ai_workflow;
 mod commands;
 mod mcp;
 mod playback;
+mod queue;
 mod store;
 mod viewport;
 mod youtube;
@@ -62,13 +63,13 @@ pub fn run() {
             app.manage(ai_edit::AiEditRuntime::default());
             app.manage(ai_workflow::SamplingRuntime::default());
             youtube::setup(app.handle());
+            queue::setup(app.handle());
             mcp::setup(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::bootstrap,
             commands::graphics_devices,
-            commands::font_available,
             commands::list_fonts,
             commands::validate_lut,
             commands::measure_clip_loudness,
@@ -99,7 +100,10 @@ pub fn run() {
             commands::new_document,
             commands::open_project,
             commands::save_project,
-            commands::start_render,
+            queue::render_queue,
+            queue::queue_render,
+            queue::queue_remove,
+            queue::queue_start,
             commands::cancel_render,
             commands::preview_frame,
             commands::playback_attach,

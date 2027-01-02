@@ -80,6 +80,11 @@
   transform-origin: 0 0;
 }
 
+/* With no asset picked the source player falls back to the timeline picture. */
+#source-stage:has(+ #source-hint:not([hidden])) {
+  visibility: hidden;
+}
+
 #source-hint {
   position: absolute;
   margin: 0;
@@ -300,6 +305,7 @@
 
 #stage {
   position: relative;
+  transform-origin: 0 0;
   overflow: hidden;
   background: #000;
 }

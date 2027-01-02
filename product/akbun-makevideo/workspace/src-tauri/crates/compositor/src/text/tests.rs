@@ -18,6 +18,7 @@ fn shape_style(fill: &str, stroke: &str, width: f32) -> VisualStyle {
 fn project_with_shape() -> Project {
     Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
@@ -308,5 +309,57 @@ fn a_postscript_name_picks_that_face() {
     assert_eq!(
         database.face(id).unwrap().post_script_name,
         face.post_script_name
+    );
+}
+
+#[test]
+fn every_face_of_a_collection_draws_its_own_weight() {
+    let database = FONT_DATABASE.get_or_init(load_font_database);
+    // A .ttc holds the weights of a family in one file, told apart by index.
+    if requested_font_id(database, "AppleSDGothicNeo-Heavy").is_none() {
+        return; // only on macOS
+    }
+    let ink = |family: &str| {
+        let style = TextStyle { font_family: family.into(), ..Default::default() };
+        let pixels = rasterize("자막", &style, 300, 120, 1.0, &[]);
+        pixels.chunks(4).filter(|pixel| pixel[3] > 128).count()
+    };
+    assert!(ink("AppleSDGothicNeo-Heavy") > ink("Apple SD Gothic Neo"));
+}
+
+#[test]
+fn letters_the_font_lacks_come_from_a_fallback() {
+    let has = |index: usize, letter: char| letter.is_ascii() || index == 1;
+    assert_eq!(
+        font_runs("Ab 한글 c", 2, has),
+        vec![("Ab ", 0), ("한글", 1), (" c", 0)]
+    );
+    // Nothing has it, so the chosen font draws its own missing-glyph box.
+    assert_eq!(font_runs("한", 1, has), vec![("한", 0)]);
+    assert!(font_runs("", 2, has).is_empty());
+}
+
+#[test]
+fn a_missing_font_is_reported_by_name() {
+    let mut project = project_with_shape();
+    project.tracks[0].visual_items[0].content = Content::Text {
+        text: "Hi".into(),
+        style: TextStyle { font_family: "No Such Font".into(), ..Default::default() },
+    };
+    assert_eq!(missing_fonts(&project), vec!["No Such Font".to_string()]);
+}
+
+/// Needs the macOS font it is about, and says nothing anywhere else.
+#[test]
+fn an_old_korean_character_map_does_not_replace_hangul() {
+    let database = fonts::FONT_DATABASE.get_or_init(fonts::load_font_database);
+    if fonts::requested_font_id(database, "AppleMyungjo").is_none() {
+        return;
+    }
+    let font = &fonts::fonts_for("AppleMyungjo", "시")[0];
+    assert_eq!(
+        "안자막시험".chars().map(|letter| font.lookup_glyph_index(letter)).collect::<Vec<_>>(),
+        [4006, 4212, 3425, 3907, 4884],
+        "the glyphs its Unicode map names"
     );
 }

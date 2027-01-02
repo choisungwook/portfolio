@@ -444,6 +444,11 @@
       el('menu-monitor-zoom-in').disabled = !zoom.available || zoom.zoom >= 4;
       el('menu-monitor-zoom-out').disabled = !zoom.available || zoom.zoom <= 1;
       el('menu-monitor-fit').disabled = !zoom.available || zoom.zoom === 1;
+      el('monitor-zoom-in').disabled = el('menu-monitor-zoom-in').disabled;
+      el('monitor-zoom-out').disabled = el('menu-monitor-zoom-out').disabled;
+      el('monitor-zoom-label').disabled = !zoom.available;
+      el('monitor-zoom-label').textContent = zoom.zoom === 1 ? 'Fit' : `${Math.round(zoom.zoom * 100)}%`;
+      if (preview) stageController.applyPageZoom();
     }
 
     function renderTimeline() {
@@ -456,8 +461,6 @@
       updatePlayhead(preview ? preview.position() : 0);
       dom.duration.textContent = L.formatTimecode(L.projectDurationFrames(state.project), rate());
       dom.btnMagnet.classList.toggle('on', Boolean(state.settings && state.settings.snap));
-      dom.btnAddVideo.disabled = L.tracksOf(state.project, 'video').length >= L.MAX_TRACKS_PER_KIND;
-      dom.btnAddAudio.disabled = L.tracksOf(state.project, 'audio').length >= L.MAX_AUDIO_TRACKS;
       updateLinkUi();
       updateHistoryUi();
       updateMonitorZoomUi();
@@ -593,6 +596,7 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = item.label;
+        button.disabled = Boolean(item.disabled);
         button.addEventListener('click', () => {
           closeTimelineContextMenu();
           Promise.resolve().then(() => item.run()).catch((error) => reportError(error, `timeline-menu:${item.label}`));
@@ -609,7 +613,7 @@
       const selected = liveSelection();
       const found = selected && L.findClip(state.project, selected);
       dom.btnLink.disabled = !found || (!found.clip.linkGroup && !L.relinkCandidate(state.project, selected));
-      dom.btnLink.textContent = found && found.clip.linkGroup ? 'Unlink Clips' : 'Link Clips';
+      dom.btnLink.classList.toggle('on', Boolean(found && found.clip.linkGroup));
     }
 
     function selectAsset(assetId) {
@@ -928,7 +932,7 @@
       inspectorController.render();
     }
 
-    return { setRuntime, renderHeads, clipElement, keyframeDot, visualElement, drawWaveform, renderLanes, renderRuler, renderMarkerList, updateHistoryUi, updateMonitorZoomUi, renderTimeline, relayoutTimeline, checkLutFiles, refresh, updatePlayhead, seekPreviousEdit, seekNextEdit, seekTimelineStart, seekTimelineEnd, seekTimelineOffset, followPlayhead, closeTimelineContextMenu, openTimelineContextMenu, updateLinkUi, selectAsset, liveSelection, splitAtPlayhead, addMarker, visualTargetTrack, addVisualItem, addPip, addText, shapeTransform, addShape, addSubtitle, editSubtitleInline, renameTrackInline, importSrt, exportSrt, deleteSelected, toggleClipLink, setClipLut, addAdjustmentLayer, addVisualKeyframesAt, addVolumeKeyframeAt };
+    return { setRuntime, renderHeads, clipElement, keyframeDot, visualElement, drawWaveform, renderLanes, renderRuler, renderMarkerList, updateHistoryUi, updateMonitorZoomUi, renderTimeline, relayoutTimeline, checkLutFiles, refresh, updatePlayhead, seekPreviousEdit, seekNextEdit, seekTimelineStart, seekTimelineEnd, seekTimelineOffset, followPlayhead, closeTimelineContextMenu, openTimelineContextMenu, updateLinkUi, selectAsset, liveSelection, splitAtPlayhead, addMarker, visualTargetTrack, addVisualItem, addPip, addText, shapeTransform, addShape, addSubtitle, editSubtitleInline, inlineEdit, renameTrackInline, importSrt, exportSrt, deleteSelected, toggleClipLink, setClipLut, addAdjustmentLayer, addVisualKeyframesAt, addVolumeKeyframeAt };
   }
 
   return { createRendererTimelineUi };

@@ -59,7 +59,7 @@ if (!window.__TAURI__) {
     available: false,
     bootstrap: async () => ({
       settings: {
-        theme: 'system',
+        theme: 'dark',
         previewQuality: 'quarter',
         previewMuteWhileScrubbing: true,
         snap: true,
@@ -126,7 +126,6 @@ if (!window.__TAURI__) {
     pickLut: unavailable,
     pickProjectOpen: unavailable,
     pickProjectSave: unavailable,
-    pickRenderOutput: unavailable,
     pickVideoFile: unavailable,
     pickSrtOpen: unavailable,
     pickSrtSave: unavailable,
@@ -179,7 +178,6 @@ if (!window.__TAURI__) {
     aiSampleAsset: unavailable,
     aiAssetFingerprints: async () => ({}),
     aiCancelSampling: async () => {},
-    fontAvailable: async () => true,
     listFonts: async () => [],
     validateLut: unavailable,
     measureClipLoudness: unavailable,
@@ -191,11 +189,15 @@ if (!window.__TAURI__) {
     exportSrt: unavailable,
     openProject: unavailable,
     saveProject: async () => {},
-    startRender: unavailable,
+    renderQueue: async () => [],
+    queueRender: unavailable,
+    queueRemove: unavailable,
+    queueStart: unavailable,
     cancelRender: async () => {},
     fileUrl: (path) => path,
     onRenderProgress: () => {},
     onRenderDone: () => {},
+    onRenderQueue: () => {},
     youtubeState: async () => ({ configured: false, clientId: '', hasSecret: false, channels: [] }),
     youtubeSetClient: unavailable,
     youtubeConnect: unavailable,
@@ -208,7 +210,6 @@ if (!window.__TAURI__) {
     onYoutubeConnected: () => {},
     onYoutubeProgress: () => {},
     onYoutubeDone: () => {},
-    onRenderFallback: () => {},
     onProxyStatus: () => {},
     onWaveformStatus: () => {},
     onFileDrop: () => {},
@@ -318,12 +319,6 @@ window.api = {
     openDialog({ title: 'Open Project', filters: PROJECT_FILTERS }),
   pickProjectSave: (defaultName) =>
     saveDialog({ title: 'Save Project', defaultPath: defaultName, filters: PROJECT_FILTERS }),
-  pickRenderOutput: (defaultName) =>
-    saveDialog({
-      title: 'Render To',
-      defaultPath: defaultName,
-      filters: [{ name: 'MP4 video', extensions: ['mp4'] }],
-    }),
   pickVideoFile: () => openDialog({ title: 'Choose the video to upload', filters: VIDEO_FILTERS }),
   pickSrtOpen: () => openDialog({ title: 'Import SubRip', filters: SRT_FILTERS }),
   pickSrtSave: (defaultName) => saveDialog({ title: 'Export SubRip', defaultPath: defaultName, filters: SRT_FILTERS }),
@@ -403,7 +398,6 @@ window.api = {
   aiSampleAsset: (assetId, startMs, endMs) => invoke('ai_sample_asset', { assetId, startMs, endMs }),
   aiAssetFingerprints: () => invoke('ai_asset_fingerprints'),
   aiCancelSampling: () => invoke('ai_cancel_sampling'),
-  fontAvailable: (family) => invoke('font_available', { family }),
   listFonts: () => invoke('list_fonts'),
   validateLut: (path) => invoke('validate_lut', { path }),
   measureClipLoudness: (clipId) => invoke('measure_clip_loudness', { clipId }),
@@ -417,7 +411,10 @@ window.api = {
 
   openProject: (path) => invoke('open_project', { path }),
   saveProject: (path) => invoke('save_project', { path }),
-  startRender: (path, preset, quality, revision, range) => invoke('start_render', { path, preset, quality, revision, range }),
+  renderQueue: () => invoke('render_queue'),
+  queueRender: (job, revision) => invoke('queue_render', { job, revision }),
+  queueRemove: (id) => invoke('queue_remove', { id }),
+  queueStart: () => invoke('queue_start'),
   cancelRender: () => invoke('cancel_render'),
 
   // YouTube. Tokens stay in Rust: what comes back is channel names and ids.
@@ -444,7 +441,7 @@ window.api = {
   onRenderProgress: (handler) => listen('render:progress', (event) => handler(event.payload)),
   onRenderDone: (handler) => listen('render:done', (event) => handler(event.payload)),
   // The hardware encoder failed on this file and the CPU is taking over.
-  onRenderFallback: (handler) => listen('render:fallback', (event) => handler(event.payload)),
+  onRenderQueue: (handler) => listen('render:queue', (event) => handler(event.payload)),
   onProxyStatus: (handler) => listen('proxy:status', (event) => handler(event.payload)),
   onWaveformStatus: (handler) => listen('waveform:status', (event) => handler(event.payload)),
   onFileDrop: (handler) => getCurrentWebview().onDragDropEvent(dedupeDrops(handler)),

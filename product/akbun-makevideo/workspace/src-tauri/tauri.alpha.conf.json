@@ -5,7 +5,11 @@
     "windows": [
       {
         "label": "main",
-        "title": "akbun-makevideo-alpha"
+        "title": "akbun-makevideo-alpha",
+        "width": 1500,
+        "height": 940,
+        "minWidth": 1100,
+        "minHeight": 720
       }
     ]
   },

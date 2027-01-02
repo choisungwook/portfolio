@@ -48,7 +48,7 @@ const SHORTCUTS = [
   { action: 'save-project-as', label: 'Save Project As', keys: ['Meta+Shift+KeyS'] },
   { action: 'close-project', label: 'Close Project', keys: ['Meta+KeyW'] },
   { action: 'import-assets', label: 'Import Media', keys: ['Meta+KeyI'] },
-  { action: 'render-open', label: 'Render', keys: ['Meta+KeyE'] },
+  { action: 'render-open', label: 'Deliver Page', keys: ['Meta+KeyE'] },
   { action: 'undo', label: 'Undo', keys: ['Meta+KeyZ'] },
   { action: 'redo', label: 'Redo', keys: ['Meta+Shift+KeyZ'] },
   { action: 'split', label: 'Split at Playhead', keys: ['Meta+KeyB', 'Meta+KeyD'] },
@@ -76,7 +76,7 @@ const SHORTCUTS = [
   { action: 'timeline-zoom-in', label: 'Zoom Timeline In', keys: ['Equal'] },
   { action: 'timeline-zoom-out', label: 'Zoom Timeline Out', keys: ['Minus'] },
   { action: 'timeline-zoom-fit', label: 'Zoom Timeline to Fit', keys: ['Shift+KeyZ'] },
-  { action: 'toggle-assets-panel', label: 'Show or Hide Assets', keys: ['Meta+Digit1'] },
+  { action: 'toggle-assets-panel', label: 'Show or Hide Media Pool', keys: ['Meta+Digit1'] },
   { action: 'toggle-source-monitor', label: 'Show or Hide Source Monitor', keys: ['Meta+Digit2'] },
 ];
 

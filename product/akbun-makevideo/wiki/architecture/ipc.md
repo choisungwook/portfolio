@@ -21,7 +21,7 @@
 | `playback_place` / `playback_visible` | Where the view is, and whether it is shown |
 | `playback_redraw` | The timeline changed under a stopped playhead |
 | `playback_status` | Where the playhead is, and what the monitor has drawn |
-| `start_render` | Spawns ffmpeg, returns immediately, emits `render:progress` then one `render:done` |
+| `queue_render`, `queue_start`, `queue_remove`, `render_queue` | Add a copy of the edit to the render queue, run it, take a job out, list it. Every change emits `render:queue` with the whole list; the running job emits `render:progress` and one `render:done` |
 | `youtube_connect`, `youtube_upload` | Start a browser sign in or a resumable upload on a thread and return at once; the outcome arrives as `youtube:connected` or `youtube:progress` then `youtube:done`. The other `youtube_*` commands return the channel list without tokens. See [youtube.md](./youtube.md) |
 | `cancel_render` | Kills the running ffmpeg |
 | `ai_start_server`, `ai_send_rpc`, `ai_stop_server` | Controls the Codex App Server and forwards JSON-RPC lines |
@@ -34,7 +34,7 @@
 
 ## Document ownership
 
-`edit_apply` sends commands and `preview_frame` and `start_render` send neither a project nor a timeline. There is one copy of the edit, in `AppState.document`, and everything reads that. The [edit model record](../../adr/2026-08-edit-model-in-rust.md) has the reasoning; the practical effect is that the compositor decides what to decode by reading the timeline rather than by being handed a snapshot taken when somebody pressed a button.
+`edit_apply` sends commands and `preview_frame` and `queue_render` send neither a project nor a timeline. There is one copy of the edit, in `AppState.document`, and everything reads that. The [edit model record](../../adr/2026-08-edit-model-in-rust.md) has the reasoning; the practical effect is that the compositor decides what to decode by reading the timeline rather than by being handed a snapshot taken when somebody pressed a button.
 
 A render takes its own copy and remembers the revision it took, because the app stays editable while it runs. When it finishes, `render:done` carries `edited` if the revision moved, and the dialog says the file is the timeline as it was when the render started.
 

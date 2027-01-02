@@ -64,6 +64,7 @@ fn track(id: &str, kind: TrackKind, clips: Vec<Clip>) -> Track {
 fn one_video_project() -> Project {
     Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: crate::FORMAT_VERSION,
         settings: settings(1920, 1080),
@@ -94,6 +95,7 @@ fn filter_of(args: &[String]) -> String {
 fn empty_timeline_is_an_error() {
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: crate::FORMAT_VERSION,
         settings: settings(1920, 1080),
@@ -303,6 +305,7 @@ fn an_image_clip_loops_a_still_instead_of_seeking_it() {
 fn tracks_paint_in_order_with_track_one_underneath() {
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: crate::FORMAT_VERSION,
         settings: settings(1920, 1080),
@@ -343,6 +346,7 @@ fn muting_a_video_track_keeps_its_picture() {
 fn an_audio_track_contributes_sound_but_no_layer() {
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: crate::FORMAT_VERSION,
         settings: settings(1920, 1080),
@@ -734,6 +738,7 @@ fn the_piped_encoder_uses_the_hardware_encoder_too() {
 fn an_empty_timeline_has_nothing_to_encode_either() {
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: crate::FORMAT_VERSION,
         settings: settings(1920, 1080),
@@ -806,6 +811,7 @@ fn the_reference_mix_numbers_its_inputs_from_zero() {
     // against the wrong file.
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: crate::FORMAT_VERSION,
         settings: settings(1920, 1080),

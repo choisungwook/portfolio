@@ -10,8 +10,10 @@
 
 - Title Bar: 좌측 메뉴, 우측 Global Action Bar
 - 기본 상태: 우측 선택 패널 닫힘
-- 열린 상태: Assets 264px / Source 1fr / Program 1fr / Selected Panel 280px
-- Global Action Bar: Inspector / Shape / Marker / Debug
+- Edit page: Media Pool 340px / Source 1fr / Program 1fr / Selected Panel 280px. Media Pool은 빈과 타임라인 목록 124px, 나머지가 파일 목록
+- Deliver page: Render Settings 340px / Program 1fr / Render Queue 280px. 아래 timeline은 그대로 둔다
+- Page Bar: 창 맨 아래. 왼쪽 project 이름, 가운데 page tab, 오른쪽 테마 전환과 설정 아이콘
+- Global Action Bar: Media Pool / Source / Inspector / Shape / Marker / AI. Debug는 View 메뉴에서 연다
 - Panel Tab Bar: 선택한 대상이 가진 속성 묶음만 표시 (Video / Audio / Transition). 묶음이 하나뿐이면 tab bar를 숨김
 - Timeline: 편집 툴바 / ruler와 tracks
 - AI Edit studio: Prepare / Story / Layers / Finish 단계, 스크롤 가능한 내용과 하단 요청 입력
@@ -25,9 +27,9 @@
 원칙:
 
 - 시각의 중심은 monitor의 영상이다. 표면은 색조가 없는 회색이고, 색은 강조색과 clip 종류색만 가진다. 색조가 있는 바탕은 그 위에 놓인 영상, clip과 경쟁한다.
-- 영역은 테두리가 아니라 밝기 차이로 구분한다. 창 바탕 `--bg` 위에 pane(Assets, Source Monitor, Program Monitor, Selected Panel, timeline)이 `--gutter` 6px 간격으로 떠 있고, pane은 `--radius-l` 12px 모서리의 `--panel`이다. pane 사이에는 선이 없다. 1px `--border`는 pane 안에서 반복되는 행 사이(track, 목록, sheet의 묶음)와 toolbar의 도구 묶음 사이에만 쓴다.
+- 영역은 테두리가 아니라 밝기 차이로 구분한다. 창 바탕 `--bg` 위에 pane(Media Pool, Source Monitor, Program Monitor, Selected Panel, timeline)이 `--gutter` 6px 간격으로 떠 있고, pane은 `--radius-l` 12px 모서리의 `--panel`이다. pane 사이에는 선이 없다. 1px `--border`는 pane 안에서 반복되는 행 사이(track, 목록, sheet의 묶음)와 toolbar의 도구 묶음 사이에만 쓴다.
 - lane은 pane보다 어둡다. timeline은 clip이 놓이는 홈이라, lane이 pane보다 밝으면 빈 구간이 내용처럼 보인다.
-- clip은 종류색으로 채우고 글자는 흰색이다. video는 파랑, audio는 초록, text와 shape는 분홍, subtitle은 황색이다. 채움이 진해야 어두운 lane 위에서 clip의 시작과 끝이 한눈에 읽힌다.
+- clip은 종류색으로 채운다. video는 청회색, audio는 회록색, text와 shape는 회자색, subtitle은 모래색이다. 오래 보는 화면이라 채도를 낮추고, clip의 시작과 끝은 채움보다 한 단계 밝거나 어두운 테두리로 구분한다. subtitle만 밝은 색이라 어두운 글자를 쓴다. 채움과 글자의 명도 대비는 4.5:1 이상을 지킨다.
 - control은 테두리 없는 버튼이 기본이다. 채움은 `--control`, hover는 `--hover`, 켜진 상태는 `--accent-soft` 배경에 `--accent` 글자다. track head의 target은 예외로 `--accent` 채움을 쓴다. 10px 글자라 `--accent-soft` 위에서는 켜짐이 구분되지 않는다.
 - 색은 CSS 변수로만 지정한다. 규칙 본문에 hex나 rgba를 직접 쓰지 않는다. 예외는 monitor 위에 얹는 hint와 mode badge다. 영상 위에 그리므로 앱 테마를 따르지 않는다. sheet 뒤를 가리는 색은 `--backdrop`이다.
 - 글자는 시스템 글꼴 13px이다. 대문자 변환과 자간 조정을 쓰지 않는다.
@@ -52,10 +54,10 @@
 | `--hover` | `rgba(0,0,0,.06)` | `rgba(255,255,255,.07)` | hover 배경 |
 | `--danger` | `#d41a2c` | `#ff5147` | 삭제, 경고 |
 | `--danger-soft` | `rgba(212,26,44,.13)` | `rgba(255,81,71,.15)` | 경고 배경 |
-| `--clip-video` | `#3a74cf` | `#2f6ac2` | video clip 채움 |
-| `--clip-audio` | `#2a9458` | `#278a52` | audio clip 채움 |
-| `--clip-visual` | `#b9558d` | `#b24d85` | text, shape layer 채움 |
-| `--clip-subtitle` | `#e0aa4f` | `#d9a246` | subtitle 채움. 밝은 색이라 글자만 어두운 `--clip-subtitle-ink`를 쓴다 |
+| `--clip-video` | `#4a7595` | `#35617f` | video clip 채움 |
+| `--clip-audio` | `#417a64` | `#33694f` | audio clip 채움 |
+| `--clip-visual` | `#86627b` | `#75566c` | text, shape layer 채움 |
+| `--clip-subtitle` | `#cdbf9f` | `#b5a787` | subtitle 채움. 밝은 색이라 글자만 어두운 `--clip-subtitle-ink`를 쓴다 |
 
 값을 유지한 token: `--monitor`(monitor 배경), `--select`, `--on-select`, `--mark-in`, `--mark-out`, `--clip-missing`, `--keyframe`, 크기 변수.
 
@@ -74,7 +76,7 @@
 - Panel head: 12px 굵은 `--muted` 제목. 아래 테두리 없음.
 - Monitor transport: Source Monitor와 Program Monitor의 재생 버튼과 timecode는 같은 높이의 한 줄에 둔다. Program Monitor는 아래 줄에 둘 control이 없으므로 transport가 두 줄 높이를 차지하되 내용은 첫 줄에 붙인다. Preview quality는 글자 라벨 대신 아이콘을 쓰고 같은 줄 오른쪽 끝에 둔다.
 - Program Monitor 전체 화면에서는 `#panels`의 여백과 pane 모서리를 없앤다. 영상이 창을 채워야 하기 때문이다.
-- Timeline toolbar: timeline pane 위의 평평한 한 줄이다. 도구 묶음은 자기 표면을 갖지 않고 묶음 사이의 1px `--border`로만 나뉜다. 좁은 창에서 줄이 바뀌어도 Zoom은 오른쪽 끝에 둔다. 묶음은 편집 도구(split, snap, delete, ripple delete) / clip(Link Clips, + Text) / track(+ Video, + Audio, + Subtitle) / 자막(Import SRT, Export SRT) / 오른쪽 끝 Zoom.
+- Timeline toolbar: timeline pane 위의 평평한 한 줄이다. 도구 묶음은 자기 표면을 갖지 않고 묶음 사이의 1px `--border`로만 나뉜다. 좁은 창에서 줄이 바뀌어도 Zoom은 오른쪽 끝에 둔다. 묶음은 편집 도구(split, snap, delete, ripple delete) / clip(link, dissolve) / 추가(text, subtitle, track 메뉴) / 오른쪽 끝 Zoom. 버튼은 아이콘이고 이름은 tooltip으로 보인다. 가끔 쓰는 track 추가와 SRT 입출력은 track 메뉴 하나에 모은다. 항상 보이는 버튼이 많을수록 자주 쓰는 도구를 찾기 어렵기 때문이다.
 - Track head: 이름 아래에 target(글자)과 상태 토글 아이콘을 둔다. video와 subtitle track은 hide·mute·lock, audio track은 mute·lock이다. 아이콘은 상태마다 그림이 다르다(눈/사선 그은 눈, 스피커/X 붙은 스피커, 열린 자물쇠/잠긴 자물쇠). 기본이 아닌 상태는 `--select` 채움으로 한 번 더 표시한다. tooltip은 flag 이름이 아니라 누르면 일어날 일을 적는다.
 - 잠긴 lane: clip의 채도를 낮추고 pointer를 받지 않게 한다. 숨긴 lane처럼 흐리게 하지 않는다. 잠긴 track은 재생과 render에 그대로 들어가기 때문이다.
 - 분할 control(`.segmented`, Panel Tab Bar, AI section tab, AI workflow step): `--control` 바탕에 선택 칸만 `--chip` 배경과 `--shadow-1`.
@@ -82,7 +84,7 @@
 
 선택 표시:
 
-- clip 선택과 playhead는 `--select`(주황)다. clip 채움이 파랑·초록·분홍이라 보라 계열 `--accent` 윤곽은 clip 색과 구분되지 않고, 주황은 네 종류색 어느 것 위에서도 구분된다.
+- clip 선택과 playhead는 `--select`(주황)다. clip 채움이 청회·회록·회자색이라 보라 계열 `--accent` 윤곽은 clip 색과 구분되지 않고, 주황은 네 종류색 어느 것 위에서도 구분된다.
 - asset 선택은 테두리 대신 `--accent-soft` 배경.
 - keyboard focus는 `--accent` 2px outline.
 

@@ -362,6 +362,7 @@ mod tests {
         let original = asset(AssetKind::Video, 3840, 2160);
         let project = Project {
             bins: Default::default(),
+            timeline_name: Default::default(),
             timelines: Default::default(),
             version: makevideo_edit::FORMAT_VERSION,
             settings: ProjectSettings {

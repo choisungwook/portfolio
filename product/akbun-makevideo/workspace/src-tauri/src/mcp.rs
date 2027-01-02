@@ -1,6 +1,7 @@
 use crate::{
     ai_edit, ai_workflow,
     commands::{self, AppState},
+    queue,
 };
 use makevideo_control::{check, token, Checkpoints};
 use makevideo_edit::{Command, Document, Project};
@@ -112,6 +113,8 @@ fn dispatch(app: &AppHandle, request: Value) -> Result<Value, String> {
                     "assets": project.assets.len(),
                     "tracks": project.tracks.len(),
                     "durationFrames": project.duration().value(),
+                    "timeline": project.timeline_name,
+                    "missingFonts": makevideo_compositor::text::missing_fonts(project),
                 })
             };
             value["rendering"] = json!(state.render_slot.path().is_some());
@@ -139,6 +142,43 @@ fn dispatch(app: &AppHandle, request: Value) -> Result<Value, String> {
             let output = state.render_slot.path();
             let result = app.state::<Runtime>().render.lock().unwrap().clone();
             Ok(json!({"running":output.is_some(),"path":output,"result":result}))
+        }
+        "render_queue" => Ok(json!({"jobs": queue::list(app)})),
+        "queue_render" => {
+            let request = serde_json::from_value(args.clone()).map_err(|e| e.to_string())?;
+            let expected = text(args, "stateToken")?;
+            let job = queue::add(app, request, |doc| check(doc, expected))?;
+            Ok(json!({"job":job,"next":"Call start_render_queue when every job is added."}))
+        }
+        "start_render_queue" => {
+            queue::start(app)?;
+            Ok(json!({"jobs": queue::list(app)}))
+        }
+        "remove_render_job" => {
+            queue::remove(app, args["id"].as_u64().ok_or("Missing id")?)?;
+            Ok(json!({"jobs": queue::list(app)}))
+        }
+        "list_fonts" => Ok(json!({"families": makevideo_compositor::text::font_faces()})),
+        "measure_loudness" => {
+            let gain = tauri::async_runtime::block_on(commands::measure_clip_loudness(
+                app.clone(),
+                state,
+                text(args, "clipId")?.into(),
+            ))?;
+            Ok(json!({"gain":gain,"next":"Apply it with setClipLoudness {clipId,gain}."}))
+        }
+        "view_frame" => view_frame(app, args),
+        "export_srt" => {
+            let path = file(args)?;
+            let contents = commands::srt_of_track(
+                state.document.lock().unwrap().project(),
+                text(args, "trackId")?,
+            )?;
+            // create_new, so a file that is already there is never replaced.
+            std::fs::File::create_new(&path)
+                .and_then(|mut file| std::io::Write::write_all(&mut file, contents.as_bytes()))
+                .map_err(|error| format!("cannot write {}: {error}", path.display()))?;
+            Ok(json!({"path":path}))
         }
         "cancel_render" => {
             commands::cancel_render(state);
@@ -172,6 +212,54 @@ fn dispatch(app: &AppHandle, request: Value) -> Result<Value, String> {
         }
         _ => mutate(app, method, args),
     }
+}
+
+/// The edit as it will render at one timeline frame, as a JPEG.
+fn view_frame(app: &AppHandle, args: &Value) -> Result<Value, String> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    use std::{io::Write, process::Stdio};
+    let state = app.state::<AppState>();
+    let frame = args["frame"].as_i64().ok_or("Missing frame")?;
+    let width = args["maxWidth"].as_u64().unwrap_or(960).clamp(160, 1920) as u32;
+    let configured = state.settings.lock().unwrap().ffmpeg_dir.clone();
+    let ffmpeg = commands::find_tool(app, "ffmpeg", &configured).ok_or("ffmpeg was not found")?;
+    let (width, height, pixels) = tauri::async_runtime::block_on(commands::composited_frame(
+        app.clone(),
+        state,
+        frame,
+        width,
+    ))?;
+    let mut child = std::process::Command::new(ffmpeg)
+        .args(["-v", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s"])
+        .arg(format!("{width}x{height}"))
+        .args(["-i", "-", "-frames:v", "1", "-q:v", "3", "-f", "mjpeg", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|error| format!("cannot start ffmpeg: {error}"))?;
+    let mut input = child.stdin.take().expect("stdin is piped");
+    // Written from its own thread: ffmpeg may fill its output pipe first.
+    let writer = std::thread::spawn(move || input.write_all(&pixels));
+    let output = child.wait_with_output().map_err(|error| error.to_string())?;
+    writer.join().map_err(|_| "the frame was not written")?.map_err(|error| error.to_string())?;
+    if !output.status.success() || output.stdout.is_empty() {
+        return Err("The frame could not be encoded.".into());
+    }
+    Ok(json!({"frame":frame,"width":width,"height":height,
+        "url":format!("data:image/jpeg;base64,{}", STANDARD.encode(output.stdout))}))
+}
+
+/// A LUT the compositor cannot read would only show up as a failed render.
+fn check_luts(commands: &Value) -> Result<(), String> {
+    for command in commands.as_array().into_iter().flatten() {
+        for path in [&command["lutPath"], &command["content"]["lutPath"]] {
+            if let Some(path) = path.as_str() {
+                makevideo_compositor::lut::Lut::from_cube_file(path)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 fn mutate(app: &AppHandle, method: &str, args: &Value) -> Result<Value, String> {
@@ -219,11 +307,13 @@ fn mutate(app: &AppHandle, method: &str, args: &Value) -> Result<Value, String> 
     check(&doc, text(args, "stateToken")?)?;
     match method {
         "preview_edits" => {
+            check_luts(&args["commands"])?;
             let edits: Vec<Command> =
                 serde_json::from_value(args["commands"].clone()).map_err(|e| e.to_string())?;
             Ok(json!({"document":makevideo_edit::ai_plan::preview(doc.project(), edits)?}))
         }
         "apply_edits" => {
+            check_luts(&args["commands"])?;
             let edits: Vec<Command> =
                 serde_json::from_value(args["commands"].clone()).map_err(|e| e.to_string())?;
             let id = makevideo_control::apply_edits(
@@ -233,6 +323,14 @@ fn mutate(app: &AppHandle, method: &str, args: &Value) -> Result<Value, String> 
                 text(args, "label")?,
                 edits,
             )?;
+            Ok(changed(app, &doc, id))
+        }
+        "import_srt" => {
+            let path = file(args)?;
+            let edits =
+                commands::srt_edits(doc.project(), text(args, "trackId")?, &path.to_string_lossy())?;
+            let id = store.save(doc.project(), "Before MCP subtitle import")?;
+            doc.apply_all(edits)?;
             Ok(changed(app, &doc, id))
         }
         "import_media" => {

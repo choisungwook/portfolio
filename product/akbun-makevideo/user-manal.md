@@ -10,18 +10,18 @@
 | 분류 | 제공 기능 | 화면 진입점 |
 | --- | --- | --- |
 | 프로젝트 | 새로 만들기·열기·저장·다른 이름 저장·삭제 | Project |
-| 미디어 | 영상·음성·이미지 가져오기, 원본 경로 참조 | Assets → Import… |
+| 미디어 | 영상·음성·이미지 가져오기, 원본 경로 참조 | Media Pool의 Import 아이콘 |
 | 원본 구간 | 원본 재생, 구간 시작·끝 표시, 영상·음성 선택, 삽입·덮어쓰기·뒤에 붙이기 (아이콘 버튼, 올리면 설명 표시) | Source Monitor |
 | 컷 편집 | 이동·트림·분할·삭제·Ripple Delete·스냅·영상/음성 연결 | Timeline, Edit |
 | 트랙 | 영상·오디오·자막 트랙 추가, 숨김·음소거 | Timeline |
 | 재생 | 프레임 이동·편집점 이동·전체 화면·미리보기 품질 | Program Monitor, Playback |
 | 음성 | 볼륨·속도·피치 유지·잡음 제거·페이드·볼륨 키프레임 | Inspector → Audio (audio clip은 바로 표시) |
-| 제목·도형 | 텍스트, 사각형·타원·선/화살표·다각형·별 등 | + Text, Shape, Inspector |
+| 제목·도형 | 텍스트, 사각형·타원·선/화살표·다각형·별 등 | T 아이콘, Shape, Inspector |
 | 레이어 | 위치·크기·회전·불투명도, 키프레임, 블렌드 | Inspector |
 | 그래픽 스타일 | 색·그라데이션·미디어 채우기·외곽선·그림자 | Inspector의 Text / Shape |
 | PIP·B-roll | 원본 영상 오버레이, 크롭·테두리·둥근 모서리·오디오 설정 | Source Monitor → PIP 아이콘, Inspector |
 | 전환 | 인접 클립 사이 디졸브 | 타임라인의 클립 경계, Inspector |
-| 자막 | SRT 가져오기·내보내기, 문구·시각·스타일·음영 편집 | Import SRT / Export SRT, Inspector |
+| 자막 | SRT 가져오기·내보내기, 문구·시각·스타일·음영 편집 | 타임라인 도구의 Tracks and subtitles 메뉴, Inspector |
 | 음성 기반 편집 | 제공자 API를 통한 자막 생성, 로컬 무음 감지·제거, 로컬 모델의 군더더기 말 검토 후 제거 | Edit → AI, AI → Captions / Silence / Find fillers |
 | Astra Studio | 자막 기반 컷 제안, B-roll 표본 분석, 그래픽·음악 배치 제안 | AI → Studio |
 | 디자인 재사용 | 선택한 텍스트·도형의 디자인·애니메이션과 자막 스타일 저장·적용 | Studio → Finish |
@@ -29,9 +29,12 @@
 | 마커 | 편집 위치 표시와 탐색 | Marker |
 | YouTube 업로드 | 브라우저 로그인으로 채널 연결, 여러 채널 중 선택과 기본 채널, 제목·설명·챕터·공개 범위, 진행률 ([설정 방법](./docs/04-youtube-upload.md)) | Render → Upload to YouTube… |
 | 재생 보조 | 프록시·파형, 그래픽 장치와 미리보기 품질 설정 | Settings → Proxy Media / Preview & Tools |
-| 영상 출력 | HD·FHD·4K와 High·Medium·Low 품질의 MP4, 마커 사이 구간만 출력, 세로·정사각 영상의 쇼츠 길이(3분) 확인, 진행 표시·취소, 지원 장치의 하드웨어 인코딩 | Render |
+| 타임라인 여러 개 | 한 프로젝트에 가로·세로 타임라인을 함께 두고 클릭으로 전환, 복제·이름 변경 | Media Pool → Timelines |
+| 빈 | 파일을 묶음으로 정리, 끌어서 옮기기 | Media Pool → Bins |
+| 영상 출력 | 480p·HD·FHD·4K와 High·Medium·Low 품질의 MP4, 여러 작업을 대기열로 연속 출력, 마커 사이나 시작·끝을 찍은 구간만 출력, 세로·정사각 영상의 쇼츠 길이(3분) 확인, 진행 표시·취소, 지원 장치의 하드웨어 인코딩 | 맨 아래 Deliver |
 | 복구 | 일반 Undo/Redo, MCP 작업의 영속 복구 지점 | Edit 또는 MCP |
-| 앱 관리 | 테마·단축키·도구 설정, 업데이트 확인 | Settings |
+| 테마 | 기본 다크. 오른쪽 아래 해·달 아이콘으로 전환 | 맨 아래 오른쪽, Settings |
+| 앱 관리 | 단축키·도구 설정, 업데이트 확인 | Settings |
 
 - 앱의 모든 기능이 MCP로 노출된 것은 아님. 아래 MCP 지원 범위 참고
 - `.akbunvideo`는 편집 정보와 원본 파일 경로 저장. 미디어 자체를 포함하는 패키지 아님
@@ -57,27 +60,25 @@
 | Timeline | 클립·자막·그래픽의 시간 배치 |
 | Inspector | 현재 선택한 클립·레이어의 속성 |
 
-- 창 내부 상단의 Project / Edit / Render / Playback / Settings 메뉴 사용
+- 창 내부 상단의 Project / Edit / View / Render / Playback / Settings 메뉴 사용
 - 우측 패널 버튼을 누르면 해당 패널 열기, 다시 누르면 닫기
 
 ## 첫 영상 편집
 
 1. Project → New Project로 프로젝트 생성
-2. Assets → Import…에서 원본 파일 가져오기
-3. Assets의 영상을 타임라인으로 드래그하거나 Source Monitor에서 구간 선택 후 삽입 아이콘
+2. Media Pool의 Import 아이콘에서 원본 파일 가져오기
+3. Media Pool의 영상을 타임라인으로 드래그하거나 Source Monitor에서 구간 선택 후 삽입 아이콘
 4. 재생 위치를 옮기고 Cmd+B로 분할
 5. 불필요한 클립 선택 후 Delete, 간격도 닫으려면 Shift+Delete
-6. `+ Text`로 제목 추가, 선택 후 Inspector에서 문구·위치 수정
+6. 타임라인 도구의 T 아이콘으로 제목 추가, 선택 후 Inspector에서 문구·위치 수정
 7. Program Monitor에서 편집점 전후와 음성 확인
 8. Project → Save로 프로젝트 저장
-9. Render → Render…(Cmd+E)에서 해상도와 품질 선택 후 새 MP4 경로 지정
-10. 완료 메시지와 출력 파일 재생 확인
+9. 맨 아래 Deliver(Cmd+E)에서 이름·폴더·해상도·품질을 고르고 Add to Render Queue, 이어서 Render
+10. Render Queue의 Finished와 출력 파일 재생 확인
 
-긴 영상에서 고친 곳만 확인하려면 앞뒤에 마커를 두고 Render 창의 Section에서 그 구간을 고른다. 마커 사이 구간이 목록에 나온다. 구간만 출력한 파일은 확인용이라 YouTube 업로드 버튼이 나오지 않는다.
+긴 영상에서 고친 곳만 확인하려면 앞뒤에 마커를 두고 Deliver의 Render 목록에서 그 구간을 고른다. 마커 사이 구간이 목록에 나온다. 구간만 출력한 파일은 확인용이라 YouTube 업로드 버튼이 나오지 않는다.
 
 ![전체를 다시 출력하는 경우와 고친 구간만 출력하는 경우](./docs/images/section-render-why.jpg)
-
-![Render 창의 Section에서 마커 사이 5초 구간을 고른 화면](./docs/images/section-render.jpg)
 
 - 중요한 편집 전에는 Save As…로 작업 전 복사본 보관
 - Source Monitor의 원본 재생만으로 최종 영상 확인을 대신하지 않음
@@ -85,7 +86,7 @@
 
 ## 자막과 AI Studio
 
-- 이미 자막 파일이 있으면 Import SRT 사용
+- 이미 자막 파일이 있으면 타임라인 도구의 Tracks and subtitles 메뉴에서 Import Subtitles… 사용
 - 음성 전사가 필요하면 AI → Captions에서 소스·제공자·언어 설정 후 Generate captions
 - 전사 결과의 고유명사·숫자·타이밍은 직접 확인
 - 잡음 제거: 클립 선택 후 Inspector의 Audio(audio clip은 바로 표시)의 Reduce noise와 Strength. 미리보기와 출력에 같은 ffmpeg 필터 적용, 모델 불필요
@@ -117,7 +118,7 @@
 
 - 상세 도구·명령·제한: [MCP 편집 범위 정의](./docs/02-mcp-editing.md)
 - B-roll 분석은 최대 60초 구간의 최대 8개 이미지 표본. 전체 영상을 보거나 음성을 들은 것과 다름
-- 자동 음성 전사·무음 감지 시작, SRT 파일 입출력, 재생 버튼 제어, 앱 설정 변경, 프로젝트 삭제는 현재 MCP에 전용 도구 없음
+- 자동 음성 전사·무음 감지 시작, YouTube 업로드, 재생 버튼 제어, 앱 설정 변경, 프로젝트 삭제는 현재 MCP에 전용 도구 없음
 - 모델이 자료 없이 발화 내용이나 보지 않은 장면을 정확히 판단할 수는 없음
 - 로컬에 없는 음악·영상의 다운로드나 생성은 MCP 기능에 포함되지 않음
 

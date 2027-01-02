@@ -30,9 +30,9 @@
       seekTimelineStart,
       seekTimelineEnd,
       updateMonitorZoomUi,
-      startRender,
-      fillRenderSheet,
-      fillRenderSummary,
+      showPage,
+      mediaPool,
+      deliverUi,
       persistSettingsInBackground,
       fillProxySheet,
       openSheet,
@@ -178,10 +178,14 @@
       'monitor-zoom-out': () => { preview.zoomOut(); updateMonitorZoomUi(); },
       'monitor-fit': () => { preview.fit(); updateMonitorZoomUi(); },
       'monitor-fullscreen': () => stageController.toggleFullscreen(),
-      'render-open': () => {
-        fillRenderSheet();
-        openSheet('render-settings');
-      },
+      'page-edit': () => showPage('edit'),
+      'page-deliver': () => showPage('deliver'),
+      'render-open': () => showPage('deliver'),
+      'toggle-inspector': () => toggleSelectedPanel('inspector'),
+      'toggle-markers': () => toggleSelectedPanel('marker'),
+      'toggle-debug': () => toggleSelectedPanel('debug'),
+      'import-srt': importSrt,
+      'export-srt': exportSrt,
       'cancel-render': () => window.api.cancelRender(),
       'youtube-upload': () => void openYoutube(),
       'proxy-media': () => {
@@ -280,7 +284,26 @@
       });
     }
 
+    function wirePages() {
+      el('page-tabs').addEventListener('click', (event) => {
+        const tab = event.target.closest('[data-page]');
+        if (tab) showPage(tab.dataset.page);
+      });
+      el('page-settings').addEventListener('click', actions['app-settings']);
+      const light = window.matchMedia('(prefers-color-scheme: light)');
+      el('page-theme').addEventListener('click', () => {
+        state.settings.theme = light.matches ? 'dark' : 'light';
+        persistSettingsInBackground();
+      });
+      // The waveforms are drawn in the theme's colour, not styled by it.
+      light.addEventListener('change', renderTimeline);
+      el('monitor-zoom-in').addEventListener('click', actions['monitor-zoom-in']);
+      el('monitor-zoom-out').addEventListener('click', actions['monitor-zoom-out']);
+      el('monitor-zoom-label').addEventListener('click', actions['monitor-fit']);
+    }
+
     function wireSelectedPanel() {
+      wirePages();
       dom.globalActions.addEventListener('click', (event) => {
         const button = event.target.closest('[data-panel-action]');
         if (button) toggleSelectedPanel(button.dataset.panelAction);
@@ -298,107 +321,8 @@
       });
     }
 
-    function wireLibrary() {
-      const dialog = el('library-dialog');
-      const bin = el('bin-target');
-      const file = el('media-target');
-      const cut = el('cut-target');
-      function choices(select, entries, selected) {
-        select.replaceChildren(...entries.map(([id, label]) => new Option(label, id)));
-        if (entries.some(([id]) => id === selected)) select.value = selected;
-      }
-      function update() {
-        const asset = state.project.assets.find(item => item.id === file.value);
-        const included = state.project.bins?.[bin.value]?.includes(file.value);
-        el('bin-toggle').textContent = included ? 'Remove from bin' : 'Add to bin';
-        el('bin-toggle').disabled = !asset || !bin.value;
-        el('bin-delete').disabled = !bin.value;
-        el('bin-show').disabled = !bin.value;
-        const count = dom.assetList.children.length;
-        el('bin-add-visible').disabled = !bin.value || !count;
-        el('bin-add-visible').textContent = 'Add filtered files (' + count + ')';
-        const version = state.project.timelines?.[cut.value];
-        el('cut-summary').textContent = version
-          ? version.tracks.length + ' tracks · ' + version.tracks.reduce((n, t) => n + t.clips.length, 0) + ' clips · ' + (version.markers || []).length + ' markers'
-          : 'Save the current edit to return to it later.';
-        el('cut-load').disabled = el('cut-delete').disabled = !cut.value;
-        el('media-location').textContent = asset?.path || 'Import a file first.';
-        const clip = state.selectedClipId && L.findClip(state.project, state.selectedClipId)?.clip;
-        el('clip-detail').textContent = clip ? [clip.id, 'In ' + clip.in, 'Out ' + clip.out].join(' · ') : 'Select a clip on the timeline first.';
-        el('clip-back').disabled = !clip || clip.in === 0;
-        el('clip-forward').disabled = !clip;
-        el('clip-swap').disabled = !clip || !asset || clip.assetId === file.value;
-      }
-      function refreshLibrary(targetBin = bin.value, version = cut.value) {
-        choices(bin, Object.keys(state.project.bins || {}).map(name => [name, name]), targetBin);
-        choices(cut, Object.keys(state.project.timelines || {}).map(name => [name, name]), version);
-        choices(file, state.project.assets.map(a => [a.id, a.name || a.path]), file.value || state.selectedAssetId);
-        update();
-      }
-      el('bin-filter').onchange = renderAssets;
-      el('organize').onclick = () => {
-        file.value = '';
-        refreshLibrary(el('bin-filter').value);
-        preview?.setVisible(false);
-        dialog.showModal();
-      };
-      dialog.onclose = () => { if (!anySheetOpen()) preview?.setVisible(true); };
-      file.onchange = bin.onchange = cut.onchange = update;
-      el('bin-show').onclick = () => {
-        el('bin-filter').value = bin.value;
-        dom.assetSearch.value = '';
-        renderAssets();
-        dialog.close();
-      };
-      el('bin-add-visible').onclick = async () => {
-        const ids = new Set(state.project.bins?.[bin.value] || []);
-        for (const item of dom.assetList.children) ids.add(item.dataset.id);
-        await edit({ op: 'setBin', name: bin.value, assetIds: [...ids] });
-        refreshLibrary();
-      };
-      el('bin-create').onclick = async () => {
-        const name = el('bin-name').value.trim();
-        if (!name || Object.hasOwn(state.project.bins || {}, name)) return;
-        if (await edit({ op: 'setBin', name, assetIds: [] })) el('bin-name').value = '';
-        refreshLibrary(name);
-      };
-      el('bin-toggle').onclick = async () => {
-        const ids = new Set(state.project.bins[bin.value]);
-        if (!ids.delete(file.value)) ids.add(file.value);
-        await edit({ op: 'setBin', name: bin.value, assetIds: [...ids] });
-        refreshLibrary();
-      };
-      el('bin-delete').onclick = async () => {
-        await edit({ op: 'setBin', name: bin.value, assetIds: null });
-        refreshLibrary();
-      };
-      el('cut-save').onclick = async () => {
-        const name = el('cut-name').value.trim();
-        if (!name) return;
-        if (await edit({ op: 'saveTimeline', name })) el('cut-name').value = '';
-        refreshLibrary(bin.value, name);
-      };
-      el('cut-load').onclick = async () => {
-        if (await edit({ op: 'loadTimeline', name: cut.value })) dialog.close();
-      };
-      el('cut-delete').onclick = async () => {
-        await edit({ op: 'deleteTimeline', name: cut.value });
-        refreshLibrary();
-      };
-      for (const [id, frames] of [['clip-back', -1], ['clip-forward', 1]]) {
-        el(id).onclick = async () => {
-          await edit({ op: 'slipClip', clipId: state.selectedClipId, frames });
-          update();
-        };
-      }
-      el('clip-swap').onclick = async () => {
-        await edit({ op: 'replaceSource', clipId: state.selectedClipId, assetId: file.value });
-        update();
-      };
-    }
-
     function wireAssets() {
-      wireLibrary();
+      mediaPool.wire();
       dom.btnImport.addEventListener('click', importViaDialog);
       dom.sourcePlay.addEventListener('click', () => sourcePreview.toggle());
       dom.sourceSeek.addEventListener('input', () => sourcePreview.seek(Number(dom.sourceSeek.value)));
@@ -467,6 +391,17 @@
       edit(command).catch((error) => reportError(error, 'transition:add'));
     }
 
+    /** Swap the media under a clip for the file selected in the pool. */
+    function replaceSourceAction(clip) {
+      const asset = L.findAsset(state.project, state.selectedAssetId);
+      const now = L.findAsset(state.project, clip.assetId);
+      if (!asset || !now || asset.id === now.id || asset.kind !== now.kind) return [];
+      return [{
+        label: `Replace with ${asset.name || asset.path}`,
+        run: () => edit({ op: 'replaceSource', clipId: clip.id, assetId: asset.id }),
+      }];
+    }
+
     function wireTimeline() {
       // Cmd or Ctrl with the wheel, and a trackpad pinch (which arrives as a
       // Ctrl wheel), zoom the timeline instead of scrolling it.
@@ -526,15 +461,23 @@
         label: 'Text',
       }));
       dom.btnAddMarker.addEventListener('click', () => addMarker());
-      dom.btnAddVideo.addEventListener('click', () => edit({ op: 'addTrack', trackKind: 'video' }));
-      dom.btnAddAudio.addEventListener('click', () => edit({ op: 'addTrack', trackKind: 'audio' }));
+      dom.btnTracks.addEventListener('click', () => {
+        const box = dom.btnTracks.getBoundingClientRect();
+        const count = (kind) => L.tracksOf(state.project, kind).length;
+        const subtitles = count('subtitle') > 0;
+        openTimelineContextMenu({ clientX: box.left, clientY: box.bottom + 4 }, [
+          { label: 'Add Video Track', disabled: count('video') >= L.MAX_TRACKS_PER_KIND, run: () => edit({ op: 'addTrack', trackKind: 'video' }) },
+          { label: 'Add Audio Track', disabled: count('audio') >= L.MAX_AUDIO_TRACKS, run: () => edit({ op: 'addTrack', trackKind: 'audio' }) },
+          { label: 'Add Subtitle Track', disabled: count('subtitle') >= L.MAX_TRACKS_PER_KIND, run: () => edit({ op: 'addTrack', trackKind: 'subtitle' }) },
+          { label: 'Import Subtitles…', run: importSrt },
+          { label: 'Export Subtitles…', disabled: !subtitles, run: exportSrt },
+        ]);
+      });
       dom.btnAddSubtitle.addEventListener('click', () => addSubtitle().catch((error) => reportError(error, 'subtitle:add')));
       dom.lanes.addEventListener('dblclick', (event) => {
         const block = event.target.closest('.clip.subtitle');
         if (block) editSubtitleInline(block.dataset.visualItemId);
       });
-      dom.btnImportSrt.addEventListener('click', () => importSrt().catch((error) => reportError(error, 'subtitle:import')));
-      dom.btnExportSrt.addEventListener('click', () => exportSrt().catch((error) => reportError(error, 'subtitle:export')));
 
       dom.heads.addEventListener('click', (event) => {
         const target = event.target.closest('[data-target-track]');
@@ -690,6 +633,7 @@
               ? [{ label: 'Remove 3D LUT', run: () => edit({ op: 'setClipLut', clipId: clip.dataset.clipId, lutPath: null }) }]
               : []),
             ...transitionAction,
+            ...replaceSourceAction(found.clip),
             { label: 'Delete Clip', run: () => deleteSelected(false) },
             { label: 'Ripple Delete', run: () => deleteSelected(true) },
           ]);
@@ -737,18 +681,7 @@
         const close = event.target.closest('[data-close]');
         if (close) closeSheet(close.dataset.close);
       });
-      el('rs-preset').addEventListener('change', fillRenderSummary);
-      el('rs-quality').addEventListener('change', fillRenderSummary);
-      el('rs-range').addEventListener('change', fillRenderSummary);
-      el('rs-start').addEventListener('click', () => {
-        const preset = el('rs-preset').value;
-        const quality = el('rs-quality').value;
-        closeSheet('render-settings');
-        state.settings.renderPreset = preset;
-        state.settings.renderQuality = quality;
-        persistSettingsInBackground();
-        void startRender(preset, quality);
-      });
+      deliverUi.wire();
       el('ps-preset').addEventListener('change', (event) => {
         if (event.target.value === 'custom') return;
         const [width, height] = event.target.value.split('x');
@@ -904,12 +837,6 @@
       el('op-browse').addEventListener('click', async () => {
         const path = await window.api.pickProjectOpen();
         if (path) openProjectPath(path);
-      });
-      dom.renderCancel.addEventListener('click', () => window.api.cancelRender());
-      dom.renderClose.addEventListener('click', () => closeSheet('render-overlay'));
-      el('render-upload').addEventListener('click', () => {
-        closeSheet('render-overlay');
-        void openYoutube();
       });
       dom.toolWarning.addEventListener('click', () => {
         fillAppSheet();

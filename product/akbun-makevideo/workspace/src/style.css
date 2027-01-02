@@ -1,5 +1,5 @@
-/* Light is the base and dark is an override, so the app follows the system
-   without a single line of JavaScript. The Theme setting works by asking Rust
+/* Light is the base and dark is an override, so the theme needs
+   not a single line of JavaScript. The app starts dark: the Theme setting works by asking Rust
    to set the window theme, which is what prefers-color-scheme reads; that is
    also why "Follow the system" must leave the window theme unset rather than
    pinning a value. See .claude/rules/tauri.md. */
@@ -21,19 +21,20 @@
   --hover: rgba(0, 0, 0, 0.06);
   --danger: #d41a2c;
   --danger-soft: rgba(212, 26, 44, 0.13);
-  --clip-video: #3a74cf;
-  --clip-video-edge: #2a5cab;
-  --clip-audio: #2a9458;
-  --clip-audio-edge: #1d7343;
-  --clip-visual: #b9558d;
-  --clip-visual-edge: #96406f;
+  --clip-video: #4a7595;
+  --clip-video-edge: #3a5f7b;
+  --clip-audio: #417a64;
+  --clip-audio-edge: #32624f;
+  --clip-visual: #86627b;
+  --clip-visual-edge: #6e4f65;
   --clip-video-ink: #ffffff;
   --clip-audio-ink: #ffffff;
   --clip-visual-ink: #ffffff;
-  --clip-subtitle: #e0aa4f;
-  --clip-subtitle-edge: #b98328;
-  --clip-subtitle-ink: #2b1d05;
-  --clip-adjustment: #68568a;
+  --clip-subtitle: #cdbf9f;
+  --clip-subtitle-edge: #a99b7a;
+  --clip-subtitle-ink: #2e2818;
+  --waveform: #dcece4;
+  --clip-adjustment: #6a6384;
   --clip-missing: #b1443a;
   --clip-missing-stripe: #8f342c;
   --clip-missing-ink: #ffffff;
@@ -61,6 +62,7 @@
   --ease: 140ms cubic-bezier(0.2, 0.7, 0.3, 1);
 
   color-scheme: light dark;
+  --pool-width: 340px;
   --head-width: 132px;
   --ruler-height: 26px;
   --lane-video: 62px;
@@ -86,18 +88,20 @@
     --hover: rgba(255, 255, 255, 0.07);
     --danger: #ff5147;
     --danger-soft: rgba(255, 81, 71, 0.15);
-    --clip-video: #2f6ac2;
-    --clip-video-edge: #5a92e8;
-    --clip-audio: #278a52;
-    --clip-audio-edge: #46c07f;
-    --clip-visual: #b24d85;
-    --clip-visual-edge: #e07db4;
-    --clip-video-ink: #ffffff;
-    --clip-audio-ink: #ffffff;
-    --clip-visual-ink: #ffffff;
-    --clip-subtitle: #d9a246;
-    --clip-subtitle-edge: #f0c070;
-    --clip-subtitle-ink: #2b1d05;
+    --clip-video: #35617f;
+    --clip-video-edge: #4f7f9f;
+    --clip-audio: #33694f;
+    --clip-audio-edge: #4d8a6c;
+    --clip-visual: #75566c;
+    --clip-visual-edge: #967389;
+    --clip-video-ink: #eef3f6;
+    --clip-audio-ink: #edf5f0;
+    --clip-visual-ink: #f6eff4;
+    --clip-subtitle: #b5a787;
+    --clip-subtitle-edge: #cfc3a6;
+    --clip-subtitle-ink: #26210f;
+    --waveform: #b9d9c9;
+    --clip-adjustment: #5d5672;
     --select: #f0a52f;
     --mark-in: #54d68c;
     --mark-out: #ff9b4a;
@@ -123,7 +127,7 @@ body {
   color: var(--fg);
   font: 13px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -143,6 +147,9 @@ body.program-monitor-fullscreen {
 }
 
 body.program-monitor-fullscreen #menubar,
+body.program-monitor-fullscreen #page-bar,
+body.program-monitor-fullscreen #deliver-settings,
+body.program-monitor-fullscreen #deliver-queue,
 body.program-monitor-fullscreen #assets-panel,
 body.program-monitor-fullscreen #source-panel,
 body.program-monitor-fullscreen #selected-panel,
@@ -552,7 +559,7 @@ body.hide-source #preview-panel {
   grid-template-rows: minmax(0, 1fr) minmax(260px, 42vh);
   gap: var(--gutter);
   min-height: 0;
-  padding: 0 var(--gutter) var(--gutter);
+  padding: 0 var(--gutter);
 }
 
 .debug-block,
@@ -577,13 +584,13 @@ body.hide-source #preview-panel {
 
 #upper {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: var(--pool-width) minmax(0, 1fr);
   gap: var(--gutter);
   min-height: 0;
 }
 
 #upper.panel-open {
-  grid-template-columns: 264px minmax(0, 1fr) 280px;
+  grid-template-columns: var(--pool-width) minmax(0, 1fr) 280px;
 }
 
 .panel-head {
@@ -603,14 +610,107 @@ body.hide-source #preview-panel {
 
 /* --- assets -------------------------------------------------------------- */
 
+/* Bins and timelines on the left, the files of the open bin on the right. */
 #assets-panel {
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-columns: 124px minmax(0, 1fr);
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius-l);
   background: var(--panel);
   position: relative;
+}
+
+#pool-nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--panel-soft);
+}
+
+#pool-files {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+#pool-heading {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-head {
+  min-height: 36px;
+}
+
+.panel-head button.icon {
+  width: 24px;
+  height: 24px;
+  background-color: transparent;
+}
+
+.panel-head button.icon.on {
+  background-color: var(--accent-soft);
+}
+
+.panel-head button.icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.pool-list {
+  margin: 0;
+  padding: 0 4px 6px;
+  list-style: none;
+}
+
+.pool-list li {
+  position: relative;
+}
+
+.pool-list button {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 26px;
+  padding: 0 6px;
+  background-color: transparent;
+  font-size: 12px;
+  text-align: left;
+}
+
+.pool-list svg,
+.asset > svg,
+#page-tabs svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pool-list button span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pool-list button[aria-current] {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pool-list .drop-target button {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
 }
 
 #assets-panel.drop-target {
@@ -639,6 +739,7 @@ body.hide-source #preview-panel {
 }
 
 #asset-list {
+  min-height: 0;
   margin: 0;
   padding: 6px;
   list-style: none;
@@ -647,12 +748,18 @@ body.hide-source #preview-panel {
 
 .asset {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 15px minmax(0, 1fr) auto;
   grid-template-rows: auto auto;
-  gap: 0 6px;
-  padding: 6px 8px;
+  gap: 0 8px;
+  padding: 5px 8px;
   border-radius: var(--radius);
   cursor: grab;
+}
+
+.asset > svg {
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--muted);
 }
 
 .asset:hover {
@@ -664,7 +771,7 @@ body.hide-source #preview-panel {
 }
 
 .asset-name {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -672,7 +779,7 @@ body.hide-source #preview-panel {
 }
 
 .asset-meta {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 2;
   font-size: 11px;
   color: var(--muted);
@@ -682,7 +789,7 @@ body.hide-source #preview-panel {
 }
 
 .asset-remove {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1 / span 2;
   align-self: center;
   padding: 0 6px;
@@ -711,21 +818,3 @@ body.hide-source #preview-panel {
     transition: none !important;
   }
 }
-
-.library-row select, #library-dialog :is(input, select) { min-width: 0; flex: 1; }
-#library-dialog {
-  width: min(420px, 85vw);
-  background: var(--panel);
-  color: var(--fg);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 20px;
-  box-shadow: var(--shadow-2);
-}
-#library-dialog::backdrop { background: var(--backdrop); }
-#library-dialog form { float: right; }
-#library-dialog section { border-top: 1px solid var(--border); margin-top: 14px; }
-#library-dialog :is(h2, h3) { margin: 10px 0; }
-#library-dialog section div { display: flex; gap: 6px; margin-top: 7px; }
-#library-dialog output { display: block; font-size: 12px; margin-top: 8px; overflow-wrap: anywhere; user-select: text; }
-#library-dialog input { padding: 5px; }

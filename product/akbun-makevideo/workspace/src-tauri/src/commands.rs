@@ -413,19 +413,14 @@ pub fn bootstrap(app: AppHandle, state: State<AppState>) -> Bootstrap {
     }
 }
 
-#[tauri::command]
-pub fn font_available(family: String) -> bool {
-    makevideo_compositor::text::font_available(&family)
-}
-
-/// Every installed font family, for the text inspector's picker.
+/// Every installed font family and its weights, for the text pickers.
 ///
 /// The first call builds the system font database, so it runs off the main
 /// thread like every command below that reads files or spawns a process: a
 /// synchronous command runs on the main thread and freezes the window.
 #[tauri::command]
-pub async fn list_fonts() -> Result<Vec<String>, String> {
-    blocking(makevideo_compositor::text::font_families).await
+pub async fn list_fonts() -> Result<Vec<makevideo_compositor::text::FontFamily>, String> {
+    blocking(makevideo_compositor::text::font_faces).await
 }
 
 #[tauri::command]
@@ -466,6 +461,21 @@ pub async fn preview_frame(
     frame: i64,
     max_width: u32,
 ) -> Result<tauri::ipc::Response, String> {
+    let (width, height, pixels) = composited_frame(app, state, frame, max_width).await?;
+    let mut payload = Vec::with_capacity(pixels.len() + 8);
+    payload.extend_from_slice(&width.to_le_bytes());
+    payload.extend_from_slice(&height.to_le_bytes());
+    payload.extend_from_slice(&pixels);
+    Ok(tauri::ipc::Response::new(payload))
+}
+
+/// The frame itself, as its size and RGBA rows.
+pub(crate) async fn composited_frame(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    frame: i64,
+    max_width: u32,
+) -> Result<(u32, u32, Vec<u8>), String> {
     // Cloned under the lock and used outside it: decoding a frame takes an
     // ffmpeg call per visible clip, and holding the edit for that long would
     // freeze every command the page sends in the meantime.
@@ -497,11 +507,7 @@ pub async fn preview_frame(
     })
     .await
     .map_err(|error| format!("the preview frame job did not finish: {error}"))??;
-    let mut payload = Vec::with_capacity(pixels.len() + 8);
-    payload.extend_from_slice(&width.to_le_bytes());
-    payload.extend_from_slice(&height.to_le_bytes());
-    payload.extend_from_slice(&pixels);
-    Ok(tauri::ipc::Response::new(payload))
+    Ok((width, height, pixels))
 }
 
 #[tauri::command]

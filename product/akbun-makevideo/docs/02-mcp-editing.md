@@ -18,15 +18,11 @@ node cli/akbun-makevideo.mjs export /tmp/winter-review.mp4 --preset 480p --wait 
 
 MCP에서는 list_instances로 session, pid, projectPath를 확인하고 launch_app, get_status, get_project, apply_edits, export_video, render_status에 같은 session을 전달한다. 양쪽 모두 AKBUN_MAKEVIDEO_SESSION으로 기본값을 지정할 수 있다. 생략하면 default에 연결한다. 두 번째 수동 실행은 pid-숫자로 표시된다. 이전에 받은 stateToken은 다른 프로세스에서 사용할 수 없다. 프로젝트 파일과 출력 경로는 공유되므로 세션마다 다른 경로로 저장한다.
 
-Assets의 Bins & cuts에서 같은 파일을 여러 빈에 넣을 수 있다. 타임라인 버전은 트랙, 전환, 마커를 저장하며 원본 미디어와 프로젝트 설정은 공유한다. 복원은 현재 편집을 바꾸므로 필요한 편집은 먼저 버전으로 저장한다. 선택한 클립의 Slip은 타임라인 위치와 길이를 고정하고 소스 범위만 한 프레임 옮긴다. Use file above는 선택한 클립 하나의 소스를 같은 종류의 파일로 바꾼다. 저장한 버전에서 쓰는 파일은 제거할 수 없다.
+Media Pool의 빈은 파일 묶음이고, MCP의 setBin은 같은 파일을 여러 빈에 넣을 수 있다. 화면에서 끌어 옮기면 한 빈에만 남는다. 타임라인은 트랙, 전환, 마커, 화면 크기를 따로 가지며 미디어를 공유한다. switchTimeline은 지금 편집을 그대로 두고 다른 타임라인을 연다. loadTimeline은 열린 타임라인의 내용을 다른 타임라인의 내용으로 바꾸며, 0.57.0부터 화면 크기와 프레임레이트도 함께 바꾼다. 다른 타임라인에서 쓰는 파일은 제거할 수 없다.
 
-Render에서 480p를 선택하면 긴 변 854, 세로 9:16 기준 480×854로 출력한다. 기존 HD, FHD, 4K도 같은 화면에서 고른다.
+선택한 클립의 Slip은 타임라인 위치와 길이를 고정하고 소스 범위만 한 프레임 옮긴다. 클립의 오른쪽 클릭 메뉴 Replace with는 Media Pool에서 고른 같은 종류의 파일로 소스를 바꾼다.
 
-Assets에서 검색하거나 빈을 선택한 뒤 Bins & cuts의 Add filtered files를 누르면 화면에 보이는 파일을 대상 빈에 한 번에 추가한다. Show bin은 검색어를 지우고 해당 빈만 표시한다. 저장한 타임라인을 선택하면 복원 전에 트랙과 클립, 마커 수를 확인할 수 있다.
-
-Render timeline에서 세션 이름, 프로젝트 경로와 리비전, 타임라인과 출력 해상도를 확인한다. 출력이 더 크면 경고가 나타난다. 파일을 고르는 사이에 편집이 바뀌면 패널을 다시 열어야 한다. 최근 결과는 앱을 닫기 전까지 다섯 건을 보여준다. 기록에 있는 파일은 다시 렌더하지 않는다.
-
-한 세션에서 한 번에 한 건만 렌더한다. 다른 세션도 같은 출력 경로를 동시에 사용할 수 없다. CLI의 --wait는 요청한 경로와 결과 경로가 달라지면 오류를 반환한다.
+출력은 한 번에 하나면 export_video, 여러 개면 queue_render와 start_render_queue를 쓴다. 480p는 긴 변 854, 세로 9:16 기준 480×854다.
 
 ## 도구
 
@@ -40,10 +36,14 @@ Render timeline에서 세션 이름, 프로젝트 경로와 리비전, 타임라
 | 일반 실행 취소·재실행 | undo, redo |
 | 파일 저장 | save_project |
 | 영상 출력·진행 조회·취소 | export_video, render_status, cancel_render |
+| 여러 작업 연속 출력 | queue_render, render_queue, start_render_queue, remove_render_job |
+| 편집 결과 한 프레임 보기 | view_frame |
+| 글꼴 목록·소리 크기 측정 | list_fonts, measure_loudness |
+| SRT 가져오기·내보내기 | import_srt, export_srt |
 
 ## 편집 명령 지원 범위
 
-- 기준: 0.45.0의 MCP 도구와 Rust AI 편집 허용 목록
+- 기준: 0.57.0의 MCP 도구와 Rust AI 편집 허용 목록
 - 아래 명령은 preview_edits 또는 apply_edits의 commands 배열에 객체로 전달
 - 실제 필드 형식은 연결된 서버의 editing_guide를 우선 확인
 
@@ -61,18 +61,19 @@ Render timeline에서 세션 이름, 프로젝트 경로와 리비전, 타임라
 | 트랙 음소거·숨김·이름 | setTrackFlags | muted / hidden / name(1~40자) |
 | 전환 | addTransition | 인접 클립 디졸브 추가 |
 | 빈 멤버 지정 | setBin | name과 assetIds 배열, 빈 삭제는 null |
-| 타임라인 버전 | saveTimeline, loadTimeline, deleteTimeline | name |
+| 타임라인 | createTimeline, switchTimeline, renameTimeline, saveTimeline, loadTimeline, deleteTimeline | name. 만들기는 settings, 이름 변경은 to |
 | 소스 구간 이동·교체 | slipClip, replaceSource | clipId와 frames 또는 assetId |
-| 마커 | addMarker | 이름·색·위치 지정 |
+| 마커 | addMarker, setMarker, removeMarker | 이름·색·위치 지정·변경·삭제 |
+| 삭제와 연결 | removeTrack, removeAsset, rippleDelete, rippleDeleteGap, linkClips, unlinkClips | 트랙·파일 제거, 간격 닫기, 영상·음성 연결 |
+| 키프레임·전환 정리 | removeClipVolumeKeyframe, removeVisualKeyframe, setTransitionDuration, removeTransition | 삭제와 길이 변경 |
+| 합성과 색 | setLayerBlendMode, setVisualZIndex, setClipLut, adjustment 내용 | 블렌드·순서·.cube LUT |
+| 타임라인 크기 | setSettings | 열린 타임라인의 width·height·rate |
 
 ## MCP에 노출되지 않은 기능
 
 - 음성 전사와 무음 감지 작업 시작·취소: 앱의 Captions / Silence 이용
-- SRT 파일 가져오기·내보내기: 앱의 Import SRT / Export SRT 이용
 - 재생·일시정지·재생 위치 이동·현재 선택 항목 조회: 화면 조작 이용
-- 트랙 삭제, 클립 연결/해제, 키프레임 삭제, 기존 전환 수정/삭제, 마커 수정/삭제: 해당 명령은 AI 허용 목록에서 제외
-- 기존 프로젝트의 캔버스·프레임레이트 변경: new_project 생성 설정과 별개, SetSettings 미노출
-- 전용 블렌드·시각 스타일 변경 명령과 adjustment/LUT 내용: AI 허용 목록에서 제외
+- YouTube 업로드: 앱의 Deliver 페이지 이용
 - 디자인 라이브러리 저장·삭제: get_library는 조회만 제공, 앱 Studio에서 관리
 - 프로젝트 파일 삭제, 원본 파일 수정, 앱 설정·업데이트 조작: 전용 도구 없음
 - 임의 JavaScript·셸·ffmpeg 명령 실행, 미디어 다운로드·생성: 도구 없음
@@ -99,7 +100,7 @@ Render timeline에서 세션 이름, 프로젝트 경로와 리비전, 타임라
 5. 결과 확인 후 save_project, 필요한 경우 export_video 실행
 6. render_status의 result.ok가 true인지 확인
 
-- 하나의 apply_edits는 최대 256개 명령을 원자적으로 적용하며 일반 Undo 한 번으로 취소
+- 하나의 apply_edits는 개수 제한 없이 모든 명령을 원자적으로 적용하며 일반 Undo 한 번으로 취소
 - 각 편집·프로젝트 전환·복구 직전에 별도 영속 스냅샷 자동 저장
 - 작업 전체 롤백은 첫 create_checkpoint ID 사용
 - 자막은 subtitle 트랙의 text visual item으로 생성·편집. 음성 전사는 앱의 기존 Captions 기능이나 별도 전사 결과 활용

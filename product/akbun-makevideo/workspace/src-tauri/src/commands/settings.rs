@@ -7,6 +7,9 @@ use super::*;
 pub struct Settings {
     /// "system", "light" or "dark".
     pub theme: String,
+    /// False in a file from before dark became the default, where "system" was
+    /// what nobody had picked.
+    pub theme_chosen: bool,
     /// "full", "half" or "quarter". Quarter by default: it leaves decoding
     /// headroom when proxy generation and a multi-track preview overlap.
     pub preview_quality: String,
@@ -95,10 +98,22 @@ pub struct Settings {
     pub default_transition_seconds: f32,
 }
 
+impl Settings {
+    /// Settings as read from disk, with the old default theme replaced once.
+    pub fn migrated(mut self) -> Self {
+        if !self.theme_chosen && self.theme == "system" {
+            self.theme = "dark".into();
+        }
+        self.theme_chosen = true;
+        self
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            theme: "system".into(),
+            theme: "dark".into(),
+            theme_chosen: false,
             preview_quality: "quarter".into(),
             preview_mute_while_scrubbing: true,
             snap: true,

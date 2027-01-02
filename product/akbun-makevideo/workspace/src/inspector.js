@@ -120,8 +120,37 @@ function levelLabel(clip) {
   return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)} dB`;
 }
 
+const DEFAULT_FONT = 'sans-serif';
+
+/** What the family and weight lists show for a saved font value. A font this
+ *  machine lacks stays in the list and says so, because the text is drawn in
+ *  another one and nothing else on screen would tell. */
+function fontChoice(fonts, value) {
+  const wanted = value || DEFAULT_FONT;
+  const names = fonts.map((font) => font.name);
+  const found = fonts.find((font) => font.name === wanted) ||
+    fonts.find((font) => font.faces.some((face) => face.value === wanted));
+  if (found) {
+    const exact = found.faces.some((face) => face.value === wanted);
+    return {
+      families: [DEFAULT_FONT, ...names],
+      family: found.name,
+      faces: found.faces,
+      value: exact ? wanted : found.faces[0].value,
+    };
+  }
+  // Before the list has loaded nothing can be called missing.
+  const missing = wanted !== DEFAULT_FONT && fonts.length > 0;
+  return {
+    families: [...(wanted === DEFAULT_FONT ? [] : [wanted]), DEFAULT_FONT, ...names],
+    family: wanted,
+    faces: [{ value: wanted, label: missing ? 'Not installed' : 'Regular' }],
+    value: wanted,
+  };
+}
+
 const exported = {
-  clipTargets, activeTab, availableTabs, inspectorTitle, subtitleShade, subtitleBackground,
+  fontChoice, clipTargets, activeTab, availableTabs, inspectorTitle, subtitleShade, subtitleBackground,
   pictureOf, hasColor, colorValue, isLevelled, levelLabel,
 };
 
