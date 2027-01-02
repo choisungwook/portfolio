@@ -34,11 +34,11 @@ pub fn run() {
             // The app opens on an empty project of whatever shape new projects
             // are set to, so there is an edit to send commands to before the
             // page has finished loading.
-            let document = makevideo_edit::Document::new(makevideo_edit::ProjectSettings {
+            let document = makevideo_edit::Document::opened(makevideo_edit::Project::empty(makevideo_edit::ProjectSettings {
                 width: settings.default_width,
                 height: settings.default_height,
                 rate: settings.default_rate,
-            });
+            }));
 
             app.manage(AppState {
                 current_path: Mutex::new(None),

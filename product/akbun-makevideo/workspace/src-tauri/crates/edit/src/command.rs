@@ -783,6 +783,21 @@ impl Command {
                 id,
                 link_group,
             } => add_clip(project, ids, track_id, asset_id, start, id, link_group),
+            command @ (Command::InsertSource {
+                video_track_id: None,
+                audio_track_id: None,
+                ..
+            }
+            | Command::OverwriteSource {
+                video_track_id: None,
+                audio_track_id: None,
+                ..
+            }
+            | Command::AppendSource {
+                video_track_id: None,
+                audio_track_id: None,
+                ..
+            }) => place_on_matching_tracks(project, ids, command),
             Command::InsertSource {
                 asset_id,
                 video_track_id,

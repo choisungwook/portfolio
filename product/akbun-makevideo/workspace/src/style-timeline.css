@@ -99,7 +99,7 @@ button.icon.on {
 }
 
 .head.video {
-  height: var(--lane-video);
+  height: calc(var(--lane-video) + var(--layers));
 }
 
 .head.audio {
@@ -222,11 +222,34 @@ button.icon.on {
 }
 
 .lane.video {
-  height: var(--lane-video);
+  height: calc(var(--lane-video) + var(--layers));
 }
 
 .lane.audio {
   height: var(--lane-audio);
+}
+
+/* The row under the tracks, where a drop makes new ones. It shows itself only
+   when something is held over it, or while there is no track at all. */
+.lane.new-track {
+  box-sizing: border-box;
+  height: var(--lane-audio);
+  padding: 14px;
+  border-bottom: 0;
+  background-color: transparent;
+  color: transparent;
+  font-size: 12px;
+}
+
+.lane.new-track.empty,
+.lane.new-track.drop-target {
+  background-color: var(--stage);
+  color: var(--muted);
+}
+
+.lane.new-track.empty {
+  height: calc(var(--lane-video) + var(--lane-audio));
+  border-bottom: 1px solid var(--border);
 }
 
 .lane.off {
@@ -270,7 +293,7 @@ button.icon.on {
 
 .clip {
   position: absolute;
-  top: 4px;
+  top: calc(4px + var(--layers));
   bottom: 4px;
   display: flex;
   align-items: center;
@@ -281,7 +304,7 @@ button.icon.on {
 
 .timeline-transition {
   position: absolute;
-  top: 4px;
+  top: calc(4px + var(--layers));
   bottom: 4px;
   z-index: 5;
   min-width: 4px;
@@ -324,13 +347,14 @@ button.icon.on {
   color: var(--clip-audio-ink);
 }
 
-/* A text or shape layer on a video track: a band across the lower half of the
-   lane, so it never covers the clip underneath. Sharing the whole lane height
-   would put every layer over its clip's body and trim handles, and the clip
-   could then not be selected or trimmed at all where a layer sits. */
+/* A layer that lies over a clip or another layer gets a row of its own above
+   it, so nothing on a track ever covers anything else. */
+.clip.stacked {
+  bottom: auto;
+  height: 26px;
+}
+
 .clip.visual {
-  top: 50%;
-  bottom: 3px;
   background: var(--clip-visual);
   border: 1px solid var(--clip-visual-edge);
   color: var(--clip-visual-ink);

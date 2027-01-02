@@ -1,6 +1,7 @@
 //! Placing source media on the timeline
 
 use super::*;
+use crate::AssetKind;
 
 pub(super) fn add_clip(
     project: &mut Project,
@@ -182,6 +183,41 @@ pub(super) fn append_source(
         *project = before;
     }
     result
+}
+
+/// A source with no track named goes to the first track of each kind it has
+/// something for, and a kind the timeline has no track for gets one.
+pub(super) fn place_on_matching_tracks(
+    project: &mut Project,
+    ids: &mut Ids,
+    mut command: Command,
+) -> Result<Applied, String> {
+    let (Command::InsertSource { asset_id, video_track_id, audio_track_id, .. }
+    | Command::OverwriteSource { asset_id, video_track_id, audio_track_id, .. }
+    | Command::AppendSource { asset_id, video_track_id, audio_track_id, .. }) = &mut command
+    else {
+        return Err("only a source is placed on matching tracks".into());
+    };
+    let asset = project
+        .asset(asset_id)
+        .ok_or("that source asset is not in this project")?;
+    let mut commands = Vec::new();
+    for (wanted, target, track_kind) in [
+        (asset.kind != AssetKind::Audio, video_track_id, TrackKind::Video),
+        (asset.has_audio || asset.kind == AssetKind::Audio, audio_track_id, TrackKind::Audio),
+    ] {
+        if !wanted {
+            continue;
+        }
+        let existing = project.tracks_of(track_kind).next().map(|track| track.id.clone());
+        *target = Some(existing.unwrap_or_else(|| {
+            let id = ids.make('t');
+            commands.push(Command::AddTrack { track_kind, id: Some(id.clone()) });
+            id
+        }));
+    }
+    commands.push(command);
+    transaction(project, ids, commands)
 }
 
 pub(super) fn source_targets(

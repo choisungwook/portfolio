@@ -5,6 +5,9 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = exported;
   else root.rendererTimelineUiLib = exported;
 })(globalThis, function () {
+  // One row of layers above the clips they lie over, gap included.
+  const LAYER_ROW_PX = 30;
+
   function createRendererTimelineUi(deps) {
     const {
       L,
@@ -66,6 +69,13 @@
       return button;
     }
 
+    /** A head and its lane grow by the same rows, or their edges drift apart. */
+    function makeRoomForLayers(node, track) {
+      const rows = L.layerRows(track);
+      node.style.setProperty('--layers', `${Math.max(0, ...rows.values()) * LAYER_ROW_PX}px`);
+      return rows;
+    }
+
     function renderHeads() {
       dom.heads.textContent = '';
       const spacer = document.createElement('div');
@@ -76,6 +86,7 @@
         const head = document.createElement('div');
         head.className = track.locked ? `head ${track.kind} locked` : `head ${track.kind}`;
         head.dataset.trackId = track.id;
+        makeRoomForLayers(head, track);
 
         const name = document.createElement('span');
         name.className = 'head-name';
@@ -174,7 +185,7 @@
     /** A text, shape or subtitle layer as a timeline element. The same element
      *  shape as a clip — left edge, name, trim handles — so a layer moves and
      *  trims the way a clip does. */
-    function visualElement(track, item) {
+    function visualElement(track, item, row = 0, rows = 0) {
       const node = document.createElement('div');
       // A project should always contain content, but keep an incomplete saved
       // visual item from taking down the whole timeline while it is repaired.
@@ -185,11 +196,17 @@
           ? 'adjustment'
           : content.kind === 'videoOverlay'
             ? 'pip'
-            : 'text';
+            : content.kind === 'image'
+              ? 'image'
+              : 'text';
       node.className = track.kind === 'subtitle' ? 'clip subtitle' : `clip visual ${kind}`;
       node.dataset.visualItemId = item.id;
       node.style.left = `${L.framesToPx(item.start, rate(), state.pxPerSecond)}px`;
       node.style.width = `${Math.max(2, L.framesToPx(item.duration, rate(), state.pxPerSecond))}px`;
+      if (row) {
+        node.classList.add('stacked');
+        node.style.top = `${4 + (rows - row) * LAYER_ROW_PX}px`;
+      }
       if (item.id === state.selectedVisualItemId) node.classList.add('selected');
       const label = document.createElement('span');
       label.className = 'clip-name';
@@ -199,6 +216,8 @@
           ? `Adjustment — ${baseName(content.lutPath || '')}`
           : kind === 'pip'
             ? `PIP — ${(L.findAsset(state.project, content.assetId) || {}).name || 'Video'}`
+            : kind === 'image'
+              ? (L.findAsset(state.project, content.assetId) || {}).name || 'Image'
           : content.text || (track.kind === 'subtitle' ? 'Subtitle' : 'Text');
       const left = document.createElement('span');
       left.className = 'handle left';
@@ -327,10 +346,18 @@
           // Text and shape layers ride on video tracks beside the clips. Without
           // an element here they exist only on the stage, which is how a layer
           // ends up impossible to move, trim or delete.
-          for (const item of track.visualItems || []) lane.appendChild(visualElement(track, item));
+          const rows = makeRoomForLayers(lane, track);
+          for (const item of track.visualItems || []) lane.appendChild(visualElement(track, item, rows.get(item.id), Math.max(...rows.values())));
         }
         dom.lanes.appendChild(lane);
       }
+      const fresh = document.createElement('div');
+      fresh.className = state.project.tracks.length ? 'lane new-track' : 'lane new-track empty';
+      fresh.dataset.trackId = '';
+      fresh.textContent = state.project.tracks.length
+        ? 'Drop here for a new track'
+        : 'Drop video, audio or images here. Tracks are made to match.';
+      dom.lanes.appendChild(fresh);
       pruneWaveformCanvases();
     }
 
@@ -666,35 +693,31 @@
     async function addVisualItem(placement, content, transform, duration = L.defaultVisualItemFrames(rate())) {
       const track = visualTargetTrack(placement);
       if (placement && !track) return;
+      const start = Math.round(placement ? placement.frame : preview.position());
+      // Let go over something, a layer goes to a track above it instead.
+      const named = Boolean(placement) && L.rangeIsFree(track, start, start + duration);
       const known = new Set();
       for (const candidate of state.project.tracks) {
         for (const item of candidate.visualItems || []) known.add(item.id);
       }
-      const videos = L.tracksOf(state.project, 'video');
-      const top = videos[videos.length - 1];
-      const reusable = top && !top.clips.length && (top.visualItems || []).every((item) =>
-        item.content && (item.content.kind === 'text' || item.content.kind === 'shape'));
-      const atLimit = !placement && videos.length >= L.MAX_TRACKS_PER_KIND && !reusable;
       const command = {
-        op: placement ? 'addVisualItem' : 'addOverlayVisualItem',
-        ...(placement ? { trackId: track.id } : {}),
+        op: named ? 'addVisualItem' : 'addOverlayVisualItem',
+        ...(named ? { trackId: track.id } : {}),
         content,
-        start: placement ? Math.round(placement.frame) : Math.round(preview.position()),
+        start,
         duration,
         transform: { ...transform, rotation: 0, opacity: 1 },
         zIndex: 0,
       };
       const done = await edit(command);
       if (done === null) return;
-      let item = null;
-      for (const candidate of state.project.tracks) {
-        item = (candidate.visualItems || []).find((entry) => !known.has(entry.id));
-        if (item) break;
-      }
-      if (item) stageController.selectVisualItem(item.id);
-      if (atLimit) {
+      const home = state.project.tracks.find((entry) => (entry.visualItems || []).some((item) => !known.has(item.id)));
+      if (!home) return;
+      const item = home.visualItems.find((entry) => !known.has(entry.id));
+      stageController.selectVisualItem(item.id);
+      if (!L.rangeIsFree(home, start, start + duration, item.id)) {
         await window.api.message(
-          `The ${L.MAX_TRACKS_PER_KIND}-video-track limit was reached. The layer was added to the top video track.`,
+          `The ${L.MAX_VIDEO_TRACKS}-video-track limit was reached. The layer was added to the top video track.`,
           { title: 'Layer added to existing track', kind: 'warning' },
         );
       }
@@ -838,10 +861,11 @@
     }
 
     async function importSrt() {
-      const track = L.tracksOf(state.project, 'subtitle')[0];
-      if (!track) return;
       const path = await window.api.pickSrtOpen();
       if (!path) return;
+      if (!L.tracksOf(state.project, 'subtitle').length) await edit({ op: 'addTrack', trackKind: 'subtitle' });
+      const track = L.tracksOf(state.project, 'subtitle')[0];
+      if (!track) return;
       adopt(await window.api.importSrt(track.id, path));
       refresh();
     }

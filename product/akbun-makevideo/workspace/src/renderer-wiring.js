@@ -481,9 +481,9 @@
         const count = (kind) => L.tracksOf(state.project, kind).length;
         const subtitles = count('subtitle') > 0;
         openTimelineContextMenu({ clientX: box.left, clientY: box.bottom + 4 }, [
-          { label: 'Add Video Track', disabled: count('video') >= L.MAX_TRACKS_PER_KIND, run: () => edit({ op: 'addTrack', trackKind: 'video' }) },
+          { label: 'Add Video Track', disabled: count('video') >= L.MAX_VIDEO_TRACKS, run: () => edit({ op: 'addTrack', trackKind: 'video' }) },
           { label: 'Add Audio Track', disabled: count('audio') >= L.MAX_AUDIO_TRACKS, run: () => edit({ op: 'addTrack', trackKind: 'audio' }) },
-          { label: 'Add Subtitle Track', disabled: count('subtitle') >= L.MAX_TRACKS_PER_KIND, run: () => edit({ op: 'addTrack', trackKind: 'subtitle' }) },
+          { label: 'Add Subtitle Track', disabled: count('subtitle') >= L.MAX_SUBTITLE_TRACKS, run: () => edit({ op: 'addTrack', trackKind: 'subtitle' }) },
           { label: 'Import Subtitles…', run: importSrt },
           { label: 'Export Subtitles…', disabled: !subtitles, run: exportSrt },
         ]);

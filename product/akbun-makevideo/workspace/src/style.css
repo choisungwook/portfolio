@@ -67,6 +67,8 @@
   --ruler-height: 26px;
   --lane-video: 62px;
   --lane-audio: 46px;
+  /* Set on a track whose layers need rows above its clips. */
+  --layers: 0px;
 }
 
 @media (prefers-color-scheme: dark) {

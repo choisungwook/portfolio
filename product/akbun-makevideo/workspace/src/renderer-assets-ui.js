@@ -416,7 +416,7 @@
       dom.sourcePlay.disabled = !asset || asset.kind === 'image';
       dom.sourceMarkIn.disabled = !asset || asset.kind === 'image';
       dom.sourceMarkOut.disabled = !asset || asset.kind === 'image';
-      const command = asset && S.commandFor('insert', state.project, asset, selection, {
+      const command = asset && S.placeCommands('insert', state.project, asset, selection, {
         video: dom.sourceVideo.checked,
         audio: dom.sourceAudio.checked,
         targetTrackId: state.targetTrackId,
@@ -454,30 +454,32 @@
     }
 
     async function insertSourceAt(source, trackId, start) {
-      const command = S.commandFor('insert', state.project, source.asset, source.selection, {
+      const commands = S.placeCommands('insert', state.project, source.asset, source.selection, {
         video: source.video,
         audio: source.audio,
         targetTrackId: trackId,
+        newTracks: !trackId,
         start,
         rippleAllTracks: source.rippleAllTracks,
       });
-      if (!command) return;
-      const made = await edit(command);
+      if (!commands) return;
+      const made = await edit(...commands);
       selectMadeOnTrack(made, trackId);
     }
 
     async function placeSource(mode) {
       const asset = selectedSourceAsset();
       if (!asset || !state.sourceSelection) return;
-      const command = S.commandFor(mode, state.project, asset, state.sourceSelection, {
+      const commands = S.placeCommands(mode, state.project, asset, state.sourceSelection, {
         video: dom.sourceVideo.checked,
         audio: dom.sourceAudio.checked,
         targetTrackId: state.targetTrackId,
         start: preview.position(),
         rippleAllTracks: dom.sourceRipple.value === 'all',
       });
-      if (!command) return;
-      const made = await edit(command);
+      if (!commands) return;
+      const made = await edit(...commands);
+      const command = commands.at(-1);
       selectMadeOnTrack(made, command.videoTrackId || command.audioTrackId);
     }
 

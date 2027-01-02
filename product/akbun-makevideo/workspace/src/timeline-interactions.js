@@ -21,7 +21,6 @@
     const {
       HANDLE_PX,
       L,
-      api,
       baseName,
       dom,
       edit,
@@ -319,7 +318,7 @@
       toolDrag.ghost.style.top = `${event.clientY + 12}px`;
       const lane = laneAtPoint(event.clientX, event.clientY);
       const track = lane && L.findTrack(state.project, lane.dataset.trackId);
-      const accepts = Boolean(track && track.kind === 'video');
+      const accepts = Boolean(lane && (!lane.dataset.trackId || (track && track.kind === 'video')));
       for (const node of dom.lanes.querySelectorAll('.lane')) {
         node.classList.toggle('drop-target', node === lane && accepts);
       }
@@ -334,8 +333,15 @@
       toolDragJustEnded = true;
       const lane = laneAtPoint(event.clientX, event.clientY);
       const track = lane && L.findTrack(state.project, lane.dataset.trackId);
-      if (!track || track.kind !== 'video') return;
       const frame = L.snapTime(state.project, frameAtClientX(event.clientX), snapTolerance());
+      if (lane && !lane.dataset.trackId) {
+        // No track to name yet: without a placement Rust makes one, at the playhead.
+        getPreview().seek(frame);
+        if (current.tool.kind === 'text') await addText();
+        else await addShape(current.tool.shape);
+        return;
+      }
+      if (!track || track.kind !== 'video') return;
       if (current.tool.kind === 'text') await addText({ trackId: track.id, frame });
       else await addShape(current.tool.shape, { trackId: track.id, frame });
     }
@@ -359,40 +365,71 @@
 
     // --- dropping --------------------------------------------------------------
 
-    /** One addClip per asset, all asking for the same frame.
+    /** The commands that put these assets on the timeline, one after another.
      *
-     *  They come out end to end rather than on top of each other because a clip
-     *  never overlaps another one: the second lands after the first, the third
-     *  after the second. The page does not have to work out where any of them go,
-     *  which is exactly the arithmetic it no longer owns. */
+     *  An asset the dropped lane cannot take goes to the first track of its own
+     *  kind, and a track the timeline does not have yet is made in the same step.
+     *  The row under the tracks has no id and always means new tracks. */
     function dropCommands(trackId, assets, atFrame) {
-      const track = L.findTrack(state.project, trackId);
-      if (!track) return [];
-      const commands = [];
-      const accepted = assets.filter((asset) => L.canAccept(track, asset));
-      if (track.kind === 'video') {
-        const firstVideo = accepted.find((asset) => asset.kind === 'video');
-        const settings = L.settingsForFirstVideo(state.project, firstVideo, {
-          width: state.settings.defaultWidth,
-          height: state.settings.defaultHeight,
+      const dropped = L.findTrack(state.project, trackId);
+      const ids = {
+        video: L.tracksOf(state.project, 'video').map((track) => track.id),
+        audio: L.tracksOf(state.project, 'audio').map((track) => track.id),
+      };
+      const first = trackId ? { video: 0, audio: 0 } : { video: ids.video.length, audio: ids.audio.length };
+      const added = [];
+      // The track at that place in its kind, made if the timeline has none there.
+      const trackAt = (trackKind, index) => {
+        while (ids[trackKind].length <= index) {
+          const id = `t${crypto.randomUUID()}`;
+          ids[trackKind].push(id);
+          added.push({ op: 'addTrack', trackKind, id });
+        }
+        return ids[trackKind][index];
+      };
+      // A picture's sound goes beside it, or to any audio track with room there.
+      const soundTrack = (index, from, to) => {
+        const roomy = (id) => {
+          const track = L.findTrack(state.project, id);
+          return !track || (!track.locked && L.rangeIsFree(track, from, to));
+        };
+        const beside = ids.audio[index];
+        if (beside && roomy(beside)) return beside;
+        const other = trackId && ids.audio.find(roomy);
+        return other || trackAt('audio', Math.min(ids.audio.length, L.MAX_AUDIO_TRACKS - 1));
+      };
+      const clips = [];
+      let firstVideo = null;
+      // A linked pair has to land exactly where it asks, so each asset asks for
+      // the frame after the one before it.
+      let next = atFrame;
+      for (const asset of assets) {
+        const start = next;
+        next += L.initialClipFrames(asset, rate());
+        const add = (id, linkGroup) => clips.push({
+          op: 'addClip', trackId: id, assetId: asset.id, start, ...(linkGroup ? { linkGroup } : {}),
         });
-        if (settings) commands.push({ op: 'setSettings', settings });
-      }
-      for (const asset of accepted) {
-        if (track.kind === 'video' && asset.kind === 'video' && asset.hasAudio) {
-          const videoIndex = L.tracksOf(state.project, 'video').findIndex((item) => item.id === trackId);
-          const audio = L.tracksOf(state.project, 'audio')[videoIndex];
-          if (!audio) return null;
-          const linkGroup = `g${crypto.randomUUID()}`;
-          commands.push(
-            { op: 'addClip', trackId, assetId: asset.id, start: atFrame, linkGroup },
-            { op: 'addClip', trackId: audio.id, assetId: asset.id, start: atFrame, linkGroup }
-          );
+        const fits = dropped && L.canAccept(dropped, asset);
+        if (asset.kind === 'audio' || (fits && dropped.kind === 'audio')) {
+          add(fits ? trackId : trackAt('audio', first.audio));
           continue;
         }
-        commands.push({ op: 'addClip', trackId, assetId: asset.id, start: atFrame });
+        const index = fits ? ids.video.indexOf(trackId) : first.video;
+        const picture = trackAt('video', index);
+        if (asset.kind === 'video' && !firstVideo) firstVideo = asset;
+        if (asset.kind === 'video' && asset.hasAudio) {
+          const linkGroup = `g${crypto.randomUUID()}`;
+          add(picture, linkGroup);
+          add(soundTrack(trackId ? index : first.audio, start, next), linkGroup);
+        } else {
+          add(picture);
+        }
       }
-      return commands;
+      const settings = L.settingsForFirstVideo(state.project, firstVideo, {
+        width: state.settings.defaultWidth,
+        height: state.settings.defaultHeight,
+      });
+      return [...(settings ? [{ op: 'setSettings', settings }] : []), ...added, ...clips];
     }
 
     function laneAtPoint(x, y) {
@@ -495,12 +532,6 @@
       if (!lane) return;
       const at = L.snapTime(state.project, frameAtClientX(event.clientX), snapTolerance());
       const commands = dropCommands(lane.dataset.trackId, [current.asset], at);
-      if (!commands) {
-        await api.message('Add the matching audio track before placing this video.', {
-          title: 'Linked clip needs an audio track',
-        });
-        return;
-      }
       const made = await edit(...commands);
       selectMadeOnTrack(made, lane.dataset.trackId);
     }
@@ -508,6 +539,7 @@
     function sourceLaneAtPoint(source, x, y) {
       const lane = laneAtPoint(x, y);
       const track = lane && L.findTrack(state.project, lane.dataset.trackId);
+      if (lane && !lane.dataset.trackId) return lane;
       if (!track || !L.canAccept(track, source.asset)) return null;
       if (track.kind === 'video' && !source.video) return null;
       if (track.kind === 'audio' && !source.audio) return null;
@@ -598,12 +630,6 @@
       // go over as one transaction and come back on one press of undo.
       const at = L.snapTime(state.project, frameAtClientX(x), snapTolerance());
       const commands = lane ? dropCommands(lane.dataset.trackId, found, at) : [];
-      if (lane && !commands) {
-        await api.message('Add the matching audio track before placing this video.', {
-          title: 'Linked clip needs an audio track',
-        });
-        return;
-      }
       const made = await edit(
         ...addAssetsCommands(found),
         ...commands
@@ -645,6 +671,7 @@
     }
 
     return {
+      dropCommands,
       beginAssetDrag,
       beginClipDrag,
       beginScrub,

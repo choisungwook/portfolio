@@ -62,6 +62,23 @@ function targetTrack(project, kind, preferredId) {
   return preferred || project.tracks.find((track) => track.kind === kind) || null;
 }
 
+/** The commands that place a source, starting with a track for each kind the
+ *  timeline does not have yet. Null when there is nothing to place. */
+function placeCommands(mode, project, asset, selection, options) {
+  if (!project || !asset) return null;
+  const wants = {
+    video: options.video && asset.kind !== 'audio',
+    audio: options.audio && (asset.kind === 'audio' || (asset.kind === 'video' && asset.hasAudio)),
+  };
+  const added = ['video', 'audio']
+    .filter((kind) => wants[kind] && (options.newTracks || !targetTrack(project, kind)))
+    .map((trackKind) => ({ op: 'addTrack', trackKind, id: `t${crypto.randomUUID()}` }));
+  const made = added.map(({ id, trackKind }) => ({ id, kind: trackKind }));
+  const tracks = options.newTracks ? made : [...project.tracks, ...made];
+  const command = commandFor(mode, { ...project, tracks }, asset, selection, options);
+  return command && [...added, command];
+}
+
 function commandFor(mode, project, asset, selection, options) {
   if (!['insert', 'overwrite', 'append'].includes(mode)) return null;
   if (!project || !asset || !selection) return null;
@@ -95,6 +112,7 @@ const exported = {
   rangeShade,
   targetTrack,
   commandFor,
+  placeCommands,
 };
 
 if (typeof module !== 'undefined' && module.exports) {

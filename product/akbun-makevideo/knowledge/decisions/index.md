@@ -2,6 +2,7 @@
 
 ## 목록
 
+* [겹치는 레이어는 한 트랙에 포개지 않고 위 트랙에 놓는다](2027-01-overlapping-layers-take-their-own-track.md) - 글자·도형·PiP를 비어 있는 위쪽 비디오 트랙에 놓고, 이미 겹친 항목은 트랙 안에서 줄을 나눠 보여 주기로 한 결정.
 * [열린 타임라인 하나를 프로젝트 본문에 두고 대기열은 편집 사본을 가진다](2027-01-one-open-timeline-and-queued-copies.md) - 여러 타임라인을 보관함으로 두어 렌더와 편집 경로를 그대로 쓰고, 출력 작업은 추가한 순간의 프로젝트를 복사해 담은 결정.
 * [라우드니스 평준화는 한 번 측정한 고정 gain으로 적용한다](2026-12-loudness-levelling-is-a-measured-fixed-gain.md) - 레벨을 따라가는 filter 대신 측정한 배수 하나를 저장해 재생 위치와 무관하게 preview와 render를 맞춘 결정.
 * [clip 반전은 decoder에서, 색 보정은 LUT 표에 구워서 적용한다](2026-12-clip-picture-reuses-the-decoder-and-the-lut.md) - compositor에 단계를 더하지 않고 두 backend가 이미 쓰는 경로로 반전과 밝기·대비·채도를 처리한 결정.

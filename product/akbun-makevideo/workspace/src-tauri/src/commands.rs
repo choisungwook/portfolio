@@ -606,11 +606,11 @@ pub fn new_document(
     let settings = state.settings.lock().unwrap().clone();
     let mut document = state.document.lock().unwrap();
     *state.current_path.lock().unwrap() = None;
-    *document = Document::new(ProjectSettings {
+    *document = Document::opened(Project::empty(ProjectSettings {
         width: settings.default_width,
         height: settings.default_height,
         rate: settings.default_rate,
-    });
+    }));
     Ok(document.state())
 }
 

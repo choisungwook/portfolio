@@ -50,7 +50,7 @@ Media Pool의 빈은 파일 묶음이고, MCP의 setBin은 같은 파일을 여�
 
 | 편집 | 허용 명령 | 범위 |
 | --- | --- | --- |
-| 트랙 추가 | addTrack | video / subtitle 각 4개, audio 8개까지 |
+| 트랙 추가 | addTrack | video / audio 각 8개, subtitle 4개까지 |
 | 클립 배치 | addClip, insertSource | 가져온 미디어로 클립 추가·원본 구간 삽입 |
 | 위치·길이 편집 | moveClip, trimClip, splitAt, removeClip | 이동·트림·분할·삭제 |
 | 구간 일괄 삭제 | removeRanges | 모든 트랙의 지정 구간 제거와 간격 닫기 |
@@ -84,6 +84,7 @@ Media Pool의 빈은 파일 묶음이고, MCP의 setBin은 같은 파일을 여�
 
 - 편집 시각: 프로젝트 rate.num / rate.den 기준 정수 프레임
 - sample_asset의 startMs / endMs와 자산 durationMs만 밀리초
+- 새 타임라인에는 트랙이 없음. insertSource의 videoTrackId / audioTrackId를 둘 다 null로 보내면 맞는 트랙에 놓고, 없으면 만듦
 - insertSource의 inPoint / outPoint는 원본 구간, start는 배치할 타임라인 위치
 - 시각 항목·볼륨 키프레임의 frame은 타임라인 프레임. 해당 항목·클립 구간 안이어야 함
 - 위치·크기는 프로젝트 픽셀. 화면 캡처의 픽셀 좌표와 혼용 금지

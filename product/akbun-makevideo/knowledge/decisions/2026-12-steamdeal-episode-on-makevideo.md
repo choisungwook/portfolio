@@ -8,7 +8,7 @@ generated: { by: claude-code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 
 ## 결정
 
-* 오디오 트랙 한도 8개. 비디오·자막 트랙은 4개 유지
+* 오디오 트랙 한도 8개. 자막 트랙은 4개 유지. 비디오 트랙은 [겹치는 레이어 결정](2027-01-overlapping-layers-take-their-own-track.md)에서 8개로 늘림
 * 텍스트 스타일 `background {color, paddingX, paddingY, radius}`. 줄마다 글자 폭 + 여백만큼 상자를 그림. 색의 알파 바이트가 불투명도. 이웃한 줄의 상자는 겹치지 않고 변을 공유하며, 글자를 여백만큼 안쪽에 두어 첫 줄 상자가 잘리지 않음
 * `setTrackFlags`(음소거·숨김)를 AI 편집 허용 목록에 추가
 * `image` 시각 항목을 영상 오버레이와 같은 배치로 렌더. 전에는 모델에만 있고 그려지지 않았음

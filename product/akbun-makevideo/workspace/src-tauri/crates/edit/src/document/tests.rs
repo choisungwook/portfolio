@@ -713,9 +713,9 @@ fn only_the_last_track_of_a_kind_can_go() {
 }
 
 #[test]
-fn four_tracks_of_a_kind_is_as_many_as_there_are() {
+fn the_last_video_track_allowed_is_the_eighth() {
     let mut document = document();
-    for _ in 0..3 {
+    for _ in 1..crate::MAX_VIDEO_TRACKS {
         document
             .apply(Command::AddTrack {
                 track_kind: TrackKind::Video,
@@ -1300,22 +1300,35 @@ fn an_overlay_gets_a_top_track_and_one_undo_removes_both() {
 }
 
 #[test]
-fn consecutive_overlays_reuse_the_clip_free_top_track() {
+fn overlays_share_a_track_only_while_they_do_not_overlap() {
     let mut document = document();
     add(&mut document, 0);
-    document.apply(overlay_command("one")).unwrap();
-    document.apply(overlay_command("two")).unwrap();
+    let later = |text: &str, at: i64| {
+        let mut command = overlay_command(text);
+        if let Command::AddOverlayVisualItem { start, .. } = &mut command {
+            *start = at;
+        }
+        command
+    };
+    document.apply(later("one", 0)).unwrap();
+    document.apply(later("after one", 30)).unwrap();
+    document.apply(later("over one", 10)).unwrap();
+    // V2 is free here and nothing above it is in the way.
+    document.apply(later("much later", 200)).unwrap();
 
-    let videos: Vec<_> = document.project().tracks_of(TrackKind::Video).collect();
-    assert_eq!(videos.len(), 2);
-    assert_eq!(videos[1].visual_items.len(), 2);
+    let layers: Vec<_> = document
+        .project()
+        .tracks_of(TrackKind::Video)
+        .map(|track| track.visual_items.len())
+        .collect();
+    assert_eq!(layers, [0, 3, 1]);
 }
 
 #[test]
 fn the_track_limit_falls_back_to_the_top_video_track() {
     let mut document = document();
     add(&mut document, 0);
-    for _ in 1..crate::MAX_TRACKS_PER_KIND {
+    for _ in 1..crate::MAX_VIDEO_TRACKS {
         document
             .apply(Command::AddTrack {
                 track_kind: TrackKind::Video,
@@ -1343,7 +1356,7 @@ fn the_track_limit_falls_back_to_the_top_video_track() {
     document.apply(overlay_command("top")).unwrap();
 
     let videos: Vec<_> = document.project().tracks_of(TrackKind::Video).collect();
-    assert_eq!(videos.len(), crate::MAX_TRACKS_PER_KIND);
+    assert_eq!(videos.len(), crate::MAX_VIDEO_TRACKS);
     assert_eq!(videos.last().unwrap().visual_items.len(), 1);
 }
 
@@ -1652,4 +1665,57 @@ fn a_section_stays_inside_the_timeline() {
     assert!(section(total, total + 10).is_err());
     assert!(section(20, 20).is_err());
     assert!(section(-1, 20).is_err());
+}
+
+#[test]
+fn a_source_makes_the_tracks_an_empty_timeline_lacks_as_one_undo_step() {
+    let mut document = document();
+    document
+        .apply(Command::CreateTimeline { name: "Short".into(), settings: None })
+        .unwrap();
+    assert!(document.project().tracks.is_empty());
+
+    document
+        .apply(Command::AppendSource {
+            asset_id: "v".into(),
+            video_track_id: None,
+            audio_track_id: None,
+            in_point: 0,
+            out_point: 30,
+        })
+        .unwrap();
+    let kinds: Vec<_> = document.project().tracks.iter().map(|track| (track.kind, track.clips.len())).collect();
+    assert_eq!(kinds, [(TrackKind::Video, 1), (TrackKind::Audio, 1)]);
+
+    document.undo().unwrap();
+    assert!(document.project().tracks.is_empty());
+    document.redo().unwrap();
+    assert_eq!(document.project().tracks.len(), 2);
+}
+
+#[test]
+fn a_picture_in_picture_gets_an_overlay_track() {
+    let mut document = document();
+    add(&mut document, 0);
+    let Command::AddOverlayVisualItem { start, duration, transform, z_index, id, .. } = overlay_command("") else {
+        unreachable!()
+    };
+    document
+        .apply(Command::AddOverlayVisualItem {
+            content: VisualContent::VideoOverlay {
+                asset_id: "v".into(),
+                in_point: 0,
+                crop: Crop::default(),
+                corner_radius: 0.0,
+                border: None,
+                audio_enabled: false,
+            },
+            start,
+            duration,
+            transform,
+            z_index,
+            id,
+        })
+        .unwrap();
+    assert_eq!(document.project().tracks_of(TrackKind::Video).count(), 2);
 }

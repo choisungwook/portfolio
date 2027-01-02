@@ -4,6 +4,17 @@ use super::*;
 
 /// Where a clip is, which is the pair the history stores to put one back.
 impl Project {
+    /// What the editor opens on. Tracks are made by what is put on them, so an
+    /// empty timeline has none.
+    pub fn empty(settings: ProjectSettings) -> Project {
+        Project {
+            tracks: Vec::new(),
+            ..Project::new(settings)
+        }
+    }
+
+    /// One video and one audio track to fill, which is what a script that makes
+    /// a project over the CLI or MCP counts on finding.
     pub fn new(settings: ProjectSettings) -> Project {
         Project {
             version: FORMAT_VERSION,

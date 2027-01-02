@@ -106,3 +106,36 @@ test('a Source Monitor drag inserts its selected range at the dropped frame', as
   assert.deepStrictEqual(inserted, [[source, track.id, 75]]);
   assert.strictEqual(lane.classList.contains('drop-target'), false);
 });
+
+test('the first drop makes the tracks each file needs and nothing else', () => {
+  const L = require('../src/timeline.js');
+  const project = {
+    settings: { width: 1920, height: 1080, rate: { num: 30, den: 1 } }, tracks: [],
+  };
+  const drop = (tracks, trackId, assets) => createTimelineInteractions({
+    L,
+    rate: () => project.settings.rate,
+    state: { project: { ...project, tracks }, settings: { defaultWidth: 1920, defaultHeight: 1080 } },
+  }).dropCommands(trackId, assets, 0);
+  const take = { id: 'v', kind: 'video', hasAudio: true, durationMs: 1000, width: 1920, height: 1080 };
+  const song = { id: 's', kind: 'audio', hasAudio: true, durationMs: 2000 };
+  const short = (commands) => commands.map((command) => command.trackKind || `${command.assetId}@${command.start}`);
+
+  assert.deepStrictEqual(short(drop([], '', [song])), ['audio', 's@0']);
+  assert.deepStrictEqual(short(drop([], '', [{ ...take, hasAudio: false }])), ['video', 'v@0']);
+  assert.deepStrictEqual(short(drop([], '', [take, take])), ['video', 'audio', 'v@0', 'v@0', 'v@30', 'v@30']);
+
+  // A song let go over a video track goes to an audio track of its own.
+  const v1 = { id: 'v1', kind: 'video', clips: [] };
+  const [made, clip] = drop([v1], 'v1', [song]);
+  assert.strictEqual(made.trackKind, 'audio');
+  assert.strictEqual(clip.trackId, made.id);
+
+  // Music already lies where the picture's sound would go, so it gets a track.
+  const a1 = { id: 'a1', kind: 'audio', clips: [{ start: 0, in: 0, out: 60, speed: 1 }] };
+  const beside = drop([v1, a1], 'v1', [take]);
+  assert.deepStrictEqual(short(beside), ['audio', 'v@0', 'v@0']);
+  assert.strictEqual(beside[2].trackId, beside[0].id);
+  // The row under the tracks makes new ones even where there is room.
+  assert.deepStrictEqual(short(drop([v1, a1], '', [take])), ['video', 'audio', 'v@0', 'v@0']);
+});

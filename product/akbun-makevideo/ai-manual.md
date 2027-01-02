@@ -57,7 +57,7 @@
 | editing_guide | 없음 | 현재 명령 형식과 시간 규칙 |
 | get_project | 없음 | document와 stateToken |
 | list_projects | 없음 | workspace의 프로젝트 목록 |
-| new_project | stateToken, settings: width·height·rate의 num/den | 빈 프로젝트로 전환, 기존 상태 보관 |
+| new_project | stateToken, settings: width·height·rate의 num/den | V1·A1 트랙만 있는 프로젝트로 전환, 기존 상태 보관 |
 | open_project | stateToken, path | 프로젝트 파일 열기, 기존 상태 보관 |
 | import_media | stateToken, paths 배열 | 1~100개 절대 경로의 미디어 가져오기 |
 | preview_edits | stateToken, commands | 적용하지 않은 편집 모델 검증 결과 |
@@ -135,6 +135,7 @@
 
 - 타임라인 시각과 길이는 정수 프레임. rate는 num/den인 유리수
 - 30fps의 2초는 60프레임. 30000/1001을 단순히 30으로 바꾸지 않음
+- createTimeline으로 만든 타임라인에는 트랙이 없다. insertSource의 videoTrackId와 audioTrackId를 둘 다 null로 보내면 맞는 첫 트랙에 놓고, 없는 트랙은 만든다
 - insertSource의 inPoint/outPoint는 원본 구간, start는 타임라인 배치 위치
 - setVisualKeyframe과 setClipVolumeKeyframe의 frame은 타임라인 프레임. 해당 항목·클립 구간 안이어야 함
 - sample_asset의 startMs/endMs와 자산 durationMs는 밀리초

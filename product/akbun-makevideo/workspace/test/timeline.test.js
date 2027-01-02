@@ -522,3 +522,13 @@ test('a waveform key changes with the trim, the width and the colour, and with n
   assert.notEqual(L.waveformKey(clip, 'a1', waveform, 600, '#ffffff'), key);
   assert.notEqual(L.waveformKey(clip, 'a2', waveform, 600, '#205f42'), key);
 });
+
+test('a layer that lies over something is drawn a row above it', () => {
+  const clip = { id: 'c', start: 0, in: 0, out: 60, speed: 1 };
+  const layer = (id, start, zIndex = 0) => ({ id, start, duration: 30, zIndex });
+  const rows = (track) => Object.fromEntries(L.layerRows({ kind: 'video', clips: [clip], ...track }));
+  assert.deepStrictEqual(rows({ visualItems: [layer('a', 10), layer('b', 20), layer('c', 60)] }), { a: 1, b: 2, c: 0 });
+  assert.deepStrictEqual(rows({ clips: [], visualItems: [layer('a', 0, 5), layer('b', 0, 1)] }), { b: 0, a: 1 });
+  assert.strictEqual(L.rangeIsFree({ clips: [clip], visualItems: [] }, 60, 90), true);
+  assert.strictEqual(L.rangeIsFree({ clips: [clip], visualItems: [] }, 59, 90), false);
+});

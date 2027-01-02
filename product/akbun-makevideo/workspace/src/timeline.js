@@ -24,8 +24,9 @@
 const T =
   typeof module !== 'undefined' && module.exports ? require('./time.js') : globalThis.timeLib;
 
-const MAX_TRACKS_PER_KIND = 4;
-// Audio decodes no picture, so it gets more room. Same number as MAX_AUDIO_TRACKS in the edit crate.
+const MAX_SUBTITLE_TRACKS = 4;
+const MAX_VIDEO_TRACKS = 8;
+// The edit crate enforces these three; the copies only grey out a menu entry.
 const MAX_AUDIO_TRACKS = 8;
 const MAX_REALTIME_VIDEO_SOURCES = 4;
 // Below this a clip is a sliver nobody can grab again. The same number lives in
@@ -38,6 +39,39 @@ const DEFAULT_VISUAL_ITEM_SECONDS = 4;
 /** The default length of a new text or shape layer, in frames of `rate`. */
 function defaultVisualItemFrames(rate) {
   return Math.max(1, Math.round(DEFAULT_VISUAL_ITEM_SECONDS * T.rateToNumber(rate)));
+}
+
+/** How long a clip of this asset starts out, which the edit crate decides. */
+function initialClipFrames(asset, rate) {
+  if (asset.kind === 'image' || !(asset.durationMs > 0)) return Math.max(1, Math.round(5 * T.rateToNumber(rate)));
+  return Math.max(1, T.framesFromMillis(asset.durationMs, rate));
+}
+
+const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && bStart < aEnd;
+
+/** Whether a track has neither a clip nor a layer anywhere in these frames. */
+function rangeIsFree(track, start, end, exceptId = null) {
+  return track.clips.every((clip) => !overlaps(start, end, clip.start, clipEnd(clip))) &&
+    (track.visualItems || []).every((item) => item.id === exceptId || !overlaps(start, end, item.start, item.start + item.duration));
+}
+
+/** The row each layer of a video track is drawn in, by item id. Row 0 is the
+ *  clips' own. A layer that lies over something sits one row above it, so what
+ *  is on top in the picture is on top in the timeline too. */
+function layerRows(track) {
+  const rows = new Map();
+  if (track.kind !== 'video') return rows;
+  const placed = [];
+  for (const item of [...(track.visualItems || [])].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0))) {
+    const end = item.start + item.duration;
+    let row = track.clips.some((clip) => overlaps(item.start, end, clip.start, clipEnd(clip))) ? 1 : 0;
+    for (const below of placed) {
+      if (overlaps(item.start, end, below.start, below.end)) row = Math.max(row, below.row + 1);
+    }
+    placed.push({ start: item.start, end, row });
+    rows.set(item.id, row);
+  }
+  return rows;
 }
 
 /** The visual item with this id, with its track, or null. */
@@ -568,7 +602,10 @@ function blankProject() {
 }
 
 const exported = {
-  MAX_TRACKS_PER_KIND,
+  MAX_SUBTITLE_TRACKS,
+  MAX_VIDEO_TRACKS,
+  layerRows,
+  rangeIsFree,
   MAX_AUDIO_TRACKS,
   defaultTransitionAt,
   subtitleSlot,
@@ -580,6 +617,7 @@ const exported = {
   MIN_CLIP_SECONDS,
   DEFAULT_VISUAL_ITEM_SECONDS,
   defaultVisualItemFrames,
+  initialClipFrames,
   findVisualItem,
   videoSourceCountAt,
   transitionForClip,

@@ -65,7 +65,7 @@ pub(super) fn create_timeline(
 ) -> Result<Applied, String> {
     free_name(project, &name)?;
     let back = project.timeline_name.clone();
-    let empty = Project::new(settings.unwrap_or(project.settings));
+    let empty = Project::empty(settings.unwrap_or(project.settings));
     project.timelines.insert(name.clone(), working(&empty));
     switch_timeline(project, name.clone())?;
     Ok(Applied {

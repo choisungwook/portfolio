@@ -219,7 +219,6 @@
       timelineInteractions = globalThis.timelineInteractionsLib.createTimelineInteractions({
         HANDLE_PX,
         L,
-        api: window.api,
         baseName,
         dom,
         edit,
