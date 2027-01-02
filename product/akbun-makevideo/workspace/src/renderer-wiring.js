@@ -498,6 +498,10 @@
       });
 
       dom.heads.addEventListener('click', (event) => {
+        if (event.target.closest('[data-add-layer]')) {
+          void edit({ op: 'addTrack', trackKind: 'video' });
+          return;
+        }
         const target = event.target.closest('[data-target-track]');
         if (target) {
           state.targetTrackId = state.targetTrackId === target.dataset.targetTrack

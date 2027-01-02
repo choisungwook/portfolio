@@ -140,8 +140,12 @@
         const asset = found && L.findAsset(state.project, found.clip.assetId);
         const track = lane && L.findTrack(state.project, lane.dataset.trackId);
         for (const bound of drag.lanes) bound.node.classList.remove('drop-target');
-        if (track && L.canAccept(track, asset)) {
-          drag.targetTrackId = track.id;
+        const kind = asset && asset.kind === 'audio' ? 'audio' : found && found.track.kind;
+        const limit = kind === 'audio' ? L.MAX_AUDIO_TRACKS : L.MAX_VIDEO_TRACKS;
+        const fresh = lane && !lane.dataset.trackId && found && L.tracksOf(state.project, kind).length < limit;
+        if (fresh || (track && L.canAccept(track, asset))) {
+          drag.newTrackKind = fresh ? kind : null;
+          drag.targetTrackId = fresh ? `t${crypto.randomUUID()}` : track.id;
           lane.classList.add('drop-target');
           if (drag.node.parentElement !== lane) lane.appendChild(drag.node);
         }
@@ -180,6 +184,7 @@
         // inspector. Nothing on the timeline moved.
         if (!current.moved) return;
         return await edit(
+          ...(current.newTrackKind ? [{ op: 'addTrack', trackKind: current.newTrackKind, id: current.targetTrackId }] : []),
           current.mode === 'move'
             ? {
                 op: 'moveClip',
@@ -334,16 +339,10 @@
       const lane = laneAtPoint(event.clientX, event.clientY);
       const track = lane && L.findTrack(state.project, lane.dataset.trackId);
       const frame = L.snapTime(state.project, frameAtClientX(event.clientX), snapTolerance());
-      if (lane && !lane.dataset.trackId) {
-        // No track to name yet: without a placement Rust makes one, at the playhead.
-        getPreview().seek(frame);
-        if (current.tool.kind === 'text') await addText();
-        else await addShape(current.tool.shape);
-        return;
-      }
-      if (!track || track.kind !== 'video') return;
-      if (current.tool.kind === 'text') await addText({ trackId: track.id, frame });
-      else await addShape(current.tool.shape, { trackId: track.id, frame });
+      if (!lane || (lane.dataset.trackId && (!track || track.kind !== 'video'))) return;
+      const placement = { trackId: lane.dataset.trackId, frame };
+      if (current.tool.kind === 'text') await addText(placement);
+      else await addShape(current.tool.shape, placement);
     }
 
     // --- scrubbing -------------------------------------------------------------

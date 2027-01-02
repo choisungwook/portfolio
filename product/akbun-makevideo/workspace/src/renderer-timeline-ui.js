@@ -81,6 +81,16 @@
       const spacer = document.createElement('div');
       spacer.className = 'ruler-spacer';
       dom.heads.appendChild(spacer);
+      if (state.project.tracks.length) {
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'add-layer';
+        add.dataset.addLayer = '';
+        add.textContent = '+ Layer';
+        add.dataset.tip = 'Add an empty video track on top';
+        add.disabled = L.tracksOf(state.project, 'video').length >= L.MAX_VIDEO_TRACKS;
+        dom.heads.appendChild(add);
+      }
 
       for (const track of displayTracks()) {
         const head = document.createElement('div');
@@ -324,12 +334,22 @@
       context.stroke();
     }
 
+    /** A row that is no track yet: what is let go over it gets a new one. */
+    function newTrackRow(place, text) {
+      const row = document.createElement('div');
+      row.className = `lane new-track ${place}`;
+      row.dataset.trackId = '';
+      row.textContent = text;
+      return row;
+    }
+
     function renderLanes() {
       waveformColor = themeWaveformColor();
       dom.lanes.textContent = '';
       const width = L.framesToPx(contentFrames(), rate(), state.pxPerSecond);
       dom.content.style.width = `${width}px`;
 
+      if (state.project.tracks.length) dom.lanes.appendChild(newTrackRow('top', 'Drop here for a new layer on top'));
       for (const track of displayTracks()) {
         const lane = document.createElement('div');
         lane.className = `lane ${track.kind}`;
@@ -353,13 +373,9 @@
         }
         dom.lanes.appendChild(lane);
       }
-      const fresh = document.createElement('div');
-      fresh.className = state.project.tracks.length ? 'lane new-track' : 'lane new-track empty';
-      fresh.dataset.trackId = '';
-      fresh.textContent = state.project.tracks.length
-        ? 'Drop here for a new track'
-        : 'Drop video, audio or images here. Tracks are made to match.';
-      dom.lanes.appendChild(fresh);
+      dom.lanes.appendChild(state.project.tracks.length
+        ? newTrackRow('bottom', 'Drop here for a new track')
+        : newTrackRow('empty', 'Drop video, audio or images here. Tracks are made to match.'));
       pruneWaveformCanvases();
     }
 
@@ -690,14 +706,16 @@
     }
 
     /** Add a visual item and select what Rust made of it. `placement` is
-     *  `{ trackId, frame }` from a drop; without one Rust chooses the top overlay
-     *  track at the playhead. */
+     *  `{ trackId, frame }` from a drop, with no track ID for a new track on top;
+     *  without a placement Rust chooses the top overlay track at the playhead. */
     async function addVisualItem(placement, content, transform, duration = L.defaultVisualItemFrames(rate())) {
-      const track = visualTargetTrack(placement);
-      if (placement && !track) return;
+      const fresh = placement && !placement.trackId && L.tracksOf(state.project, 'video').length < L.MAX_VIDEO_TRACKS
+        ? { id: `t${crypto.randomUUID()}`, clips: [] } : null;
+      const track = fresh || visualTargetTrack(placement);
+      if (placement && placement.trackId && !track) return;
       const start = Math.round(placement ? placement.frame : preview.position());
       // Let go over something, a layer goes to a track above it instead.
-      const named = Boolean(placement) && L.rangeIsFree(track, start, start + duration);
+      const named = Boolean(track) && L.rangeIsFree(track, start, start + duration);
       const known = new Set();
       for (const candidate of state.project.tracks) {
         for (const item of candidate.visualItems || []) known.add(item.id);
@@ -711,7 +729,7 @@
         transform: { ...transform, rotation: 0, opacity: 1 },
         zIndex: 0,
       };
-      const done = await edit(command);
+      const done = await edit(...(fresh ? [{ op: 'addTrack', trackKind: 'video', id: fresh.id }] : []), command);
       if (done === null) return;
       const home = state.project.tracks.find((entry) => (entry.visualItems || []).some((item) => !known.has(item.id)));
       if (!home) return;
