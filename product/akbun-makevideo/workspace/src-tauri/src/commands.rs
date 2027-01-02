@@ -722,6 +722,8 @@ mod waveform;
 pub use waveform::*;
 mod srt;
 pub use srt::*;
+mod exchange;
+pub use exchange::*;
 mod loudness;
 pub use loudness::*;
 mod render;

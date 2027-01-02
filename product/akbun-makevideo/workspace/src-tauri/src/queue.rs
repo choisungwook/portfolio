@@ -63,15 +63,32 @@ pub struct JobRequest {
 
 /// `cut.mp4`, or `cut-2.mp4` when that is taken by a file or an earlier job.
 /// Nobody is asked about overwriting, so nothing is ever overwritten.
-fn free_path(wanted: &Path, taken: impl Fn(&Path) -> bool) -> PathBuf {
+pub(crate) fn free_path(wanted: &Path, taken: impl Fn(&Path) -> bool) -> PathBuf {
     let stem = wanted.file_stem().unwrap_or_default().to_string_lossy();
+    let kind = wanted.extension().unwrap_or_default().to_string_lossy();
     (1..)
         .map(|number| match number {
             1 => wanted.to_path_buf(),
-            _ => wanted.with_file_name(format!("{stem}-{number}.mp4")),
+            _ => wanted.with_file_name(format!("{stem}-{number}.{kind}")),
         })
         .find(|path| !taken(path))
         .expect("some number is free")
+}
+
+fn exists(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+/// Hold a file name nothing uses yet. A file can appear between adding a job
+/// and its turn, so the name is checked again once other sessions are kept out.
+fn claim(app: &AppHandle, wanted: &str) -> Result<makevideo_render::job::OutputReservation, String> {
+    loop {
+        let path = free_path(Path::new(wanted), exists);
+        let output = commands::reserve_output(app, path.to_string_lossy().into_owned())?;
+        if !exists(&path) {
+            return Ok(output);
+        }
+    }
 }
 
 pub fn setup(app: &AppHandle) {
@@ -94,14 +111,11 @@ pub fn setup(app: &AppHandle) {
         let Ok(value) = serde_json::from_str::<serde_json::Value>(event.payload()) else {
             return;
         };
-        let finished = {
-            let queue = handle.state::<RenderQueue>();
-            let mut jobs = queue.0.lock().unwrap();
-            let Some(job) = jobs.list.iter_mut().find(|job| {
-                job.state == JobState::Rendering && value["path"] == job.path.as_str()
-            }) else {
-                return;
-            };
+        let queue = handle.state::<RenderQueue>();
+        let mut jobs = queue.0.lock().unwrap();
+        if let Some(job) = jobs.list.iter_mut().find(|job| {
+            job.state == JobState::Rendering && value["path"] == job.path.as_str()
+        }) {
             job.state = if value["ok"] == true {
                 job.percent = 100;
                 JobState::Done
@@ -111,11 +125,16 @@ pub fn setup(app: &AppHandle) {
                 JobState::Failed
             };
             job.message = value["message"].as_str().unwrap_or_default().into();
-            job.state
-        };
-        if finished == JobState::Cancelled {
-            handle.state::<RenderQueue>().0.lock().unwrap().running = false;
+            let cancelled = job.state == JobState::Cancelled;
+            if job.state != JobState::Done {
+                // `claim` made sure the name was free, so this is our own half a file.
+                let _ = std::fs::remove_file(&job.path);
+            }
+            if cancelled {
+                jobs.running = false;
+            }
         }
+        drop(jobs);
         advance(&handle);
     });
 }
@@ -146,7 +165,11 @@ fn advance(app: &AppHandle) {
         let _ = app.emit("render:queue", list(app));
         let Some(job) = next else { return };
         let started = commands::parse_preset(&job.preset, Some(&job.quality)).and_then(|preset| {
-            let output = commands::reserve_output(app, job.path.clone())?;
+            let output = claim(app, &job.path)?;
+            let queue = app.state::<RenderQueue>();
+            if let Some(entry) = queue.0.lock().unwrap().list.iter_mut().find(|entry| entry.id == job.id) {
+                entry.path = output.path().to_string();
+            }
             commands::render_snapshot(
                 app.clone(),
                 app.state(),
@@ -158,14 +181,30 @@ fn advance(app: &AppHandle) {
             )
         });
         let Err(error) = started else { return };
-        // One broken job does not hold up the ones behind it.
+        // Something else holding the editor is no fault of the job, which waits:
+        // for the other render to end, or for a person once an AI edit is over.
+        let rendering = app.state::<AppState>().render_slot.path().is_some();
+        let editing = crate::ai_edit::ensure_editable(&app.state()).is_err();
         let queue = app.state::<RenderQueue>();
         let mut jobs = queue.0.lock().unwrap();
-        if let Some(failed) = jobs.list.iter_mut().find(|entry| entry.id == job.id) {
-            failed.state = JobState::Failed;
-            failed.message = error;
+        if editing {
+            jobs.running = false;
+        }
+        if let Some(entry) = jobs.list.iter_mut().find(|entry| entry.id == job.id) {
+            // One broken job does not hold up the ones behind it.
+            entry.state = if rendering || editing { JobState::Queued } else { JobState::Failed };
+            entry.message = error;
+        }
+        if rendering || editing {
+            drop(jobs);
+            let _ = app.emit("render:queue", list(app));
+            return;
         }
     }
+}
+
+pub fn running(app: &AppHandle) -> bool {
+    app.state::<RenderQueue>().0.lock().unwrap().running
 }
 
 pub fn list(app: &AppHandle) -> Vec<Job> {
@@ -205,10 +244,12 @@ pub fn add(
         let queue = app.state::<RenderQueue>();
         let mut jobs = queue.0.lock().unwrap();
         let path = free_path(&wanted, |path| {
-            path.symlink_metadata().is_ok()
+            // Most Mac volumes take Cut.mp4 and cut.mp4 for the same file.
+            let name = path.to_string_lossy().to_lowercase();
+            exists(path)
                 || jobs.list.iter().any(|job| {
                     matches!(job.state, JobState::Queued | JobState::Rendering)
-                        && Path::new(&job.path) == path
+                        && job.path.to_lowercase() == name
                 })
         });
         jobs.last_id += 1;
@@ -254,6 +295,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     if app.state::<AppState>().render_slot.path().is_some() {
         return Err("A render is already running.".into());
     }
+    crate::ai_edit::ensure_editable(&app.state())?;
     {
         let queue = app.state::<RenderQueue>();
         let mut jobs = queue.0.lock().unwrap();

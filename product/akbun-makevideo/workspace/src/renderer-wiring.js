@@ -186,6 +186,21 @@
       'toggle-debug': () => toggleSelectedPanel('debug'),
       'import-srt': importSrt,
       'export-srt': exportSrt,
+      'export-timeline': async () => {
+        const name = (state.project.timelineName || 'Timeline').replace(/[/:]/g, '-');
+        const path = await window.api.pickTimelineSave(`${name}.fcpxml`);
+        if (!path) return;
+        try {
+          const { subtitles, leftOut } = await window.api.exportTimeline(path);
+          await window.api.message([
+            'In DaVinci Resolve, use File > Import > Timeline.',
+            ...(subtitles.length ? [`Import the subtitles the same way:\n${subtitles.join('\n')}`] : []),
+            ...(leftOut.length ? [`Not in the file, because the format has no word for it:\n${leftOut.join('\n')}`] : []),
+          ].join('\n\n'), { title: 'Timeline exported' });
+        } catch (error) {
+          await window.api.message(String(error), { title: 'Timeline was not exported', kind: 'error' });
+        }
+      },
       'cancel-render': () => window.api.cancelRender(),
       'youtube-upload': () => void openYoutube(),
       'proxy-media': () => {

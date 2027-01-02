@@ -143,7 +143,7 @@ fn dispatch(app: &AppHandle, request: Value) -> Result<Value, String> {
             let result = app.state::<Runtime>().render.lock().unwrap().clone();
             Ok(json!({"running":output.is_some(),"path":output,"result":result}))
         }
-        "render_queue" => Ok(json!({"jobs": queue::list(app)})),
+        "render_queue" => Ok(json!({"jobs": queue::list(app), "running": queue::running(app)})),
         "queue_render" => {
             let request = serde_json::from_value(args.clone()).map_err(|e| e.to_string())?;
             let expected = text(args, "stateToken")?;
@@ -152,11 +152,11 @@ fn dispatch(app: &AppHandle, request: Value) -> Result<Value, String> {
         }
         "start_render_queue" => {
             queue::start(app)?;
-            Ok(json!({"jobs": queue::list(app)}))
+            Ok(json!({"jobs": queue::list(app), "running": queue::running(app)}))
         }
         "remove_render_job" => {
             queue::remove(app, args["id"].as_u64().ok_or("Missing id")?)?;
-            Ok(json!({"jobs": queue::list(app)}))
+            Ok(json!({"jobs": queue::list(app), "running": queue::running(app)}))
         }
         "list_fonts" => Ok(json!({"families": makevideo_compositor::text::font_faces()})),
         "measure_loudness" => {
@@ -180,6 +180,8 @@ fn dispatch(app: &AppHandle, request: Value) -> Result<Value, String> {
                 .map_err(|error| format!("cannot write {}: {error}", path.display()))?;
             Ok(json!({"path":path}))
         }
+        "export_timeline" => serde_json::to_value(commands::write_timeline(app, &file(args)?, false)?)
+            .map_err(|error| error.to_string()),
         "cancel_render" => {
             commands::cancel_render(state);
             Ok(json!({"cancelRequested":true}))

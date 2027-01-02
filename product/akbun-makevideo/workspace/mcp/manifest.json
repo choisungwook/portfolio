@@ -148,6 +148,10 @@
     {
       "name": "export_srt",
       "description": "Write a subtitle track to a new .srt file."
+    },
+    {
+      "name": "export_timeline",
+      "description": "Write the open timeline to a new .fcpxml file other editors import."
     }
   ]
 }

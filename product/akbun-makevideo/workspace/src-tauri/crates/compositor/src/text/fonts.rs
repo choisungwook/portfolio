@@ -155,7 +155,10 @@ fn unicode_only(data: &[u8], index: u32) -> Cow<'_, [u8]> {
         let good = data.get(records.iter().find(|at| unicode(at))? + 4..)?.get(..4)?;
         let mut fixed = None;
         for at in records.iter().filter(|at| !unicode(at) && u16_at(**at) != Some(0)) {
-            fixed.get_or_insert_with(|| data.to_vec())[at + 4..at + 8].copy_from_slice(good);
+            fixed
+                .get_or_insert_with(|| data.to_vec())
+                .get_mut(at + 4..at + 8)?
+                .copy_from_slice(good);
         }
         fixed
     }

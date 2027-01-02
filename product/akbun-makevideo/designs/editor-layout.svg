@@ -1,58 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
   <style>
-    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1a1a1c; }
-    .label { font-size: 12px; font-weight: 600; letter-spacing: .8px; fill: #6a6d73; }
-    .small { font-size: 11px; fill: #6a6d73; }
-    .control { fill: #f7f8fa; stroke: #dcdfe4; }
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; fill: #e6e6e8; }
+    .head { font-weight: 600; fill: #a0a0a6; }
+    .pane { fill: #262628; }
+    .stage { fill: #000000; }
+    .on { fill: #3a3450; }
   </style>
-  <rect width="1440" height="900" fill="#f2f3f5"/>
-  <rect width="1440" height="42" fill="#ffffff" stroke="#dcdfe4"/>
-  <text x="16" y="26" font-size="13">Project　 Edit　 Render　 Playback　 Settings</text>
-  <g transform="translate(1010 8)">
-    <rect class="control" width="94" height="26" rx="6" fill="#2f6df0"/>
-    <text x="14" y="18" font-size="12" fill="#ffffff">◫ Inspector</text>
-    <rect class="control" x="98" width="76" height="26" rx="6"/><text x="110" y="18" font-size="12">◇ Shape</text>
-    <rect class="control" x="178" width="80" height="26" rx="6"/><text x="190" y="18" font-size="12">⌖ Marker</text>
-    <rect class="control" x="262" width="76" height="26" rx="6"/><text x="274" y="18" font-size="12">※ Debug</text>
-  </g>
+  <rect width="1440" height="900" fill="#1c1c1e"/>
+  <text x="16" y="26">Project　 Edit　 View　 Render　 Playback　 Settings</text>
+  <text x="1010" y="26">Media Pool　 Source　 |　 Inspector　 Shape　 Marker　 AI</text>
 
-  <g transform="translate(0 42)">
-    <rect width="264" height="508" fill="#ffffff" stroke="#dcdfe4"/>
-    <text class="label" x="12" y="26">ASSETS</text>
-    <rect class="control" x="190" y="8" width="62" height="24" rx="6"/><text class="small" x="203" y="24">Import…</text>
+  <rect class="pane" x="6" y="42" width="340" height="440" rx="12"/>
+  <text class="head" x="18" y="66">Bins</text><text x="18" y="94">All media</text>
+  <text class="head" x="18" y="160">Timelines</text>
+  <rect class="on" x="12" y="172" width="116" height="26" rx="6"/><text x="18" y="189">Timeline 1</text>
+  <text class="head" x="142" y="66">All media</text><text x="142" y="102">Search media</text>
 
-    <rect x="264" width="448" height="508" fill="#ffffff" stroke="#dcdfe4"/>
-    <text class="label" x="276" y="26">SOURCE MONITOR</text>
-    <rect x="264" y="38" width="448" height="390" fill="#0b0b0d"/>
-    <rect x="264" y="428" width="448" height="80" fill="#ffffff" stroke="#dcdfe4"/>
+  <rect class="pane" x="352" y="42" width="398" height="440" rx="12"/>
+  <text class="head" x="364" y="66">Source Monitor</text>
+  <rect class="stage" x="352" y="78" width="398" height="290"/>
 
-    <rect x="712" width="448" height="508" fill="#ffffff" stroke="#dcdfe4"/>
-    <text class="label" x="724" y="26">PROGRAM MONITOR</text>
-    <rect x="712" y="38" width="448" height="426" fill="#0b0b0d"/>
-    <rect x="712" y="464" width="448" height="44" fill="#ffffff" stroke="#dcdfe4"/>
+  <rect class="pane" x="756" y="42" width="398" height="440" rx="12"/>
+  <text class="head" x="768" y="66">Timeline 1</text><text x="1084" y="66">-　Fit　+</text>
+  <rect class="stage" x="756" y="78" width="398" height="290"/>
 
-    <rect x="1160" width="280" height="508" fill="#ffffff" stroke="#dcdfe4"/>
-    <text class="label" x="1172" y="26">INSPECTOR</text>
-    <rect x="1160" y="38" width="280" height="34" fill="#f7f8fa" stroke="#dcdfe4"/>
-    <text class="small" x="1168" y="59">Video　Audio　Effects　Transition　Image　File</text>
-    <text x="1174" y="102" font-size="13" font-weight="600">Transform</text>
-    <rect class="control" x="1174" y="116" width="118" height="28" rx="6"/>
-    <rect class="control" x="1302" y="116" width="118" height="28" rx="6"/>
-  </g>
+  <rect class="pane" x="1160" y="42" width="274" height="440" rx="12"/>
+  <text class="head" x="1172" y="66">Inspector</text>
 
-  <g transform="translate(0 550)">
-    <rect width="1440" height="44" fill="#ffffff" stroke="#dcdfe4"/>
-    <text x="14" y="27" font-size="12">✂　⌁　⌫　⇥　 Link Clips　 + Text　│　+ Video track　+ Audio track　+ Subtitle track</text>
-    <rect y="44" width="132" height="306" fill="#ffffff" stroke="#dcdfe4"/>
-    <rect x="132" y="44" width="1308" height="306" fill="#f2f3f5" stroke="#dcdfe4"/>
-    <line x1="132" y1="80" x2="1440" y2="80" stroke="#dcdfe4"/>
-    <line x1="132" y1="144" x2="1440" y2="144" stroke="#dcdfe4"/>
-    <line x1="132" y1="208" x2="1440" y2="208" stroke="#dcdfe4"/>
-    <text class="label" x="14" y="118">VIDEO 1</text>
-    <text class="label" x="14" y="182">VIDEO 2</text>
-    <text class="label" x="14" y="246">AUDIO 1</text>
-    <rect x="196" y="94" width="360" height="38" rx="5" fill="#cfe0ff" stroke="#5b8def"/>
-    <rect x="360" y="222" width="420" height="34" rx="5" fill="#d3efdd" stroke="#41a86a"/>
-    <line x1="480" y1="44" x2="480" y2="350" stroke="#f0a52f" stroke-width="2"/>
-  </g>
+  <rect class="pane" x="6" y="488" width="1428" height="372" rx="12"/>
+  <text x="18" y="514">split  snap  delete  ripple delete  |  link  dissolve  |  text  subtitle  tracks menu</text>
+  <text class="head" x="1300" y="514">Zoom</text>
+  <rect x="138" y="532" width="1296" height="316" fill="#1a1a1b"/>
+  <text x="18" y="580">V1</text><rect x="138" y="560" width="360" height="48" rx="5" fill="#35617f"/>
+  <text x="18" y="640">S1</text><rect x="220" y="620" width="120" height="48" rx="5" fill="#b5a787"/>
+  <text x="18" y="700">A1</text><rect x="138" y="680" width="360" height="40" rx="5" fill="#33694f"/>
+  <line x1="300" y1="532" x2="300" y2="848" stroke="#f0a52f" stroke-width="2"/>
+
+  <text class="head" x="16" y="886">Project name</text>
+  <rect class="on" x="620" y="867" width="96" height="28" rx="6"/><text x="656" y="886">Edit</text>
+  <text x="744" y="886">Deliver</text>
+  <text x="1352" y="886">theme　settings</text>
 </svg>

@@ -23,6 +23,7 @@ const MEDIA_FILTERS = [
 const PROJECT_FILTERS = [{ name: 'akbun-makevideo project', extensions: ['akbunvideo'] }];
 const VIDEO_FILTERS = [{ name: 'Video', extensions: ['mp4', 'mov', 'm4v', 'mkv', 'webm'] }];
 const SRT_FILTERS = [{ name: 'SubRip subtitle', extensions: ['srt'] }];
+const FCPXML_FILTERS = [{ name: 'FCPXML timeline', extensions: ['fcpxml'] }];
 const LUT_FILTERS = [{ name: 'cube 3D LUT', extensions: ['cube'] }];
 
 // Opening src/index.html in a plain browser is handy for poking at the layout,
@@ -129,6 +130,7 @@ if (!window.__TAURI__) {
     pickVideoFile: unavailable,
     pickSrtOpen: unavailable,
     pickSrtSave: unavailable,
+    pickTimelineSave: unavailable,
     pickAiImageSave: unavailable,
     pickFolder: unavailable,
     listProjects: async () => [],
@@ -187,6 +189,7 @@ if (!window.__TAURI__) {
     newDocument: async () => emptyDocument(),
     importSrt: unavailable,
     exportSrt: unavailable,
+    exportTimeline: unavailable,
     openProject: unavailable,
     saveProject: async () => {},
     renderQueue: async () => [],
@@ -322,6 +325,7 @@ window.api = {
   pickVideoFile: () => openDialog({ title: 'Choose the video to upload', filters: VIDEO_FILTERS }),
   pickSrtOpen: () => openDialog({ title: 'Import SubRip', filters: SRT_FILTERS }),
   pickSrtSave: (defaultName) => saveDialog({ title: 'Export SubRip', defaultPath: defaultName, filters: SRT_FILTERS }),
+  pickTimelineSave: (defaultName) => saveDialog({ title: 'Export Timeline', defaultPath: defaultName, filters: FCPXML_FILTERS }),
   pickAiImageSave: (defaultName) => saveDialog({
     title: 'Save AI Image',
     defaultPath: defaultName,
@@ -408,6 +412,7 @@ window.api = {
   newDocument: () => invoke('new_document'),
   importSrt: (trackId, path) => invoke('import_srt', { trackId, path }),
   exportSrt: (trackId, path) => invoke('export_srt', { trackId, path }),
+  exportTimeline: (path) => invoke('export_timeline', { path }),
 
   openProject: (path) => invoke('open_project', { path }),
   saveProject: (path) => invoke('save_project', { path }),

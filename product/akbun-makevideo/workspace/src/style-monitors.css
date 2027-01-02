@@ -141,7 +141,6 @@
   background-color: var(--control);
   color: var(--muted);
   cursor: pointer;
-  transition: background-color var(--ease), color var(--ease);
 }
 
 #source-actions .toggle input {

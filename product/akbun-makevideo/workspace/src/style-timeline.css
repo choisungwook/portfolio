@@ -34,7 +34,6 @@
 
 /* Two auto margins share the free space, so the edit controls sit in the
    middle of the timeline and Zoom stays at the right edge. */
-#timeline-toolbar > .capsule:first-child,
 .zoom-capsule {
   margin-left: auto;
 }

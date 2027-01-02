@@ -11,6 +11,7 @@
 //! ffmpeg installed.
 
 pub mod accel;
+pub mod fcpxml;
 pub mod ffmpeg;
 pub mod job;
 pub mod layout;

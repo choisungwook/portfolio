@@ -36,7 +36,7 @@
 
 `edit_apply` sends commands and `preview_frame` and `queue_render` send neither a project nor a timeline. There is one copy of the edit, in `AppState.document`, and everything reads that. The [edit model record](../../adr/2026-08-edit-model-in-rust.md) has the reasoning; the practical effect is that the compositor decides what to decode by reading the timeline rather than by being handed a snapshot taken when somebody pressed a button.
 
-A render takes its own copy and remembers the revision it took, because the app stays editable while it runs. When it finishes, `render:done` carries `edited` if the revision moved, and the dialog says the file is the timeline as it was when the render started.
+A render job takes its own copy when it is added, because the app stays editable while it waits and runs. When it finishes, `render:done` carries `edited` if the revision moved since the copy, which `render_status` passes on to the CLI and MCP.
 
 ## AI proposals use the edit boundary
 

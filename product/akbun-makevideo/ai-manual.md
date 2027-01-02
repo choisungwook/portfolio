@@ -76,6 +76,7 @@
 | render_queue / start_render_queue / remove_render_job | 없음 / 없음 / id | 대기열 조회·실행·제거 |
 | view_frame | frame, maxWidth | 자막·도형·색 보정까지 합성한 타임라인 한 프레임 이미지 |
 | list_fonts | 없음 | 설치된 글꼴과 굵기별 fontFamily 값 |
+| export_timeline | path(.fcpxml) | 열린 타임라인을 다른 편집기용 새 파일로 저장. 자막은 옆에 .srt로 쓰고, 옮기지 못한 효과는 leftOut에 이름이 온다 |
 | measure_loudness | clipId | 소리 크기를 맞출 gain. setClipLoudness로 적용 |
 | import_srt / export_srt | (stateToken,) trackId, path | 자막 트랙에 SRT 가져오기 / 새 파일로 내보내기 |
 

@@ -263,7 +263,6 @@ input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color
   background-color: var(--control);
   border: 0;
   border-radius: var(--radius-s);
-  transition: background-color var(--ease), color var(--ease);
 }
 
 button {

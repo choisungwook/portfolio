@@ -258,6 +258,9 @@ pub(crate) fn render_snapshot(
     crate::ai_edit::ensure_editable(&ai_runtime)?;
     let path = output.path().to_owned();
     let job = state.render_slot.begin(&path)?;
+    // Cleared here and not once everything is built, so a cancel pressed while
+    // the render is still being prepared counts.
+    state.cancelled.store(false, Ordering::SeqCst);
     let (project, started_at) = snapshot;
     if makevideo_render::job::overwrites_source(&project, &path) {
         return Err("That file is media this project uses. Choose another name.".into());
@@ -353,7 +356,6 @@ pub(crate) fn render_snapshot(
         return Err(error);
     }
 
-    state.cancelled.store(false, Ordering::SeqCst);
     *app.state::<crate::mcp::Runtime>().render.lock().unwrap() = serde_json::Value::Null;
     let shared = Arc::clone(&state.render);
     let cancelled = Arc::clone(&state.cancelled);
@@ -368,6 +370,10 @@ pub(crate) fn render_snapshot(
         let mut outcome = Attempt::Failed("no route was tried".into());
 
         for (index, route) in routes.iter().enumerate() {
+            if cancelled.load(Ordering::SeqCst) {
+                outcome = Attempt::Cancelled;
+                break;
+            }
             if index > 0 {
                 fell_back = true;
                 let _ = app.emit(

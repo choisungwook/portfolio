@@ -110,21 +110,27 @@ test('the executable talks to the socket and reports a closed app as running=fal
 
 test('the queue, timelines and a rendered frame are reachable from a terminal', async () => {
   const project = { timelineName: 'Long', timelines: { Short: {} }, settings: { width: 1920, height: 1080, rate: { num: 30, den: 1 } } };
+  const rendered = { jobs: [{ id: 1, state: 'failed' }, { id: 2, state: 'done' }, { id: 3, state: 'failed' }] };
   const editor = fakeEditor({
     get_status: { stateToken: 't' },
     get_project: { stateToken: 't', document: { project } },
     queue_render: { job: {} },
-    start_render_queue: {},
-    render_queue: { jobs: [{ state: 'done' }, { state: 'failed' }] },
+    start_render_queue: { jobs: [{ id: 1, state: 'failed' }, { id: 2, state: 'rendering' }, { id: 3, state: 'queued' }] },
+    render_queue: rendered,
     apply_edits: {},
+    export_timeline: { leftOut: [] },
     view_frame: { frame: 12, url: 'data:image/jpeg;base64,AA==' },
   });
   await run(['queue-add', 'a.mp4', '--preset', 'hd', '--from', '0', '--to', '30'], editor.call);
   assert.deepEqual(editor.calls.at(-1).args, { stateToken: 't', path: path.resolve('a.mp4'), preset: 'hd', quality: 'medium', range: { start: 0, end: 30 } });
   assert.equal((await run(['queue-start', '--wait'], editor.call)).result.ok, false, 'one failed job fails the command');
+  rendered.jobs[2].state = 'done';
+  assert.equal((await run(['queue-start', '--wait'], editor.call)).result.ok, true, 'an older failure does not');
   assert.deepEqual((await run(['timelines'], editor.call)).timelines, ['Long', 'Short']);
   await run(['timeline-new', 'Reel', '--width', '1080', '--height', '1920'], editor.call);
   assert.deepEqual(editor.calls.at(-1).args.commands, [{ op: 'createTimeline', name: 'Reel', settings: { ...project.settings, width: 1080, height: 1920 } }]);
+  await run(['export-timeline', 'cut.fcpxml'], editor.call);
+  assert.deepEqual(editor.calls.at(-1).args, { path: path.resolve('cut.fcpxml') });
   const dir = await mkdtemp(path.join(os.tmpdir(), 'mv-view-'));
   try {
     const { file } = await run(['view', '12', '--out', path.join(dir, 'f.jpg')], editor.call);

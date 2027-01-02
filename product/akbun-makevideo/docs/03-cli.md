@@ -90,6 +90,7 @@ akbun-makevideo queue-start --wait
 | view FRAME [--out] | 편집 결과를 한 프레임 JPEG로 저장 |
 | fonts [글자] / loudness CLIP_ID | 설치된 글꼴 찾기 / 소리 크기를 맞출 gain 측정 |
 | import-srt / export-srt FILE --track ID | 자막 트랙에 SRT 가져오기·새 파일로 내보내기 |
+| export-timeline FILE.fcpxml | 열린 타임라인을 DaVinci Resolve 같은 편집기가 가져오는 파일로 저장 |
 | export / render-status / cancel-render | 출력 시작(구간은 --from, --to 프레임)·상태·취소 |
 
 ## 종료 코드

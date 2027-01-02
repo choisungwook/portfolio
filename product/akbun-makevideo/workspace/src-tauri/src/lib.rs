@@ -97,6 +97,7 @@ pub fn run() {
             commands::describe_asset,
             commands::import_srt,
             commands::export_srt,
+            commands::export_timeline,
             commands::new_document,
             commands::open_project,
             commands::save_project,

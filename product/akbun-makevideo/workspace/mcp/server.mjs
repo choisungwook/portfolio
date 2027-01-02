@@ -39,6 +39,7 @@ const definitions = [
   ['list_fonts', 'List installed font families and the exact fontFamily value of each weight. A font that is not listed is drawn in another one.', {}, true],
   ['import_srt', 'Add the captions of an .srt file to a subtitle track.', {stateToken:token,trackId:z.string().min(1),path:absolutePath}],
   ['export_srt', 'Write a subtitle track to a NEW .srt file.', {trackId:z.string().min(1),path:absolutePath}],
+  ['export_timeline', 'Write the open timeline to a NEW .fcpxml file that DaVinci Resolve and other editors import, with one .srt per subtitle track next to it. Tell the user what leftOut names: those effects are not in the file.', {path:absolutePath}],
   ['cancel_render', 'Request cancellation of the running export.', {}],
 ];
 

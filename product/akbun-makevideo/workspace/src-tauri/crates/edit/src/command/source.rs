@@ -229,7 +229,10 @@ pub(super) fn validate_source_range(
         .ok_or("that source asset is not in this project")?;
     if let Some(limit) = asset.source_limit_frames(project.rate()) {
         if out_point > limit {
-            return Err("the source range reaches past the end of the file".into());
+            return Err(format!(
+                "the source range {in_point} to {out_point} reaches past the end of {} ({asset_id}), which has {limit} frames",
+                asset.name
+            ));
         }
     }
     Ok(())

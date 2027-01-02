@@ -58,7 +58,7 @@ The page keeps a locked lane from taking part in the first place — its clips i
 Every change bumps `Document::revision`, undo and redo included. Two things use it:
 
 - the page compares it against the revision it last saved, which is what puts the dot in the title bar — and takes it away again when you undo back to where you saved
-- a render records it when it starts and compares it when it finishes, so the dialog can say the file is the timeline as it was rather than let somebody compare the output against what is now on screen
+- a render job records it with its copy of the edit and compares it when it finishes, so `render_status` can say the file is the timeline as it was
 
 ## What the page still computes
 

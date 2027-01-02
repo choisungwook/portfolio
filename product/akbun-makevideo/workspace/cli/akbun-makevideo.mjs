@@ -59,6 +59,7 @@ Timelines and subtitles
   timeline-new <name> [--width --height --fps]   Create and open an empty timeline
   import-srt <file.srt> --track <trackId>
   export-srt <file.srt> --track <trackId>
+  export-timeline <file.fcpxml>  Write the open timeline for DaVinci Resolve and other editors
 
 Options
   --token <stateToken>  Edit against this state. Without it the latest state is read first
@@ -152,12 +153,14 @@ async function waitForRender(call, output, intervalMs = 1000) {
   }
 }
 
-async function waitForQueue(call, intervalMs = 1000) {
+async function waitForQueue(call, started, intervalMs = 1000) {
+  // Jobs that ended before this start keep their result in the list; they are not ours.
+  const ours = new Set((started.jobs || []).filter((job) => job.state !== 'done' && job.state !== 'failed' && job.state !== 'cancelled').map((job) => job.id));
   for (;;) {
     const now = await call('render_queue');
-    const jobs = now.jobs || [];
-    // A cancelled render stops the queue, and what is left waits for a person.
-    const stopped = jobs.some((job) => job.state === 'cancelled') && !jobs.some((job) => job.state === 'rendering');
+    const jobs = (now.jobs || []).filter((job) => ours.has(job.id));
+    // A cancel or an AI edit stops the queue, and what is left waits for a person.
+    const stopped = now.running === false && !jobs.some((job) => job.state === 'rendering');
     if (stopped || !jobs.some((job) => ['queued', 'rendering'].includes(job.state))) {
       return { ...now, result: { ok: jobs.every((job) => job.state === 'done') } };
     }
@@ -241,7 +244,7 @@ export async function run(argv, call = request) {
     case 'queue-add': return edit('queue_render', { path: absolute(need(rest[0], 'an output file')), ...await renderArgs() });
     case 'queue-start': {
       const started = await call('start_render_queue');
-      return o.wait ? waitForQueue(call) : started;
+      return o.wait ? waitForQueue(call, started) : started;
     }
     case 'queue-remove': return call('remove_render_job', { id: integer(need(rest[0], 'a job id'), 'The job id') });
     case 'view': {
@@ -275,6 +278,7 @@ export async function run(argv, call = request) {
       };
       return edit('apply_edits', { label: `New timeline ${name}`, commands: [{ op: 'createTimeline', name, settings }] });
     }
+    case 'export-timeline': return call('export_timeline', { path: absolute(need(rest[0], 'an .fcpxml file')) });
     case 'import-srt':
     case 'export-srt': {
       const args = { path: absolute(need(rest[0], 'an .srt file')), trackId: need(o.track, '--track') };

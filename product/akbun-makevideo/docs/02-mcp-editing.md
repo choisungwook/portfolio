@@ -39,6 +39,7 @@ Media Pool의 빈은 파일 묶음이고, MCP의 setBin은 같은 파일을 여�
 | 여러 작업 연속 출력 | queue_render, render_queue, start_render_queue, remove_render_job |
 | 편집 결과 한 프레임 보기 | view_frame |
 | 글꼴 목록·소리 크기 측정 | list_fonts, measure_loudness |
+| 다른 편집기로 내보내기 | export_timeline |
 | SRT 가져오기·내보내기 | import_srt, export_srt |
 
 ## 편집 명령 지원 범위
