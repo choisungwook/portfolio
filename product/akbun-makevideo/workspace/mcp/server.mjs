@@ -7,11 +7,11 @@ import { request, forSession, instances } from './bridge.mjs';
 import { status, launch } from './app.mjs';
 
 const require = createRequire(import.meta.url);
-const { guide } = require('../src/ai-workflow.js');
+const { clientGuide: guide } = require('./edit-guide.cjs');
 const token = z.string().min(1).describe('stateToken from the latest get_project or successful edit. A stale token is rejected.');
 const absolutePath = z.string().min(1).describe('Absolute local file path.');
 const label = z.string().min(1).max(200).describe('Human-readable purpose of this editing step.');
-const edits = z.array(z.record(z.string(), z.unknown())).min(1).max(256).describe('Editor commands. Call editing_guide first; times are integer frames.');
+const edits = z.array(z.record(z.string(), z.unknown())).min(1).describe('Editor commands. Call editing_guide first; times are integer frames.');
 const definitions = [
   ['get_project', 'Read the current project, asset/track/item IDs, captions, revision and stateToken. Read before editing.', {}, true],
   ['list_projects', 'List projects in the editor workspace.', {}, true],
@@ -30,6 +30,16 @@ const definitions = [
   ['get_library', 'Read saved reusable graphic templates and B-roll observations. Reuse assets only if available in the current project.', {}, true],
   ['export_video', 'Start rendering to a NEW video path using existing ffmpeg/render settings. Poll render_status to verify success.', {stateToken:token,path:absolutePath,preset:z.enum(['480p','hd','fhd','4k']),quality:z.enum(['high','medium','low']).optional(),range:z.object({start:z.number().int().nonnegative(),end:z.number().int().positive()}).optional().describe('Timeline frames to render, end exclusive. Omit for the whole timeline. Use it to check a change without a full export.')}],
   ['render_status', 'Read current export state and its completion result. Success requires result.ok=true.', {}, true],
+  ['queue_render', 'Add the open timeline to the render queue. The job keeps a copy of the edit as it is now, so later edits do not change it. Switch timelines and call again to queue several. A taken file name is numbered (cut-2.mp4), so read job.path in the answer.', {stateToken:token,path:absolutePath,preset:z.enum(['480p','hd','fhd','4k']),quality:z.enum(['high','medium','low']).optional(),range:z.object({start:z.number().int().nonnegative(),end:z.number().int().positive()}).optional().describe('Timeline frames to render, end exclusive. Omit for the whole timeline.')}],
+  ['render_queue', 'Read every queued, running and finished job with its state, percent, message and fonts that are not installed.', {}, true],
+  ['start_render_queue', 'Render the queued jobs one after another. Poll render_queue until every job is done or failed.', {}],
+  ['remove_render_job', 'Take a job out of the queue. The rendered file is kept.', {id:z.number().int().nonnegative()}],
+  ['view_frame', 'See the edit exactly as it will render at one timeline frame, with captions, shapes and color. Use it to check text, framing and overlaps after an edit.', {frame:z.number().int().nonnegative(),maxWidth:z.number().int().min(160).max(1920).optional()}, true],
+  ['measure_loudness', 'Measure the part of the source a clip uses and return the gain that levels it. Apply it with setClipLoudness.', {clipId:z.string().min(1)}, true],
+  ['list_fonts', 'List installed font families and the exact fontFamily value of each weight. A font that is not listed is drawn in another one.', {}, true],
+  ['import_srt', 'Add the captions of an .srt file to a subtitle track.', {stateToken:token,trackId:z.string().min(1),path:absolutePath}],
+  ['export_srt', 'Write a subtitle track to a NEW .srt file.', {trackId:z.string().min(1),path:absolutePath}],
+  ['export_timeline', 'Write the open timeline to a NEW .fcpxml file that DaVinci Resolve and other editors import, with one .srt per subtitle track next to it. Tell the user what leftOut names: those effects are not in the file.', {path:absolutePath}],
   ['cancel_render', 'Request cancellation of the running export.', {}],
 ];
 
@@ -52,6 +62,10 @@ export function createServer(call = request, { open } = {}) {
         if (name === 'sample_asset') {
           const {frames,...metadata} = result;
           return {content:[{type:'text',text:JSON.stringify(metadata)}, ...frames.flatMap(frame => [{type:'text',text:`Source time: ${frame.timeMs} ms`},{type:'image',data:frame.url.split(',')[1],mimeType:'image/jpeg'}])]};
+        }
+        if (name === 'view_frame') {
+          const {url,...metadata} = result;
+          return {content:[{type:'text',text:JSON.stringify(metadata)},{type:'image',data:url.split(',')[1],mimeType:'image/jpeg'}]};
         }
         return {content:[{type:'text',text:JSON.stringify(result)}]};
       } catch (error) { return {isError:true,content:[{type:'text',text:error.message}]}; }

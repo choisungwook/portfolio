@@ -205,10 +205,6 @@ impl RationalTime {
 
     // --- conversion --------------------------------------------------------
 
-    pub fn from_seconds(seconds: f64, rate: Rate) -> RationalTime {
-        RationalTime::new((seconds * rate.as_f64()).round() as i64, rate)
-    }
-
     /// The way in from anything that still measures in milliseconds: ffprobe
     /// durations, a media element's `currentTime`, a project file written
     /// before this crate existed.
@@ -285,10 +281,6 @@ impl RationalTime {
     /// the timeline.
     pub fn add(self, other: RationalTime) -> RationalTime {
         RationalTime::new(self.value + other.rescaled(self.rate).value, self.rate)
-    }
-
-    pub fn sub(self, other: RationalTime) -> RationalTime {
-        RationalTime::new(self.value - other.rescaled(self.rate).value, self.rate)
     }
 
     /// Held between two bounds and answered on this time's own rate. A `high`
@@ -372,42 +364,6 @@ mod tests {
         assert_eq!(Rate::nearest(59.94), Rate::ntsc(60));
         assert_eq!(Rate::nearest(30.0), Rate::fps(30));
         assert_eq!(Rate::nearest(0.0), Rate::fps(30));
-    }
-
-    #[test]
-    fn a_frame_index_is_the_time_so_nothing_accumulates() {
-        // The millisecond model rounded here and the error added up. Adding one
-        // frame ten thousand times has to land exactly on frame ten thousand,
-        // on every rate, or the picture drifts away from the sound.
-        for rate in rates() {
-            let step = RationalTime::new(1, rate);
-            let mut running = RationalTime::zero(rate);
-            for _ in 0..10_000 {
-                running = running.add(step);
-            }
-            assert_eq!(running, RationalTime::new(10_000, rate), "{rate:?}");
-        }
-    }
-
-    #[test]
-    fn the_millisecond_model_it_replaces_was_a_frame_out_within_a_minute() {
-        // 30 fps, the old frame_time_ms: index * 1000 / fps in whole
-        // milliseconds. At frame 1800 the true time is 60000 ms, and this is
-        // what the app used to seek to.
-        let old_ms = 1800u64 * 1000 / 30;
-        assert_eq!(old_ms, 60_000, "30 divides 1000 evenly, so 30 was fine");
-        assert_eq!(
-            RationalTime::new(1800, Rate::fps(30)).to_millis(),
-            old_ms as i64
-        );
-
-        // 29.97 could not even be written down, but the arithmetic it would
-        // have had is index * 1000 / 30, and that is 60 ms short of a second by
-        // frame 1800 — nearly two frames.
-        let ntsc = Rate::ntsc(30);
-        let truth = RationalTime::new(1800, ntsc).to_millis();
-        assert_eq!(truth, 60_060);
-        assert_eq!(truth - old_ms as i64, 60);
     }
 
     #[test]
@@ -503,7 +459,6 @@ mod tests {
         let end = start.add(length);
         assert_eq!(end.rate(), Rate::fps(30));
         assert_eq!(end.value(), 60);
-        assert_eq!(end.sub(length), start);
     }
 
     #[test]

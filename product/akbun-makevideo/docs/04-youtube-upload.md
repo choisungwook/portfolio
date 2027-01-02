@@ -16,7 +16,7 @@ YouTube API는 "어느 앱이 요청하는가"를 OAuth client로 구분한다. 
 
 ## 채널 연결
 
-Render → Upload to YouTube…를 연다. 처음에는 연결 화면이 나온다.
+맨 아래 Deliver에서 Upload a video to YouTube…를 누른다. 처음에는 연결 화면이 나온다.
 
 1. Client ID와 Client secret을 붙여 넣고 Connect channel을 누른다.
 2. 브라우저가 열리면 Google 계정을 고르고, 이어서 올릴 채널을 고른다. 한 계정에 브랜드 계정이 여러 개 있으면 이 단계에서 목록이 나온다.

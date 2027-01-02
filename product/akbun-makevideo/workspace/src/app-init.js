@@ -38,9 +38,9 @@
       liveSelection,
       loadDocument,
       onProxyStatus,
-      onRenderDone,
-      onRenderFallback,
-      onRenderProgress,
+      deliverUi,
+      mediaPool,
+      addAssetsCommands,
       onWaveformStatus,
       openProjectPath,
       persistSettingsInBackground,
@@ -219,7 +219,6 @@
       timelineInteractions = globalThis.timelineInteractionsLib.createTimelineInteractions({
         HANDLE_PX,
         L,
-        api: window.api,
         baseName,
         dom,
         edit,
@@ -228,6 +227,8 @@
         getSourceDrag: sourceDragPayload,
         hydrateDuration,
         insertSourceAt,
+        mediaPool,
+        addAssetsCommands,
         probePaths,
         rate,
         renderTimeline,
@@ -248,6 +249,11 @@
           preview.place();
         });
         stageResizeObserver.observe(dom.stage);
+        // Opening the side panel narrows the Source Monitor without a window resize.
+        new ResizeObserver(() => {
+          sourcePreview.layout();
+          stageController.renderSourceGuides();
+        }).observe(dom.sourceStageWrap);
       }
 
       setRuntime({
@@ -309,9 +315,10 @@
           prepareDerivedMedia();
         });
       }
-      subscribe('events:render-progress', window.api.onRenderProgress, onRenderProgress);
-      subscribe('events:render-done', window.api.onRenderDone, onRenderDone);
-      subscribe('events:render-fallback', window.api.onRenderFallback, onRenderFallback);
+      subscribe('events:render-progress', window.api.onRenderProgress, deliverUi.onProgress);
+      subscribe('events:render-done', window.api.onRenderDone, deliverUi.onDone);
+      subscribe('events:render-queue', window.api.onRenderQueue, deliverUi.onQueue);
+      deliverUi.onQueue(await window.api.renderQueue());
       subscribe('events:proxy-status', window.api.onProxyStatus, onProxyStatus);
       subscribe('events:waveform-status', window.api.onWaveformStatus, onWaveformStatus);
       subscribe('events:file-drop', window.api.onFileDrop, (payload) => {
@@ -355,35 +362,15 @@
         dom.toolWarning.title = 'Open Settings to inspect the error log location';
       }
 
-      const aiOptions = {
-        project: () => state.project,
-        document: () => state.doc,
-        selection: () => ({ clipId: state.selectedClipId, itemId: state.selectedVisualItemId, assetId: state.selectedAssetId, playhead: Math.round(preview?.position() || 0) }),
-        seek: (frame) => preview?.seek(frame),
-        settings: () => state.settings,
-        version: () => state.boot?.version || '',
-        edit,
-        syncDocument: async () => {
-          adopt(await window.api.editState());
-          refresh();
-        },
-      };
-      await globalThis.makevideoAiEditPanel.initialize(aiOptions);
-      await globalThis.makevideoAiPanel.initialize(aiOptions);
-      await globalThis.makevideoAiStudio.initialize(aiOptions);
+      globalThis.makevideoCaptionsPanel.initialize({ project: () => state.project, edit });
 
       // The system's font families, for the text inspectors' pickers. Off the
       // boot path on purpose: reading every font file's name takes long enough to
       // notice, and nothing before the first font edit needs the list.
       Promise.resolve(window.api.listFonts())
         .then((families) => {
-          if (!dom.fontOptions || !Array.isArray(families)) return;
-          dom.fontOptions.textContent = '';
-          for (const family of families) {
-            const option = document.createElement('option');
-            option.value = family;
-            dom.fontOptions.appendChild(option);
-          }
+          state.fonts = families || [];
+          inspectorController.render();
         })
         .catch(() => {});
 

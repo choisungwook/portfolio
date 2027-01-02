@@ -204,42 +204,6 @@ fn a_project_already_on_disk_is_repaired_rather_than_refused() {
 }
 
 #[test]
-fn visual_items_overlap_and_draw_by_track_then_z_index() {
-    let mut project = Project::new(ProjectSettings::default());
-    project.tracks[0].visual_items = vec![
-        visual_item("front", 0, 60, 20),
-        visual_item("middle-b", 0, 60, 15),
-        visual_item("back", 0, 60, 10),
-        visual_item("middle-a", 0, 60, 15),
-    ];
-    project.tracks.push(Track {
-        id: "t3".into(),
-        kind: TrackKind::Video,
-        name: "V2".into(),
-        clips: Vec::new(),
-        visual_items: vec![visual_item("top-track", 0, 60, -100)],
-        subtitle_style: None,
-        muted: false,
-        hidden: false,
-        locked: false,
-    });
-
-    assert!(project.validate().is_ok());
-    assert_eq!(
-        project
-            .visual_items_at(30)
-            .iter()
-            .map(|entry| entry.item.id.as_str())
-            .collect::<Vec<_>>(),
-        ["back", "middle-a", "middle-b", "front", "top-track"]
-    );
-    assert!(
-        project.visual_items_at(60).is_empty(),
-        "the end is exclusive"
-    );
-}
-
-#[test]
 fn a_visual_item_extends_the_timeline() {
     let mut project = Project::new(ProjectSettings::default());
     project.tracks[0].visual_items = vec![visual_item("title", 90, 60, 0)];

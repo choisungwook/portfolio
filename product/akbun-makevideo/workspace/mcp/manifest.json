@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "akbun-makevideo",
   "display_name": "akbun-makevideo",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Edit, check and render the running akbun-makevideo timeline from an AI client.",
   "long_description": "Runs locally and talks to the open akbun-makevideo editor over a user-only Unix socket. No account, token or network port. Every edit is one undo step with a recovery checkpoint taken first. The editor must be installed; launch_app opens it when it is closed.",
   "author": {
@@ -112,6 +112,46 @@
     {
       "name": "cancel_render",
       "description": "Request cancellation of the running export."
+    },
+    {
+      "name": "queue_render",
+      "description": "Add the open timeline to the render queue."
+    },
+    {
+      "name": "render_queue",
+      "description": "Read every render job with its state and progress."
+    },
+    {
+      "name": "start_render_queue",
+      "description": "Render the queued jobs one after another."
+    },
+    {
+      "name": "remove_render_job",
+      "description": "Take a job out of the render queue."
+    },
+    {
+      "name": "view_frame",
+      "description": "See the edit as it will render at one timeline frame."
+    },
+    {
+      "name": "measure_loudness",
+      "description": "Measure a clip and return the gain that levels it."
+    },
+    {
+      "name": "list_fonts",
+      "description": "List installed font families and weights."
+    },
+    {
+      "name": "import_srt",
+      "description": "Add the captions of an .srt file to a subtitle track."
+    },
+    {
+      "name": "export_srt",
+      "description": "Write a subtitle track to a new .srt file."
+    },
+    {
+      "name": "export_timeline",
+      "description": "Write the open timeline to a new .fcpxml file other editors import."
     }
   ]
 }

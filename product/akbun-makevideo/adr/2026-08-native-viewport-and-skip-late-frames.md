@@ -16,8 +16,6 @@ Fall back to the media element preview automatically when the native engine cann
 
 Judge the result by the numbers a headless harness reports and by nothing else.
 
-Remove the live and exact frame split once this lands.
-
 ## Why
 
 - The stack proposed for a rewrite already exists in Rust in a form this app has tested, so changing language or GUI toolkit would buy no capability and would cost a working compositor, a shader with a two-backend agreement test, and every keystroke of the editor.

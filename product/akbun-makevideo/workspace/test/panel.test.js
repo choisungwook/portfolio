@@ -23,11 +23,6 @@ test('markers are listed in timeline order without mutating the project', () => 
   assert.deepEqual(markers.map((marker) => marker.id), ['late', 'early-b', 'early-a']);
 });
 
-test('inspector tabs wrap in both directions', () => {
-  assert.equal(P.adjacentTab('video', -1), 'transition');
-  assert.equal(P.adjacentTab('transition', 1), 'video');
-});
-
 test('inspector tabs move only within the tabs that are shown', () => {
   assert.equal(P.adjacentTab('video', 1, ['video', 'audio']), 'audio');
   assert.equal(P.adjacentTab('audio', 1, ['video', 'audio']), 'video');

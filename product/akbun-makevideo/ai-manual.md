@@ -2,7 +2,7 @@
 
 - 대상: akbun-makevideo를 처음 접하는 Codex·Claude 등 외부 AI
 - 이 파일을 단독으로 전달해 제품 기능, MCP 제어, Computer Use 편집 절차의 문맥으로 사용
-- 기준: 저장소 0.45.0 구현. 실제 설치본·연결된 서버의 도구 목록과 다르면 실제 기능 우선
+- 기준: 저장소 0.57.0 구현. 실제 설치본·연결된 서버의 도구 목록과 다르면 실제 기능 우선
 - 사용자용 설명: [user-manal.md](./user-manal.md)
 
 ## 제품 이해
@@ -14,8 +14,9 @@
 - 타임라인에는 video / audio / subtitle 트랙, 클립과 시각 항목, 마커·전환 포함
 - 시각 항목: 텍스트·도형·이미지·영상 오버레이 등. 자막은 subtitle 트랙의 텍스트 항목
 - 편집 기능: 배치·이동·트림·분할·삭제·구간 제거·음량·속도·페이드·자막·그래픽·키프레임·PIP·디졸브
-- 앱 추가 기능: SRT 입출력, 음성 전사, 무음 감지·제거, 프록시·파형, 디자인 재사용, 업데이트
-- 출력은 FHD 또는 4K의 긴 변 기준이며 프로젝트 가로세로 비율 유지
+- 한 프로젝트에 타임라인 여러 개. 타임라인마다 화면 크기가 다를 수 있고 미디어와 빈은 공유
+- 앱 추가 기능: 프록시·파형, 업데이트. 앱 안에는 AI 기능이 없음
+- 출력은 480p·HD·FHD·4K의 긴 변 기준이며 프로젝트 가로세로 비율 유지
 
 ## 조작 방식 선택
 
@@ -23,11 +24,9 @@
 | --- | --- | --- |
 | 외부 MCP | 도구가 등록되고 로컬 편집기가 실행 중 | 즉시 적용, 작업 전 checkpoint와 일반 Undo |
 | Computer Use | MCP가 없거나 도구에 노출되지 않은 기능 필요 | 화면 조작, 작업 전 Save As… 복사본과 Undo |
-| 앱 내부 Astra Studio | 앱의 AI → Studio 사용 | 앱 내부 제안을 사람이 검토해 적용 |
 
 - 외부 MCP는 Codex·Claude에 공통 제공. 모델 선택·추론은 클라이언트의 역할
 - 로컬 stdio 연결이며 별도 MCP 로그인 없음. 현재 macOS 연결 지원
-- 외부 MCP를 쓰기 위해 앱 내부 Astra 세션을 켤 필요 없음
 - MCP 연결 준비: [설치·연결 가이드](./docs/01-mcp-setup.md)
 - 도구가 목록에 없으면 호출한 것처럼 흉내 내지 않고 연결 필요 또는 화면 조작 대안 설명
 
@@ -43,7 +42,7 @@
 
 - apply_edits는 즉시 적용되므로 앱의 Apply 클릭을 요구하지 않음
 - 모델이 만들 변경을 확인하려면 preview_edits로 검증 가능
-- apply_edits에는 1~256개 명령 객체를 배열로 전달. JSON 문자열 배열이 아님
+- apply_edits에는 명령 객체를 배열로 전달. 개수 제한 없음. JSON 문자열 배열이 아님
 - 한 배치는 전체 성공 또는 전체 실패이며 일반 Undo 한 단계
 - get_project에 편집기의 현재 선택 항목·재생 위치가 포함된다고 가정하지 않음
 
@@ -56,7 +55,7 @@
 | editing_guide | 없음 | 현재 명령 형식과 시간 규칙 |
 | get_project | 없음 | document와 stateToken |
 | list_projects | 없음 | workspace의 프로젝트 목록 |
-| new_project | stateToken, settings: width·height·rate의 num/den | 빈 프로젝트로 전환, 기존 상태 보관 |
+| new_project | stateToken, settings: width·height·rate의 num/den | V1·A1 트랙만 있는 프로젝트로 전환, 기존 상태 보관 |
 | open_project | stateToken, path | 프로젝트 파일 열기, 기존 상태 보관 |
 | import_media | stateToken, paths 배열 | 1~100개 절대 경로의 미디어 가져오기 |
 | preview_edits | stateToken, commands | 적용하지 않은 편집 모델 검증 결과 |
@@ -70,20 +69,29 @@
 | save_project | stateToken, path | .akbunvideo 저장 |
 | export_video | stateToken, path, preset: hd, fhd 또는 4k, quality: high, medium 또는 low(생략 시 medium), range: {start, end} 프레임(생략 시 전체, end 제외) | 새 영상 출력 시작 |
 | render_status | 없음 | running과 result |
-| cancel_render | 없음 | 진행 중 출력 취소 요청 |
+| cancel_render | 없음 | 진행 중 출력 취소 요청. 대기열도 멈춤 |
+| queue_render | stateToken, path, preset, quality, range | 지금 편집의 사본을 출력 대기열에 추가. 이름이 있으면 -2를 붙이므로 응답의 job.path 확인 |
+| render_queue / start_render_queue / remove_render_job | 없음 / 없음 / id | 대기열 조회·실행·제거 |
+| view_frame | frame, maxWidth | 자막·도형·색 보정까지 합성한 타임라인 한 프레임 이미지 |
+| list_fonts | 없음 | 설치된 글꼴과 굵기별 fontFamily 값 |
+| export_timeline | path(.fcpxml) | 열린 타임라인을 다른 편집기용 새 파일로 저장. 자막은 옆에 .srt로 쓰고, 옮기지 못한 효과는 leftOut에 이름이 온다 |
+| measure_loudness | clipId | 소리 크기를 맞출 gain. setClipLoudness로 적용 |
+| import_srt / export_srt | (stateToken,) trackId, path | 자막 트랙에 SRT 가져오기 / 새 파일로 내보내기 |
 
 - 파일 경로는 절대 경로 사용
 - 사용자 파일의 위치·이름을 추측하지 않고 제공된 경로나 조회 결과 사용
 - 미디어의 ID와 실제 경로를 혼동하지 않음. 편집 명령은 가져온 자산 ID 사용
 - 새 항목 ID는 기존 프로젝트와 충돌하지 않는 값으로 생성
 - preview_edits는 영상 미리보기 이미지가 아니라 모델 검증
-- sample_asset은 최종 영상이 아니라 원본 표본 이미지
+- sample_asset은 최종 영상이 아니라 원본 표본 이미지. 편집 결과는 view_frame으로 확인
 
 ## MCP 편집 기능과 명령
 
 | 목표 | 명령·방법 |
 | --- | --- |
-| 트랙 추가 | addTrack |
+| 타임라인 추가·열기·이름 변경·복제·삭제 | createTimeline, switchTimeline, renameTimeline, saveTimeline, deleteTimeline |
+| 빈 구성 | setBin |
+| 트랙 추가·삭제 | addTrack, removeTrack |
 | 원본 구간·클립 배치 | insertSource, addClip |
 | 클립 이동·트림·분할·삭제 | moveClip, trimClip, splitAt, removeClip |
 | 여러 트랙의 구간을 제거하고 시간 당기기 | removeRanges |
@@ -96,8 +104,14 @@
 | 위치·크기·회전·불투명도 애니메이션 | setVisualKeyframe |
 | 자막 트랙 스타일·글자 길이 배경 | setSubtitleStyle (style.background) |
 | 트랙 음소거·숨김 | setTrackFlags |
-| 인접 클립 디졸브 | addTransition |
-| 구간 표시 | addMarker |
+| 맞닿은 클립의 디졸브, 클립 시작·끝의 페이드(한쪽 clip ID만) | addTransition, setTransitionDuration, removeTransition |
+| 구간 표시 | addMarker, setMarker, removeMarker |
+| 영상·음성 연결과 해제 | linkClips, unlinkClips |
+| 빈 구간까지 닫으며 삭제 | rippleDelete, rippleDeleteGap |
+| 키프레임 삭제 | removeClipVolumeKeyframe, removeVisualKeyframe |
+| 블렌드·겹침 순서 | setLayerBlendMode, setVisualZIndex |
+| LUT와 조정 레이어 | setClipLut, kind가 adjustment인 content |
+| 열린 타임라인의 크기·프레임레이트 | setSettings |
 
 - 세부 필드는 editing_guide와 반환된 프로젝트 구조 확인
 - 그래픽은 편집 가능한 텍스트·도형·키프레임으로 표현. 임의 코드를 실행하는 도구 아님
@@ -107,14 +121,11 @@
 
 ## MCP의 지원 한계
 
-- 음성 전사·무음 감지·군더더기 말 분석 시작 도구 없음. 앱의 Captions / Silence / Find fillers 또는 제공된 자막·구간 정보 필요
-- SRT 파일 입출력 도구 없음. 자막 항목 자체는 생성·수정 가능
+- 음성 전사·무음 감지 기능 없음. 앱 밖에서 구한 SRT는 import_srt로, 잘라낼 구간은 removeRanges로 적용
 - 재생·일시정지·재생 위치 이동 도구 없음. 영상 재생 확인은 Computer Use나 별도 재생 도구 필요
 - 앱 설정 변경·프로젝트 삭제·원본 파일 수정 도구 없음
-- 트랙 삭제, 클립 연결/해제, 키프레임 삭제, 전환·마커 수정/삭제 명령 미노출
-- 기존 프로젝트의 settings 변경 명령 미노출. new_project의 settings는 새 프로젝트 생성용
-- 전용 블렌드·시각 스타일 변경 명령, adjustment/LUT 내용은 AI 허용 목록에서 제외
-- 디자인 라이브러리 저장·삭제는 앱 Studio 이용. get_library는 조회용
+- YouTube 업로드 도구 없음. 앱의 Deliver 페이지 이용
+- get_library는 0.56까지 저장한 디자인 조회용. 새로 저장하는 기능 없음
 - 외부 미디어 검색·다운로드·생성, 임의 셸·JavaScript·ffmpeg 실행 도구 없음
 - 구체적인 값과 실제 지원 여부는 preview_edits 검증 결과 우선
 
@@ -122,6 +133,7 @@
 
 - 타임라인 시각과 길이는 정수 프레임. rate는 num/den인 유리수
 - 30fps의 2초는 60프레임. 30000/1001을 단순히 30으로 바꾸지 않음
+- createTimeline으로 만든 타임라인에는 트랙이 없다. insertSource의 videoTrackId와 audioTrackId를 둘 다 null로 보내면 맞는 첫 트랙에 놓고, 없는 트랙은 만든다
 - insertSource의 inPoint/outPoint는 원본 구간, start는 타임라인 배치 위치
 - setVisualKeyframe과 setClipVolumeKeyframe의 frame은 타임라인 프레임. 해당 항목·클립 구간 안이어야 함
 - sample_asset의 startMs/endMs와 자산 durationMs는 밀리초
@@ -176,7 +188,7 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 
 - 아래 절차는 MCP가 없거나 해당 기능이 MCP에 없을 때 적용
 - 현재 화면을 먼저 읽고 접근성 이름 또는 최신 스크린샷으로 조작
-- 창 내부 Project / Edit / Render / Playback / Settings 메뉴 사용
+- 창 내부 Project / Edit / View / Render / Playback / Settings 메뉴 사용
 - 운영체제 메뉴 막대의 File / Edit와 혼동하지 않음
 - 화면 잠금·권한 차단으로 관찰할 수 없으면 조작 결과를 추측하지 않고 막힌 단계 명시
 
@@ -196,13 +208,14 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 
 | 영역 | 용도 |
 | --- | --- |
-| 좌측 Assets | 가져온 영상·오디오·이미지 목록 |
+| 좌측 Media Pool | 왼쪽은 빈(Bins)과 타임라인(Timelines), 오른쪽은 고른 빈의 파일 |
+| 맨 아래 Edit / Deliver | 편집 화면과 출력 화면 전환 |
 | 가운데 Source Monitor | 선택한 원본과 사용할 구간(시작·끝 표시) 확인. 버튼은 글자 없이 아이콘이고, 마우스를 올리면 설명이 뜸 |
 | 우측 Program Monitor | 타임라인 합성 결과 확인 |
 | 하단 Timeline | 트랙, 클립, 자막, 그래픽, 재생 위치 편집 |
 | 우측 상단 Inspector | 선택한 클립·레이어 속성 |
 | 우측 상단 Shape / Marker | 도형 추가·마커 작업 |
-| 우측 상단 AI | Studio, Chat, Captions 등 AI 도구 |
+| 우측 상단 Captions | 타임라인 자막 전체를 목록으로 보고 문구·시각 수정 |
 
 - 패널 버튼을 다시 누르면 닫힘
 - 전체 화면으로 Program Monitor만 보이면 Esc로 편집 화면 복귀
@@ -215,10 +228,10 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 | 새 프로젝트 | Project → New Project, Cmd+N |
 | 프로젝트 열기 | Project → Open Project…, Cmd+O |
 | 저장 / 다른 이름 저장 | Project → Save / Save As…, Cmd+S / Shift+Cmd+S |
-| 미디어 가져오기 | Assets의 Import… 또는 Project → Import Media…, Cmd+I |
-| 영상 배치 | Assets에서 타임라인으로 드래그, 또는 Source Monitor의 삽입(Insert at the playhead…) / 뒤에 붙이기(Append after the last clip) 아이콘 |
+| 미디어 가져오기 | Media Pool의 Import 아이콘 또는 Project → Import Media…, Cmd+I |
+| 영상 배치 | Media Pool에서 타임라인으로 드래그, 또는 Source Monitor의 삽입(Insert at the playhead…) / 뒤에 붙이기(Append after the last clip) 아이콘 |
 
-- 가져오기 후 Assets에 파일명이 실제로 나타났는지 확인
+- 가져오기 후 Media Pool에 파일명이 실제로 나타났는지 확인
 - Source Monitor에서 원본을 선택하고 시작 표시(Set the source in point)·끝 표시(Set the source out point) 아이콘으로 사용할 구간 지정
 - 영상·음성 토글(Include the source video / audio)의 켜짐(파란 배경)을 확인한 뒤 삽입(Insert at the playhead…)·덮어쓰기(Overwrite at the playhead)·뒤에 붙이기(Append after the last clip) 아이콘 사용
 - 덮어쓰기는 기존 구간에 영향을 주므로 삽입과 혼동하지 않음
@@ -241,16 +254,13 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 
 ## 자막·그래픽·B-roll
 
-- 자막 가져오기: Timeline 위 Import SRT
-- 자막 트랙 추가: + Subtitle track
-- 자막 편집: AI → Captions의 Timeline captions, 또는 선택 항목의 Inspector(문구·시각·글꼴·음영)
-- 음성 자막 생성: Edit → AI 또는 AI → Captions에서 소스와 제공자 설정 확인 후 Generate captions
-- 전사에 필요한 인증 정보가 없으면 추측 입력하지 않고 사용자에게 요청
-- 제목 추가: + Text, 재생 위치에 추가된 항목을 선택해 Inspector에서 수정
+- 자막 가져오기: 타임라인 도구의 Tracks and subtitles 아이콘 → Import Subtitles…
+- 자막 트랙 추가: 같은 메뉴의 Add Subtitle Track
+- 자막 편집: 우측 상단 Captions의 목록, 또는 선택 항목의 Inspector(문구·시각·글꼴·음영)
+- 제목 추가: 타임라인 도구의 T 아이콘, 재생 위치에 추가된 항목을 선택해 Inspector에서 수정
 - 도형 추가: 상단 Shape, 추가 후 Inspector에서 위치·크기·색 확인
-- B-roll/PIP: Assets에서 영상 선택 → Source Monitor 구간 지정 → PIP 아이콘(Place the selected video over the timeline at the playhead)
+- B-roll/PIP: Media Pool에서 영상 선택 → Source Monitor 구간 지정 → PIP 아이콘(Place the selected video over the timeline at the playhead)
 - Program Monitor에서 제목 위치·자막 겹침·B-roll 노출 시간을 확인
-- AI → Studio의 Prepare / Story / Layers / Finish는 내부 Astra 편집 도구. 외부 AI가 화면을 조작할 때 반드시 사용할 필요는 없음
 
 ## 재생과 단축키
 
@@ -261,7 +271,8 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 | Shift+← / Shift+→ | 1초 이동 |
 | Home | 시작으로 이동 |
 | Cmd+B | 재생 위치에서 분할 |
-| Cmd+T | 가장 가까운 컷에 기본 디졸브 |
+| Cmd+T | 가장 가까운 클립 가장자리에 디졸브 또는 페이드 |
+| N | 자석(스냅) 켜고 끄기 |
 | Option+S | 플레이헤드에 자막 추가(자막 트랙이 없으면 생성) |
 | Shift+↑ / Shift+↓ | 이전·다음 마커 |
 | Shift+휠 / Option+휠 | 트랙 높이 / 가로 스크롤 |
@@ -274,16 +285,16 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 ## 영상 출력
 
 1. Project → Save로 편집용 프로젝트 저장
-2. Render → Render…(Cmd+E)에서 Resolution(HD·FHD·4K)과 Quality(High·Medium·Low) 선택
-3. Choose File and Render로 새 MP4 파일 경로 지정
-4. Rendering 진행 창에서 완료·실패 메시지 확인
+2. 맨 아래 Deliver(Cmd+E)에서 이름, 폴더, 범위, Resolution(480p·720p·1080p·4K)과 Quality(High·Medium·Low) 선택
+3. Add to Render Queue로 추가. 타임라인을 바꿔 가며 여러 개를 넣을 수 있음
+4. 오른쪽 Render Queue의 Render를 누르고 작업마다 Finished·Failed 확인
 5. 출력 파일을 재생해 첫 장면·편집점·마지막 장면과 음성 확인
 
 - HD/FHD/4K는 긴 변 길이. 세로 영상 비율은 유지
 - Quality는 CPU 인코딩의 CRF(17·20·24)와 하드웨어 인코딩의 bitrate를 함께 조정
 - 실패하면 Settings → Preview & Tools에서 ffmpeg 경로 확인
-- 취소는 Rendering 창의 Cancel 또는 Render → Cancel Render
-- 렌더가 끝난 창의 Upload to YouTube… 또는 Render → Upload to YouTube…로 업로드. 채널 연결과 항목 설명: [docs/04-youtube-upload.md](./docs/04-youtube-upload.md). 업로드는 화면에서만 가능하고 MCP·CLI 도구는 없음
+- 취소는 Render Queue의 Cancel
+- 렌더가 끝난 작업의 Upload to YouTube… 로 업로드. 다른 영상 파일은 Deliver의 Upload a video to YouTube…로 고름. 채널 연결과 항목 설명: [docs/04-youtube-upload.md](./docs/04-youtube-upload.md). 업로드는 화면에서만 가능하고 MCP·CLI 도구는 없음
 - 출력 버튼을 눌렀다는 사실만으로 성공 보고 금지
 
 ## 롤백

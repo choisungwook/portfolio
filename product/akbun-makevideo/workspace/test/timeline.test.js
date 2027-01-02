@@ -37,14 +37,6 @@ function projectOf(assets, tracks, rate) {
   };
 }
 
-test('the placeholder project is empty and on the defaults', () => {
-  const project = L.blankProject();
-  assert.deepStrictEqual(project.settings, { width: 1920, height: 1080, rate: T.fps(30) });
-  assert.deepStrictEqual(project.tracks, []);
-  assert.deepStrictEqual(project.assets, []);
-  assert.deepStrictEqual(project.transitions, []);
-});
-
 test('the realtime source count includes active PIP video layers', () => {
   const videoTrack = track('t1', 'video', 'V1', [clip('c1', 'v', 0, 0, 300)]);
   videoTrack.visualItems = [{
@@ -265,36 +257,13 @@ test('the playhead is a snap target when the caller passes it in', () => {
   assert.strictEqual(L.snapTime(project, 448, 5, { extra: [] }), 448);
 });
 
-test('finding by id reaches into every track', () => {
-  const project = projectOf(
-    [VIDEO, SOUND],
-    [
-      track('t1', 'video', 'V1', [clip('c1', 'v', 0, 0, 300)]),
-      track('t2', 'audio', 'A1', [clip('c2', 'm', 0, 0, 900)]),
-    ]
-  );
-  assert.strictEqual(L.findClip(project, 'c2').track.id, 't2');
-  assert.strictEqual(L.findClip(project, 'gone'), null);
-  assert.strictEqual(L.findTrack(project, 't1').name, 'V1');
-  assert.strictEqual(L.findAsset(project, 'm').kind, 'audio');
-  assert.deepStrictEqual(L.tracksOf(project, 'video').map((each) => each.id), ['t1']);
-});
-
-test('finding a marker reads the project marker list', () => {
-  const project = projectOf([], []);
-  project.markers = [{ id: 'm1', frame: 90, name: 'cut', color: '#e6a700' }];
-  assert.strictEqual(L.findMarker(project, 'm1').frame, 90);
-  assert.strictEqual(L.findMarker(project, 'gone'), null);
-});
-
-test('linked clips and a relink candidate are found across track kinds', () => {
+test('a relink candidate is the same source at the same time on the other track kind', () => {
   const video = clip('c1', 'v', 0, 0, 300, 'g1');
   const audio = clip('c2', 'v', 0, 0, 300, 'g1');
   const project = projectOf(
     [VIDEO],
     [track('t1', 'video', 'V1', [video]), track('t2', 'audio', 'A1', [audio])]
   );
-  assert.deepStrictEqual(L.linkedClips(project, 'c1').map((entry) => entry.clip.id), ['c1', 'c2']);
   assert.strictEqual(L.relinkCandidate(project, 'c1'), null, 'already linked');
   video.linkGroup = null;
   audio.linkGroup = null;
@@ -309,10 +278,7 @@ test('a project on a broadcast rate counts its own frames', () => {
     [track('t1', 'video', 'V1', [clip('c1', 'v', 0, 0, 300)])],
     T.ntsc(30)
   );
-  // Ten seconds of source is 300 frames of 29.97 too — those frames are just
-  // each a thousandth longer.
   assert.strictEqual(L.projectDurationFrames(project), 300);
-  assert.strictEqual(T.framesToMillis(300, L.rateOf(project)), 10010);
 });
 
 test('a project with no rate in it is read as 30 rather than as nothing', () => {
@@ -320,16 +286,10 @@ test('a project with no rate in it is read as 30 rather than as nothing', () => 
   assert.deepStrictEqual(L.rateOf({}), T.fps(30));
 });
 
-test('the clock reads in frames, which is what a two frame trim is visible in', () => {
-  assert.strictEqual(L.formatTimecode(0, T.fps(30)), '0:00:00:00');
-  assert.strictEqual(L.formatTimecode(109837, T.fps(30)), '1:01:01:07');
-  assert.strictEqual(L.formatTimecode(-5, T.fps(30)), '0:00:00:00');
-});
-
 test('a ruler label drops the hour and the frames when they are zero', () => {
-  assert.strictEqual(L.formatRulerLabel(150, T.fps(30)), '00:05');
-  assert.strictEqual(L.formatRulerLabel(153, T.fps(30)), '00:05:03');
-  assert.strictEqual(L.formatRulerLabel(108000, T.fps(30)), '1:00:00');
+  assert.strictEqual(L.formatRulerLabel(150, T.fps(30)), '00:00:05');
+  assert.strictEqual(L.formatRulerLabel(153, T.fps(30)), '00:00:05:03');
+  assert.strictEqual(L.formatRulerLabel(108000, T.fps(30)), '01:00:00');
 });
 
 test('ruler ticks stay far enough apart to read at any zoom', () => {
@@ -337,7 +297,7 @@ test('ruler ticks stay far enough apart to read at any zoom', () => {
   for (const pxPerSecond of [2, 10, 60, 200, 800]) {
     const step = L.tickStepFrames(pxPerSecond, rate);
     assert.ok(
-      L.framesToPx(step, rate, pxPerSecond) >= 70 || step === 600 * 30,
+      L.framesToPx(step, rate, pxPerSecond) >= 80 || step === 600 * 30,
       `${pxPerSecond}px/s gave ${step} frames`
     );
   }
@@ -430,7 +390,7 @@ test('a visual item is found with the track it rides on', () => {
   assert.strictEqual(L.findVisualItem(project, 'missing'), null);
 });
 
-test('add transition picks the free cut nearest the playhead at the default length', () => {
+test('add transition picks the free clip edge nearest the playhead at the default length', () => {
   const clip = (id, start, length) => ({ id, assetId: 'a', start, in: 0, out: length, speed: 1 });
   const project = {
     settings: { width: 1920, height: 1080, rate: { num: 30, den: 1 } },
@@ -444,7 +404,24 @@ test('add transition picks the free cut nearest the playhead at the default leng
   // The cut at 120 is nearer, and a 10-frame clip caps the length.
   assert.deepStrictEqual(L.defaultTransitionAt(project, 110, 1, null), { op: 'addTransition', fromClipId: 'b', toClipId: 'c', duration: 10 });
   project.transitions.push({ fromClipId: 'a', toClipId: 'b' }, { fromClipId: 'b', toClipId: 'c' });
-  assert.strictEqual(L.defaultTransitionAt(project, 70, 0.5, null), null, 'c and d do not touch, and the others are taken');
+  // Both cuts are taken, and what is left are edges with nothing beside them.
+  assert.deepStrictEqual(L.defaultTransitionAt(project, 110, 0.5, null), { op: 'addTransition', fromClipId: 'c', toClipId: '', duration: 10 });
+  assert.deepStrictEqual(L.defaultTransitionAt(project, 5, 0.5, null), { op: 'addTransition', fromClipId: '', toClipId: 'a', duration: 15 });
+  assert.strictEqual(L.edgeTransition(project, 'b', 'start', 0.5), null);
+});
+
+test('a fade covers the edge of its one clip and needs no second picture', () => {
+  const lane = track('t1', 'video', 'V1', [clip('c1', 'v', 30, 0, 60)]);
+  const project = projectOf([VIDEO], [lane]);
+  const fadeIn = { id: 'x1', trackId: 't1', fromClipId: '', toClipId: 'c1', duration: 15 };
+  const fadeOut = { id: 'x2', trackId: 't1', fromClipId: 'c1', toClipId: '', duration: 10 };
+  project.transitions = [fadeIn, fadeOut];
+  assert.deepStrictEqual(L.transitionSpan(project, fadeIn), { start: 30, end: 45, edge: 30 });
+  assert.deepStrictEqual(L.transitionSpan(project, fadeOut), { start: 80, end: 90, edge: 90 });
+  assert.strictEqual(L.transitionForClip(project, 'c1', 35), fadeIn);
+  assert.strictEqual(L.transitionForClip(project, 'c1', 85), fadeOut);
+  assert.strictEqual(L.transitionMaxDuration(project, fadeIn), 60);
+  assert.strictEqual(L.videoSourceCountAt(project, 35), 1);
 });
 
 test('a new subtitle stops at the next one and is refused inside one', () => {
@@ -521,4 +498,22 @@ test('a waveform key changes with the trim, the width and the colour, and with n
   assert.notEqual(L.waveformKey(clip, 'a1', waveform, 601, '#205f42'), key);
   assert.notEqual(L.waveformKey(clip, 'a1', waveform, 600, '#ffffff'), key);
   assert.notEqual(L.waveformKey(clip, 'a2', waveform, 600, '#205f42'), key);
+});
+
+test('a layer that lies over something is drawn a row above it', () => {
+  const clip = { id: 'c', start: 0, in: 0, out: 60, speed: 1 };
+  const layer = (id, start, zIndex = 0) => ({ id, start, duration: 30, zIndex });
+  const rows = (track) => Object.fromEntries(L.layerRows({ kind: 'video', clips: [clip], ...track }));
+  assert.deepStrictEqual(rows({ visualItems: [layer('a', 10), layer('b', 20), layer('c', 60)] }), { a: 1, b: 2, c: 0 });
+  assert.deepStrictEqual(rows({ clips: [], visualItems: [layer('a', 0, 5), layer('b', 0, 1)] }), { b: 0, a: 1 });
+  assert.strictEqual(L.rangeIsFree({ clips: [clip], visualItems: [] }, 60, 90), true);
+  assert.strictEqual(L.rangeIsFree({ clips: [clip], visualItems: [] }, 59, 90), false);
+});
+
+test('a quiet waveform is drawn tall enough to see and a loud one taller', () => {
+  assert.strictEqual(L.waveformHeight(0), 0);
+  assert.strictEqual(L.waveformHeight(0.25), 0.5);
+  assert.strictEqual(L.waveformHeight(-0.25), -0.5);
+  assert.ok(L.waveformHeight(0.5) > L.waveformHeight(0.25));
+  assert.strictEqual(L.waveformHeight(1.2), 1);
 });

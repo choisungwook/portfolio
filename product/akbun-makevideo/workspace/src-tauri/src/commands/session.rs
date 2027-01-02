@@ -201,6 +201,7 @@ pub(crate) fn playback_guides_changed(before: &Settings, after: &Settings) -> bo
         || before.show_title_safe_area != after.show_title_safe_area
         || before.show_rule_of_thirds != after.show_rule_of_thirds
         || before.show_center_lines != after.show_center_lines
+        || before.show_subtitle_area != after.show_subtitle_area
 }
 
 pub(crate) fn playback_guides(settings: &Settings) -> Guides {
@@ -209,6 +210,7 @@ pub(crate) fn playback_guides(settings: &Settings) -> Guides {
         title_safe_area: settings.show_title_safe_area,
         rule_of_thirds: settings.show_rule_of_thirds,
         center_lines: settings.show_center_lines,
+        subtitle_area: settings.show_subtitle_area,
     }
 }
 

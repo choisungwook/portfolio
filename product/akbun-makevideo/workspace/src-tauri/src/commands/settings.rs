@@ -7,6 +7,9 @@ use super::*;
 pub struct Settings {
     /// "system", "light" or "dark".
     pub theme: String,
+    /// False in a file from before dark became the default, where "system" was
+    /// what nobody had picked.
+    pub theme_chosen: bool,
     /// "full", "half" or "quarter". Quarter by default: it leaves decoding
     /// headroom when proxy generation and a multi-track preview overlap.
     pub preview_quality: String,
@@ -20,6 +23,7 @@ pub struct Settings {
     pub show_title_safe_area: bool,
     pub show_rule_of_thirds: bool,
     pub show_center_lines: bool,
+    pub show_subtitle_area: bool,
     /// The resolution a new project starts with.
     pub default_width: u32,
     pub default_height: u32,
@@ -76,29 +80,25 @@ pub struct Settings {
     /// User changes to the page's built-in keyboard shortcuts. Missing actions
     /// keep their code-defined defaults, so new actions reach existing users.
     pub shortcut_overrides: HashMap<String, Vec<String>>,
-    /// Codex App Server model and effort for the subscription-backed AI panel.
-    pub ai_model: String,
-    pub ai_effort: String,
-    /// Speech recognition is a separate media API from the ChatGPT
-    /// subscription. Credentials stay in memory and are never written here.
-    pub transcription_provider: String,
-    pub transcription_endpoint: String,
-    pub transcription_model: String,
-    pub transcription_language: String,
-    pub silence_threshold_db: f32,
-    pub silence_min_duration_ms: u64,
-    pub silence_padding_ms: u64,
-    /// OpenAI-compatible chat server that picks filler words, local by
-    /// default: Ollama on 11434, LM Studio on 1234.
-    pub cleanup_endpoint: String,
-    pub cleanup_model: String,
     pub default_transition_seconds: f32,
+}
+
+impl Settings {
+    /// Settings as read from disk, with the old default theme replaced once.
+    pub fn migrated(mut self) -> Self {
+        if !self.theme_chosen && self.theme == "system" {
+            self.theme = "dark".into();
+        }
+        self.theme_chosen = true;
+        self
+    }
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            theme: "system".into(),
+            theme: "dark".into(),
+            theme_chosen: false,
             preview_quality: "quarter".into(),
             preview_mute_while_scrubbing: true,
             snap: true,
@@ -106,6 +106,7 @@ impl Default for Settings {
             show_title_safe_area: false,
             show_rule_of_thirds: false,
             show_center_lines: false,
+            show_subtitle_area: false,
             default_width: 1920,
             default_height: 1080,
             default_rate: Rate::fps(30),
@@ -122,17 +123,6 @@ impl Default for Settings {
             log_rotation_size: 5,
             log_rotation_unit: "mb".into(),
             shortcut_overrides: HashMap::new(),
-            ai_model: "gpt-5.6-luna".into(),
-            ai_effort: "medium".into(),
-            transcription_provider: "openai".into(),
-            transcription_endpoint: "https://api.openai.com/v1".into(),
-            transcription_model: "whisper-1".into(),
-            transcription_language: "ko".into(),
-            silence_threshold_db: -35.0,
-            silence_min_duration_ms: 450,
-            silence_padding_ms: 120,
-            cleanup_endpoint: "http://127.0.0.1:11434/v1".into(),
-            cleanup_model: "gemma3:4b".into(),
             default_transition_seconds: 0.5,
         }
     }

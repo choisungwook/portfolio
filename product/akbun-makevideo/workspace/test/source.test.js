@@ -122,3 +122,16 @@ test('video-only, audio-only and append are explicit commands', () => {
     }
   );
 });
+
+test('placing a source on an empty timeline makes only the tracks it needs', () => {
+  const empty = { ...project, tracks: [] };
+  const selection = { inPoint: 0, outPoint: 60 };
+  const kinds = (options) => S.placeCommands('insert', empty, video, selection, options)
+    .map((command) => command.trackKind || command.op);
+  assert.deepStrictEqual(kinds({ video: true, audio: true }), ['video', 'audio', 'insertSource']);
+  assert.deepStrictEqual(kinds({ video: false, audio: true }), ['audio', 'insertSource']);
+  const [track, command] = S.placeCommands('insert', empty, video, selection, { video: true });
+  assert.strictEqual(command.videoTrackId, track.id);
+  assert.strictEqual(S.placeCommands('insert', project, video, selection, { video: true, audio: true }).length, 1);
+  assert.strictEqual(S.placeCommands('insert', empty, video, selection, {}), null);
+});

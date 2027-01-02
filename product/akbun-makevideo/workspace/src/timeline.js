@@ -24,8 +24,9 @@
 const T =
   typeof module !== 'undefined' && module.exports ? require('./time.js') : globalThis.timeLib;
 
-const MAX_TRACKS_PER_KIND = 4;
-// Audio decodes no picture, so it gets more room. Same number as MAX_AUDIO_TRACKS in the edit crate.
+const MAX_SUBTITLE_TRACKS = 4;
+const MAX_VIDEO_TRACKS = 8;
+// The edit crate enforces these three; the copies only grey out a menu entry.
 const MAX_AUDIO_TRACKS = 8;
 const MAX_REALTIME_VIDEO_SOURCES = 4;
 // Below this a clip is a sliver nobody can grab again. The same number lives in
@@ -38,6 +39,39 @@ const DEFAULT_VISUAL_ITEM_SECONDS = 4;
 /** The default length of a new text or shape layer, in frames of `rate`. */
 function defaultVisualItemFrames(rate) {
   return Math.max(1, Math.round(DEFAULT_VISUAL_ITEM_SECONDS * T.rateToNumber(rate)));
+}
+
+/** How long a clip of this asset starts out, which the edit crate decides. */
+function initialClipFrames(asset, rate) {
+  if (asset.kind === 'image' || !(asset.durationMs > 0)) return Math.max(1, Math.round(5 * T.rateToNumber(rate)));
+  return Math.max(1, T.framesFromMillis(asset.durationMs, rate));
+}
+
+const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && bStart < aEnd;
+
+/** Whether a track has neither a clip nor a layer anywhere in these frames. */
+function rangeIsFree(track, start, end, exceptId = null) {
+  return track.clips.every((clip) => !overlaps(start, end, clip.start, clipEnd(clip))) &&
+    (track.visualItems || []).every((item) => item.id === exceptId || !overlaps(start, end, item.start, item.start + item.duration));
+}
+
+/** The row each layer of a video track is drawn in, by item id. Row 0 is the
+ *  clips' own. A layer that lies over something sits one row above it, so what
+ *  is on top in the picture is on top in the timeline too. */
+function layerRows(track) {
+  const rows = new Map();
+  if (track.kind !== 'video') return rows;
+  const placed = [];
+  for (const item of [...(track.visualItems || [])].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0))) {
+    const end = item.start + item.duration;
+    let row = track.clips.some((clip) => overlaps(item.start, end, clip.start, clipEnd(clip))) ? 1 : 0;
+    for (const below of placed) {
+      if (overlaps(item.start, end, below.start, below.end)) row = Math.max(row, below.row + 1);
+    }
+    placed.push({ start: item.start, end, row });
+    rows.set(item.id, row);
+  }
+  return rows;
 }
 
 /** The visual item with this id, with its track, or null. */
@@ -55,9 +89,10 @@ function videoSourceCountAt(project, frame) {
     if (track.kind !== 'video' || track.hidden) continue;
     count += track.clips.filter((clip) => clip.start <= frame && frame < clipEnd(clip)).length;
     count += (project.transitions || []).filter((transition) => {
-      if (transition.trackId !== track.id) return false;
-      const incoming = track.clips.find((clip) => clip.id === transition.toClipId);
-      return incoming && incoming.start - transition.duration <= frame && frame < incoming.start;
+      // A fade has one clip, so only a dissolve decodes a second picture.
+      if (transition.trackId !== track.id || !transition.fromClipId || !transition.toClipId) return false;
+      const span = transitionSpan(project, transition);
+      return span && span.start <= frame && frame < span.end;
     }).length;
     count += (track.visualItems || []).filter((item) =>
       item.content && item.content.kind === 'videoOverlay' &&
@@ -67,30 +102,49 @@ function videoSourceCountAt(project, frame) {
   return count;
 }
 
+/** The frames a transition covers, and the edit point it belongs to. Between
+ *  two clips it ends at the cut. With only an incoming clip it fades in from that
+ *  clip's start, with only an outgoing one it fades out to that clip's end. */
+function transitionSpan(project, transition) {
+  const to = findClip(project, transition.toClipId);
+  const from = findClip(project, transition.fromClipId);
+  if (!transition.fromClipId) {
+    return to && { start: to.clip.start, end: to.clip.start + transition.duration, edge: to.clip.start };
+  }
+  const end = to ? to.clip.start : from && clipEnd(from.clip);
+  return end === null ? null : { start: end - transition.duration, end, edge: end };
+}
+
+/** A length the way it is typed and read, in seconds to the hundredth. */
+function transitionSeconds(frames, frameRate) {
+  return Math.round((frames / T.rateToNumber(frameRate)) * 100) / 100;
+}
+
 function transitionForClip(project, clipId, frame) {
   const candidates = (project.transitions || []).filter((transition) =>
     transition.fromClipId === clipId || transition.toClipId === clipId);
-  if (!candidates.length) return null;
-  if (!Number.isFinite(frame)) {
-    return candidates.find((transition) => transition.fromClipId === clipId) || candidates[0];
-  }
+  const outgoing = candidates.find((transition) => transition.fromClipId === clipId);
+  if (candidates.length < 2 || !Number.isFinite(frame)) return outgoing || candidates[0] || null;
+  const distance = (transition) => Math.abs(transitionSpan(project, transition).edge - frame);
   return candidates.reduce((best, transition) => {
-    const incoming = findClip(project, transition.toClipId);
-    const bestIncoming = findClip(project, best.toClipId);
-    if (!incoming) return best;
-    if (!bestIncoming) return transition;
-    const distance = Math.abs(incoming.clip.start - frame);
-    const bestDistance = Math.abs(bestIncoming.clip.start - frame);
-    if (distance !== bestDistance) return distance < bestDistance ? transition : best;
-    return transition.fromClipId === clipId ? transition : best;
+    const nearer = distance(transition) - distance(best);
+    return nearer < 0 || (nearer === 0 && transition === outgoing) ? transition : best;
   });
+}
+
+/** Whether `to`, getting more solid on top of `from`, is the whole dissolve. */
+function coversInDissolve(project, to, from) {
+  const shape = (clip) => {
+    const asset = findAsset(project, clip.assetId) || {};
+    return `${asset.width}x${asset.height}`;
+  };
+  return (to.opacity ?? 1) >= 1 && (to.blendMode || 'normal') === 'normal' && shape(to) === shape(from);
 }
 
 function transitionMaxDuration(project, transition) {
   if (!transition) return 0;
-  const from = findClip(project, transition.fromClipId);
-  const to = findClip(project, transition.toClipId);
-  return from && to ? Math.min(clipDuration(from.clip), clipDuration(to.clip)) : 0;
+  const clips = [transition.fromClipId, transition.toClipId].filter(Boolean).map((id) => findClip(project, id));
+  return clips.length && clips.every(Boolean) ? Math.min(...clips.map((found) => clipDuration(found.clip))) : 0;
 }
 
 /** Rounded up, so the constant above is a floor rather than an average: at
@@ -118,27 +172,36 @@ function tracksOf(project, kind) {
   return project.tracks.filter((track) => track.kind === kind);
 }
 
+/** The command for a transition at one edge of a clip: a dissolve where the next
+ *  clip touches it, a fade where nothing does, null where there is one already. */
+function edgeTransition(project, clipId, edge, seconds) {
+  const found = findClip(project, clipId);
+  if (!found || found.track.kind !== 'video') return null;
+  const { clip, track } = found;
+  const neighbour = track.clips.find((other) => (edge === 'start' ? clipEnd(other) === clip.start : other.start === clipEnd(clip)));
+  const [from, to] = edge === 'start' ? [neighbour, clip] : [clip, neighbour];
+  if ((project.transitions || []).some((entry) => (from && entry.fromClipId === from.id) || (to && entry.toClipId === to.id))) return null;
+  const length = Math.round((Number(seconds) || 0.5) * T.rateToNumber(rateOf(project)));
+  return {
+    op: 'addTransition',
+    fromClipId: from ? from.id : '',
+    toClipId: to ? to.id : '',
+    duration: Math.max(1, Math.min(length, ...[from, to].filter(Boolean).map(clipDuration))),
+  };
+}
+
+/** The transition for the free clip edge nearest the frame. */
 function defaultTransitionAt(project, frame, seconds, preferTrackId) {
-  const length = Math.max(1, Math.round((Number(seconds) || 0.5) * T.rateToNumber(rateOf(project))));
-  const taken = new Set((project.transitions || []).flatMap((t) => [`from:${t.fromClipId}`, `to:${t.toClipId}`]));
   let best = null;
   for (const track of tracksOf(project, 'video')) {
-    const clips = [...track.clips].sort((a, b) => a.start - b.start);
-    for (let index = 0; index + 1 < clips.length; index += 1) {
-      const from = clips[index];
-      const to = clips[index + 1];
-      if (clipEnd(from) !== to.start || taken.has(`from:${from.id}`) || taken.has(`to:${to.id}`)) continue;
-      const distance = Math.abs(to.start - frame) + (track.id === preferTrackId ? 0 : 0.5);
-      if (best && best.distance <= distance) continue;
-      best = {
-        distance,
-        command: {
-          op: 'addTransition',
-          fromClipId: from.id,
-          toClipId: to.id,
-          duration: Math.max(1, Math.min(length, clipDuration(from), clipDuration(to))),
-        },
-      };
+    if (track.locked) continue;
+    for (const clip of track.clips) {
+      for (const edge of ['start', 'end']) {
+        const distance = Math.abs((edge === 'start' ? clip.start : clipEnd(clip)) - frame) + (track.id === preferTrackId ? 0 : 0.5);
+        if (best && best.distance <= distance) continue;
+        const command = edgeTransition(project, clip.id, edge, seconds);
+        if (command) best = { distance, command };
+      }
     }
   }
   return best && best.command;
@@ -162,18 +225,6 @@ function findAsset(project, assetId) {
 
 function findMarker(project, markerId) {
   return (project.markers || []).find((marker) => marker.id === markerId) || null;
-}
-
-function linkedClips(project, clipId) {
-  const found = findClip(project, clipId);
-  if (!found || !found.clip.linkGroup) return found ? [found] : [];
-  const linked = [];
-  for (const track of project.tracks) {
-    for (const clip of track.clips) {
-      if (clip.linkGroup === found.clip.linkGroup) linked.push({ track, clip });
-    }
-  }
-  return linked;
 }
 
 function relinkCandidate(project, clipId) {
@@ -503,12 +554,10 @@ function formatTimecode(frames, rate) {
   return T.formatTimecode(frames, rate);
 }
 
-/** The same clock with the leading hour and the trailing frames dropped when
- *  they are zero, because a ruler tick has no room for either. */
+/** The same clock without the frames when they are zero. The hour stays, so the
+ *  ruler starts at 00:00:00 and reads like the timecode above it. */
 function formatRulerLabel(frames, rate) {
-  const [hours, minutes, seconds, frameField] = formatTimecode(frames, rate).split(':');
-  const head = hours === '0' ? `${minutes}:${seconds}` : `${hours}:${minutes}:${seconds}`;
-  return frameField === '00' ? head : `${head}:${frameField}`;
+  return formatTimecode(frames, rate).replace(/:00$/, '');
 }
 
 /** Ruler tick spacing that stays readable at every zoom, so the labels never
@@ -516,7 +565,7 @@ function formatRulerLabel(frames, rate) {
  *  and converted, because the useful steps are wall clock ones. */
 function tickStepFrames(pxPerSecond, rate) {
   const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
-  const chosen = steps.find((seconds) => seconds * pxPerSecond >= 70) || steps[steps.length - 1];
+  const chosen = steps.find((seconds) => seconds * pxPerSecond >= 80) || steps[steps.length - 1];
   return Math.max(1, Math.round(chosen * T.rateToNumber(rate)));
 }
 
@@ -537,6 +586,13 @@ function visibleTickRange({ scrollLeft, viewportWidth, totalFrames, stepFrames, 
   const first = Math.max(0, (Math.floor(fromFrame / step) - 1) * step);
   const last = Math.min(lastTick, Math.ceil(toFrame / step) * step);
   return { first, last };
+}
+
+/** How far from the middle a sample is drawn. Speech peaks near a quarter of
+ *  full scale, which on a linear scale is a thin line; the square root opens
+ *  the quiet part up and still draws a louder sound taller. */
+function waveformHeight(sample) {
+  return Math.sign(sample) * Math.sqrt(Math.min(1, Math.abs(sample)));
 }
 
 /** Everything a clip's waveform picture depends on. Two clips with the same
@@ -568,7 +624,10 @@ function blankProject() {
 }
 
 const exported = {
-  MAX_TRACKS_PER_KIND,
+  MAX_SUBTITLE_TRACKS,
+  MAX_VIDEO_TRACKS,
+  layerRows,
+  rangeIsFree,
   MAX_AUDIO_TRACKS,
   defaultTransitionAt,
   subtitleSlot,
@@ -580,9 +639,14 @@ const exported = {
   MIN_CLIP_SECONDS,
   DEFAULT_VISUAL_ITEM_SECONDS,
   defaultVisualItemFrames,
+  initialClipFrames,
   findVisualItem,
   videoSourceCountAt,
+  coversInDissolve,
+  edgeTransition,
   transitionForClip,
+  transitionSeconds,
+  transitionSpan,
   transitionMaxDuration,
   minClipFrames,
   blankProject,
@@ -591,7 +655,6 @@ const exported = {
   findClip,
   findAsset,
   findMarker,
-  linkedClips,
   relinkCandidate,
   canAccept,
   clipDuration,
@@ -607,6 +670,7 @@ const exported = {
   clipVolumeAt,
   gapAt,
   rateOf,
+  secondsToFrames: T.secondsToFrames,
   snapTargets,
   snapTime,
   snapClipStart,
@@ -619,6 +683,7 @@ const exported = {
   formatRulerLabel,
   tickStepFrames,
   visibleTickRange,
+  waveformHeight,
   waveformKey,
 };
 

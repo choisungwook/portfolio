@@ -166,9 +166,6 @@ impl Route {
     }
 }
 
-/// Starts a render and returns as soon as it is under way. Progress arrives as
-/// `render:progress` events and the outcome as one `render:done`.
-///
 /// The rasterized text and shape stills for one render. The directory lives
 /// exactly as long as this value: dropping it — after the last route, or on
 /// the error path before any — removes the files.
@@ -226,34 +223,6 @@ pub(crate) fn write_visual_stills(
     Ok(Some(stills))
 }
 
-/// Everything that can fail on a bad project is built here, synchronously, so
-/// the dialog never opens on a render that was never going to start. Each route
-/// is then tried in turn: anything that fails without being cancelled falls
-/// back to the plain ffmpeg filter graph on the CPU, which is the combination
-/// with the fewest moving parts.
-#[tauri::command]
-pub fn start_render(
-    app: AppHandle,
-    state: State<AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
-    path: String,
-    preset: String,
-    quality: Option<String>,
-    revision: u64,
-    range: Option<FrameRange>,
-) -> Result<(), String> {
-    let preset = parse_preset(&preset, quality.as_deref())?;
-    let snapshot = {
-        let document = state.document.lock().unwrap();
-        if revision != document.revision() {
-            return Err("Timeline changed. Review the current edit before rendering.".into());
-        }
-        (document.project().clone(), document.revision())
-    };
-    let output = reserve_output(&app, path)?;
-    render_snapshot(app, state, ai_runtime, output, preset, snapshot, range)
-}
-
 /// The render request as the page and the MCP bridge send it: a resolution
 /// name and an optional quality, Medium when left out.
 pub(crate) fn parse_preset(preset: &str, quality: Option<&str>) -> Result<ffmpeg::Preset, String> {
@@ -269,18 +238,27 @@ pub(crate) fn reserve_output(
     makevideo_render::job::OutputReservation::acquire(&dir.join("render-locks"), path)
 }
 
+/// Starts a render and returns as soon as it is under way. Progress arrives as
+/// `render:progress` events and the outcome as one `render:done`.
+///
+/// Everything that can fail on a bad project is built here, synchronously, so
+/// a render that was never going to start says so at once. Each route
+/// is then tried in turn: anything that fails without being cancelled falls
+/// back to the plain ffmpeg filter graph on the CPU, which is the combination
+/// with the fewest moving parts.
 pub(crate) fn render_snapshot(
     app: AppHandle,
     state: State<AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
     output: makevideo_render::job::OutputReservation,
     preset: ffmpeg::Preset,
     snapshot: (Project, u64),
     range: Option<FrameRange>,
 ) -> Result<(), String> {
-    crate::ai_edit::ensure_editable(&ai_runtime)?;
     let path = output.path().to_owned();
     let job = state.render_slot.begin(&path)?;
+    // Cleared here and not once everything is built, so a cancel pressed while
+    // the render is still being prepared counts.
+    state.cancelled.store(false, Ordering::SeqCst);
     let (project, started_at) = snapshot;
     if makevideo_render::job::overwrites_source(&project, &path) {
         return Err("That file is media this project uses. Choose another name.".into());
@@ -376,7 +354,6 @@ pub(crate) fn render_snapshot(
         return Err(error);
     }
 
-    state.cancelled.store(false, Ordering::SeqCst);
     *app.state::<crate::mcp::Runtime>().render.lock().unwrap() = serde_json::Value::Null;
     let shared = Arc::clone(&state.render);
     let cancelled = Arc::clone(&state.cancelled);
@@ -385,14 +362,16 @@ pub(crate) fn render_snapshot(
     std::thread::spawn(move || {
         // Holds the overlay stills on disk until the last route has run; the
         // fallback route reads them minutes after the render started.
-        let _job = job;
-        let _output = output;
         let _visual_dir = visual_dir;
         let mut fell_back = false;
         let mut used = String::new();
         let mut outcome = Attempt::Failed("no route was tried".into());
 
         for (index, route) in routes.iter().enumerate() {
+            if cancelled.load(Ordering::SeqCst) {
+                outcome = Attempt::Cancelled;
+                break;
+            }
             if index > 0 {
                 fell_back = true;
                 let _ = app.emit(
@@ -459,6 +438,9 @@ pub(crate) fn render_snapshot(
             Attempt::Cancelled => (false, true, "Render cancelled.".to_string()),
             Attempt::Failed(error) => (false, false, tail(&error)),
         };
+        // Free before the news goes out: the queue starts the next job on it.
+        drop(output);
+        drop(job);
         let _ = app.emit(
             "render:done",
             RenderDone {

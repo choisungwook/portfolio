@@ -380,26 +380,28 @@ pub(super) fn add_overlay_visual_item(
     z_index: i32,
     id: Option<String>,
 ) -> Result<Applied, String> {
-    if !matches!(
-        content,
-        VisualContent::Text { .. } | VisualContent::Shape { .. }
-    ) {
-        return Err("only text and shapes use an overlay track".into());
+    if matches!(content, VisualContent::Adjustment { .. }) {
+        return Err("put an adjustment layer on a video track".into());
     }
     let videos: Vec<_> = project
         .tracks
         .iter()
         .filter(|track| track.kind == TrackKind::Video)
         .collect();
-    let reusable = videos.last().filter(|track| {
-        track.clips.is_empty()
-            && track.visual_items.iter().all(|item| {
-                matches!(
-                    item.content,
-                    VisualContent::Text { .. } | VisualContent::Shape { .. }
-                )
-            })
-    });
+    // Nothing is laid over something else on one track. The lowest track kept
+    // for layers that is free for the whole time, with nothing above it to hide
+    // the new one, takes it.
+    let free = |track: &&&Track| {
+        let end = start.saturating_add(duration);
+        track.clips.iter().all(|clip| clip.end_frame() <= start || end <= clip.start)
+            && track.visual_items.iter().all(|item| item.end_frame() <= start || end <= item.start)
+    };
+    let reusable = videos
+        .iter()
+        .rev()
+        .take_while(free)
+        .filter(|track| track.clips.is_empty() && !track.locked)
+        .last();
     if let Some(track) = reusable {
         return add_visual_item(
             project,
@@ -413,7 +415,7 @@ pub(super) fn add_overlay_visual_item(
             id,
         );
     }
-    if videos.len() >= crate::MAX_TRACKS_PER_KIND {
+    if videos.len() >= crate::MAX_VIDEO_TRACKS {
         let track_id = videos
             .last()
             .map(|track| track.id.clone())

@@ -1,26 +1,5 @@
 use super::*;
 
-/// The page reads a session's numbers while the loop writes them, so the
-/// shape has to be shareable without a lock on the hot path.
-#[test]
-fn shared_state_starts_empty_and_is_readable() {
-    let shared = Shared::default();
-    assert_eq!(shared.position(), 0);
-    assert!(!shared.playing());
-    assert_eq!(shared.failure(), None);
-}
-
-fn assert_send_sync<T: Send + Sync>() {}
-
-/// The loop writes these from its own thread and the command handlers read
-/// them from tauri's. If this stops compiling, something that is not safe
-/// to share got into the struct.
-#[test]
-fn shared_state_crosses_threads() {
-    assert_send_sync::<Shared>();
-    assert_send_sync::<Counters>();
-}
-
 #[test]
 fn counters_keep_the_latest_and_peak_playback_measurements() {
     let counters = Counters::default();

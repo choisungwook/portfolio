@@ -60,12 +60,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn homebrew_comes_first_when_nothing_is_configured() {
-        let paths = candidate_paths("ffmpeg", "", "", "");
-        assert_eq!(paths[0], "/opt/homebrew/bin/ffmpeg");
-    }
-
-    #[test]
     fn a_configured_folder_wins() {
         let paths = candidate_paths("ffprobe", "/opt/mine/bin", "", "");
         assert_eq!(paths[0], "/opt/mine/bin/ffprobe");

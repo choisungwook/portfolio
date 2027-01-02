@@ -177,6 +177,7 @@ fn clip(id: &str, asset_id: &str, start: i64, in_point: i64, out_point: i64) -> 
 fn project(tracks: Vec<Track>, assets: Vec<Asset>) -> Project {
     Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
@@ -834,6 +835,20 @@ fn visual_items_stay_on_their_track_in_the_paint_order() {
         w: 1,
         h: 1,
     };
+    let visual = |value: u8, z_index: i32| crate::text::RasterLayer {
+        pixels: Arc::from(vec![value, 0, 0, 255]),
+        width: 1,
+        height: 1,
+        lut: None,
+        placement: Draw {
+            dst,
+            opacity: 1.0,
+            blend_mode: makevideo_render::BlendMode::Normal,
+            adjustment: false,
+        },
+        track_order: 0,
+        z_index,
+    };
     let frame = Frame {
         frame: 0,
         layers: vec![
@@ -848,7 +863,7 @@ fn visual_items_stay_on_their_track_in_the_paint_order() {
             },
             Layer {
                 clip_id: "top".into(),
-                pixels: vec![3, 0, 0, 255],
+                pixels: vec![4, 0, 0, 255],
                 dst,
                 opacity: 1.0,
                 blend_mode: makevideo_render::BlendMode::Normal,
@@ -856,27 +871,15 @@ fn visual_items_stay_on_their_track_in_the_paint_order() {
                 track_order: 1,
             },
         ],
-        visuals: vec![crate::text::RasterLayer {
-            pixels: Arc::from(vec![2, 0, 0, 255]),
-            width: 1,
-            height: 1,
-            lut: None,
-            placement: Draw {
-                dst,
-                opacity: 1.0,
-                blend_mode: makevideo_render::BlendMode::Normal,
-                adjustment: false,
-            },
-            track_order: 0,
-            z_index: 0,
-        }],
+        // Listed upside down: the higher one is drawn last on its own track.
+        visuals: vec![visual(3, 5), visual(2, 0)],
     };
     let order: Vec<u8> = frame
         .sources()
         .into_iter()
         .map(|(source, _)| source.rgba[0])
         .collect();
-    assert_eq!(order, vec![1, 2, 3]);
+    assert_eq!(order, vec![1, 2, 3, 4]);
 }
 
 #[test]

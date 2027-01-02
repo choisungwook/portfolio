@@ -186,19 +186,6 @@ function placeOf(box) {
   };
 }
 
-/** Everything the native monitor is placed with, from the panel it lives in.
- *
- *  Two rectangles: the stage, which clips, and the picture inside it, which
- *  zoom makes larger than the clip. Both are derived here in one pass from one
- *  measurement, so they cannot describe two different moments. */
-function monitorPlaceOf(panel, project, viewport) {
-  const stage = stageBoxOf(panel, project);
-  return {
-    stage: placeOf(stage),
-    content: placeOf(contentBoxOf(stage, viewport)),
-  };
-}
-
 /** Whether two placements are the same box, so a resize that fires on every
  *  frame of a drag does not become a command for every one of them. */
 function samePlace(a, b) {
@@ -226,7 +213,6 @@ const exported = {
   clampViewport,
   zoomViewport,
   placeOf,
-  monitorPlaceOf,
   samePlace,
 };
 

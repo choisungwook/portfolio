@@ -4,6 +4,17 @@ use super::*;
 
 /// Where a clip is, which is the pair the history stores to put one back.
 impl Project {
+    /// What the editor opens on. Tracks are made by what is put on them, so an
+    /// empty timeline has none.
+    pub fn empty(settings: ProjectSettings) -> Project {
+        Project {
+            tracks: Vec::new(),
+            ..Project::new(settings)
+        }
+    }
+
+    /// One video and one audio track to fill, which is what a script that makes
+    /// a project over the CLI or MCP counts on finding.
     pub fn new(settings: ProjectSettings) -> Project {
         Project {
             version: FORMAT_VERSION,
@@ -11,6 +22,7 @@ impl Project {
             assets: Vec::new(),
             bins: Default::default(),
             timelines: Default::default(),
+            timeline_name: "Timeline 1".into(),
             tracks: vec![
                 Track {
                     id: "t1".into(),
@@ -103,6 +115,47 @@ impl Project {
         Some(&self.tracks[track].clips[clip])
     }
 
+    /// How long a transition may be where it stands, or why it cannot be there.
+    ///
+    /// Between two clips they have to touch. With only an incoming clip it is a
+    /// fade in over that clip's start, with only an outgoing one a fade out over
+    /// its end.
+    pub(crate) fn transition_limit(&self, transition: &Transition) -> Result<i64, String> {
+        let track = self
+            .track(&transition.track_id)
+            .filter(|track| track.kind == TrackKind::Video)
+            .ok_or("a transition needs a video track")?;
+        let find = |id: &str| {
+            track
+                .clips
+                .iter()
+                .position(|clip| clip.id == id)
+                .ok_or("a transition needs a clip that is on its track")
+        };
+        let (from, to) = (&transition.from_clip_id, &transition.to_clip_id);
+        if from.is_empty() {
+            return Ok(track.clips[find(to)?].duration_frames());
+        }
+        let index = find(from)?;
+        let length = track.clips[index].duration_frames();
+        if to.is_empty() {
+            return Ok(length);
+        }
+        track
+            .clips
+            .get(index + 1)
+            .filter(|next| next.id == *to && track.clips[index].end_frame() == next.start)
+            .map(|next| length.min(next.duration_frames()))
+            .ok_or_else(|| "a transition needs touching adjacent video clips".into())
+    }
+
+    pub(crate) fn clip_ids(&self) -> HashSet<String> {
+        self.tracks
+            .iter()
+            .flat_map(|track| track.clips.iter().map(|clip| clip.id.clone()))
+            .collect()
+    }
+
     pub fn transition(&self, transition_id: &str) -> Option<&Transition> {
         self.transitions
             .iter()
@@ -133,32 +186,6 @@ impl Project {
             track_id: self.tracks[track].id.clone(),
             item: self.tracks[track].visual_items[item].clone(),
         })
-    }
-
-    /// The compositor order at one frame. Track order is primary and z-index
-    /// only orders items that belong to the same track.
-    pub fn visual_items_at(&self, frame: i64) -> Vec<VisualItemAt> {
-        let mut visible = Vec::new();
-        for track in &self.tracks {
-            if !matches!(track.kind, TrackKind::Video | TrackKind::Subtitle) || track.hidden {
-                continue;
-            }
-            let mut items: Vec<&VisualItem> = track
-                .visual_items
-                .iter()
-                .filter(|item| item.contains_frame(frame))
-                .collect();
-            items.sort_by(|left, right| {
-                left.z_index
-                    .cmp(&right.z_index)
-                    .then_with(|| left.id.cmp(&right.id))
-            });
-            visible.extend(items.into_iter().map(|item| VisualItemAt {
-                track_id: track.id.clone(),
-                item: item.clone(),
-            }));
-        }
-        visible
     }
 
     pub fn linked_placements(&self, clip_id: &str) -> Vec<ClipAt> {
@@ -236,7 +263,10 @@ impl Project {
                 "choose a section inside the timeline, which is {total} frames long"
             ));
         }
-        Ok(crate::FrameRange { end: range.end.min(total), ..range })
+        Ok(crate::FrameRange {
+            end: range.end.min(total),
+            ..range
+        })
     }
 
     pub fn duration(&self) -> RationalTime {
@@ -465,36 +495,10 @@ impl Project {
             if !transition_ids.insert(transition.id.as_str()) {
                 return Err(format!("transition {} is duplicated", transition.id));
             }
-            let track = self.track(&transition.track_id).ok_or_else(|| {
-                format!("transition {} references a missing track", transition.id)
-            })?;
-            if track.kind != TrackKind::Video {
-                return Err(format!("transition {} needs a video track", transition.id));
-            }
-            let Some(index) = track
-                .clips
-                .iter()
-                .position(|clip| clip.id == transition.from_clip_id)
-            else {
-                return Err(format!(
-                    "transition {} references a missing clip",
-                    transition.id
-                ));
-            };
-            let Some(next) = track.clips.get(index + 1) else {
-                return Err(format!("transition {} needs adjacent clips", transition.id));
-            };
-            let from = &track.clips[index];
-            if next.id != transition.to_clip_id || from.end_frame() != next.start {
-                return Err(format!(
-                    "transition {} needs touching adjacent clips",
-                    transition.id
-                ));
-            }
-            if transition.duration <= 0
-                || transition.duration > from.duration_frames()
-                || transition.duration > next.duration_frames()
-            {
+            let limit = self
+                .transition_limit(transition)
+                .map_err(|error| format!("transition {}: {error}", transition.id))?;
+            if transition.duration <= 0 || transition.duration > limit {
                 return Err(format!(
                     "transition {} has an invalid duration",
                     transition.id
@@ -601,28 +605,11 @@ impl Project {
         let mut transition_ids = HashSet::new();
         self.transitions = transitions
             .into_iter()
-            .filter(|transition| {
-                if !transition_ids.insert(transition.id.clone()) {
-                    return false;
-                }
-                let Some(track) = self.track(&transition.track_id) else {
-                    return false;
-                };
-                let Some(index) = track
-                    .clips
-                    .iter()
-                    .position(|clip| clip.id == transition.from_clip_id)
-                else {
-                    return false;
-                };
-                let Some(next) = track.clips.get(index + 1) else {
-                    return false;
-                };
-                next.id == transition.to_clip_id
-                    && track.clips[index].end_frame() == next.start
-                    && transition.duration > 0
-                    && transition.duration <= track.clips[index].duration_frames()
-                    && transition.duration <= next.duration_frames()
+            .filter(|transition| transition_ids.insert(transition.id.clone()))
+            .filter_map(|mut transition| {
+                let limit = self.transition_limit(&transition).ok()?;
+                transition.duration = transition.duration.min(limit);
+                (transition.duration > 0).then_some(transition)
             })
             .collect();
         let mut groups: HashMap<String, Vec<(TrackKind, String, i64, i64, i64)>> = HashMap::new();

@@ -54,6 +54,19 @@ akbun-makevideo export ~/Movies/trip.mp4 --preset fhd --quality high --wait
 - --wait 없이 시작만 하고 akbun-makevideo render-status로 확인 가능
 - 출력 실패 시 종료 코드 1
 
+타임라인 두 개를 대기열에 넣고 한 번에 출력한다.
+
+```bash
+akbun-makevideo timeline "Timeline 1"
+akbun-makevideo queue-add ~/Movies/long.mp4 --quality high
+akbun-makevideo timeline "Short"
+akbun-makevideo queue-add ~/Movies/short.mp4 --quality high
+akbun-makevideo queue-start --wait
+```
+
+- 작업은 추가한 순간의 편집을 사본으로 보관. 뒤에 고친 내용은 들어가지 않음
+- 대기열은 앱을 끄면 사라짐
+
 ## stateToken
 
 - 편집 명령은 stateToken이 현재 프로젝트와 맞을 때만 적용
@@ -72,6 +85,12 @@ akbun-makevideo export ~/Movies/trip.mp4 --preset fhd --quality high --wait
 | checkpoints / checkpoint / restore | 복구 지점 목록·생성·복원 |
 | sample ASSET_ID --start --end [--out] | 구간의 JPEG 프레임 저장 |
 | library | 저장된 디자인 템플릿과 B-roll 메모 |
+| queue / queue-add / queue-start [--wait] / queue-remove | 출력 대기열 조회·추가·실행·제거 |
+| timelines / timeline NAME / timeline-new NAME [--width --height --fps] | 타임라인 목록·열기·새로 만들기 |
+| view FRAME [--out] | 편집 결과를 한 프레임 JPEG로 저장 |
+| fonts [글자] / loudness CLIP_ID | 설치된 글꼴 찾기 / 소리 크기를 맞출 gain 측정 |
+| import-srt / export-srt FILE --track ID | 자막 트랙에 SRT 가져오기·새 파일로 내보내기 |
+| export-timeline FILE.fcpxml | 열린 타임라인을 DaVinci Resolve 같은 편집기가 가져오는 파일로 저장 |
 | export / render-status / cancel-render | 출력 시작(구간은 --from, --to 프레임)·상태·취소 |
 
 ## 종료 코드

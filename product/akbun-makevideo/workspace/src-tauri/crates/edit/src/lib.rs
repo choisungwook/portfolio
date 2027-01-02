@@ -20,8 +20,8 @@
 //! get one and nothing rounds to store one; the makevideo-time crate says why
 //! that matters.
 
-pub mod animation;
 pub mod ai_plan;
+pub mod animation;
 pub mod command;
 pub mod document;
 mod lock;
@@ -40,18 +40,20 @@ use std::collections::{HashMap, HashSet};
 /// the way in, so a project saved before this existed still opens.
 pub const FORMAT_VERSION: u32 = 5;
 
-/// Four of each is as many as the timeline header has room to name, and a
-/// timeline that needs a fifth video track is asking for a different app.
-pub const MAX_TRACKS_PER_KIND: usize = 4;
-/// See `adr/2026-12-audio-tracks-and-fitted-caption-box.md`.
+pub const MAX_SUBTITLE_TRACKS: usize = 4;
+/// Layers that overlap each take a track, and text and shapes decode nothing.
+/// More than four videos at one time is what playback cannot keep up with, and
+/// the page warns about that by itself.
+pub const MAX_VIDEO_TRACKS: usize = 8;
+/// See `knowledge/decisions/2026-12-steamdeal-episode-on-makevideo.md`.
 pub const MAX_AUDIO_TRACKS: usize = 8;
 
 impl TrackKind {
     pub fn max_tracks(self) -> usize {
-        if self == TrackKind::Audio {
-            MAX_AUDIO_TRACKS
-        } else {
-            MAX_TRACKS_PER_KIND
+        match self {
+            TrackKind::Video => MAX_VIDEO_TRACKS,
+            TrackKind::Audio => MAX_AUDIO_TRACKS,
+            TrackKind::Subtitle => MAX_SUBTITLE_TRACKS,
         }
     }
 }
@@ -116,6 +118,8 @@ pub struct Project {
     pub bins: std::collections::BTreeMap<String, Vec<String>>,
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub timelines: std::collections::BTreeMap<String, TimelineSnapshot>,
+    /// What the timeline being edited is called. `timelines` holds the others.
+    pub timeline_name: String,
     pub tracks: Vec<Track>,
     #[serde(default)]
     pub transitions: Vec<Transition>,
@@ -377,7 +381,13 @@ impl ClipPicture {
 
     /// The same settings with every value inside its range, and NaN as 0.
     pub fn clamped(self) -> ClipPicture {
-        let tidy = |value: f32| if value.is_finite() { value.clamp(-1.0, 1.0) } else { 0.0 };
+        let tidy = |value: f32| {
+            if value.is_finite() {
+                value.clamp(-1.0, 1.0)
+            } else {
+                0.0
+            }
+        };
         ClipPicture {
             brightness: tidy(self.brightness),
             contrast: tidy(self.contrast),
@@ -470,7 +480,9 @@ pub enum TransitionKind {
 pub struct Transition {
     pub id: String,
     pub track_id: String,
+    /// Empty for a fade in, which has no clip to come from.
     pub from_clip_id: String,
+    /// Empty for a fade out, which has no clip to go to.
     pub to_clip_id: String,
     pub duration: i64,
     #[serde(default)]
@@ -561,6 +573,11 @@ mod tests;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimelineSnapshot {
+    /// The size and rate its frame numbers were counted at, so a vertical cut
+    /// can sit beside a wide one. Missing in files from before 0.57, where
+    /// every timeline shared the project's.
+    #[serde(default)]
+    pub settings: Option<ProjectSettings>,
     pub tracks: Vec<Track>,
     pub transitions: Vec<Transition>,
     pub markers: Vec<Marker>,

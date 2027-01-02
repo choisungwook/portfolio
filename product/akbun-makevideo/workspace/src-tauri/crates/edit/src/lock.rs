@@ -12,7 +12,7 @@
 //! when they were made, and refusing them would leave the history with a step
 //! that can never be taken.
 
-use crate::{Clip, Project, TextStyle, Transition, VisualItem};
+use crate::{Clip, Project, TextStyle, Track, Transition, VisualItem};
 
 /// Everything on a locked track that has to be the same after an edit. The
 /// flags are left out on purpose: a locked track can still be muted, hidden,
@@ -26,9 +26,14 @@ pub(crate) struct LockedTrack {
     transitions: Vec<Transition>,
 }
 
-fn transitions_on(project: &Project, track_id: &str) -> Vec<Transition> {
-    project
-        .transitions
+/// What was locked, and in which timeline.
+pub(crate) struct Locked {
+    timeline: String,
+    tracks: Vec<LockedTrack>,
+}
+
+fn transitions_on(transitions: &[Transition], track_id: &str) -> Vec<Transition> {
+    transitions
         .iter()
         .filter(|transition| transition.track_id == track_id)
         .cloned()
@@ -38,8 +43,8 @@ fn transitions_on(project: &Project, track_id: &str) -> Vec<Transition> {
 /// The locked tracks as they are now. Empty for a project with no lock, which
 /// is every project until somebody asks for one, so the common edit pays for
 /// one pass over the track list and copies nothing.
-pub(crate) fn snapshot(project: &Project) -> Vec<LockedTrack> {
-    project
+pub(crate) fn snapshot(project: &Project) -> Locked {
+    let tracks = project
         .tracks
         .iter()
         .filter(|track| track.locked)
@@ -49,20 +54,31 @@ pub(crate) fn snapshot(project: &Project) -> Vec<LockedTrack> {
             clips: track.clips.clone(),
             visual_items: track.visual_items.clone(),
             subtitle_style: track.subtitle_style.clone(),
-            transitions: transitions_on(project, &track.id),
+            transitions: transitions_on(&project.transitions, &track.id),
         })
-        .collect()
+        .collect();
+    Locked { timeline: project.timeline_name.clone(), tracks }
 }
 
 /// The reason an edit has to be refused, or None when it left every locked
-/// track as it was.
-pub(crate) fn violation(before: &[LockedTrack], project: &Project) -> Option<String> {
-    before.iter().find_map(|locked| {
-        let unchanged = project.track(&locked.id).is_some_and(|track| {
+/// track as it was. Opening another timeline puts the locked one away whole,
+/// so that is where it is looked for.
+pub(crate) fn violation(before: &Locked, project: &Project) -> Option<String> {
+    let (tracks, transitions): (&[Track], &[Transition]) = match project
+        .timelines
+        .get(&before.timeline)
+        .filter(|_| project.timeline_name != before.timeline)
+    {
+        Some(stored) => (&stored.tracks, &stored.transitions),
+        None => (&project.tracks, &project.transitions),
+    };
+    before.tracks.iter().find_map(|locked| {
+        let track = tracks.iter().find(|track| track.id == locked.id);
+        let unchanged = track.is_some_and(|track| {
             track.clips == locked.clips
                 && track.visual_items == locked.visual_items
                 && track.subtitle_style == locked.subtitle_style
-                && transitions_on(project, &locked.id) == locked.transitions
+                && transitions_on(transitions, &locked.id) == locked.transitions
         });
         (!unchanged).then(|| {
             format!(
@@ -231,6 +247,25 @@ mod tests {
         let track = &document.project().tracks[0];
         assert!(track.muted && track.locked);
         assert_eq!(track.name, "LOCKED");
+    }
+
+    #[test]
+    fn a_lock_does_not_stop_a_switch_to_another_timeline() {
+        let mut document = document();
+        add(&mut document, 0, 0);
+        set_lock(&mut document, 0, true);
+
+        document
+            .apply(Command::CreateTimeline { name: "Short".into(), settings: None })
+            .unwrap();
+        document
+            .apply(Command::SwitchTimeline { name: "Timeline 1".into() })
+            .unwrap();
+        assert!(document.project().tracks[0].locked);
+        assert_eq!(document.project().tracks[0].clips.len(), 1);
+        assert!(document
+            .apply(Command::LoadTimeline { name: "Short".into() })
+            .is_err());
     }
 
     #[test]

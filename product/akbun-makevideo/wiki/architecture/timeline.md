@@ -51,14 +51,14 @@ Three things follow from that shape:
 - A transaction is judged as a whole. One command in it touching a locked track refuses all of it.
 - Undo and redo do not pass through `apply`, so they are never refused. They replay edits that were allowed when they were made.
 
-The page keeps a locked lane from taking part in the first place — its clips ignore the pointer and it is not a drop target — so the refusal is what a keyboard shortcut, the MCP server or an AI plan runs into.
+The page keeps a locked lane from taking part in the first place — its clips ignore the pointer and it is not a drop target — so the refusal is what a keyboard shortcut, the CLI or the MCP server runs into.
 
 ## The revision
 
 Every change bumps `Document::revision`, undo and redo included. Two things use it:
 
 - the page compares it against the revision it last saved, which is what puts the dot in the title bar — and takes it away again when you undo back to where you saved
-- a render records it when it starts and compares it when it finishes, so the dialog can say the file is the timeline as it was rather than let somebody compare the output against what is now on screen
+- a render job records it with its copy of the edit and compares it when it finishes, so `render_status` can say the file is the timeline as it was
 
 ## What the page still computes
 

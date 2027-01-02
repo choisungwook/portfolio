@@ -91,9 +91,67 @@ fn display_size(width: u32, height: u32, rotation: i32) -> (u32, u32) {
     }
 }
 
+/// What `parse_start` reads: the timecode a camera wrote, or the sample count
+/// since midnight a sound recorder did.
+pub fn start_args(path: &str) -> Vec<String> {
+    vec![
+        "-v".into(),
+        "error".into(),
+        "-show_entries".into(),
+        "stream=r_frame_rate,sample_rate:stream_tags=timecode:format_tags=timecode,time_reference".into(),
+        "-of".into(),
+        "default=noprint_wrappers=1".into(),
+        path.into(),
+    ]
+}
+
+/// The time a file says it starts at, in seconds as a fraction. None for a
+/// file that says nothing, which starts at zero.
+pub fn parse_start(text: &str) -> Option<(i64, i64)> {
+    let value = |key: &str| {
+        text.lines().find_map(|line| line.trim().strip_prefix(key)?.strip_prefix('='))
+    };
+    if let Some(timecode) = value("TAG:timecode") {
+        // An audio or data stream reports 0/0, so that one is passed over.
+        let (num, den) = text.lines().find_map(|line| {
+            let (num, den) = line.trim().strip_prefix("r_frame_rate=")?.split_once('/')?;
+            let rate = (num.parse::<i64>().ok()?, den.parse::<i64>().ok()?);
+            (rate.0 > 0 && rate.1 > 0).then_some(rate)
+        })?;
+        let parts: Vec<i64> =
+            timecode.split([':', ';', '.']).map(|part| part.parse().ok()).collect::<Option<_>>()?;
+        let [hours, minutes, seconds, frames] = parts[..] else {
+            return None;
+        };
+        let whole = (num + den - 1) / den;
+        let mut count = (hours * 3600 + minutes * 60 + seconds) * whole + frames;
+        if timecode.contains(';') {
+            // Drop-frame skips numbers, not frames: two a minute at 30, four at
+            // 60, except in every tenth minute.
+            let minutes = hours * 60 + minutes;
+            count -= whole / 15 * (minutes - minutes / 10);
+        }
+        return Some((count * den, num));
+    }
+    let samples = value("TAG:time_reference")?.parse().ok()?;
+    let rate = value("sample_rate")?.parse().ok().filter(|rate: &i64| *rate > 0)?;
+    Some((samples, rate))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_recorded_start_time_is_read_as_a_fraction_of_seconds() {
+        let camera = |rate: &str, code: &str| parse_start(&format!("r_frame_rate={rate}\nr_frame_rate=0/0\nTAG:timecode={code}\n"));
+        assert_eq!(camera("25/1", "01:00:00:05"), Some((90_005, 25)));
+        assert_eq!(camera("30000/1001", "00:01:00:00"), Some((1800 * 1001, 30_000)));
+        // The first frame after 00:00:59;29 is called 00:01:00;02.
+        assert_eq!(camera("30000/1001", "00:01:00;02"), Some((1800 * 1001, 30_000)));
+        assert_eq!(parse_start("sample_rate=48000\nTAG:time_reference=96000\n"), Some((96_000, 48_000)));
+        assert_eq!(parse_start("r_frame_rate=30/1\n"), None);
+    }
 
     #[test]
     fn a_normal_video_reports_size_length_and_sound() {

@@ -21,7 +21,6 @@
     const {
       HANDLE_PX,
       L,
-      api,
       baseName,
       dom,
       edit,
@@ -30,6 +29,8 @@
       getSourceDrag,
       hydrateDuration,
       insertSourceAt,
+      mediaPool,
+      addAssetsCommands,
       probePaths,
       rate,
       renderTimeline,
@@ -139,8 +140,12 @@
         const asset = found && L.findAsset(state.project, found.clip.assetId);
         const track = lane && L.findTrack(state.project, lane.dataset.trackId);
         for (const bound of drag.lanes) bound.node.classList.remove('drop-target');
-        if (track && L.canAccept(track, asset)) {
-          drag.targetTrackId = track.id;
+        const kind = asset && asset.kind === 'audio' ? 'audio' : found && found.track.kind;
+        const limit = kind === 'audio' ? L.MAX_AUDIO_TRACKS : L.MAX_VIDEO_TRACKS;
+        const fresh = lane && !lane.dataset.trackId && found && L.tracksOf(state.project, kind).length < limit;
+        if (fresh || (track && L.canAccept(track, asset))) {
+          drag.newTrackKind = fresh ? kind : null;
+          drag.targetTrackId = fresh ? `t${crypto.randomUUID()}` : track.id;
           lane.classList.add('drop-target');
           if (drag.node.parentElement !== lane) lane.appendChild(drag.node);
         }
@@ -179,6 +184,7 @@
         // inspector. Nothing on the timeline moved.
         if (!current.moved) return;
         return await edit(
+          ...(current.newTrackKind ? [{ op: 'addTrack', trackKind: current.newTrackKind, id: current.targetTrackId }] : []),
           current.mode === 'move'
             ? {
                 op: 'moveClip',
@@ -196,6 +202,48 @@
       } finally {
         if (current.syncOverlayAfterEnd) syncEditorOverlay();
       }
+    }
+
+    // --- dragging the length of a transition -----------------------------------
+
+    let transitionDrag = null;
+
+    /** The edge away from the cut moves; the one at the cut is the clip's. */
+    function beginTransitionDrag(event, handle) {
+      if (event.button !== 0) return;
+      const node = handle.parentElement;
+      const transition = (state.project.transitions || []).find((entry) => entry.id === node.dataset.transitionId);
+      const span = transition && L.transitionSpan(state.project, transition);
+      if (!span) return;
+      selectClip(transition.fromClipId || transition.toClipId);
+      transitionDrag = {
+        node,
+        transition,
+        span,
+        duration: transition.duration,
+        longest: L.transitionMaxDuration(state.project, transition),
+      };
+      document.body.classList.add('trimming');
+      event.preventDefault();
+    }
+
+    function updateTransitionDrag(event) {
+      const { node, transition, span, longest } = transitionDrag;
+      const at = L.snapTime(state.project, frameAtClientX(event.clientX), snapTolerance(), { extra: [getPreview().position()] });
+      const wanted = transition.fromClipId ? span.edge - at : at - span.edge;
+      const duration = Math.max(1, Math.min(longest, Math.round(wanted)));
+      transitionDrag.duration = duration;
+      if (transition.fromClipId) node.style.left = `${L.framesToPx(span.edge - duration, rate(), state.pxPerSecond)}px`;
+      node.style.width = `${Math.max(4, L.framesToPx(duration, rate(), state.pxPerSecond))}px`;
+      node.firstChild.textContent = `${L.transitionSeconds(duration, rate())}s`;
+    }
+
+    function endTransitionDrag() {
+      const { transition, duration } = transitionDrag;
+      transitionDrag = null;
+      document.body.classList.remove('trimming');
+      if (duration === transition.duration) return renderTimeline();
+      return edit({ op: 'setTransitionDuration', transitionId: transition.id, duration });
     }
 
     // --- dragging text and shape layers on the timeline -------------------------
@@ -317,7 +365,7 @@
       toolDrag.ghost.style.top = `${event.clientY + 12}px`;
       const lane = laneAtPoint(event.clientX, event.clientY);
       const track = lane && L.findTrack(state.project, lane.dataset.trackId);
-      const accepts = Boolean(track && track.kind === 'video');
+      const accepts = Boolean(lane && (!lane.dataset.trackId || (track && track.kind === 'video')));
       for (const node of dom.lanes.querySelectorAll('.lane')) {
         node.classList.toggle('drop-target', node === lane && accepts);
       }
@@ -332,10 +380,11 @@
       toolDragJustEnded = true;
       const lane = laneAtPoint(event.clientX, event.clientY);
       const track = lane && L.findTrack(state.project, lane.dataset.trackId);
-      if (!track || track.kind !== 'video') return;
       const frame = L.snapTime(state.project, frameAtClientX(event.clientX), snapTolerance());
-      if (current.tool.kind === 'text') await addText({ trackId: track.id, frame });
-      else await addShape(current.tool.shape, { trackId: track.id, frame });
+      if (!lane || (lane.dataset.trackId && (!track || track.kind !== 'video'))) return;
+      const placement = { trackId: lane.dataset.trackId, frame };
+      if (current.tool.kind === 'text') await addText(placement);
+      else await addShape(current.tool.shape, placement);
     }
 
     // --- scrubbing -------------------------------------------------------------
@@ -357,40 +406,71 @@
 
     // --- dropping --------------------------------------------------------------
 
-    /** One addClip per asset, all asking for the same frame.
+    /** The commands that put these assets on the timeline, one after another.
      *
-     *  They come out end to end rather than on top of each other because a clip
-     *  never overlaps another one: the second lands after the first, the third
-     *  after the second. The page does not have to work out where any of them go,
-     *  which is exactly the arithmetic it no longer owns. */
+     *  An asset the dropped lane cannot take goes to the first track of its own
+     *  kind, and a track the timeline does not have yet is made in the same step.
+     *  The row under the tracks has no id and always means new tracks. */
     function dropCommands(trackId, assets, atFrame) {
-      const track = L.findTrack(state.project, trackId);
-      if (!track) return [];
-      const commands = [];
-      const accepted = assets.filter((asset) => L.canAccept(track, asset));
-      if (track.kind === 'video') {
-        const firstVideo = accepted.find((asset) => asset.kind === 'video');
-        const settings = L.settingsForFirstVideo(state.project, firstVideo, {
-          width: state.settings.defaultWidth,
-          height: state.settings.defaultHeight,
+      const dropped = L.findTrack(state.project, trackId);
+      const ids = {
+        video: L.tracksOf(state.project, 'video').map((track) => track.id),
+        audio: L.tracksOf(state.project, 'audio').map((track) => track.id),
+      };
+      const first = trackId ? { video: 0, audio: 0 } : { video: ids.video.length, audio: ids.audio.length };
+      const added = [];
+      // The track at that place in its kind, made if the timeline has none there.
+      const trackAt = (trackKind, index) => {
+        while (ids[trackKind].length <= index) {
+          const id = `t${crypto.randomUUID()}`;
+          ids[trackKind].push(id);
+          added.push({ op: 'addTrack', trackKind, id });
+        }
+        return ids[trackKind][index];
+      };
+      // A picture's sound goes beside it, or to any audio track with room there.
+      const soundTrack = (index, from, to) => {
+        const roomy = (id) => {
+          const track = L.findTrack(state.project, id);
+          return !track || (!track.locked && L.rangeIsFree(track, from, to));
+        };
+        const beside = ids.audio[index];
+        if (beside && roomy(beside)) return beside;
+        const other = trackId && ids.audio.find(roomy);
+        return other || trackAt('audio', Math.min(ids.audio.length, L.MAX_AUDIO_TRACKS - 1));
+      };
+      const clips = [];
+      let firstVideo = null;
+      // A linked pair has to land exactly where it asks, so each asset asks for
+      // the frame after the one before it.
+      let next = atFrame;
+      for (const asset of assets) {
+        const start = next;
+        next += L.initialClipFrames(asset, rate());
+        const add = (id, linkGroup) => clips.push({
+          op: 'addClip', trackId: id, assetId: asset.id, start, ...(linkGroup ? { linkGroup } : {}),
         });
-        if (settings) commands.push({ op: 'setSettings', settings });
-      }
-      for (const asset of accepted) {
-        if (track.kind === 'video' && asset.kind === 'video' && asset.hasAudio) {
-          const videoIndex = L.tracksOf(state.project, 'video').findIndex((item) => item.id === trackId);
-          const audio = L.tracksOf(state.project, 'audio')[videoIndex];
-          if (!audio) return null;
-          const linkGroup = `g${crypto.randomUUID()}`;
-          commands.push(
-            { op: 'addClip', trackId, assetId: asset.id, start: atFrame, linkGroup },
-            { op: 'addClip', trackId: audio.id, assetId: asset.id, start: atFrame, linkGroup }
-          );
+        const fits = dropped && L.canAccept(dropped, asset);
+        if (asset.kind === 'audio' || (fits && dropped.kind === 'audio')) {
+          add(fits ? trackId : trackAt('audio', first.audio));
           continue;
         }
-        commands.push({ op: 'addClip', trackId, assetId: asset.id, start: atFrame });
+        const index = fits ? ids.video.indexOf(trackId) : first.video;
+        const picture = trackAt('video', index);
+        if (asset.kind === 'video' && !firstVideo) firstVideo = asset;
+        if (asset.kind === 'video' && asset.hasAudio) {
+          const linkGroup = `g${crypto.randomUUID()}`;
+          add(picture, linkGroup);
+          add(soundTrack(trackId ? index : first.audio, start, next), linkGroup);
+        } else {
+          add(picture);
+        }
       }
-      return commands;
+      const settings = L.settingsForFirstVideo(state.project, firstVideo, {
+        width: state.settings.defaultWidth,
+        height: state.settings.defaultHeight,
+      });
+      return [...(settings ? [{ op: 'setSettings', settings }] : []), ...added, ...clips];
     }
 
     function laneAtPoint(x, y) {
@@ -458,6 +538,7 @@
         node.classList.toggle('drop-target', node === lane);
       }
       dom.sourcePanel.classList.toggle('drop-target', Boolean(sourcePanel) && !lane);
+      mediaPool.markDropTarget(mediaPool.binAt(event.clientX, event.clientY));
     }
 
     /** Put the page back the way it was and report the drag that was running, if it
@@ -475,6 +556,7 @@
       document.body.classList.remove('dragging');
       for (const node of dom.lanes.querySelectorAll('.lane')) node.classList.remove('drop-target');
       dom.sourcePanel.classList.remove('drop-target');
+      mediaPool.markDropTarget(null);
       return current;
     }
 
@@ -482,6 +564,7 @@
       const current = clearAssetDrag();
       if (!current) return;
 
+      if (mediaPool.dropAsset(current.asset.id, event.clientX, event.clientY)) return;
       const lane = laneAtPoint(event.clientX, event.clientY);
       if (sourcePanelAtPoint(event.clientX, event.clientY)) {
         selectAsset(current.asset.id);
@@ -490,12 +573,6 @@
       if (!lane) return;
       const at = L.snapTime(state.project, frameAtClientX(event.clientX), snapTolerance());
       const commands = dropCommands(lane.dataset.trackId, [current.asset], at);
-      if (!commands) {
-        await api.message('Add the matching audio track before placing this video.', {
-          title: 'Linked clip needs an audio track',
-        });
-        return;
-      }
       const made = await edit(...commands);
       selectMadeOnTrack(made, lane.dataset.trackId);
     }
@@ -503,6 +580,7 @@
     function sourceLaneAtPoint(source, x, y) {
       const lane = laneAtPoint(x, y);
       const track = lane && L.findTrack(state.project, lane.dataset.trackId);
+      if (lane && !lane.dataset.trackId) return lane;
       if (!track || !L.canAccept(track, source.asset)) return null;
       if (track.kind === 'video' && !source.video) return null;
       if (track.kind === 'audio' && !source.audio) return null;
@@ -593,14 +671,8 @@
       // go over as one transaction and come back on one press of undo.
       const at = L.snapTime(state.project, frameAtClientX(x), snapTolerance());
       const commands = lane ? dropCommands(lane.dataset.trackId, found, at) : [];
-      if (lane && !commands) {
-        await api.message('Add the matching audio track before placing this video.', {
-          title: 'Linked clip needs an audio track',
-        });
-        return;
-      }
       const made = await edit(
-        { op: 'addAssets', assets: found },
+        ...addAssetsCommands(found),
         ...commands
       );
       if (sourcePanel) selectAsset(found[0].id);
@@ -617,6 +689,7 @@
 
     function pointerMove(event) {
       if (drag) updateClipDrag(event);
+      else if (transitionDrag) updateTransitionDrag(event);
       else if (visualTimingDrag) updateVisualItemDrag(event);
       else if (toolDrag) updateToolDrag(event);
       else if (scrubbing) scrubTo(event.clientX);
@@ -624,6 +697,7 @@
 
     function pointerUp(event, reportError) {
       if (drag) endClipDrag().catch((error) => reportError(error, 'clip:drag'));
+      if (transitionDrag) Promise.resolve(endTransitionDrag()).catch((error) => reportError(error, 'transition:length'));
       if (visualTimingDrag) Promise.resolve(endVisualItemDrag()).catch((error) => reportError(error, 'visual-item:timing'));
       if (toolDrag) endToolDrag(event).catch((error) => reportError(error, 'tool-drop'));
       if (scrubbing) {
@@ -640,11 +714,13 @@
     }
 
     return {
+      dropCommands,
       beginAssetDrag,
       beginClipDrag,
       beginScrub,
       beginSourceDrag,
       beginToolDrag,
+      beginTransitionDrag,
       beginVisualItemDrag,
       clearAssetDrag,
       clearSourceDrag,

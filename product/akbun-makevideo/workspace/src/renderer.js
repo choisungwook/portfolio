@@ -35,7 +35,7 @@ const SNAP_PX = 10;
 const TAIL_SECONDS = 10;
 
 const DEFAULT_SETTINGS = {
-  theme: 'system',
+  theme: 'dark',
   previewQuality: 'quarter',
   previewMuteWhileScrubbing: true,
   snap: true,
@@ -59,22 +59,12 @@ const DEFAULT_SETTINGS = {
   showTitleSafeArea: false,
   showRuleOfThirds: false,
   showCenterLines: false,
+  showSubtitleArea: false,
   deleteProjectFolder: true,
   logDir: '',
   logRotationSize: 5,
   logRotationUnit: 'mb',
   shortcutOverrides: {},
-  aiModel: 'gpt-5.6-luna',
-  aiEffort: 'medium',
-  transcriptionProvider: 'openai',
-  transcriptionEndpoint: 'https://api.openai.com/v1',
-  transcriptionModel: 'whisper-1',
-  transcriptionLanguage: 'ko',
-  silenceThresholdDb: -35,
-  silenceMinDurationMs: 450,
-  silencePaddingMs: 120,
-  cleanupEndpoint: 'http://127.0.0.1:11434/v1',
-  cleanupModel: 'gemma3:4b',
   defaultTransitionSeconds: 0.5,
 };
 
@@ -90,7 +80,7 @@ const dom = {
   inspectorView: el('inspector-view'),
   shapeToolView: el('shape-tool-view'),
   markerToolView: el('marker-tool-view'),
-  aiView: el('ai-view'),
+  captionsView: el('captions-view'),
   toolWarning: el('tool-warning'),
   playbackWarning: el('playback-warning'),
   assetList: el('asset-list'),
@@ -139,6 +129,10 @@ const dom = {
   btnPlay: el('btn-play'),
   clock: el('clock'),
   duration: el('duration'),
+  timelineClock: el('timeline-clock'),
+  timelineLength: el('timeline-length'),
+  sourceOverlay: el('source-overlay'),
+  guideButtons: [el('source-guides'), el('program-guides')],
   previewQuality: el('preview-quality'),
   btnSplit: el('btn-split'),
   btnMagnet: el('btn-magnet'),
@@ -149,11 +143,8 @@ const dom = {
   btnAddText: el('btn-add-text'),
   shapeButtons: [...document.querySelectorAll('[data-add-shape]')],
   btnAddMarker: el('btn-add-marker'),
-  btnAddVideo: el('btn-add-video'),
-  btnAddAudio: el('btn-add-audio'),
   btnAddSubtitle: el('btn-add-subtitle'),
-  btnImportSrt: el('btn-import-srt'),
-  btnExportSrt: el('btn-export-srt'),
+  btnTracks: el('btn-tracks'),
   zoom: el('zoom'),
   proxyProgress: el('proxy-progress'),
   timeline: el('timeline'),
@@ -194,6 +185,8 @@ const dom = {
   clipContrast: el('clip-contrast'),
   clipSaturation: el('clip-saturation'),
   clipColorReset: el('clip-color-reset'),
+  clipSlipBack: el('clip-slip-back'),
+  clipSlipForward: el('clip-slip-forward'),
   clipFadeIn: el('clip-fade-in'),
   clipFadeOut: el('clip-fade-out'),
   addVolumeKeyframe: el('add-volume-keyframe'),
@@ -204,10 +197,10 @@ const dom = {
   keyframeEasing: el('keyframe-easing'),
   keyframeUpdate: el('keyframe-update'),
   keyframeDelete: el('keyframe-delete'),
-  fontOptions: el('font-options'),
   textPanel: el('text-panel'),
   textValue: el('text-value'),
   textFont: el('text-font'),
+  textFontFace: el('text-font-face'),
   textSize: el('text-size'),
   textFillKind: el('text-fill-kind'),
   textColor: el('text-color'),
@@ -258,6 +251,7 @@ const dom = {
   subtitleStart: el('subtitle-start'),
   subtitleEnd: el('subtitle-end'),
   subtitleFont: el('subtitle-font'),
+  subtitleFontFace: el('subtitle-font-face'),
   subtitleSize: el('subtitle-size'),
   subtitleColor: el('subtitle-color'),
   subtitleShade: el('subtitle-shade'),
@@ -266,12 +260,6 @@ const dom = {
   lanes: el('lanes'),
   timelineContextMenu: el('timeline-context-menu'),
   playhead: el('playhead'),
-  renderOverlay: el('render-overlay'),
-  renderTitle: el('render-title'),
-  renderBar: el('render-bar'),
-  renderStatus: el('render-status'),
-  renderCancel: el('render-cancel'),
-  renderClose: el('render-close'),
 };
 
 const state = {
@@ -308,6 +296,11 @@ const state = {
   activePanel: null,
   inspectorTab: 'video',
   selectedAssetId: null,
+  // The bin the media list shows, '' for everything.
+  activeBin: '',
+  page: 'edit',
+  // Installed fonts, filled after start: [{ name, faces: [{ value, label }] }].
+  fonts: [],
   sourceSelection: null,
   targetTrackId: null,
   pxPerSecond: 30,
@@ -441,6 +434,7 @@ function isDirty() {
 function updateTitle() {
   const name = projectName();
   const mark = isDirty() ? ' •' : '';
+  el('page-project').textContent = `${name}${isDirty() ? ' (not saved)' : ''}`;
   window.api.setTitle(`akbun-makevideo${state.boot?.session ? ' [' + state.boot.session + ']' : ''} — ${name}${mark}`);
 }
 
@@ -599,8 +593,10 @@ function renderTimeline(...args) { return timelineUi.renderTimeline(...args); }
 function relayoutTimeline(...args) { return timelineUi.relayoutTimeline(...args); }
 function checkLutFiles(...args) { return timelineUi.checkLutFiles(...args); }
 function refresh(...args) {
+  mediaPool.render();
+  if (state.page === 'deliver') deliverUi.fill();
   const result = timelineUi.refresh(...args);
-  globalThis.makevideoAiEditPanel?.renderCaptions();
+  globalThis.makevideoCaptionsPanel.renderCaptions();
   return result;
 }
 function updatePlayhead(...args) { return timelineUi.updatePlayhead(...args); }
@@ -656,12 +652,6 @@ const projectUi = globalThis.rendererProjectUiLib.createRendererProjectUi({
 function persistSettings(...args) { return projectUi.persistSettings(...args); }
 function persistSettingsInBackground(...args) { return projectUi.persistSettingsInBackground(...args); }
 function toggleSnap(...args) { return projectUi.toggleSnap(...args); }
-function startRender(...args) { return projectUi.startRender(...args); }
-function fillRenderSheet(...args) { return projectUi.fillRenderSheet(...args); }
-function fillRenderSummary(...args) { return projectUi.fillRenderSummary(...args); }
-function onRenderProgress(...args) { return projectUi.onRenderProgress(...args); }
-function onRenderFallback(...args) { return projectUi.onRenderFallback(...args); }
-function onRenderDone(...args) { return projectUi.onRenderDone(...args); }
 function confirmDiscard(...args) { return projectUi.confirmDiscard(...args); }
 function loadDocument(...args) { return projectUi.loadDocument(...args); }
 function newProject(...args) { return projectUi.newProject(...args); }
@@ -705,7 +695,49 @@ const youtubeUi = globalThis.youtubeUiLib.createYoutubeUi({
 });
 youtubeUi.wire();
 
-function openYoutube() { return youtubeUi.open(state.lastRender); }
+function openYoutube(path = state.lastRender) { return youtubeUi.open(path); }
+
+// --- media pool and Deliver page -------------------------------------------
+
+const mediaPool = globalThis.mediaPoolLib.createMediaPool({
+  state, el, L, edit, renderAssets, inlineEdit: timelineUi.inlineEdit,
+  openContextMenu: openTimelineContextMenu,
+  // Another timeline has other clips, and may have another size and rate.
+  afterTimelineChange: () => {
+    stageController.resetDocumentUi();
+    state.selectedClipId = null;
+    state.selectedVisualItemId = null;
+    state.selectedKeyframe = null;
+    state.targetTrackId = null;
+    preview.pause();
+    preview.seek(0);
+    refresh();
+  },
+});
+
+const deliverUi = globalThis.deliverUiLib.createDeliverUi({
+  api: window.api, state, el, L, T, rate, projectDir, projectName, baseName, reportError,
+  getPreview: () => preview,
+  persistSettings: () => persistSettingsInBackground(),
+  openYoutube,
+});
+
+/** Edit and Deliver are the same window with other panes around the monitor and
+ *  the timeline, so changing page never stops playback or loses the place. */
+function showPage(page) {
+  state.page = page;
+  document.body.classList.toggle('page-deliver', page === 'deliver');
+  for (const tab of el('page-tabs').querySelectorAll('[data-page]')) {
+    if (tab.dataset.page === page) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+  if (page === 'deliver') deliverUi.fill();
+  window.requestAnimationFrame(() => {
+    if (preview) preview.layout();
+    if (sourcePreview) sourcePreview.layout();
+    relayoutTimeline();
+  });
+}
 // The same handle the other panels expose, for the page checks that drive it.
 globalThis.makevideoYoutube = youtubeUi;
 
@@ -715,7 +747,7 @@ const wiring = globalThis.rendererWiringLib.createRendererWiring({
   L, T, state, dom, el, rate, reportError, newProject, openProject, saveProject,
   importViaDialog, deleteProject, closeProject, undoEdit, redoEdit, splitAtPlayhead,
   deleteSelected, seekTimelineOffset, seekPreviousEdit, seekNextEdit, seekTimelineStart,
-  seekTimelineEnd, updateMonitorZoomUi, startRender, fillRenderSheet, fillRenderSummary,
+  seekTimelineEnd, updateMonitorZoomUi, showPage, mediaPool, deliverUi,
   persistSettingsInBackground, fillProxySheet, openSheet,
   fillProjectSheet, fillAppSheet, qualitySmokeConfig, accelerationNote, compositorNote,
   anySheetOpen, closeTimelineContextMenu, toggleSelectedPanel, toggleWorkspacePanel,
@@ -779,13 +811,13 @@ const appInitializer = globalThis.appInitLib.createAppInitializer({
   liveSelection,
   loadDocument,
   onProxyStatus,
-  onRenderDone,
-  onRenderFallback,
-  onRenderProgress,
+  deliverUi,
   onWaveformStatus,
   openProjectPath,
   persistSettingsInBackground,
   playbackPath,
+  mediaPool,
+  addAssetsCommands: assetUi.addAssetsCommands,
   prepareDerivedMedia,
   probePaths,
   qualitySmokeConfig,

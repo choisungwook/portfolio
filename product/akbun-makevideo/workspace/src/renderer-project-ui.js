@@ -67,196 +67,24 @@ function persistSettingsInBackground() {
   });
 }
 
+/** The button and the menu both say whether snapping is on. */
+function showSnap() {
+  const on = Boolean(state.settings.snap);
+  dom.btnMagnet.classList.toggle('on', on);
+  dom.btnMagnet.setAttribute('aria-pressed', String(on));
+  dom.btnMagnet.dataset.tip = on
+    ? 'Snapping is on. Clips jump to nearby edges and the playhead'
+    : 'Snapping is off. Clips move freely';
+  el('menu-snap').firstElementChild.textContent = on ? 'Turn Snapping Off' : 'Turn Snapping On';
+}
+
 function toggleSnap() {
   state.settings.snap = !state.settings.snap;
-  dom.btnMagnet.classList.toggle('on', state.settings.snap);
+  showSnap();
   persistSettingsInBackground();
 }
 
     // --- render ----------------------------------------------------------------
-
-    const RENDER_LONG_EDGE = { '480p': 854, hd: 1280, fhd: 1920, '4k': 3840 };
-
-    /** The output size the Rust preset will produce: the long edge from the
-     *  preset, the other edge from the project shape, both even. */
-    function renderSize(preset) {
-      const { width, height } = state.project.settings;
-      const long = RENDER_LONG_EDGE[preset] || 1920;
-      const even = (value) => Math.max(2, Math.round(value) - (Math.round(value) % 2));
-      return width >= height
-        ? { width: even(long), height: even((long * height) / width) }
-        : { width: even((long * width) / height), height: even(long) };
-    }
-
-    let reviewedDocument;
-    let reviewedPath;
-    const history = [];
-    let sections = [];
-    // YouTube shows a square or vertical video as a Short up to this length.
-    const SHORT_SECONDS = 180;
-
-    /** The section picked in the sheet, or null for the whole timeline. */
-    const renderRange = () => sections[Number(el('rs-range').value || NaN)] || null;
-
-    function fillRenderSheet() {
-      reviewedDocument = state.doc;
-      reviewedPath = state.path;
-      el('rs-session').textContent = state.boot?.session || 'default';
-      el('rs-project').textContent = projectName() + ' · r' + state.doc.revision;
-      el('rs-path').textContent = state.path || 'Unsaved project';
-      const { width, height } = state.project.settings;
-      el('rs-source').textContent = width + ' × ' + height + ' · ' + T.rateLabel(rate()) + ' fps';
-      const counts = ['video', 'audio', 'subtitle'].map(kind => {
-        const tracks = state.project.tracks.filter(track => track.kind === kind && !track.hidden &&
-          !(kind === 'audio' && track.muted));
-        return tracks.reduce((n, track) => n + track.clips.length + (track.visualItems || []).length, 0) + ' ' + kind;
-      });
-      el('rs-content').textContent = counts.join(' · ');
-      el('rs-history').replaceChildren(...history.map(text => {
-        const item = document.createElement('li');
-        item.textContent = text;
-        return item;
-      }));
-      sections = L.markerSections(state.project);
-      const ranges = el('rs-range');
-      ranges.options.length = 1; // Whole timeline stays
-      sections.forEach(({ start, end, name }, index) => ranges.add(new Option(
-        `${L.formatTimecode(start, rate())} – ${L.formatTimecode(end, rate())}${name ? ` · ${name}` : ''}`, String(index))));
-      ranges.disabled = !sections.length;
-      ranges.title = sections.length ? '' : 'Add markers (M) to render the part between two of them';
-      el('rs-start').disabled = state.rendering || L.projectDurationFrames(state.project) <= 0;
-      el('rs-preset').value = RENDER_LONG_EDGE[state.settings.renderPreset] ? state.settings.renderPreset : 'fhd';
-      el('rs-quality').value = ['high', 'medium', 'low'].includes(state.settings.renderQuality)
-        ? state.settings.renderQuality
-        : 'medium';
-      fillRenderSummary();
-    }
-
-    function fillRenderSummary() {
-      const { width, height } = renderSize(el('rs-preset').value);
-      const hardware =
-        state.settings.renderAcceleration !== 'cpu' && state.boot && state.boot.acceleration && state.boot.acceleration.available;
-      const range = renderRange();
-      const frames = range ? range.end - range.start : L.projectDurationFrames(state.project);
-      const short = height < width ? '' : frames / T.rateToNumber(rate()) <= SHORT_SECONDS
-        ? ' · fits YouTube Shorts' : ' · over 3 minutes, so not a YouTube Short';
-      el('rs-upscale').hidden = width <= state.project.settings.width && height <= state.project.settings.height;
-      el('rs-summary').textContent =
-        `${width} × ${height} · ${T.rateLabel(rate())} fps · ` +
-        `H.264 + AAC 192k · ${hardware ? hardware.label : 'CPU (libx264)'} · ` +
-        `${L.formatTimecode(frames, rate())} long${short}`;
-    }
-
-    async function startRender(preset, quality = 'medium') {
-      if (state.rendering) return;
-      if (!state.boot || !state.boot.ffmpeg) {
-        await window.api.message(
-          'Rendering needs ffmpeg. Install it with `brew install ffmpeg`, then reopen the app, ' +
-            'or point Settings → Preview & Tools at the folder that holds it.',
-          { title: 'ffmpeg not found', kind: 'error' }
-        );
-        return;
-      }
-      if (L.projectDurationFrames(state.project) <= 0) {
-        await window.api.message('The timeline is empty.', { title: 'Nothing to render' });
-        return;
-      }
-      // Renders land next to the project by default, so a project folder ends up
-      // holding the edit and what came out of it.
-      const reviewed = reviewedDocument;
-      const source = reviewedPath;
-      const range = renderRange();
-      const dir = projectDir();
-      const part = range ? `-${range.start}-${range.end}` : '';
-      const file = `${projectName().toLowerCase().replace(/\s+/g, '-')}-${preset}-${quality}${part}.mp4`;
-      const output = await window.api.pickRenderOutput(dir ? `${dir}/${file}` : file);
-      if (!output) return;
-      if (state.doc !== reviewed || state.path !== source) {
-        await window.api.message('The project changed. Review the current timeline before rendering.');
-        return;
-      }
-      state.rendering = true;
-      preview.pause();
-      const hardware =
-        state.settings.renderAcceleration !== 'cpu' &&
-        state.boot.acceleration &&
-        state.boot.acceleration.available;
-      dom.renderTitle.textContent = hardware
-        ? `Rendering ${preset.toUpperCase()} on ${hardware.label}`
-        : `Rendering ${preset.toUpperCase()} on the CPU`;
-      dom.renderStatus.textContent = 'Starting ffmpeg…';
-      dom.renderBar.style.width = '0%';
-      dom.renderCancel.hidden = false;
-      dom.renderClose.hidden = true;
-      el('render-upload').hidden = true;
-      // Through openSheet, so the native monitor steps out of the way: it is
-      // drawn over the webview and would cover the progress and Cancel.
-      openSheet('render-overlay');
-      try {
-        // No project goes with the request. Rust takes its own copy of the
-        // document and remembers which revision it took, so an edit made while
-        // this runs cannot half reach the file being written.
-        await window.api.startRender(output, preset, quality, reviewed.revision, range && { start: range.start, end: range.end });
-      } catch (error) {
-        reportError(error, 'render:start');
-        state.rendering = false;
-        closeSheet('render-overlay');
-        await window.api.message(String(error), { title: 'Render failed', kind: 'error' });
-      }
-    }
-
-    function onRenderProgress(payload) {
-      if (!state.rendering) return;
-      // ffmpeg reports where it has got to in milliseconds, which is all a
-      // progress bar needs; it becomes frames only to be read out as a timecode.
-      const percent = payload.totalMs > 0 ? Math.min(100, (payload.positionMs / payload.totalMs) * 100) : 0;
-      const clock = (ms) => L.formatTimecode(T.framesFromMillis(ms, rate()), rate());
-      dom.renderBar.style.width = `${percent}%`;
-      dom.renderStatus.textContent = `${clock(payload.positionMs)} of ${clock(payload.totalMs)} — ${Math.round(percent)}%`;
-    }
-
-    /** The hardware encoder failed on this particular file, so the CPU is redoing
-     *  it from the start. Saying so beats a progress bar that jumps back to zero
-     *  for no visible reason. */
-    function onRenderFallback(payload) {
-      if (!state.rendering) return;
-      dom.renderTitle.textContent = 'Rendering on the CPU';
-      dom.renderStatus.textContent = `${payload.from} could not encode this one. Starting again with libx264…`;
-      dom.renderBar.style.width = '0%';
-    }
-
-    function onRenderDone(payload) {
-      const status = payload.ok ? 'Finished' : payload.cancelled ? 'Cancelled' : 'Failed';
-      history.unshift(status + (payload.edited ? ' · earlier edit' : '') + ' · ' + payload.path);
-      history.length = Math.min(history.length, 5);
-      state.rendering = false;
-      dom.renderCancel.hidden = true;
-      dom.renderClose.hidden = false;
-      // The file that just came out is the one an upload would send, and a
-      // section rendered to check it is not the video.
-      el('render-upload').hidden = !payload.ok || payload.partial;
-      if (payload.ok) {
-        if (!payload.partial) state.lastRender = payload.path;
-        dom.renderBar.style.width = '100%';
-        dom.renderTitle.textContent = 'Render finished';
-        const how = payload.fellBack
-          ? ' (the CPU finished it after the hardware encoder failed)'
-          : payload.accelerator
-            ? ` (${payload.accelerator})`
-            : '';
-        // Editing during a render is allowed, so the file can be of a timeline
-        // that no longer exists. Saying so beats letting somebody compare the
-        // output against what is on screen and conclude the render is broken.
-        const stale = payload.edited
-          ? '\nThe timeline was edited while this was running, so the file is the timeline as it was when the render started.'
-          : '';
-        dom.renderStatus.textContent = `${payload.path}${how}${stale}`;
-      } else {
-        dom.renderTitle.textContent = payload.cancelled ? 'Render cancelled' : 'Render failed';
-        dom.renderStatus.textContent = payload.message || '';
-        if (!payload.cancelled) reportError(payload.message || 'Render failed', 'render');
-      }
-    }
 
     // --- project files ---------------------------------------------------------
 
@@ -578,6 +406,7 @@ function toggleSnap() {
       el('as-title-safe-area').checked = state.settings.showTitleSafeArea;
       el('as-rule-of-thirds').checked = state.settings.showRuleOfThirds;
       el('as-center-lines').checked = state.settings.showCenterLines;
+      el('as-subtitle-area').checked = state.settings.showSubtitleArea;
       el('as-theme').value = state.settings.theme;
       el('as-workspace').value = state.settings.workspaceDir;
       el('as-delete-project-folder').checked = state.settings.deleteProjectFolder;
@@ -597,18 +426,7 @@ function toggleSnap() {
       el('as-log-dir').value = state.settings.logDir;
       el('as-log-size').value = state.settings.logRotationSize;
       el('as-log-unit').value = state.settings.logRotationUnit;
-      el('as-transcription-provider').value = state.settings.transcriptionProvider;
-      el('as-transcription-endpoint').value = state.settings.transcriptionEndpoint;
-      el('as-transcription-model').value = state.settings.transcriptionModel;
-      el('as-transcription-language').value = state.settings.transcriptionLanguage;
-      el('as-silence-threshold').value = state.settings.silenceThresholdDb;
-      el('as-silence-duration').value = state.settings.silenceMinDurationMs;
-      el('as-silence-padding').value = state.settings.silencePaddingMs;
-      el('as-cleanup-endpoint').value = state.settings.cleanupEndpoint;
-      el('as-cleanup-model').value = state.settings.cleanupModel;
       el('as-transition-seconds').value = state.settings.defaultTransitionSeconds;
-      globalThis.makevideoAiPanel.fillSettings();
-      globalThis.makevideoAiEditPanel.fillSettings();
       const logDir = state.boot.logDir || 'the operating system application log folder';
       el('as-log-note').textContent = `Only errors are written to ${logDir}/errors.log. The previous file is kept as errors.log.1.`;
     }
@@ -627,9 +445,9 @@ function toggleSnap() {
       preview.setQuality(next.previewQuality);
       preview.setMuteWhileScrubbing(next.previewMuteWhileScrubbing);
       dom.previewQuality.value = next.previewQuality;
-      dom.btnMagnet.classList.toggle('on', next.snap);
+      showSnap();
       stageController.syncEditorOverlay();
-      stageController.renderStageOverlay();
+      stageController.showGuides();
       stageController.drawStageVisuals();
       // Rust applies settings to an active session before saveSettings returns.
       // The idempotent attach is only needed when there is no native monitor yet,
@@ -667,7 +485,7 @@ function toggleSnap() {
       el('as-compositor-note').textContent = compositorNote(state.settings.compositor);
     }
 
-    return { setRuntime, persistSettings, persistSettingsInBackground, toggleSnap, renderSize, fillRenderSheet, fillRenderSummary, startRender, onRenderProgress, onRenderFallback, onRenderDone, confirmDiscard, loadDocument, newProject, createProjectFromSheet, openProject, openProjectPath, qualitySmokeConfig, saveProject, closeProject, deleteProject, openSheet, closeSheet, anySheetOpen, fillProjectSheet, accelerationNote, staysOnCpu, compositorNote, fillGraphicsDevices, fillAppSheet, fillProxySheet, applySettings, attachMonitor };
+    return { setRuntime, persistSettings, persistSettingsInBackground, toggleSnap, confirmDiscard, loadDocument, newProject, createProjectFromSheet, openProject, openProjectPath, qualitySmokeConfig, saveProject, closeProject, deleteProject, openSheet, closeSheet, anySheetOpen, fillProjectSheet, accelerationNote, staysOnCpu, compositorNote, fillGraphicsDevices, fillAppSheet, fillProxySheet, applySettings, attachMonitor };
   }
 
   return { createRendererProjectUi };

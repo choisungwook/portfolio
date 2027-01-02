@@ -3,9 +3,7 @@
 //! path as every other layer.
 
 use crate::Placement;
-use fontdb::{Database, Family, Query};
 use fontdue::layout::{CoordinateSystem, Layout, LayoutSettings, TextStyle as LayoutTextStyle};
-use fontdue::{Font, FontSettings};
 use makevideo_render::{
     GradientStop, Paint, Project, ShapeKind, TextAlign, TextBackground, TextStyle, VisualContent,
     VisualStyle,
@@ -32,8 +30,6 @@ struct RasterCache {
 }
 
 static CACHE: OnceLock<Mutex<RasterCache>> = OnceLock::new();
-static FONT_DATABASE: OnceLock<Database> = OnceLock::new();
-static FONTS: OnceLock<Mutex<HashMap<String, Font>>> = OnceLock::new();
 static FFMPEG: OnceLock<RwLock<Option<String>>> = OnceLock::new();
 static VIDEO_DECODERS: OnceLock<Mutex<PaintVideoDecoderCache>> = OnceLock::new();
 
@@ -393,9 +389,10 @@ fn rasterize(
     media: &[Option<Arc<[u8]>>],
 ) -> Vec<u8> {
     let mut pixels = vec![0; width as usize * height as usize * 4];
-    let Some(font) = load_font(&style.font_family) else {
+    let fonts = fonts_for(&style.font_family, text);
+    if fonts.is_empty() {
         return pixels;
-    };
+    }
     let (pad_x, pad_y) = style
         .background
         .as_ref()
@@ -419,10 +416,10 @@ fn rasterize(
         },
         ..LayoutSettings::default()
     });
-    layout.append(
-        &[font.clone()],
-        &LayoutTextStyle::new(text, (style.font_size * scale).max(1.0), 0),
-    );
+    let size = (style.font_size * scale).max(1.0);
+    for (run, font) in font_runs(text, fonts.len(), |font, letter| has_glyph(&fonts[font], letter)) {
+        layout.append(&fonts, &LayoutTextStyle::new(run, size, font));
+    }
     if let Some(background) = &style.background {
         draw_text_background(&mut pixels, width, height, &layout, background, scale);
     }
@@ -459,7 +456,7 @@ fn rasterize(
         .unwrap_or(0);
 
     for glyph in layout.glyphs() {
-        let (metrics, bitmap) = font.rasterize_config(glyph.key);
+        let (metrics, bitmap) = fonts[glyph.font_index].rasterize_config(glyph.key);
         let x = glyph.x.round() as i32;
         let y = glyph.y.round() as i32;
         if shadow[3] > 0 {
@@ -553,79 +550,6 @@ fn draw_text_background(
             }
         }
     }
-}
-
-pub fn font_available(family: &str) -> bool {
-    let database = FONT_DATABASE.get_or_init(load_font_database);
-    requested_font_id(database, family).is_some()
-}
-
-/// Every family the system offers, sorted and deduplicated, for the text
-/// inspector's font picker. Faces carry one entry per name variant; the first
-/// is the family name a CSS font stack and `requested_font_id` both accept.
-pub fn font_families() -> Vec<String> {
-    let database = FONT_DATABASE.get_or_init(load_font_database);
-    let mut families: Vec<String> = database
-        .faces()
-        .filter_map(|face| face.families.first().map(|(name, _)| name.clone()))
-        .collect();
-    families.sort();
-    families.dedup();
-    families
-}
-
-fn load_font(family: &str) -> Option<Font> {
-    let cache = FONTS.get_or_init(|| Mutex::new(HashMap::new()));
-    if let Some(font) = cache.lock().unwrap().get(family).cloned() {
-        return Some(font);
-    }
-    let database = FONT_DATABASE.get_or_init(load_font_database);
-    let id = requested_font_id(database, family).or_else(|| {
-        database.query(&Query {
-            families: &[Family::SansSerif],
-            ..Query::default()
-        })
-    })?;
-    let font = database
-        .with_face_data(id, |data, _index| {
-            Font::from_bytes(data, FontSettings::default()).ok()
-        })
-        .flatten()?;
-    cache.lock().unwrap().insert(family.into(), font.clone());
-    Some(font)
-}
-
-fn load_font_database() -> Database {
-    let mut database = Database::new();
-    database.load_system_fonts();
-    database
-}
-
-fn requested_font_id(database: &Database, family: &str) -> Option<fontdb::ID> {
-    let generic = match family {
-        "serif" => Family::Serif,
-        "sans-serif" => Family::SansSerif,
-        "cursive" => Family::Cursive,
-        "fantasy" => Family::Fantasy,
-        "monospace" => Family::Monospace,
-        _ => {
-            return database
-                .query(&Query {
-                    families: &[Family::Name(family)],
-                    ..Query::default()
-                })
-                .or_else(|| {
-                    database
-                        .faces()
-                        .find(|face| face.post_script_name == family)
-                        .map(|face| face.id)
-                });
-        }
-    };
-    database.query(&Query {
-        families: &[generic],
-        ..Query::default()
-    })
 }
 
 fn colour(value: &str, fallback: [u8; 4]) -> [u8; 4] {
@@ -762,6 +686,9 @@ fn draw_bitmap_paint(
     }
 }
 
+mod fonts;
+use fonts::*;
+pub use fonts::{font_faces, missing_fonts, FontFamily};
 mod media;
 use media::*;
 mod shape;

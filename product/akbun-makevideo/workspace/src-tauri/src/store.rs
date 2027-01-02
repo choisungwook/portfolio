@@ -146,7 +146,7 @@ fn read_json<T: serde::de::DeserializeOwned + Default>(app: &AppHandle, name: &s
 }
 
 pub fn load_settings(app: &AppHandle) -> Settings {
-    read_json(app, "settings.json")
+    read_json::<Settings>(app, "settings.json").migrated()
 }
 
 pub fn save_settings(app: &AppHandle, settings: &Settings) -> Result<(), String> {

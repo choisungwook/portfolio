@@ -70,6 +70,7 @@
       visualDrag = null;
       editorOverlayActive = false;
       dom.stage.classList.remove('editing');
+      dom.stage.style.transform = '';
       const preview = getPreview();
       if (preview) preview.setEditing(false);
     }
@@ -200,6 +201,7 @@
       if (deferTimelineOverlaySync()) return;
       editorOverlayActive = active;
       getPreview().setEditing(active);
+      applyPageZoom();
       if (active) scheduleExactFrame();
       else {
         getPreview().clearExact();
@@ -207,11 +209,62 @@
       }
     }
 
+    /** While an item is selected the page draws the picture, not the native view,
+     *  so the page applies the zoom. Everything here measures #stage on screen,
+     *  which means handles and pointer positions follow the transform. */
+    function applyPageZoom() {
+      const zoom = getPreview() ? getPreview().zoomState() : null;
+      const transform = zoom && zoom.available && editorOverlayActive && zoom.zoom > 1
+        ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.zoom})`
+        : '';
+      if (dom.stage.style.transform === transform) return;
+      dom.stage.style.transform = transform;
+      drawStageVisuals();
+      renderStageOverlay();
+      scheduleExactFrame();
+    }
+
+    /** The Source Monitor is always drawn by the page, so its guides are too. */
+    function renderSourceGuides() {
+      const canvas = dom.sourceOverlay;
+      const ratio = window.devicePixelRatio || 1;
+      const { width, height } = dom.sourceStage.getBoundingClientRect();
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const context = canvas.getContext('2d');
+      if (!context) return;
+      context.scale(ratio, ratio);
+      G.draw(context, state.settings, width, height);
+    }
+
+    function showGuides() {
+      const on = G.visible(state.settings);
+      for (const button of dom.guideButtons) {
+        button.classList.toggle('on', on);
+        button.setAttribute('aria-pressed', String(on));
+      }
+      renderSourceGuides();
+      renderStageOverlay();
+    }
+
+    /** One set of guides for both monitors. Rust draws them on the native
+     *  picture as soon as the setting is saved. */
+    function guideMenuItems() {
+      return G.CHOICES.map(([key, label]) => ({
+        label: `${state.settings[key] ? '\u2713' : '\u2003'} ${label}`,
+        run: () => {
+          state.settings[key] = !state.settings[key];
+          showGuides();
+          persistSettingsInBackground();
+        },
+      }));
+    }
+
     function renderStageOverlay() {
       const canvas = dom.stageOverlay;
       const item = selectedVisualItem();
       const showGuides = G.visible(state.settings) &&
-        (!getPreview() || !getPreview().usesNativeMonitor());
+        (!getPreview() || !getPreview().usesNativeMonitor() || editorOverlayActive);
       if (!canvas || (!item && !showGuides)) {
         if (canvas) canvas.width = 0;
         return;
@@ -681,7 +734,8 @@
       dom.stage.addEventListener('wheel', (event) => {
         if (!event.metaKey) return;
         const box = dom.stage.getBoundingClientRect();
-        const cursor = { x: event.clientX - box.left, y: event.clientY - box.top };
+        const held = dom.stage.style.transform ? getPreview().zoomState() : { x: 0, y: 0 };
+        const cursor = { x: event.clientX - box.left + held.x, y: event.clientY - box.top + held.y };
         const changed = event.deltaY < 0 ? getPreview().zoomIn(cursor) : getPreview().zoomOut(cursor);
         if (changed) {
           event.preventDefault();
@@ -704,6 +758,7 @@
         if (!monitorPan) return;
         getPreview().panBy(event.clientX - monitorPan.x, event.clientY - monitorPan.y);
         monitorPan = { x: event.clientX, y: event.clientY };
+        applyPageZoom();
       });
       dom.stage.addEventListener('pointerup', (event) => {
         if (visualDrag) {
@@ -722,10 +777,13 @@
 
 
     return {
+      applyPageZoom,
       drawStageVisuals,
       editorOverlayWanted,
       exitFullscreen,
+      guideMenuItems,
       orderedStops,
+      renderSourceGuides,
       renderStageOverlay,
       resetDocumentUi,
       scheduleExactFrame,
@@ -733,6 +791,7 @@
       selectedVisualItem,
       selectVisualItem,
       setStageMode,
+      showGuides,
       syncEditorOverlay,
       toggleFullscreen,
       wireTransport,

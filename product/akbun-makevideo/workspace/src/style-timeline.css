@@ -19,6 +19,23 @@
   padding: 6px 10px;
 }
 
+#timeline-time {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+}
+
+#timeline-clock {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+#timeline-time + .capsule {
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+
 .capsule {
   display: flex;
   align-items: center;
@@ -34,7 +51,6 @@
 
 /* Two auto margins share the free space, so the edit controls sit in the
    middle of the timeline and Zoom stays at the right edge. */
-#timeline-toolbar > .capsule:first-child,
 .zoom-capsule {
   margin-left: auto;
 }
@@ -100,7 +116,7 @@ button.icon.on {
 }
 
 .head.video {
-  height: var(--lane-video);
+  height: calc(var(--lane-video) + var(--layers));
 }
 
 .head.audio {
@@ -223,11 +239,54 @@ button.icon.on {
 }
 
 .lane.video {
-  height: var(--lane-video);
+  height: calc(var(--lane-video) + var(--layers));
 }
 
 .lane.audio {
   height: var(--lane-audio);
+}
+
+/* The rows above and under the tracks, where a drop makes new ones. They show
+   themselves only when something is held over them, or while there is no track. */
+.lane.new-track {
+  box-sizing: border-box;
+  height: var(--lane-audio);
+  padding: 14px;
+  border-bottom: 0;
+  background-color: transparent;
+  color: transparent;
+  font-size: 12px;
+}
+
+.lane.new-track.empty,
+.lane.new-track.drop-target {
+  background-color: var(--stage);
+  color: var(--muted);
+}
+
+/* As tall as the button beside it that does the same by a click. */
+.lane.new-track.top,
+.add-layer {
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  line-height: 23px;
+}
+
+.add-layer {
+  display: block;
+  width: 100%;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--muted);
+  text-align: left;
+}
+
+.lane.new-track.empty {
+  height: calc(var(--lane-video) + var(--lane-audio));
+  border-bottom: 1px solid var(--border);
 }
 
 .lane.off {
@@ -242,7 +301,8 @@ button.icon.on {
    one. Its clips stop answering the pointer and lose most of their colour,
    which is enough to say "not this one" without a second layer of marks. */
 .lane.locked .clip,
-.lane.locked .timeline-transition {
+.lane.locked .timeline-transition,
+.lane.locked .transition-handle {
   filter: saturate(0.35);
   pointer-events: none;
 }
@@ -271,7 +331,7 @@ button.icon.on {
 
 .clip {
   position: absolute;
-  top: 4px;
+  top: calc(4px + var(--layers));
   bottom: 4px;
   display: flex;
   align-items: center;
@@ -282,7 +342,7 @@ button.icon.on {
 
 .timeline-transition {
   position: absolute;
-  top: 4px;
+  top: calc(4px + var(--layers));
   bottom: 4px;
   z-index: 5;
   min-width: 4px;
@@ -293,8 +353,28 @@ button.icon.on {
   color: var(--transition-ink);
   font-size: 9px;
   line-height: 18px;
+  white-space: nowrap;
   text-align: center;
   pointer-events: none;
+}
+
+/* The edge that sets the length. It is the only part that takes the pointer. */
+.transition-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 8px;
+  max-width: 100%;
+  background: linear-gradient(90deg, var(--transition-ink) 0 2px, transparent 2px);
+  pointer-events: auto;
+  cursor: ew-resize;
+}
+
+.transition-handle.end {
+  right: 0;
+  left: auto;
+  background: linear-gradient(270deg, var(--transition-ink) 0 2px, transparent 2px);
 }
 
 .keyframe-dot {
@@ -323,15 +403,24 @@ button.icon.on {
   background: var(--clip-audio);
   border: 1px solid var(--clip-audio-edge);
   color: var(--clip-audio-ink);
+  align-items: flex-start;
 }
 
-/* A text or shape layer on a video track: a band across the lower half of the
-   lane, so it never covers the clip underneath. Sharing the whole lane height
-   would put every layer over its clip's body and trim handles, and the clip
-   could then not be selected or trimmed at all where a layer sits. */
+/* The name sits above the waveform instead of over it. */
+.clip.audio .clip-name {
+  padding: 0 8px;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+/* A layer that lies over a clip or another layer gets a row of its own above
+   it, so nothing on a track ever covers anything else. */
+.clip.stacked {
+  bottom: auto;
+  height: 26px;
+}
+
 .clip.visual {
-  top: 50%;
-  bottom: 3px;
   background: var(--clip-visual);
   border: 1px solid var(--clip-visual-edge);
   color: var(--clip-visual-ink);
@@ -372,11 +461,10 @@ button.icon.on {
 
 .clip-waveform {
   position: absolute;
-  inset: 50% 8px auto;
-  width: calc(100% - 16px);
-  height: 32px;
-  transform: translateY(-50%);
-  opacity: 0.72;
+  inset: 14px 0 0;
+  width: 100%;
+  height: calc(100% - 14px);
+  opacity: 0.8;
   pointer-events: none;
 }
 

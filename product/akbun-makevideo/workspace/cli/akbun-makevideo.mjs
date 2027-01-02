@@ -43,6 +43,23 @@ Media and render
   library                        Saved templates and B-roll notes
   export <out.mp4> [--preset 480p|hd|fhd|4k] [--quality high|medium|low] [--from <frame>] [--to <frame>] [--wait]
   render-status | cancel-render
+  view <frame> [--out file.jpg]  Save the edit as it will render at one frame
+  loudness <clipId>              Gain that levels a clip, for setClipLoudness
+  fonts [text]                   Installed fonts and the value of each weight
+
+Render queue
+  queue                          Jobs with state and progress
+  queue-add <out.mp4> [--preset] [--quality] [--from] [--to]   Queue the open timeline
+  queue-start [--wait]           Render the queued jobs in order
+  queue-remove <id>
+
+Timelines and subtitles
+  timelines                      Timelines in the project, the open one marked
+  timeline <name>                Open a timeline
+  timeline-new <name> [--width --height --fps]   Create and open an empty timeline
+  import-srt <file.srt> --track <trackId>
+  export-srt <file.srt> --track <trackId>
+  export-timeline <file.fcpxml>  Write the open timeline for DaVinci Resolve and other editors
 
 Options
   --token <stateToken>  Edit against this state. Without it the latest state is read first
@@ -65,6 +82,7 @@ const OPTIONS = {
   preset: { type: 'string', default: 'fhd' },
   quality: { type: 'string', default: 'medium' },
   wait: { type: 'boolean' },
+  track: { type: 'string' },
   compact: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
 };
@@ -135,6 +153,25 @@ async function waitForRender(call, output, intervalMs = 1000) {
   }
 }
 
+const unfinished = (job) => ['queued', 'rendering'].includes(job.state);
+
+/** Jobs that ended before this start keep their result in the list and are not
+ *  ours. `before` is the list from ahead of the start, because a job that
+ *  cannot be prepared has already failed by the time the start answers. */
+async function waitForQueue(call, before, started, intervalMs = 1000) {
+  const ours = new Set([...(before.jobs || []), ...(started.jobs || [])].filter(unfinished).map((job) => job.id));
+  for (;;) {
+    const now = await call('render_queue');
+    const jobs = (now.jobs || []).filter((job) => ours.has(job.id));
+    // A cancel stops the queue, and what is left waits for a person.
+    const stopped = now.running === false && !jobs.some((job) => job.state === 'rendering');
+    if (stopped || !jobs.some(unfinished)) {
+      return { ...now, result: { ok: jobs.every((job) => job.state === 'done') } };
+    }
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
+}
+
 async function saveFrames(result, out) {
   const dir = absolute(out || '.');
   await mkdir(dir, { recursive: true });
@@ -163,16 +200,25 @@ export async function run(argv, call = request) {
   call = forSession(call, o.session);
   const edit = async (method, args) => call(method, { stateToken: await token(call, o.token), ...args });
 
+  const renderArgs = async () => {
+    const args = { preset: o.preset, quality: o.quality };
+    if (o.from !== undefined || o.to !== undefined) {
+      const end = o.to === undefined ? (await call('get_status')).durationFrames : integer(o.to, '--to');
+      args.range = { start: integer(o.from || '0', '--from'), end };
+    }
+    return args;
+  };
+
   switch (command) {
     case 'instances': return instances();
     case 'status': return status(call);
     case 'launch': return launch({ call, session: o.session });
-    case 'guide': return { usage: require('../src/ai-workflow.js').guide };
+    case 'guide': return { usage: require('../mcp/edit-guide.cjs').clientGuide };
     case 'project': {
       const state = await call('get_project');
       if (!o.summary) return state;
       const project = state.document.project;
-      return { stateToken: state.stateToken, revision: state.document.revision, settings: project.settings, bins: project.bins || {}, timelines: Object.keys(project.timelines || {}), assets: project.assets.map(({ id, name, kind, durationMs }) => ({ id, name, kind, durationMs })), tracks: project.tracks.map(({ id, kind, name, clips }) => ({ id, kind, name, clips: clips.length })) };
+      return { stateToken: state.stateToken, revision: state.document.revision, settings: project.settings, bins: project.bins || {}, timeline: project.timelineName, timelines: Object.keys(project.timelines || {}), assets: project.assets.map(({ id, name, kind, durationMs }) => ({ id, name, kind, durationMs })), tracks: project.tracks.map(({ id, kind, name, clips }) => ({ id, kind, name, clips: clips.length })) };
     }
     case 'projects': return call('list_projects');
     case 'open': return edit('open_project', { path: absolute(need(rest[0], 'a project file')) });
@@ -195,13 +241,53 @@ export async function run(argv, call = request) {
     case 'library': return call('get_library');
     case 'export': {
       const output = absolute(need(rest[0], 'an output file'));
-      const args = { path: output, preset: o.preset, quality: o.quality };
-      if (o.from !== undefined || o.to !== undefined) {
-        const end = o.to === undefined ? (await call('get_status')).durationFrames : integer(o.to, '--to');
-        args.range = { start: integer(o.from || '0', '--from'), end };
-      }
-      const started = await edit('export_video', args);
+      const started = await edit('export_video', { path: output, ...await renderArgs() });
       return o.wait ? waitForRender(call, output) : started;
+    }
+    case 'queue': return call('render_queue');
+    case 'queue-add': return edit('queue_render', { path: absolute(need(rest[0], 'an output file')), ...await renderArgs() });
+    case 'queue-start': {
+      const before = o.wait && await call('render_queue');
+      const started = await call('start_render_queue');
+      return o.wait ? waitForQueue(call, before, started) : started;
+    }
+    case 'queue-remove': return call('remove_render_job', { id: integer(need(rest[0], 'a job id'), 'The job id') });
+    case 'view': {
+      const { url, ...frame } = await call('view_frame', { frame: integer(need(rest[0], 'a frame'), 'The frame') });
+      const file = absolute(o.out || `frame-${frame.frame}.jpg`);
+      await writeFile(file, Buffer.from(url.split(',')[1], 'base64'));
+      return { ...frame, file };
+    }
+    case 'loudness': return call('measure_loudness', { clipId: need(rest[0], 'a clip id') });
+    case 'fonts': {
+      const { families } = await call('list_fonts');
+      const wanted = rest.join(' ').toLowerCase();
+      return { families: families.filter(({ name }) => name.toLowerCase().includes(wanted)) };
+    }
+    case 'timelines': {
+      const { project } = (await call('get_project')).document;
+      return { current: project.timelineName, timelines: [project.timelineName, ...Object.keys(project.timelines || {})] };
+    }
+    case 'timeline': {
+      const name = need(rest.join(' '), 'a timeline name');
+      return edit('apply_edits', { label: `Open ${name}`, commands: [{ op: 'switchTimeline', name }] });
+    }
+    case 'timeline-new': {
+      const name = need(rest.join(' '), 'a timeline name');
+      const now = (await call('get_project')).document.project.settings;
+      const settings = {
+        ...now,
+        ...(o.width ? { width: integer(o.width, 'width') } : {}),
+        ...(o.height ? { height: integer(o.height, 'height') } : {}),
+        ...(o.fps ? { rate: rate(o.fps) } : {}),
+      };
+      return edit('apply_edits', { label: `New timeline ${name}`, commands: [{ op: 'createTimeline', name, settings }] });
+    }
+    case 'export-timeline': return call('export_timeline', { path: absolute(need(rest[0], 'an .fcpxml file')) });
+    case 'import-srt':
+    case 'export-srt': {
+      const args = { path: absolute(need(rest[0], 'an .srt file')), trackId: need(o.track, '--track') };
+      return command === 'import-srt' ? edit('import_srt', args) : call('export_srt', args);
     }
     case 'render-status': return call('render_status');
     case 'cancel-render': return call('cancel_render');

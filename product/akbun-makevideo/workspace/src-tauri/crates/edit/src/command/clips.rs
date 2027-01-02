@@ -1,4 +1,4 @@
-//! Moving, trimming, splitting, linking and ripple-deleting clips, and transitions.
+//! Moving, trimming, splitting, linking and ripple-deleting clips.
 
 use super::*;
 
@@ -386,121 +386,6 @@ pub(super) fn remove_clip(project: &mut Project, clip_id: String) -> Result<Appl
     })
 }
 
-pub(super) fn add_transition(
-    project: &mut Project,
-    ids: &mut Ids,
-    from_clip_id: String,
-    to_clip_id: String,
-    duration: i64,
-    id: Option<String>,
-) -> Result<Applied, String> {
-    let (track_index, clip_index) = project
-        .locate(&from_clip_id)
-        .ok_or("the first transition clip is not on the timeline")?;
-    let track = &project.tracks[track_index];
-    if track.kind != TrackKind::Video
-        || track.clips.get(clip_index + 1).map(|clip| clip.id.as_str()) != Some(to_clip_id.as_str())
-        || track.clips[clip_index].end_frame() != track.clips[clip_index + 1].start
-    {
-        return Err("a transition needs touching adjacent video clips".into());
-    }
-    if project.transitions.iter().any(|transition| {
-        transition.from_clip_id == from_clip_id && transition.to_clip_id == to_clip_id
-    }) {
-        return Err("that clip boundary already has a transition".into());
-    }
-    let max_duration = track.clips[clip_index]
-        .duration_frames()
-        .min(track.clips[clip_index + 1].duration_frames());
-    if duration <= 0 || duration > max_duration {
-        return Err("the transition duration must fit inside both clips".into());
-    }
-    let id = id.unwrap_or_else(|| ids.make('x'));
-    if project.transition(&id).is_some() {
-        return Err("that transition already exists".into());
-    }
-    let transition = Transition {
-        id: id.clone(),
-        track_id: track.id.clone(),
-        from_clip_id: from_clip_id.clone(),
-        to_clip_id: to_clip_id.clone(),
-        duration,
-        kind: TransitionKind::Dissolve,
-    };
-    project.transitions.push(transition);
-    Ok(Applied {
-        resolved: Command::AddTransition {
-            from_clip_id,
-            to_clip_id,
-            duration,
-            id: Some(id.clone()),
-        },
-        inverse: Command::DropTransitions {
-            transition_ids: vec![id],
-        },
-    })
-}
-
-pub(super) fn set_transition_duration(
-    project: &mut Project,
-    transition_id: String,
-    duration: i64,
-) -> Result<Applied, String> {
-    let transition_index = project
-        .transitions
-        .iter()
-        .position(|transition| transition.id == transition_id)
-        .ok_or("that transition is not on the timeline")?;
-    let transition = &project.transitions[transition_index];
-    let (track_index, clip_index) = project
-        .locate(&transition.from_clip_id)
-        .ok_or("the first transition clip is not on the timeline")?;
-    let track = &project.tracks[track_index];
-    if track.kind != TrackKind::Video
-        || track.clips.get(clip_index + 1).map(|clip| clip.id.as_str())
-            != Some(transition.to_clip_id.as_str())
-        || track.clips[clip_index].end_frame() != track.clips[clip_index + 1].start
-    {
-        return Err("a transition needs touching adjacent video clips".into());
-    }
-    let max_duration = track.clips[clip_index]
-        .duration_frames()
-        .min(track.clips[clip_index + 1].duration_frames());
-    if duration <= 0 || duration > max_duration {
-        return Err("the transition duration must fit inside both clips".into());
-    }
-    let previous = transition.duration;
-    project.transitions[transition_index].duration = duration;
-    Ok(Applied {
-        resolved: Command::SetTransitionDuration {
-            transition_id: transition_id.clone(),
-            duration,
-        },
-        inverse: Command::SetTransitionDuration {
-            transition_id,
-            duration: previous,
-        },
-    })
-}
-
-pub(super) fn remove_transition(
-    project: &mut Project,
-    transition_id: String,
-) -> Result<Applied, String> {
-    let index = project
-        .transitions
-        .iter()
-        .position(|transition| transition.id == transition_id)
-        .ok_or("that transition is not on the timeline")?;
-    let transition = project.transitions.remove(index);
-    Ok(Applied {
-        resolved: Command::RemoveTransition { transition_id },
-        inverse: Command::RestoreTransitions {
-            entries: vec![TransitionAt { index, transition }],
-        },
-    })
-}
-
 pub(super) fn link_clips(
     project: &mut Project,
     ids: &mut Ids,
@@ -675,10 +560,11 @@ pub(super) fn remove_ranges(
         project.transitions.clone(),
         project.markers.clone(),
     );
+    let known = project.clip_ids();
     for range in ranges.into_iter().rev() {
         remove_range(project, ids, range);
     }
-    retain_valid_transitions(project);
+    settle_transitions(project, &known).perform(project, ids)?;
     project.validate()?;
     let resolved = Command::RestoreTimeline {
         tracks: project.tracks.clone(),
@@ -807,30 +693,6 @@ pub(super) fn advance_overlay_source(content: &mut VisualContent, frames: i64) {
     if let VisualContent::VideoOverlay { in_point, .. } = content {
         *in_point = in_point.saturating_add(frames);
     }
-}
-
-pub(super) fn retain_valid_transitions(project: &mut Project) {
-    let valid = project
-        .transitions
-        .iter()
-        .filter_map(|transition| {
-            let track = project.track(&transition.track_id)?;
-            let index = track
-                .clips
-                .iter()
-                .position(|clip| clip.id == transition.from_clip_id)?;
-            let from = &track.clips[index];
-            let to = track.clips.get(index + 1)?;
-            (to.id == transition.to_clip_id
-                && from.end_frame() == to.start
-                && transition.duration <= from.duration_frames()
-                && transition.duration <= to.duration_frames())
-            .then(|| transition.id.clone())
-        })
-        .collect::<HashSet<_>>();
-    project
-        .transitions
-        .retain(|transition| valid.contains(&transition.id));
 }
 
 pub(super) fn shift_clips_left(project: &mut Project, moved_ids: &HashSet<String>, amount: i64) {

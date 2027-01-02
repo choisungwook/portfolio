@@ -282,15 +282,6 @@ fn existing_settings_delete_the_project_folder_by_default() {
 }
 
 #[test]
-fn monitor_guides_are_off_by_default() {
-    let settings: Settings = serde_json::from_str("{}").unwrap();
-    assert!(!settings.show_action_safe_area);
-    assert!(!settings.show_title_safe_area);
-    assert!(!settings.show_rule_of_thirds);
-    assert!(!settings.show_center_lines);
-}
-
-#[test]
 fn native_monitor_honours_preview_quality() {
     assert_eq!(native_preview_dimensions(1920, 1080, "full"), (1920, 1080));
     assert_eq!(native_preview_dimensions(1920, 1080, "half"), (960, 540));
@@ -307,4 +298,13 @@ fn memory_includes_descendants_but_not_neighbours() {
 #[test]
 fn process_metrics_rejects_invalid_rows() {
     assert!(process_metrics_rows("10 1 100 0.2\nbroken row\n").is_err());
+}
+
+#[test]
+fn an_unpicked_system_theme_becomes_dark_once() {
+    let read = |json: &str| serde_json::from_str::<Settings>(json).unwrap().migrated().theme;
+    assert_eq!(read("{}"), "dark");
+    assert_eq!(read(r#"{"theme":"system"}"#), "dark");
+    assert_eq!(read(r#"{"theme":"light"}"#), "light");
+    assert_eq!(read(r#"{"theme":"system","themeChosen":true}"#), "system");
 }

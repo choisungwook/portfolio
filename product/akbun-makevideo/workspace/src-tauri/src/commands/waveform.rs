@@ -7,7 +7,7 @@ pub(crate) fn set_waveform_status(
     status: WaveformStatus,
 ) -> bool {
     let mut current = waveforms.lock().unwrap();
-    if current.project_path != project_path {
+    if current.project_path.as_deref() != Some(project_path) {
         return false;
     }
     current
@@ -83,8 +83,8 @@ pub(crate) fn start_waveforms_inner(
     let mut jobs = Vec::new();
     {
         let mut waveforms = state.waveforms.lock().unwrap();
-        if waveforms.project_path != project_path {
-            waveforms.project_path = project_path.clone();
+        if waveforms.project_path.as_deref() != Some(project_path.as_str()) {
+            waveforms.project_path = Some(project_path.clone());
             waveforms.entries.clear();
         }
         let wanted: HashSet<String> = project
@@ -143,43 +143,6 @@ pub(crate) fn start_waveforms_inner(
     if !jobs.is_empty() {
         let waveforms = Arc::clone(&state.waveforms);
         let worker = std::thread::spawn(move || {
-            let dir = match makevideo_waveform::waveform_dir(&project_path) {
-                Ok(dir) => dir,
-                Err(message) => {
-                    for asset in jobs {
-                        set_waveform_status(
-                            &app,
-                            &waveforms,
-                            &project_path,
-                            WaveformStatus {
-                                asset_id: asset.id,
-                                state: "failed".into(),
-                                buckets_per_second: 0,
-                                peaks: Vec::new(),
-                                message: message.clone(),
-                            },
-                        );
-                    }
-                    return;
-                }
-            };
-            if let Err(error) = std::fs::create_dir_all(dir) {
-                for asset in jobs {
-                    set_waveform_status(
-                        &app,
-                        &waveforms,
-                        &project_path,
-                        WaveformStatus {
-                            asset_id: asset.id,
-                            state: "failed".into(),
-                            buckets_per_second: 0,
-                            peaks: Vec::new(),
-                            message: error.to_string(),
-                        },
-                    );
-                }
-                return;
-            }
             for asset in jobs {
                 if !set_waveform_status(
                     &app,

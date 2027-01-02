@@ -41,6 +41,11 @@
       "run": "cargo test --locked --manifest-path src-tauri/Cargo.toml -p makevideo-proxy"
     },
     {
+      "name": "waveform tests",
+      "layer": "test",
+      "run": "cargo test --locked --manifest-path src-tauri/Cargo.toml -p makevideo-waveform"
+    },
+    {
       "name": "control socket tests",
       "layer": "test",
       "run": "cargo test --locked --manifest-path src-tauri/Cargo.toml -p makevideo-control"

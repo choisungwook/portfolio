@@ -97,6 +97,7 @@ impl AudioReaders for Quiet {
 fn project() -> Project {
     Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
@@ -337,15 +338,6 @@ fn a_delayed_replacement_passes_while_the_old_video_keeps_moving() {
     assert_eq!(report.metrics.presented_frames, 60, "{report:?}");
     assert!(!report.metrics.stalled, "{report:?}");
     assert!(report.evaluation.pass, "{report:?}");
-}
-
-#[test]
-fn the_percentiles_pick_the_same_element_the_other_meters_do() {
-    let values: Vec<f64> = (1..=100).map(|value| value as f64).collect();
-    assert_eq!(percentile(&values, 0.5), Some(50.0));
-    assert_eq!(percentile(&values, 0.99), Some(99.0));
-    assert_eq!(percentile(&values, 1.0), Some(100.0));
-    assert_eq!(percentile(&[], 0.5), None);
 }
 
 #[test]

@@ -80,29 +80,25 @@ pub(crate) fn srt_contents(mut cues: Vec<(i64, i64, &str)>, rate: Rate) -> Strin
         .collect()
 }
 
-#[tauri::command]
-pub fn import_srt(
-    state: State<AppState>,
-    ai_runtime: State<'_, crate::ai_edit::AiEditRuntime>,
-    track_id: String,
-    path: String,
-) -> Result<DocumentState, String> {
-    crate::ai_edit::ensure_editable(&ai_runtime)?;
-    let text =
-        std::fs::read_to_string(&path).map_err(|error| format!("cannot read {path}: {error}"))?;
-    let mut document = state.document.lock().unwrap();
-    let rate = document.project().rate();
-    let track = document
-        .project()
-        .track(&track_id)
+fn subtitle_track<'a>(project: &'a Project, track_id: &str) -> Result<&'a makevideo_edit::Track, String> {
+    let track = project
+        .track(track_id)
         .ok_or("subtitle track is not on the timeline")?;
     if track.kind != TrackKind::Subtitle {
-        return Err("choose a subtitle track before importing SRT".into());
+        return Err("choose a subtitle track for SRT".into());
     }
-    let mut commands = Vec::new();
-    for (start, end, text) in srt_cues(&text, rate)? {
-        commands.push(Edit::AddVisualItem {
-            track_id: track_id.clone(),
+    Ok(track)
+}
+
+/// The captions of an SRT file as edits on one subtitle track.
+pub(crate) fn srt_edits(project: &Project, track_id: &str, path: &str) -> Result<Vec<Edit>, String> {
+    let text =
+        std::fs::read_to_string(path).map_err(|error| format!("cannot read {path}: {error}"))?;
+    subtitle_track(project, track_id)?;
+    Ok(srt_cues(&text, project.rate())?
+        .into_iter()
+        .map(|(start, end, text)| Edit::AddVisualItem {
+            track_id: track_id.to_string(),
             content: VisualContent::Text {
                 text,
                 style: TextStyle::default(),
@@ -119,32 +115,37 @@ pub fn import_srt(
             },
             z_index: 0,
             id: None,
-        });
-    }
+        })
+        .collect())
+}
+
+/// One subtitle track as the text of an SRT file.
+pub(crate) fn srt_of_track(project: &Project, track_id: &str) -> Result<String, String> {
+    let cues = subtitle_track(project, track_id)?
+        .visual_items
+        .iter()
+        .filter_map(|item| match &item.content {
+            VisualContent::Text { text, .. } => Some((item.start, item.end_frame(), text.as_str())),
+            _ => None,
+        })
+        .collect();
+    Ok(srt_contents(cues, project.rate()))
+}
+
+#[tauri::command]
+pub fn import_srt(
+    state: State<AppState>,
+    track_id: String,
+    path: String,
+) -> Result<DocumentState, String> {
+    let mut document = state.document.lock().unwrap();
+    let commands = srt_edits(document.project(), &track_id, &path)?;
     document.apply_all(commands)?;
     Ok(document.state())
 }
 
 #[tauri::command]
 pub fn export_srt(state: State<AppState>, track_id: String, path: String) -> Result<(), String> {
-    let document = state.document.lock().unwrap();
-    let track = document
-        .project()
-        .track(&track_id)
-        .ok_or("subtitle track is not on the timeline")?;
-    if track.kind != TrackKind::Subtitle {
-        return Err("choose a subtitle track before exporting SRT".into());
-    }
-    let cues = track
-        .visual_items
-        .iter()
-        .filter_map(|item| {
-            let VisualContent::Text { text, .. } = &item.content else {
-                return None;
-            };
-            Some((item.start, item.end_frame(), text.as_str()))
-        })
-        .collect();
-    let output = srt_contents(cues, document.project().rate());
+    let output = srt_of_track(state.document.lock().unwrap().project(), &track_id)?;
     std::fs::write(&path, output).map_err(|error| format!("cannot write {path}: {error}"))
 }

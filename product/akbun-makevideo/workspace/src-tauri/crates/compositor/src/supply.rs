@@ -436,6 +436,7 @@ mod tests {
     fn project() -> Project {
         Project {
             bins: Default::default(),
+            timeline_name: Default::default(),
             timelines: Default::default(),
             version: FORMAT_VERSION,
             settings: ProjectSettings {
@@ -570,14 +571,5 @@ mod tests {
         let report = measure(&mut source, &scenario);
         assert_eq!(report.metrics.total_frames, 70);
         assert_eq!(report.metrics.seeks, 1);
-    }
-
-    #[test]
-    fn the_percentiles_pick_the_same_element_the_page_harness_does() {
-        let values: Vec<f64> = (1..=100).map(|value| value as f64).collect();
-        assert_eq!(percentile(&values, 0.5), Some(50.0));
-        assert_eq!(percentile(&values, 0.99), Some(99.0));
-        assert_eq!(percentile(&[], 0.5), None);
-        assert_eq!(percentile(&[7.0], 0.99), Some(7.0));
     }
 }

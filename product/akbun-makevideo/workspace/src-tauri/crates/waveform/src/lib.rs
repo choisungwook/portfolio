@@ -59,7 +59,14 @@ pub fn write(project_path: &str, asset: &Asset, peaks: Vec<[f32; 2]>) -> Result<
         buckets_per_second: BUCKETS_PER_SECOND as u32,
         peaks,
     };
+    // A project that is not saved yet has no folder, so its waveform lives in
+    // memory until the first save.
+    if project_path.is_empty() {
+        return Ok(waveform);
+    }
     let path = waveform_path(project_path, &asset.id)?;
+    std::fs::create_dir_all(waveform_dir(project_path)?)
+        .map_err(|error| format!("cannot create the waveform folder: {error}"))?;
     let text = serde_json::to_string(&waveform).map_err(|error| error.to_string())?;
     std::fs::write(&path, text).map_err(|error| format!("cannot write {path:?}: {error}"))?;
     Ok(waveform)

@@ -241,6 +241,7 @@ fn two_tracks_composite_the_way_the_timeline_says() {
     let narrow = make_video("narrow-green.mp4", "green", 160, 120, 4.0, false);
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
@@ -298,6 +299,7 @@ fn the_output_is_the_length_the_timeline_says_with_the_sound_on_it() {
     let wide = make_video("wide-red.mp4", "red", 320, 180, 4.0, true);
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
@@ -355,6 +357,7 @@ fn a_missing_source_leaves_a_hole_rather_than_an_error() {
     let wide = make_video("wide-red.mp4", "red", 320, 180, 4.0, true);
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
@@ -392,6 +395,7 @@ fn the_preview_frame_matches_the_rendered_frame() {
     let narrow = make_video("narrow-green.mp4", "green", 160, 120, 4.0, false);
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
@@ -455,6 +459,7 @@ fn one_clip_project(path: &str, edit: impl FnOnce(&mut Clip)) -> Project {
     edit(&mut only);
     Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {
@@ -536,6 +541,7 @@ fn a_section_starts_half_way_through_a_dissolve() {
     let blue = make_video("wide-blue.mp4", "blue", 320, 180, 4.0, true);
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: FORMAT_VERSION,
         settings: ProjectSettings {

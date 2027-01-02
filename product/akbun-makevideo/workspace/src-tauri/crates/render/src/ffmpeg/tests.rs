@@ -64,6 +64,7 @@ fn track(id: &str, kind: TrackKind, clips: Vec<Clip>) -> Track {
 fn one_video_project() -> Project {
     Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: crate::FORMAT_VERSION,
         settings: settings(1920, 1080),
@@ -94,6 +95,7 @@ fn filter_of(args: &[String]) -> String {
 fn empty_timeline_is_an_error() {
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: crate::FORMAT_VERSION,
         settings: settings(1920, 1080),
@@ -303,6 +305,7 @@ fn an_image_clip_loops_a_still_instead_of_seeking_it() {
 fn tracks_paint_in_order_with_track_one_underneath() {
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: crate::FORMAT_VERSION,
         settings: settings(1920, 1080),
@@ -343,6 +346,7 @@ fn muting_a_video_track_keeps_its_picture() {
 fn an_audio_track_contributes_sound_but_no_layer() {
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: crate::FORMAT_VERSION,
         settings: settings(1920, 1080),
@@ -734,6 +738,7 @@ fn the_piped_encoder_uses_the_hardware_encoder_too() {
 fn an_empty_timeline_has_nothing_to_encode_either() {
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: crate::FORMAT_VERSION,
         settings: settings(1920, 1080),
@@ -806,6 +811,7 @@ fn the_reference_mix_numbers_its_inputs_from_zero() {
     // against the wrong file.
     let project = Project {
         bins: Default::default(),
+        timeline_name: Default::default(),
         timelines: Default::default(),
         version: crate::FORMAT_VERSION,
         settings: settings(1920, 1080),
@@ -831,29 +837,6 @@ fn a_project_with_nothing_audible_has_no_reference_mix() {
     let mut project = one_video_project();
     project.assets[0].has_audio = false;
     assert!(mix_reference_args(&project, "/tmp/mix.f32").is_none());
-}
-
-#[test]
-fn speech_analysis_uses_a_small_mono_mp3() {
-    let text = joined(&analysis_audio_args(&one_video_project(), "/tmp/analysis.mp3").unwrap());
-    assert!(text.contains("-map [aout]"), "{text}");
-    assert!(text.contains("-ac 1 -ar 16000 -b:a 48k"), "{text}");
-    assert!(text.ends_with("/tmp/analysis.mp3"), "{text}");
-}
-
-#[test]
-fn a_transcription_chunk_is_reencoded_at_exact_millisecond_bounds() {
-    let text = joined(&analysis_chunk_args(
-        "/tmp/analysis.mp3",
-        1250,
-        55_000,
-        "/tmp/chunk.mp3",
-    ));
-    assert!(
-        text.contains("-ss 1.250 -t 55.000 -i /tmp/analysis.mp3"),
-        "{text}"
-    );
-    assert!(text.contains("-ac 1 -ar 16000 -b:a 48k"), "{text}");
 }
 
 #[test]
@@ -897,17 +880,6 @@ fn progress_reads_microseconds_not_the_mislabelled_key() {
     assert_eq!(parse_progress_line("progress=end"), Some(Progress::Done));
     assert_eq!(parse_progress_line("progress=continue"), None);
     assert_eq!(parse_progress_line("frame=12"), None);
-}
-
-#[test]
-fn a_project_round_trips_through_json() {
-    let project = one_video_project();
-    let text = serde_json::to_string(&project).unwrap();
-    let back: Project = serde_json::from_str(&text).unwrap();
-    assert_eq!(back.duration_frames(), 150);
-    // camelCase on the wire, because the page writes the same file.
-    assert!(text.contains("\"assetId\""), "{text}");
-    assert!(text.contains("\"start\":60"), "{text}");
 }
 
 #[test]

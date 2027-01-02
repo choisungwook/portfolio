@@ -1,9 +1,8 @@
-mod ai;
-mod ai_edit;
-mod ai_workflow;
 mod commands;
 mod mcp;
 mod playback;
+mod queue;
+mod sampling;
 mod store;
 mod viewport;
 mod youtube;
@@ -25,7 +24,6 @@ pub fn run() {
 
     builder
         .setup(|app| {
-            ai::setup(app)?;
             let handle = app.handle();
             let settings = store::load_settings(handle);
             commands::apply_theme(handle, &settings.theme);
@@ -33,11 +31,11 @@ pub fn run() {
             // The app opens on an empty project of whatever shape new projects
             // are set to, so there is an edit to send commands to before the
             // page has finished loading.
-            let document = makevideo_edit::Document::new(makevideo_edit::ProjectSettings {
+            let document = makevideo_edit::Document::opened(makevideo_edit::Project::empty(makevideo_edit::ProjectSettings {
                 width: settings.default_width,
                 height: settings.default_height,
                 rate: settings.default_rate,
-            });
+            }));
 
             app.manage(AppState {
                 current_path: Mutex::new(None),
@@ -58,17 +56,15 @@ pub fn run() {
                 waveforms: Arc::new(Mutex::new(commands::WaveformState::default())),
                 waveform_workers: Mutex::new(Vec::new()),
             });
-            app.manage(ai::AiRuntime::default());
-            app.manage(ai_edit::AiEditRuntime::default());
-            app.manage(ai_workflow::SamplingRuntime::default());
+            app.manage(sampling::SamplingRuntime::default());
             youtube::setup(app.handle());
+            queue::setup(app.handle());
             mcp::setup(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::bootstrap,
             commands::graphics_devices,
-            commands::font_available,
             commands::list_fonts,
             commands::validate_lut,
             commands::measure_clip_loudness,
@@ -84,22 +80,19 @@ pub fn run() {
             commands::start_waveforms,
             commands::edit_state,
             commands::edit_apply,
-            ai_workflow::ai_preview_plan,
-            ai_workflow::ai_apply_plan,
-            ai_workflow::ai_load_library,
-            ai_workflow::ai_save_library,
-            ai_workflow::ai_sample_asset,
-            ai_workflow::ai_asset_fingerprints,
-            ai_workflow::ai_cancel_sampling,
             commands::edit_undo,
             commands::edit_redo,
             commands::describe_asset,
             commands::import_srt,
             commands::export_srt,
+            commands::export_timeline,
             commands::new_document,
             commands::open_project,
             commands::save_project,
-            commands::start_render,
+            queue::render_queue,
+            queue::queue_render,
+            queue::queue_remove,
+            queue::queue_start,
             commands::cancel_render,
             commands::preview_frame,
             commands::playback_attach,
@@ -116,24 +109,6 @@ pub fn run() {
             commands::process_metrics,
             commands::read_error_log,
             commands::save_quality_report,
-            ai::ai_start_server,
-            ai::ai_send_rpc,
-            ai::ai_stop_server,
-            ai::ai_runtime_directory,
-            ai::ai_list_sessions,
-            ai::ai_load_session,
-            ai::ai_save_session,
-            ai::ai_delete_session,
-            ai::ai_attach_image,
-            ai::ai_copy_image,
-            ai_edit::ai_edit_set_credential,
-            ai_edit::ai_edit_credential_status,
-            ai_edit::ai_edit_status,
-            ai_edit::ai_edit_cancel,
-            ai_edit::ai_edit_start_captions,
-            ai_edit::ai_edit_start_silence_removal,
-            ai_edit::ai_edit_start_filler_analysis,
-            ai_edit::ai_edit_apply_fillers,
             youtube::youtube_state,
             youtube::youtube_set_client,
             youtube::youtube_connect,

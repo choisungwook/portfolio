@@ -30,9 +30,9 @@
       seekTimelineStart,
       seekTimelineEnd,
       updateMonitorZoomUi,
-      startRender,
-      fillRenderSheet,
-      fillRenderSummary,
+      showPage,
+      mediaPool,
+      deliverUi,
       persistSettingsInBackground,
       fillProxySheet,
       openSheet,
@@ -138,6 +138,17 @@
       dom.scroll.scrollLeft = 0;
     }
 
+    const workspaceLayout = globalThis.workspaceLayoutLib.createWorkspaceLayout({
+      document,
+      storage: window.localStorage,
+      slider: el('track-height'),
+      onChange: () => {
+        if (preview) preview.layout();
+        if (sourcePreview) sourcePreview.layout();
+        relayoutTimeline();
+      },
+    });
+
     const actions = {
       'new-project': newProject,
       'open-project': openProject,
@@ -152,6 +163,7 @@
       'delete-clip': () => deleteSelected(false),
       'ripple-delete': () => deleteSelected(true),
       'add-transition': addDefaultTransition,
+      'toggle-snap': toggleSnap,
       'add-subtitle': () => addSubtitle().catch((error) => reportError(error, 'subtitle:add')),
       'toggle-playback': () => preview.toggle(),
       play: () => { if (!preview.isPlaying()) preview.play(); },
@@ -162,6 +174,9 @@
       'timeline-zoom-in': () => stepTimelineZoom(8),
       'timeline-zoom-out': () => stepTimelineZoom(-8),
       'timeline-zoom-fit': zoomTimelineToFit,
+      'track-height-in': () => workspaceLayout.setTrackScale(workspaceLayout.trackScale() * 1.2),
+      'track-height-out': () => workspaceLayout.setTrackScale(workspaceLayout.trackScale() / 1.2),
+      'reset-layout': () => workspaceLayout.reset(),
       'toggle-assets-panel': () => toggleWorkspacePanel('assets'),
       'toggle-source-monitor': () => toggleWorkspacePanel('source'),
       'previous-frame': () => seekTimelineOffset(-1),
@@ -178,11 +193,28 @@
       'monitor-zoom-out': () => { preview.zoomOut(); updateMonitorZoomUi(); },
       'monitor-fit': () => { preview.fit(); updateMonitorZoomUi(); },
       'monitor-fullscreen': () => stageController.toggleFullscreen(),
-      'render-open': () => {
-        fillRenderSheet();
-        openSheet('render-settings');
+      'page-edit': () => showPage('edit'),
+      'render-open': () => showPage('deliver'),
+      'toggle-inspector': () => toggleSelectedPanel('inspector'),
+      'toggle-markers': () => toggleSelectedPanel('marker'),
+      'toggle-debug': () => toggleSelectedPanel('debug'),
+      'import-srt': importSrt,
+      'export-srt': exportSrt,
+      'export-timeline': async () => {
+        const name = (state.project.timelineName || 'Timeline').replace(/[/:]/g, '-');
+        const path = await window.api.pickTimelineSave(`${name}.fcpxml`);
+        if (!path) return;
+        try {
+          const { subtitles, leftOut } = await window.api.exportTimeline(path);
+          await window.api.message([
+            'In DaVinci Resolve, use File > Import > Timeline.',
+            ...(subtitles.length ? [`Import the subtitles the same way:\n${subtitles.join('\n')}`] : []),
+            ...(leftOut.length ? [`Not in the file, because the format has no word for it:\n${leftOut.join('\n')}`] : []),
+          ].join('\n\n'), { title: 'Timeline exported' });
+        } catch (error) {
+          await window.api.message(String(error), { title: 'Timeline was not exported', kind: 'error' });
+        }
       },
-      'cancel-render': () => window.api.cancelRender(),
       'youtube-upload': () => void openYoutube(),
       'proxy-media': () => {
         fillProxySheet();
@@ -195,17 +227,7 @@
       'app-settings': () => {
         fillAppSheet();
         openSheet('app-settings');
-        void globalThis.makevideoAiPanel.refreshStatus();
       },
-      'ai-captions': () => {
-        if (state.activePanel !== 'ai') toggleSelectedPanel('ai');
-        globalThis.makevideoAiEditPanel.showCaptions('captions');
-      },
-      'ai-silence': () => {
-        if (state.activePanel !== 'ai') toggleSelectedPanel('ai');
-        globalThis.makevideoAiEditPanel.showCaptions('silence');
-      },
-      'ai-cancel': () => window.api.aiEditCancel(),
       'shortcut-settings': () => {
         shortcutController.fillSheet();
         openSheet('shortcut-settings');
@@ -247,18 +269,23 @@
 
     // --- wiring ----------------------------------------------------------------
 
+    function runAction(event) {
+      const item = event.target.closest('[data-action]');
+      if (!item) return;
+      closeMenus();
+      const run = actions[item.dataset.action];
+      if (run) Promise.resolve().then(run).catch((error) => reportError(error, `menu:${item.dataset.action}`));
+    }
+
     function wireMenus() {
+      el('deliver-more').addEventListener('click', runAction);
       dom.menus.addEventListener('click', (event) => {
         const title = event.target.closest('.menu-title');
         if (title) {
           openMenu(title.dataset.menu);
           return;
         }
-        const item = event.target.closest('[data-action]');
-        if (!item) return;
-        closeMenus();
-        const run = actions[item.dataset.action];
-        if (run) Promise.resolve().then(run).catch((error) => reportError(error, `menu:${item.dataset.action}`));
+        runAction(event);
       });
       dom.menus.addEventListener('pointerover', (event) => {
         const title = event.target.closest('.menu-title');
@@ -280,7 +307,26 @@
       });
     }
 
+    function wirePages() {
+      el('page-tabs').addEventListener('click', (event) => {
+        const tab = event.target.closest('[data-page]');
+        if (tab) showPage(tab.dataset.page);
+      });
+      el('page-settings').addEventListener('click', actions['app-settings']);
+      const light = window.matchMedia('(prefers-color-scheme: light)');
+      el('page-theme').addEventListener('click', () => {
+        state.settings.theme = light.matches ? 'dark' : 'light';
+        persistSettingsInBackground();
+      });
+      // The waveforms are drawn in the theme's colour, not styled by it.
+      light.addEventListener('change', renderTimeline);
+      el('monitor-zoom-in').addEventListener('click', actions['monitor-zoom-in']);
+      el('monitor-zoom-out').addEventListener('click', actions['monitor-zoom-out']);
+      el('monitor-zoom-label').addEventListener('click', actions['monitor-fit']);
+    }
+
     function wireSelectedPanel() {
+      wirePages();
       dom.globalActions.addEventListener('click', (event) => {
         const button = event.target.closest('[data-panel-action]');
         if (button) toggleSelectedPanel(button.dataset.panelAction);
@@ -298,107 +344,8 @@
       });
     }
 
-    function wireLibrary() {
-      const dialog = el('library-dialog');
-      const bin = el('bin-target');
-      const file = el('media-target');
-      const cut = el('cut-target');
-      function choices(select, entries, selected) {
-        select.replaceChildren(...entries.map(([id, label]) => new Option(label, id)));
-        if (entries.some(([id]) => id === selected)) select.value = selected;
-      }
-      function update() {
-        const asset = state.project.assets.find(item => item.id === file.value);
-        const included = state.project.bins?.[bin.value]?.includes(file.value);
-        el('bin-toggle').textContent = included ? 'Remove from bin' : 'Add to bin';
-        el('bin-toggle').disabled = !asset || !bin.value;
-        el('bin-delete').disabled = !bin.value;
-        el('bin-show').disabled = !bin.value;
-        const count = dom.assetList.children.length;
-        el('bin-add-visible').disabled = !bin.value || !count;
-        el('bin-add-visible').textContent = 'Add filtered files (' + count + ')';
-        const version = state.project.timelines?.[cut.value];
-        el('cut-summary').textContent = version
-          ? version.tracks.length + ' tracks · ' + version.tracks.reduce((n, t) => n + t.clips.length, 0) + ' clips · ' + (version.markers || []).length + ' markers'
-          : 'Save the current edit to return to it later.';
-        el('cut-load').disabled = el('cut-delete').disabled = !cut.value;
-        el('media-location').textContent = asset?.path || 'Import a file first.';
-        const clip = state.selectedClipId && L.findClip(state.project, state.selectedClipId)?.clip;
-        el('clip-detail').textContent = clip ? [clip.id, 'In ' + clip.in, 'Out ' + clip.out].join(' · ') : 'Select a clip on the timeline first.';
-        el('clip-back').disabled = !clip || clip.in === 0;
-        el('clip-forward').disabled = !clip;
-        el('clip-swap').disabled = !clip || !asset || clip.assetId === file.value;
-      }
-      function refreshLibrary(targetBin = bin.value, version = cut.value) {
-        choices(bin, Object.keys(state.project.bins || {}).map(name => [name, name]), targetBin);
-        choices(cut, Object.keys(state.project.timelines || {}).map(name => [name, name]), version);
-        choices(file, state.project.assets.map(a => [a.id, a.name || a.path]), file.value || state.selectedAssetId);
-        update();
-      }
-      el('bin-filter').onchange = renderAssets;
-      el('organize').onclick = () => {
-        file.value = '';
-        refreshLibrary(el('bin-filter').value);
-        preview?.setVisible(false);
-        dialog.showModal();
-      };
-      dialog.onclose = () => { if (!anySheetOpen()) preview?.setVisible(true); };
-      file.onchange = bin.onchange = cut.onchange = update;
-      el('bin-show').onclick = () => {
-        el('bin-filter').value = bin.value;
-        dom.assetSearch.value = '';
-        renderAssets();
-        dialog.close();
-      };
-      el('bin-add-visible').onclick = async () => {
-        const ids = new Set(state.project.bins?.[bin.value] || []);
-        for (const item of dom.assetList.children) ids.add(item.dataset.id);
-        await edit({ op: 'setBin', name: bin.value, assetIds: [...ids] });
-        refreshLibrary();
-      };
-      el('bin-create').onclick = async () => {
-        const name = el('bin-name').value.trim();
-        if (!name || Object.hasOwn(state.project.bins || {}, name)) return;
-        if (await edit({ op: 'setBin', name, assetIds: [] })) el('bin-name').value = '';
-        refreshLibrary(name);
-      };
-      el('bin-toggle').onclick = async () => {
-        const ids = new Set(state.project.bins[bin.value]);
-        if (!ids.delete(file.value)) ids.add(file.value);
-        await edit({ op: 'setBin', name: bin.value, assetIds: [...ids] });
-        refreshLibrary();
-      };
-      el('bin-delete').onclick = async () => {
-        await edit({ op: 'setBin', name: bin.value, assetIds: null });
-        refreshLibrary();
-      };
-      el('cut-save').onclick = async () => {
-        const name = el('cut-name').value.trim();
-        if (!name) return;
-        if (await edit({ op: 'saveTimeline', name })) el('cut-name').value = '';
-        refreshLibrary(bin.value, name);
-      };
-      el('cut-load').onclick = async () => {
-        if (await edit({ op: 'loadTimeline', name: cut.value })) dialog.close();
-      };
-      el('cut-delete').onclick = async () => {
-        await edit({ op: 'deleteTimeline', name: cut.value });
-        refreshLibrary();
-      };
-      for (const [id, frames] of [['clip-back', -1], ['clip-forward', 1]]) {
-        el(id).onclick = async () => {
-          await edit({ op: 'slipClip', clipId: state.selectedClipId, frames });
-          update();
-        };
-      }
-      el('clip-swap').onclick = async () => {
-        await edit({ op: 'replaceSource', clipId: state.selectedClipId, assetId: file.value });
-        update();
-      };
-    }
-
     function wireAssets() {
-      wireLibrary();
+      mediaPool.wire();
       dom.btnImport.addEventListener('click', importViaDialog);
       dom.sourcePlay.addEventListener('click', () => sourcePreview.toggle());
       dom.sourceSeek.addEventListener('input', () => sourcePreview.seek(Number(dom.sourceSeek.value)));
@@ -430,6 +377,12 @@
         edit(...unused.map((assetId) => ({ op: 'removeAsset', assetId })));
       });
       dom.sourceStage.addEventListener('pointerdown', timelineInteractions.beginSourceDrag);
+      // The timeline cancels the press it drags with, which would leave a text
+      // field focused and what was typed in it not applied.
+      el('timeline').addEventListener('pointerdown', (event) => {
+        const field = document.activeElement;
+        if (field !== event.target && field?.matches('input, textarea')) field.blur();
+      }, true);
       dom.sourceStage.addEventListener('dragstart', (event) => event.preventDefault());
       window.addEventListener('pointermove', (event) => {
         timelineInteractions.updateAssetDrag(event);
@@ -463,8 +416,23 @@
         state.project, Math.round(preview.position()), state.settings.defaultTransitionSeconds,
         selected && selected.track.id,
       );
-      if (!command) return reportError(new Error('No cut between touching video clips to put a transition on.'), 'transition:add');
+      if (!command) {
+        return window.api.message('Every clip edge already has a transition, or there is no unlocked video clip yet.', {
+          title: 'No place for a transition',
+        });
+      }
       edit(command).catch((error) => reportError(error, 'transition:add'));
+    }
+
+    /** Swap the media under a clip for the file selected in the pool. */
+    function replaceSourceAction(clip) {
+      const asset = L.findAsset(state.project, state.selectedAssetId);
+      const now = L.findAsset(state.project, clip.assetId);
+      if (!asset || !now || asset.id === now.id || asset.kind !== now.kind) return [];
+      return [{
+        label: `Replace with ${asset.name || asset.path}`,
+        run: () => edit({ op: 'replaceSource', clipId: clip.id, assetId: asset.id }),
+      }];
     }
 
     function wireTimeline() {
@@ -484,15 +452,12 @@
         stepTimelineZoom(Math.max(-8, Math.min(8, step)));
       }, { passive: false });
       dom.scroll.addEventListener('wheel', timelineInteractions.scrollHorizontally, { passive: false });
-      let trackScale = 1;
       dom.scroll.addEventListener('wheel', (event) => {
-        const next = globalThis.timelineInteractionsLib.trackHeightScale(trackScale, event);
         if (!event.shiftKey || event.ctrlKey || event.metaKey) return;
         event.preventDefault();
-        if (next === trackScale) return;
-        trackScale = next;
-        document.documentElement.style.setProperty('--lane-video', `${Math.round(62 * next)}px`);
-        document.documentElement.style.setProperty('--lane-audio', `${Math.round(46 * next)}px`);
+        const scale = workspaceLayout.trackScale();
+        const next = globalThis.timelineInteractionsLib.trackHeightScale(scale, event);
+        if (next !== scale) workspaceLayout.setTrackScale(next);
       }, { passive: false });
       dom.zoom.addEventListener('input', () => {
         const frame = preview.position();
@@ -500,6 +465,7 @@
         state.pxPerSecond = zoomToPxPerSecond(dom.zoom.value);
         relayoutTimeline({ frame, offset });
       });
+      workspaceLayout.wire();
       dom.btnSplit.addEventListener('click', splitAtPlayhead);
       dom.btnMagnet.addEventListener('click', toggleSnap);
       dom.btnDelete.addEventListener('click', () => deleteSelected(false));
@@ -526,17 +492,35 @@
         label: 'Text',
       }));
       dom.btnAddMarker.addEventListener('click', () => addMarker());
-      dom.btnAddVideo.addEventListener('click', () => edit({ op: 'addTrack', trackKind: 'video' }));
-      dom.btnAddAudio.addEventListener('click', () => edit({ op: 'addTrack', trackKind: 'audio' }));
+      for (const button of dom.guideButtons) {
+        button.addEventListener('click', () => {
+          const box = button.getBoundingClientRect();
+          openTimelineContextMenu({ clientX: box.left, clientY: box.bottom + 4 }, stageController.guideMenuItems());
+        });
+      }
+      dom.btnTracks.addEventListener('click', () => {
+        const box = dom.btnTracks.getBoundingClientRect();
+        const count = (kind) => L.tracksOf(state.project, kind).length;
+        const subtitles = count('subtitle') > 0;
+        openTimelineContextMenu({ clientX: box.left, clientY: box.bottom + 4 }, [
+          { label: 'Add Video Track', disabled: count('video') >= L.MAX_VIDEO_TRACKS, run: () => edit({ op: 'addTrack', trackKind: 'video' }) },
+          { label: 'Add Audio Track', disabled: count('audio') >= L.MAX_AUDIO_TRACKS, run: () => edit({ op: 'addTrack', trackKind: 'audio' }) },
+          { label: 'Add Subtitle Track', disabled: count('subtitle') >= L.MAX_SUBTITLE_TRACKS, run: () => edit({ op: 'addTrack', trackKind: 'subtitle' }) },
+          { label: 'Import Subtitles…', run: importSrt },
+          { label: 'Export Subtitles…', disabled: !subtitles, run: exportSrt },
+        ]);
+      });
       dom.btnAddSubtitle.addEventListener('click', () => addSubtitle().catch((error) => reportError(error, 'subtitle:add')));
       dom.lanes.addEventListener('dblclick', (event) => {
         const block = event.target.closest('.clip.subtitle');
         if (block) editSubtitleInline(block.dataset.visualItemId);
       });
-      dom.btnImportSrt.addEventListener('click', () => importSrt().catch((error) => reportError(error, 'subtitle:import')));
-      dom.btnExportSrt.addEventListener('click', () => exportSrt().catch((error) => reportError(error, 'subtitle:export')));
 
       dom.heads.addEventListener('click', (event) => {
+        if (event.target.closest('[data-add-layer]')) {
+          void edit({ op: 'addTrack', trackKind: 'video' });
+          return;
+        }
         const target = event.target.closest('[data-target-track]');
         if (target) {
           state.targetTrackId = state.targetTrackId === target.dataset.targetTrack
@@ -626,6 +610,11 @@
           event.stopPropagation();
           return;
         }
+        const transitionHandle = event.target.closest('.transition-handle');
+        if (transitionHandle) {
+          timelineInteractions.beginTransitionDrag(event, transitionHandle);
+          return;
+        }
         const visual = event.target.closest('[data-visual-item-id]');
         if (visual) {
           timelineInteractions.beginVisualItemDrag(event, visual);
@@ -658,31 +647,18 @@
           stageController.selectClip(clip.dataset.clipId);
           const found = L.findClip(state.project, clip.dataset.clipId);
           const frame = frameAtClientX(event.clientX);
-          const transition = L.transitionForClip(state.project, clip.dataset.clipId, frame);
-          const index = found.track.clips.findIndex((entry) => entry.id === clip.dataset.clipId);
-          const next = found.track.clips[index + 1];
-          const canAddTransition = found.track.kind === 'video' && next &&
-            L.clipEnd(found.clip) === next.start;
+          // The half of the clip under the pointer says which edge is meant.
+          const atStart = frame < (found.clip.start + L.clipEnd(found.clip)) / 2;
+          const transition = (state.project.transitions || [])
+            .find((entry) => (atStart ? entry.toClipId : entry.fromClipId) === found.clip.id);
+          const command = L.edgeTransition(
+            state.project, found.clip.id, atStart ? 'start' : 'end', state.settings.defaultTransitionSeconds,
+          );
+          const naming = transition || command;
+          const transitionName = naming && (naming.fromClipId && naming.toClipId ? 'Dissolve' : atStart ? 'Fade In' : 'Fade Out');
           const transitionAction = transition
-            ? [{
-              label: 'Remove Dissolve',
-              run: () => edit({ op: 'removeTransition', transitionId: transition.id }),
-            }]
-            : canAddTransition
-              ? [{
-                label: 'Add Dissolve',
-                run: () => edit({
-                  op: 'addTransition',
-                  fromClipId: found.clip.id,
-                  toClipId: next.id,
-                  duration: Math.max(1, Math.min(
-                    Math.round(T.rateToNumber(rate()) * (state.settings.defaultTransitionSeconds || 0.5)),
-                    L.clipDuration(found.clip),
-                    L.clipDuration(next),
-                  )),
-                }),
-              }]
-              : [];
+            ? [{ label: `Remove ${transitionName}`, run: () => edit({ op: 'removeTransition', transitionId: transition.id }) }]
+            : command ? [{ label: `Add ${transitionName}`, run: () => edit(command) }] : [];
           openTimelineContextMenu(event, [
             { label: 'Add Volume Keyframe Here', run: () => addVolumeKeyframeAt(found.clip, frame) },
             { label: 'Apply 3D LUT…', run: () => setClipLut(clip.dataset.clipId) },
@@ -690,6 +666,7 @@
               ? [{ label: 'Remove 3D LUT', run: () => edit({ op: 'setClipLut', clipId: clip.dataset.clipId, lutPath: null }) }]
               : []),
             ...transitionAction,
+            ...replaceSourceAction(found.clip),
             { label: 'Delete Clip', run: () => deleteSelected(false) },
             { label: 'Ripple Delete', run: () => deleteSelected(true) },
           ]);
@@ -737,18 +714,7 @@
         const close = event.target.closest('[data-close]');
         if (close) closeSheet(close.dataset.close);
       });
-      el('rs-preset').addEventListener('change', fillRenderSummary);
-      el('rs-quality').addEventListener('change', fillRenderSummary);
-      el('rs-range').addEventListener('change', fillRenderSummary);
-      el('rs-start').addEventListener('click', () => {
-        const preset = el('rs-preset').value;
-        const quality = el('rs-quality').value;
-        closeSheet('render-settings');
-        state.settings.renderPreset = preset;
-        state.settings.renderQuality = quality;
-        persistSettingsInBackground();
-        void startRender(preset, quality);
-      });
+      deliverUi.wire();
       el('ps-preset').addEventListener('change', (event) => {
         if (event.target.value === 'custom') return;
         const [width, height] = event.target.value.split('x');
@@ -780,8 +746,6 @@
         void fillGraphicsDevices();
       });
       el('as-save').addEventListener('click', async () => {
-        const silencePaddingText = el('as-silence-padding').value.trim();
-        const silencePadding = Number(silencePaddingText);
         const next = Object.assign({}, state.settings, {
           previewQuality: el('as-quality').value,
           previewMuteWhileScrubbing: el('as-scrub-mute').checked,
@@ -790,6 +754,7 @@
           showTitleSafeArea: el('as-title-safe-area').checked,
           showRuleOfThirds: el('as-rule-of-thirds').checked,
           showCenterLines: el('as-center-lines').checked,
+          showSubtitleArea: el('as-subtitle-area').checked,
           theme: el('as-theme').value,
           compositor: el('as-compositor').value,
           gpuDevice: el('as-gpu-device').value,
@@ -804,29 +769,7 @@
             Math.max(1, Math.floor(Number(el('as-log-size').value) || 5)),
           ),
           logRotationUnit: el('as-log-unit').value,
-          aiModel: el('as-ai-model').value || 'gpt-5.6-luna',
-          aiEffort: el('as-ai-effort').value || 'medium',
-          transcriptionProvider: el('as-transcription-provider').value,
-          transcriptionEndpoint: el('as-transcription-endpoint').value.trim(),
-          transcriptionModel: el('as-transcription-model').value.trim(),
-          transcriptionLanguage: el('as-transcription-language').value.trim(),
-          cleanupEndpoint: el('as-cleanup-endpoint').value.trim(),
-          cleanupModel: el('as-cleanup-model').value.trim(),
           defaultTransitionSeconds: Math.min(5, Math.max(0.1, Number(el('as-transition-seconds').value) || 0.5)),
-          silenceThresholdDb: Math.min(-5, Math.max(-80, Number(el('as-silence-threshold').value) || -35)),
-          silenceMinDurationMs: Math.min(
-            10000,
-            Math.max(100, Math.round(Number(el('as-silence-duration').value) || 450)),
-          ),
-          silencePaddingMs: Math.min(
-            2000,
-            Math.max(
-              0,
-              Math.round(silencePaddingText === '' || !Number.isFinite(silencePadding)
-                ? 120
-                : silencePadding),
-            ),
-          ),
         });
         closeSheet('app-settings');
         await persistSettings(next, {
@@ -904,12 +847,6 @@
       el('op-browse').addEventListener('click', async () => {
         const path = await window.api.pickProjectOpen();
         if (path) openProjectPath(path);
-      });
-      dom.renderCancel.addEventListener('click', () => window.api.cancelRender());
-      dom.renderClose.addEventListener('click', () => closeSheet('render-overlay'));
-      el('render-upload').addEventListener('click', () => {
-        closeSheet('render-overlay');
-        void openYoutube();
       });
       dom.toolWarning.addEventListener('click', () => {
         fillAppSheet();

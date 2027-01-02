@@ -23,6 +23,7 @@ const MEDIA_FILTERS = [
 const PROJECT_FILTERS = [{ name: 'akbun-makevideo project', extensions: ['akbunvideo'] }];
 const VIDEO_FILTERS = [{ name: 'Video', extensions: ['mp4', 'mov', 'm4v', 'mkv', 'webm'] }];
 const SRT_FILTERS = [{ name: 'SubRip subtitle', extensions: ['srt'] }];
+const FCPXML_FILTERS = [{ name: 'FCPXML timeline', extensions: ['fcpxml'] }];
 const LUT_FILTERS = [{ name: 'cube 3D LUT', extensions: ['cube'] }];
 
 // Opening src/index.html in a plain browser is handy for poking at the layout,
@@ -44,10 +45,7 @@ if (!window.__TAURI__) {
       settings: { width: 1920, height: 1080, rate: { num: 30, den: 1 } },
       assets: [],
       markers: [],
-      tracks: [
-        { id: 't1', kind: 'video', name: 'V1', clips: [], muted: false, hidden: false, locked: false },
-        { id: 't2', kind: 'audio', name: 'A1', clips: [], muted: false, hidden: false, locked: false },
-      ],
+      tracks: [],
     },
     revision: 0,
     canUndo: false,
@@ -59,7 +57,7 @@ if (!window.__TAURI__) {
     available: false,
     bootstrap: async () => ({
       settings: {
-        theme: 'system',
+        theme: 'dark',
         previewQuality: 'quarter',
         previewMuteWhileScrubbing: true,
         snap: true,
@@ -78,22 +76,12 @@ if (!window.__TAURI__) {
         showTitleSafeArea: false,
         showRuleOfThirds: false,
         showCenterLines: false,
+        showSubtitleArea: false,
         deleteProjectFolder: true,
         logDir: '',
         logRotationSize: 5,
         logRotationUnit: 'mb',
         shortcutOverrides: {},
-        aiModel: 'gpt-5.6-luna',
-        aiEffort: 'medium',
-        transcriptionProvider: 'openai',
-        transcriptionEndpoint: 'https://api.openai.com/v1',
-        transcriptionModel: 'whisper-1',
-        transcriptionLanguage: 'ko',
-        silenceThresholdDb: -35,
-        silenceMinDurationMs: 450,
-        silencePaddingMs: 120,
-        cleanupEndpoint: 'http://127.0.0.1:11434/v1',
-        cleanupModel: 'gemma3:4b',
         defaultTransitionSeconds: 0.5,
       },
       workspace: '',
@@ -126,11 +114,10 @@ if (!window.__TAURI__) {
     pickLut: unavailable,
     pickProjectOpen: unavailable,
     pickProjectSave: unavailable,
-    pickRenderOutput: unavailable,
     pickVideoFile: unavailable,
     pickSrtOpen: unavailable,
     pickSrtSave: unavailable,
-    pickAiImageSave: unavailable,
+    pickTimelineSave: unavailable,
     pickFolder: unavailable,
     listProjects: async () => [],
     previewFrame: unavailable,
@@ -172,15 +159,6 @@ if (!window.__TAURI__) {
     startWaveforms: async () => [],
     editState: async () => emptyDocument(),
     editApply: async () => emptyDocument(),
-    aiPreviewPlan: unavailable,
-    aiApplyPlan: unavailable,
-    aiLoadLibrary: async () => ({ templates: [], analyses: [] }),
-    aiSaveLibrary: unavailable,
-    aiSampleAsset: unavailable,
-    aiAssetFingerprints: async () => ({}),
-    aiCancelSampling: async () => {},
-    fontAvailable: async () => true,
-    listFonts: async () => [],
     validateLut: unavailable,
     measureClipLoudness: unavailable,
     editUndo: async () => emptyDocument(),
@@ -189,13 +167,18 @@ if (!window.__TAURI__) {
     newDocument: async () => emptyDocument(),
     importSrt: unavailable,
     exportSrt: unavailable,
+    exportTimeline: unavailable,
     openProject: unavailable,
     saveProject: async () => {},
-    startRender: unavailable,
+    renderQueue: async () => [],
+    queueRender: unavailable,
+    queueRemove: unavailable,
+    queueStart: unavailable,
     cancelRender: async () => {},
     fileUrl: (path) => path,
     onRenderProgress: () => {},
     onRenderDone: () => {},
+    onRenderQueue: () => {},
     youtubeState: async () => ({ configured: false, clientId: '', hasSecret: false, channels: [] }),
     youtubeSetClient: unavailable,
     youtubeConnect: unavailable,
@@ -208,7 +191,6 @@ if (!window.__TAURI__) {
     onYoutubeConnected: () => {},
     onYoutubeProgress: () => {},
     onYoutubeDone: () => {},
-    onRenderFallback: () => {},
     onProxyStatus: () => {},
     onWaveformStatus: () => {},
     onFileDrop: () => {},
@@ -220,30 +202,6 @@ if (!window.__TAURI__) {
     onCloseRequested: () => {},
     closeWindow: () => {},
     checkUpdate: async () => {},
-    aiStartServer: async () => ({ running: false, reason: 'desktop_required' }),
-    aiSendRpc: async () => {
-      throw new Error('AI integration needs the desktop app.');
-    },
-    aiStopServer: async () => {},
-    aiRuntimeDirectory: async () => '',
-    aiListSessions: async () => [],
-    aiLoadSession: async () => null,
-    aiSaveSession: async () => 0,
-    aiDeleteSession: async () => {},
-    aiAttachImage: async () => null,
-    aiCopyImage: async () => {},
-    aiImageUrl: (path) => path,
-    onAiServerMessage: () => Promise.resolve(() => {}),
-    onAiServerState: () => Promise.resolve(() => {}),
-    aiEditSetCredential: unavailable,
-    aiEditCredentialStatus: async () => ({ present: false }),
-    aiEditStatus: async () => ({ id: 0, stage: 'idle', progress: 0, message: '' }),
-    aiEditCancel: async () => ({ id: 0, stage: 'idle', progress: 0, message: '' }),
-    aiEditStartCaptions: unavailable,
-    aiEditStartSilenceRemoval: unavailable,
-    aiEditStartFillerAnalysis: unavailable,
-    aiEditApplyFillers: unavailable,
-    onAiEditStatus: () => Promise.resolve(() => {}),
     reportError: async (source, text) => console.error(source, text),
   };
   throw new Error('not running under Tauri; using the browser fallback api');
@@ -318,20 +276,10 @@ window.api = {
     openDialog({ title: 'Open Project', filters: PROJECT_FILTERS }),
   pickProjectSave: (defaultName) =>
     saveDialog({ title: 'Save Project', defaultPath: defaultName, filters: PROJECT_FILTERS }),
-  pickRenderOutput: (defaultName) =>
-    saveDialog({
-      title: 'Render To',
-      defaultPath: defaultName,
-      filters: [{ name: 'MP4 video', extensions: ['mp4'] }],
-    }),
   pickVideoFile: () => openDialog({ title: 'Choose the video to upload', filters: VIDEO_FILTERS }),
   pickSrtOpen: () => openDialog({ title: 'Import SubRip', filters: SRT_FILTERS }),
   pickSrtSave: (defaultName) => saveDialog({ title: 'Export SubRip', defaultPath: defaultName, filters: SRT_FILTERS }),
-  pickAiImageSave: (defaultName) => saveDialog({
-    title: 'Save AI Image',
-    defaultPath: defaultName,
-    filters: [{ name: 'Image', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
-  }),
+  pickTimelineSave: (defaultName) => saveDialog({ title: 'Export Timeline', defaultPath: defaultName, filters: FCPXML_FILTERS }),
   pickLut: () => openDialog({ title: 'Apply 3D LUT', filters: LUT_FILTERS }),
 
   pickFolder: (title) => openDialog({ title, directory: true, multiple: false }),
@@ -396,14 +344,6 @@ window.api = {
   // A list, applied as one undo step: dropping three files is one thing the
   // user did, so it takes one press to take back.
   editApply: (commands) => invoke('edit_apply', { commands }),
-  aiPreviewPlan: (commands) => invoke('ai_preview_plan', { commands }),
-  aiApplyPlan: (expected, revision, commands) => invoke('ai_apply_plan', { expected, revision, commands }),
-  aiLoadLibrary: () => invoke('ai_load_library'),
-  aiSaveLibrary: (library) => invoke('ai_save_library', { library }),
-  aiSampleAsset: (assetId, startMs, endMs) => invoke('ai_sample_asset', { assetId, startMs, endMs }),
-  aiAssetFingerprints: () => invoke('ai_asset_fingerprints'),
-  aiCancelSampling: () => invoke('ai_cancel_sampling'),
-  fontAvailable: (family) => invoke('font_available', { family }),
   listFonts: () => invoke('list_fonts'),
   validateLut: (path) => invoke('validate_lut', { path }),
   measureClipLoudness: (clipId) => invoke('measure_clip_loudness', { clipId }),
@@ -414,10 +354,14 @@ window.api = {
   newDocument: () => invoke('new_document'),
   importSrt: (trackId, path) => invoke('import_srt', { trackId, path }),
   exportSrt: (trackId, path) => invoke('export_srt', { trackId, path }),
+  exportTimeline: (path) => invoke('export_timeline', { path }),
 
   openProject: (path) => invoke('open_project', { path }),
   saveProject: (path) => invoke('save_project', { path }),
-  startRender: (path, preset, quality, revision, range) => invoke('start_render', { path, preset, quality, revision, range }),
+  renderQueue: () => invoke('render_queue'),
+  queueRender: (job, revision) => invoke('queue_render', { job, revision }),
+  queueRemove: (id) => invoke('queue_remove', { id }),
+  queueStart: () => invoke('queue_start'),
   cancelRender: () => invoke('cancel_render'),
 
   // YouTube. Tokens stay in Rust: what comes back is channel names and ids.
@@ -444,7 +388,7 @@ window.api = {
   onRenderProgress: (handler) => listen('render:progress', (event) => handler(event.payload)),
   onRenderDone: (handler) => listen('render:done', (event) => handler(event.payload)),
   // The hardware encoder failed on this file and the CPU is taking over.
-  onRenderFallback: (handler) => listen('render:fallback', (event) => handler(event.payload)),
+  onRenderQueue: (handler) => listen('render:queue', (event) => handler(event.payload)),
   onProxyStatus: (handler) => listen('proxy:status', (event) => handler(event.payload)),
   onWaveformStatus: (handler) => listen('waveform:status', (event) => handler(event.payload)),
   onFileDrop: (handler) => getCurrentWebview().onDragDropEvent(dedupeDrops(handler)),
@@ -457,34 +401,6 @@ window.api = {
   onCloseRequested: (handler) => getCurrentWindow().onCloseRequested(handler),
   closeWindow: () => getCurrentWindow().destroy(),
   checkUpdate,
-  aiStartServer: () => invoke('ai_start_server'),
-  aiSendRpc: (message) => invoke('ai_send_rpc', { message }),
-  aiStopServer: () => invoke('ai_stop_server'),
-  aiRuntimeDirectory: () => invoke('ai_runtime_directory'),
-  aiListSessions: () => invoke('ai_list_sessions'),
-  aiLoadSession: (sessionId) => invoke('ai_load_session', { sessionId }),
-  aiSaveSession: (sessionId, session) => invoke('ai_save_session', { sessionId, session }),
-  aiDeleteSession: (sessionId) => invoke('ai_delete_session', { sessionId }),
-  aiAttachImage: (sessionId, sourcePath, imageId) =>
-    invoke('ai_attach_image', { sessionId, sourcePath, imageId }),
-  aiCopyImage: (sourcePath, destinationPath) =>
-    invoke('ai_copy_image', { sourcePath, destinationPath }),
-  aiImageUrl: (path) => convertFileSrc(path),
-  onAiServerMessage: (handler) =>
-    listen('ai-server-message', (event) => handler(event.payload)),
-  onAiServerState: (handler) =>
-    listen('ai-server-state', (event) => handler(event.payload)),
-  aiEditSetCredential: (provider, credential) =>
-    invoke('ai_edit_set_credential', { provider, credential }),
-  aiEditCredentialStatus: (provider) => invoke('ai_edit_credential_status', { provider }),
-  aiEditStatus: () => invoke('ai_edit_status'),
-  aiEditCancel: () => invoke('ai_edit_cancel'),
-  aiEditStartCaptions: () => invoke('ai_edit_start_captions'),
-  aiEditStartSilenceRemoval: () => invoke('ai_edit_start_silence_removal'),
-  aiEditStartFillerAnalysis: () => invoke('ai_edit_start_filler_analysis'),
-  aiEditApplyFillers: (keep) => invoke('ai_edit_apply_fillers', { keep }),
-  onAiEditStatus: (handler) =>
-    listen('ai-edit:status', (event) => handler(event.payload)),
 };
 
 function pageErrorText(error) {
