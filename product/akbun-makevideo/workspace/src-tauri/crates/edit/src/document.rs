@@ -163,7 +163,24 @@ impl Document {
 
     fn apply_labeled(&mut self, command: Command, label: &'static str) -> Result<(), String> {
         let locked = crate::lock::snapshot(&self.project);
-        let Applied { resolved, inverse } = command.perform(&mut self.project, &mut self.ids)?;
+        let known = self.project.clip_ids();
+        let Applied {
+            mut resolved,
+            mut inverse,
+        } = command.perform(&mut self.project, &mut self.ids)?;
+
+        // Once for every command, so no edit has to know about transitions and
+        // none is refused because of one. It becomes part of the same step.
+        let settling = crate::command::settle_transitions(&self.project, &known);
+        if !settling.is_nothing() {
+            let settled = settling.perform(&mut self.project, &mut self.ids)?;
+            resolved = Command::Transaction {
+                commands: vec![resolved, settled.resolved],
+            };
+            inverse = Command::Transaction {
+                commands: vec![settled.inverse, inverse],
+            };
+        }
 
         // A lock is checked the way the invariants are, once the whole command
         // has landed: see lock.rs for why it is not each command's job.

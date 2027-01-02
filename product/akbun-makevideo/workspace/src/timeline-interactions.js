@@ -204,6 +204,48 @@
       }
     }
 
+    // --- dragging the length of a transition -----------------------------------
+
+    let transitionDrag = null;
+
+    /** The edge away from the cut moves; the one at the cut is the clip's. */
+    function beginTransitionDrag(event, handle) {
+      if (event.button !== 0) return;
+      const node = handle.parentElement;
+      const transition = (state.project.transitions || []).find((entry) => entry.id === node.dataset.transitionId);
+      const span = transition && L.transitionSpan(state.project, transition);
+      if (!span) return;
+      selectClip(transition.fromClipId || transition.toClipId);
+      transitionDrag = {
+        node,
+        transition,
+        span,
+        duration: transition.duration,
+        longest: L.transitionMaxDuration(state.project, transition),
+      };
+      document.body.classList.add('trimming');
+      event.preventDefault();
+    }
+
+    function updateTransitionDrag(event) {
+      const { node, transition, span, longest } = transitionDrag;
+      const at = L.snapTime(state.project, frameAtClientX(event.clientX), snapTolerance(), { extra: [getPreview().position()] });
+      const wanted = transition.fromClipId ? span.edge - at : at - span.edge;
+      const duration = Math.max(1, Math.min(longest, Math.round(wanted)));
+      transitionDrag.duration = duration;
+      if (transition.fromClipId) node.style.left = `${L.framesToPx(span.edge - duration, rate(), state.pxPerSecond)}px`;
+      node.style.width = `${Math.max(4, L.framesToPx(duration, rate(), state.pxPerSecond))}px`;
+      node.firstChild.textContent = `${L.transitionSeconds(duration, rate())}s`;
+    }
+
+    function endTransitionDrag() {
+      const { transition, duration } = transitionDrag;
+      transitionDrag = null;
+      document.body.classList.remove('trimming');
+      if (duration === transition.duration) return renderTimeline();
+      return edit({ op: 'setTransitionDuration', transitionId: transition.id, duration });
+    }
+
     // --- dragging text and shape layers on the timeline -------------------------
 
     let visualTimingDrag = null;
@@ -647,6 +689,7 @@
 
     function pointerMove(event) {
       if (drag) updateClipDrag(event);
+      else if (transitionDrag) updateTransitionDrag(event);
       else if (visualTimingDrag) updateVisualItemDrag(event);
       else if (toolDrag) updateToolDrag(event);
       else if (scrubbing) scrubTo(event.clientX);
@@ -654,6 +697,7 @@
 
     function pointerUp(event, reportError) {
       if (drag) endClipDrag().catch((error) => reportError(error, 'clip:drag'));
+      if (transitionDrag) Promise.resolve(endTransitionDrag()).catch((error) => reportError(error, 'transition:length'));
       if (visualTimingDrag) Promise.resolve(endVisualItemDrag()).catch((error) => reportError(error, 'visual-item:timing'));
       if (toolDrag) endToolDrag(event).catch((error) => reportError(error, 'tool-drop'));
       if (scrubbing) {
@@ -676,6 +720,7 @@
       beginScrub,
       beginSourceDrag,
       beginToolDrag,
+      beginTransitionDrag,
       beginVisualItemDrag,
       clearAssetDrag,
       clearSourceDrag,

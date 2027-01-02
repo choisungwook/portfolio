@@ -20,8 +20,8 @@
 //! get one and nothing rounds to store one; the makevideo-time crate says why
 //! that matters.
 
-pub mod animation;
 pub mod ai_plan;
+pub mod animation;
 pub mod command;
 pub mod document;
 mod lock;
@@ -381,7 +381,13 @@ impl ClipPicture {
 
     /// The same settings with every value inside its range, and NaN as 0.
     pub fn clamped(self) -> ClipPicture {
-        let tidy = |value: f32| if value.is_finite() { value.clamp(-1.0, 1.0) } else { 0.0 };
+        let tidy = |value: f32| {
+            if value.is_finite() {
+                value.clamp(-1.0, 1.0)
+            } else {
+                0.0
+            }
+        };
         ClipPicture {
             brightness: tidy(self.brightness),
             contrast: tidy(self.contrast),
@@ -474,7 +480,9 @@ pub enum TransitionKind {
 pub struct Transition {
     pub id: String,
     pub track_id: String,
+    /// Empty for a fade in, which has no clip to come from.
     pub from_clip_id: String,
+    /// Empty for a fade out, which has no clip to go to.
     pub to_clip_id: String,
     pub duration: i64,
     #[serde(default)]

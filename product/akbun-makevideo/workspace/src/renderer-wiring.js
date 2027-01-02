@@ -152,6 +152,7 @@
       'delete-clip': () => deleteSelected(false),
       'ripple-delete': () => deleteSelected(true),
       'add-transition': addDefaultTransition,
+      'toggle-snap': toggleSnap,
       'add-subtitle': () => addSubtitle().catch((error) => reportError(error, 'subtitle:add')),
       'toggle-playback': () => preview.toggle(),
       play: () => { if (!preview.isPlaying()) preview.play(); },
@@ -405,7 +406,11 @@
         state.project, Math.round(preview.position()), state.settings.defaultTransitionSeconds,
         selected && selected.track.id,
       );
-      if (!command) return reportError(new Error('No cut between touching video clips to put a transition on.'), 'transition:add');
+      if (!command) {
+        return window.api.message('Every clip edge already has a transition, or there is no unlocked video clip yet.', {
+          title: 'No place for a transition',
+        });
+      }
       edit(command).catch((error) => reportError(error, 'transition:add'));
     }
 
@@ -591,6 +596,11 @@
           event.stopPropagation();
           return;
         }
+        const transitionHandle = event.target.closest('.transition-handle');
+        if (transitionHandle) {
+          timelineInteractions.beginTransitionDrag(event, transitionHandle);
+          return;
+        }
         const visual = event.target.closest('[data-visual-item-id]');
         if (visual) {
           timelineInteractions.beginVisualItemDrag(event, visual);
@@ -623,31 +633,18 @@
           stageController.selectClip(clip.dataset.clipId);
           const found = L.findClip(state.project, clip.dataset.clipId);
           const frame = frameAtClientX(event.clientX);
-          const transition = L.transitionForClip(state.project, clip.dataset.clipId, frame);
-          const index = found.track.clips.findIndex((entry) => entry.id === clip.dataset.clipId);
-          const next = found.track.clips[index + 1];
-          const canAddTransition = found.track.kind === 'video' && next &&
-            L.clipEnd(found.clip) === next.start;
+          // The half of the clip under the pointer says which edge is meant.
+          const atStart = frame < (found.clip.start + L.clipEnd(found.clip)) / 2;
+          const transition = (state.project.transitions || [])
+            .find((entry) => (atStart ? entry.toClipId : entry.fromClipId) === found.clip.id);
+          const command = L.edgeTransition(
+            state.project, found.clip.id, atStart ? 'start' : 'end', state.settings.defaultTransitionSeconds,
+          );
+          const naming = transition || command;
+          const transitionName = naming && (naming.fromClipId && naming.toClipId ? 'Dissolve' : atStart ? 'Fade In' : 'Fade Out');
           const transitionAction = transition
-            ? [{
-              label: 'Remove Dissolve',
-              run: () => edit({ op: 'removeTransition', transitionId: transition.id }),
-            }]
-            : canAddTransition
-              ? [{
-                label: 'Add Dissolve',
-                run: () => edit({
-                  op: 'addTransition',
-                  fromClipId: found.clip.id,
-                  toClipId: next.id,
-                  duration: Math.max(1, Math.min(
-                    Math.round(T.rateToNumber(rate()) * (state.settings.defaultTransitionSeconds || 0.5)),
-                    L.clipDuration(found.clip),
-                    L.clipDuration(next),
-                  )),
-                }),
-              }]
-              : [];
+            ? [{ label: `Remove ${transitionName}`, run: () => edit({ op: 'removeTransition', transitionId: transition.id }) }]
+            : command ? [{ label: `Add ${transitionName}`, run: () => edit(command) }] : [];
           openTimelineContextMenu(event, [
             { label: 'Add Volume Keyframe Here', run: () => addVolumeKeyframeAt(found.clip, frame) },
             { label: 'Apply 3D LUT…', run: () => setClipLut(clip.dataset.clipId) },

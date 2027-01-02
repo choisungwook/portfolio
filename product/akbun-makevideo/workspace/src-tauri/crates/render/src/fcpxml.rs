@@ -8,7 +8,7 @@
 use crate::layout;
 use makevideo_edit::{
     Asset, AssetKind, BlendMode, Clip, KeyframeTrack, Paint, Project, Rate, TextAlign, TextStyle, Track,
-    TrackKind, VisualContent, VisualItem, VisualTransform,
+    TrackKind, VisualContent, VisualItem, VisualTransform, Transition,
 };
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write;
@@ -319,20 +319,29 @@ impl Writer<'_> {
             if element.start > at {
                 write!(xml, "<gap name=\"Gap\" offset=\"{}\" start=\"0s\" duration=\"{}\"/>", self.time(at), self.time(element.start - at)).unwrap();
             }
-            let dissolve = track.and_then(|track| {
+            at = element.start + element.duration;
+            // The dissolve or fade whose clip, picked by `side`, is this element.
+            let found = |side: fn(&Transition) -> &String| {
+                let track = track?;
                 self.project.transitions.iter().find(|entry| {
                     entry.track_id == track.id
-                        && track.clip(&entry.to_clip_id).is_some_and(|clip| clip.start == element.start)
+                        && track.clip(side(entry)).is_some_and(|clip| clip.start == element.start)
                 })
-            });
-            if let Some(dissolve) = dissolve {
-                write!(
-                    xml, "<transition name=\"Cross Dissolve\" offset=\"{}\" duration=\"{}\"><filter-video ref=\"dissolve\"/></transition>",
-                    self.time(element.start - dissolve.duration), self.time(dissolve.duration)
-                ).unwrap();
+            };
+            let dissolve = |start: i64, duration: i64| {
+                format!(
+                    "<transition name=\"Cross Dissolve\" offset=\"{}\" duration=\"{}\"><filter-video ref=\"dissolve\"/></transition>",
+                    self.time(start), self.time(duration)
+                )
+            };
+            if let Some(entry) = found(|entry| &entry.to_clip_id) {
+                let lead = if entry.from_clip_id.is_empty() { 0 } else { entry.duration };
+                xml += &dissolve(element.start - lead, entry.duration);
             }
             xml += &element.xml;
-            at = element.start + element.duration;
+            if let Some(entry) = found(|entry| &entry.from_clip_id).filter(|entry| entry.to_clip_id.is_empty()) {
+                xml += &dissolve(at - entry.duration, entry.duration);
+            }
         }
         xml + "</spine>"
     }
@@ -458,7 +467,7 @@ pub fn export(project: &Project, starts: &Starts) -> Exported {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use makevideo_edit::{ProjectSettings, Transition, TransitionKind};
+    use makevideo_edit::{ProjectSettings, TransitionKind};
 
     fn clip(id: &str, start: i64, from: i64, to: i64) -> Clip {
         serde_json::from_value(serde_json::json!({
@@ -495,8 +504,14 @@ mod tests {
             duration: 15,
             kind: TransitionKind::Dissolve,
         });
+        let mut fade = project.transitions[0].clone();
+        fade.id = "f".into();
+        fade.from_clip_id = "two".into();
+        fade.to_clip_id.clear();
+        project.transitions.push(fade);
         let starts = Starts::from([("v 1".to_string(), (3600, 1))]);
         let xml = export(&project, &starts).xml;
+        assert!(xml.contains("<transition name=\"Cross Dissolve\" offset=\"9/2s\" duration=\"1/2s\">"), "{xml}");
         assert!(xml.contains("src=\"file:///media/%ED%95%9C%20%EA%B8%80%26.mp4\""), "{xml}");
         assert!(xml.contains("name=\"a &amp; b\" offset=\"3s\" start=\"3602s\" duration=\"2s\" srcEnable=\"video\""), "{xml}");
         assert!(xml.contains("<spine lane=\"1\" offset=\"0s\"><gap name=\"Gap\" offset=\"0s\" start=\"0s\" duration=\"1s\"/>"), "{xml}");

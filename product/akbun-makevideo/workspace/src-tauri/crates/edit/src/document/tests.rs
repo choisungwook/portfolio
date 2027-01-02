@@ -129,7 +129,7 @@ fn a_dissolve_is_a_boundary_object_with_undo_and_clip_cleanup() {
             duration: 301,
         })
         .unwrap_err();
-    assert!(error.contains("fit inside both clips"), "{error}");
+    assert!(error.contains("fit inside its clips"), "{error}");
     assert_eq!(document.project().transitions[0].duration, 15);
 
     document.undo().unwrap();
@@ -144,6 +144,110 @@ fn a_dissolve_is_a_boundary_object_with_undo_and_clip_cleanup() {
     document.undo().unwrap();
     assert_eq!(document.project().transitions.len(), 1);
     assert_eq!(clips(&document).len(), 2);
+}
+
+/// Two touching clips with a 60-frame dissolve between them.
+fn dissolved() -> (Document, String, String) {
+    let mut document = document();
+    let first = add(&mut document, 0);
+    let second = add(&mut document, 300);
+    document
+        .apply(Command::AddTransition {
+            from_clip_id: first.clone(),
+            to_clip_id: second.clone(),
+            duration: 60,
+            id: None,
+        })
+        .unwrap();
+    (document, first, second)
+}
+
+/// Apply, then check that undo and redo land on exactly the same projects.
+fn round_trip(document: &mut Document, command: Command) {
+    let before = document.project().clone();
+    document.apply(command).unwrap();
+    let after = document.project().clone();
+    document.undo().unwrap();
+    assert_eq!(*document.project(), before);
+    document.redo().unwrap();
+    assert_eq!(*document.project(), after);
+}
+
+#[test]
+fn a_dissolve_never_refuses_an_edit_of_its_clips() {
+    // Split: it goes with the piece that still touches the next clip.
+    let (mut document, first, second) = dissolved();
+    round_trip(
+        &mut document,
+        Command::SplitAt {
+            frame: 270,
+            clip_id: Some(first.clone()),
+            ids: vec![],
+            link_groups: vec![],
+        },
+    );
+    let kept = document.project().transitions[0].clone();
+    assert_eq!(kept.from_clip_id, clips(&document)[1].id);
+    assert_eq!((kept.to_clip_id, kept.duration), (second.clone(), 30));
+
+    // A trim that leaves the clip shorter than the dissolve shortens it.
+    let (mut document, first, _) = dissolved();
+    round_trip(
+        &mut document,
+        Command::TrimClip {
+            clip_id: first.clone(),
+            edge: Edge::Start,
+            frame: 280,
+        },
+    );
+    assert_eq!(document.project().transitions[0].duration, 20);
+
+    // Clips that no longer touch lose it, by a trim or by a move.
+    for command in [
+        Command::TrimClip {
+            clip_id: first,
+            edge: Edge::End,
+            frame: 200,
+        },
+        Command::MoveClip {
+            clip_id: second,
+            track_id: video_track(&document),
+            start: 900,
+        },
+    ] {
+        let (mut document, _, _) = dissolved();
+        round_trip(&mut document, command);
+        assert!(document.project().transitions.is_empty());
+    }
+}
+
+#[test]
+fn a_clip_with_no_neighbour_fades_in_and_out() {
+    let mut document = document();
+    let clip = add(&mut document, 30);
+    for (from, to) in [("", clip.as_str()), (clip.as_str(), "")] {
+        let fade = Command::AddTransition {
+            from_clip_id: from.into(),
+            to_clip_id: to.into(),
+            duration: 15,
+            id: None,
+        };
+        round_trip(&mut document, fade.clone());
+        assert!(document.apply(fade).unwrap_err().contains("already has"));
+    }
+    round_trip(
+        &mut document,
+        Command::SplitAt {
+            frame: 100,
+            clip_id: None,
+            ids: vec![],
+            link_groups: vec![],
+        },
+    );
+    let pieces = clips(&document);
+    let fades = &document.project().transitions;
+    assert_eq!(fades[0].to_clip_id, pieces[0].id);
+    assert_eq!(fades[1].from_clip_id, pieces[1].id);
 }
 
 #[test]
@@ -1587,7 +1691,10 @@ fn a_clip_picture_is_clamped_stored_and_undone() {
         .unwrap();
     let picture = clips(&document)[0].picture;
     assert!(picture.flip_h && !picture.flip_v);
-    assert_eq!((picture.brightness, picture.contrast, picture.saturation), (1.0, -0.25, 0.0));
+    assert_eq!(
+        (picture.brightness, picture.contrast, picture.saturation),
+        (1.0, -0.25, 0.0)
+    );
     assert!(document.project().uses_clip_colour());
 
     document.undo().unwrap();
@@ -1602,14 +1709,26 @@ fn a_split_keeps_the_picture_and_the_loudness_on_both_halves() {
     document
         .apply(Command::SetClipPicture {
             clip_id: clip.clone(),
-            picture: crate::ClipPicture { flip_h: true, contrast: 0.5, ..Default::default() },
+            picture: crate::ClipPicture {
+                flip_h: true,
+                contrast: 0.5,
+                ..Default::default()
+            },
         })
         .unwrap();
     document
-        .apply(Command::SetClipLoudness { clip_id: clip, gain: 2.0 })
+        .apply(Command::SetClipLoudness {
+            clip_id: clip,
+            gain: 2.0,
+        })
         .unwrap();
     document
-        .apply(Command::SplitAt { frame: 60, clip_id: None, ids: Vec::new(), link_groups: Vec::new() })
+        .apply(Command::SplitAt {
+            frame: 60,
+            clip_id: None,
+            ids: Vec::new(),
+            link_groups: Vec::new(),
+        })
         .unwrap();
     let halves = clips(&document);
     assert_eq!(halves.len(), 2);
@@ -1624,7 +1743,10 @@ fn a_split_keeps_the_picture_and_the_loudness_on_both_halves() {
 fn a_loudness_gain_is_capped_refused_when_meaningless_and_undone() {
     let mut document = document();
     let clip = add(&mut document, 0);
-    let set = |gain: f32| Command::SetClipLoudness { clip_id: clip.clone(), gain };
+    let set = |gain: f32| Command::SetClipLoudness {
+        clip_id: clip.clone(),
+        gain,
+    };
     document.apply(set(1000.0)).unwrap();
     assert_eq!(clips(&document)[0].gain, crate::MAX_CLIP_GAIN);
     assert!(document.apply(set(0.0)).is_err());
@@ -1638,7 +1760,10 @@ fn an_untouched_clip_writes_neither_field_and_an_old_file_reads_the_defaults() {
     let mut document = document();
     add(&mut document, 0);
     let json = serde_json::to_string(&clips(&document)[0]).unwrap();
-    assert!(!json.contains("picture") && !json.contains("gain"), "{json}");
+    assert!(
+        !json.contains("picture") && !json.contains("gain"),
+        "{json}"
+    );
     let clip: Clip = serde_json::from_str(&json).unwrap();
     assert_eq!(clip.gain, 1.0);
     assert!(clip.picture.is_neutral());
@@ -1648,7 +1773,11 @@ fn an_untouched_clip_writes_neither_field_and_an_old_file_reads_the_defaults() {
 fn the_correction_is_the_identity_at_zero_and_keeps_grey_grey() {
     let neutral = crate::ClipPicture::default();
     assert_eq!(neutral.grade([0.2, 0.5, 0.9]), [0.2, 0.5, 0.9]);
-    let strong = crate::ClipPicture { contrast: 1.0, saturation: 1.0, ..Default::default() };
+    let strong = crate::ClipPicture {
+        contrast: 1.0,
+        saturation: 1.0,
+        ..Default::default()
+    };
     let [r, g, b] = strong.grade([0.5, 0.5, 0.5]);
     assert!((r - 0.5).abs() < 1e-6 && (g - 0.5).abs() < 1e-6 && (b - 0.5).abs() < 1e-6);
 }
@@ -1660,7 +1789,13 @@ fn a_section_stays_inside_the_timeline() {
     let project = document.project();
     let total = project.duration_frames();
     let section = |start, end| project.section(FrameRange { start, end });
-    assert_eq!(section(90, 150).unwrap(), FrameRange { start: 90, end: 150 });
+    assert_eq!(
+        section(90, 150).unwrap(),
+        FrameRange {
+            start: 90,
+            end: 150
+        }
+    );
     assert_eq!(section(0, total + 50).unwrap().end, total);
     assert!(section(total, total + 10).is_err());
     assert!(section(20, 20).is_err());
@@ -1671,7 +1806,10 @@ fn a_section_stays_inside_the_timeline() {
 fn a_source_makes_the_tracks_an_empty_timeline_lacks_as_one_undo_step() {
     let mut document = document();
     document
-        .apply(Command::CreateTimeline { name: "Short".into(), settings: None })
+        .apply(Command::CreateTimeline {
+            name: "Short".into(),
+            settings: None,
+        })
         .unwrap();
     assert!(document.project().tracks.is_empty());
 
@@ -1684,7 +1822,12 @@ fn a_source_makes_the_tracks_an_empty_timeline_lacks_as_one_undo_step() {
             out_point: 30,
         })
         .unwrap();
-    let kinds: Vec<_> = document.project().tracks.iter().map(|track| (track.kind, track.clips.len())).collect();
+    let kinds: Vec<_> = document
+        .project()
+        .tracks
+        .iter()
+        .map(|track| (track.kind, track.clips.len()))
+        .collect();
     assert_eq!(kinds, [(TrackKind::Video, 1), (TrackKind::Audio, 1)]);
 
     document.undo().unwrap();
@@ -1697,7 +1840,15 @@ fn a_source_makes_the_tracks_an_empty_timeline_lacks_as_one_undo_step() {
 fn a_picture_in_picture_gets_an_overlay_track() {
     let mut document = document();
     add(&mut document, 0);
-    let Command::AddOverlayVisualItem { start, duration, transform, z_index, id, .. } = overlay_command("") else {
+    let Command::AddOverlayVisualItem {
+        start,
+        duration,
+        transform,
+        z_index,
+        id,
+        ..
+    } = overlay_command("")
+    else {
         unreachable!()
     };
     document

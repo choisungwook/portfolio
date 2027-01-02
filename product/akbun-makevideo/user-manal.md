@@ -20,7 +20,7 @@
 | 레이어 | 위치·크기·회전·불투명도, 키프레임, 블렌드 | Inspector |
 | 그래픽 스타일 | 색·그라데이션·미디어 채우기·외곽선·그림자 | Inspector의 Text / Shape |
 | PIP·B-roll | 원본 영상 오버레이, 크롭·테두리·둥근 모서리·오디오 설정 | Source Monitor → PIP 아이콘, Inspector |
-| 전환 | 인접 클립 사이 디졸브 | 타임라인의 클립 경계, Inspector |
+| 전환 | 맞닿은 클립 사이 디졸브, 클립 시작의 페이드 인과 끝의 페이드 아웃 | 타임라인의 클립 경계, Inspector |
 | 자막 | SRT 가져오기·내보내기, 문구·시각·스타일·음영 편집 | 타임라인 도구의 Tracks and subtitles 메뉴, Inspector |
 | 다른 편집기로 보내기 | 열린 타임라인을 FCPXML로, 자막을 SRT로 저장. DaVinci Resolve의 File → Import → Timeline에서 연다 | Deliver → Timeline for DaVinci Resolve… |
 | 음성 기반 편집 | 제공자 API를 통한 자막 생성, 로컬 무음 감지·제거, 로컬 모델의 군더더기 말 검토 후 제거 | Edit → AI, AI → Captions / Silence / Find fillers |
@@ -141,7 +141,8 @@
 - Cmd+I: 가져오기, Cmd+S: 저장, Shift+Cmd+S: 다른 이름 저장
 - Space: 재생/정지, ←/→: 한 프레임, Shift+←/→: 1초 이동
 - Cmd+B: 분할, Delete: 삭제, Shift+Delete: Ripple Delete
-- Cmd+T 또는 + Transition: 재생 위치에서 가장 가까운 컷에 기본 디졸브. 기본 길이는 Settings → Preview & Tools
+- Cmd+T 또는 + Transition: 재생 위치에서 가장 가까운 클립 가장자리에 전환. 클립이 맞닿아 있으면 디졸브, 아니면 페이드. 길이는 전환 표시의 끝을 끌거나 Inspector에서 초로 입력. 기본 길이는 Settings → Preview & Tools
+- N 또는 자석 아이콘: 스냅 켜고 끄기. 클립을 끄는 중에도 누를 수 있음
 - Option+S 또는 + Subtitle: 재생 위치에 자막 추가. 다음 자막과 겹치지 않게 길이를 줄임. 자막 블록을 더블클릭하면 바로 입력(Enter 확정, Shift+Enter 줄바꿈, Esc 취소)
 - 트랙 이름 더블클릭: 이름 변경. 트랙 머리 우클릭: Rename Track, Delete Track(각 종류의 마지막 트랙만)
 - 레인 빈 곳 우클릭 → Close All Gaps on This Track: 그 트랙의 간격을 한 번에 닫음

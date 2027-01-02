@@ -41,7 +41,7 @@ content: {kind:text,text,style:{fontFamily:'sans-serif',fontSize:64,color:'#ffff
 transform: {x,y,width,height,rotation:0,opacity:1}, coordinates in project pixels
 setVisualKeyframe {itemId,property:x|y|width|height|rotation|opacity,frame,value,easing:linear|easeIn|easeOut|easeInOut|hold}, frame is the timeline frame and must lie inside the item (start..start+duration-1). Use to animate graphics/zoom/fades; create an item ID then target it.
 setVisualTransform {itemId,transform}; setVisualTiming {itemId,start,duration}; setVisualContent {itemId,content}; removeVisualItem {itemId}
-setSubtitleStyle {trackId,style}, style as text style (fontFamily is a family name or the PostScript name of one weight such as Pretendard-ExtraBold; a font that is not installed is drawn in another one) plus background:{color:'#0e1116d9',paddingX,paddingY,radius} for a box fitted to each caption line (alpha byte = box opacity); setTrackFlags {trackId,muted:bool,hidden:bool,locked:bool,name:string 1-40 chars} (a locked track refuses every edit until unlocked); addTransition {fromClipId,toClipId,duration}; addMarker {frame,name,color}
+setSubtitleStyle {trackId,style}, style as text style (fontFamily is a family name or the PostScript name of one weight such as Pretendard-ExtraBold; a font that is not installed is drawn in another one) plus background:{color:'#0e1116d9',paddingX,paddingY,radius} for a box fitted to each caption line (alpha byte = box opacity); setTrackFlags {trackId,muted:bool,hidden:bool,locked:bool,name:string 1-40 chars} (a locked track refuses every edit until unlocked); addTransition {fromClipId,toClipId,duration} dissolves between two touching video clips; leave out fromClipId for a fade in at the start of toClipId, or toClipId for a fade out at the end of fromClipId; addMarker {frame,name,color}
 Use imported audio assets on audio tracks for music/SFX. No downloading. Include new track creation only when needed. Keep speech intact when layering B-roll. Apply caption styles only to subtitle tracks. Graphics should use editable text/shapes and keyframes, never code.`;
 
 
@@ -131,7 +131,7 @@ setSettings {settings:{width,height,rate:{num,den}}} changes the open timeline`;
       trimClip: 'Trim clip', splitAt: 'Split clip', removeClip: 'Remove clip', removeRanges: 'Cut and close gaps',
       setClipGain: 'Adjust volume or opacity', setClipPlayback: 'Adjust speed or fades', setClipDenoise: 'Reduce noise', setClipLoudness: 'Level loudness', setClipPicture: 'Mirror or correct color', setClipVolumeKeyframe: 'Animate volume',
       setVisualKeyframe: 'Animate layer', setVisualTransform: 'Transform layer', setVisualTiming: 'Adjust layer timing',
-      removeVisualItem: 'Remove layer', setSubtitleStyle: 'Style captions', addTransition: 'Add dissolve',
+      removeVisualItem: 'Remove layer', setSubtitleStyle: 'Style captions', addTransition: 'Add transition',
       addMarker: 'Add marker', addOverlayVisualItem: 'Add overlay', addVisualItem: 'Add visual item', setVisualContent: 'Update layer content',
     }[command.op] || 'Edit';
   }

@@ -245,15 +245,20 @@
     }
 
     function transitionElement(transition) {
-      const incoming = L.findClip(state.project, transition.toClipId);
-      if (!incoming) return null;
+      const span = L.transitionSpan(state.project, transition);
+      if (!span) return null;
       const node = document.createElement('div');
       node.className = 'timeline-transition';
       node.dataset.transitionId = transition.id;
-      node.style.left = `${L.framesToPx(incoming.clip.start - transition.duration, rate(), state.pxPerSecond)}px`;
+      node.style.left = `${L.framesToPx(span.start, rate(), state.pxPerSecond)}px`;
       node.style.width = `${Math.max(4, L.framesToPx(transition.duration, rate(), state.pxPerSecond))}px`;
-      node.title = `Dissolve · ${transition.duration} frames`;
-      node.textContent = 'Dissolve';
+      node.textContent = !transition.fromClipId ? 'Fade in' : transition.toClipId ? 'Dissolve' : 'Fade out';
+      // Only this strip takes the pointer, so the clip under the rest of the mark
+      // can still be picked up and trimmed.
+      const handle = document.createElement('div');
+      handle.className = transition.fromClipId ? 'transition-handle' : 'transition-handle end';
+      handle.title = `${node.textContent} · ${L.transitionSeconds(transition.duration, rate())}s. Drag to change the length.`;
+      node.appendChild(handle);
       return node;
     }
 
@@ -505,7 +510,6 @@
       inspectorController.render();
       updatePlayhead(preview ? preview.position() : 0);
       dom.duration.textContent = L.formatTimecode(L.projectDurationFrames(state.project), rate());
-      dom.btnMagnet.classList.toggle('on', Boolean(state.settings && state.settings.snap));
       updateLinkUi();
       updateHistoryUi();
       updateMonitorZoomUi();

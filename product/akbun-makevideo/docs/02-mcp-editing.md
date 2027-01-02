@@ -60,7 +60,7 @@ Media Pool의 빈은 파일 묶음이고, MCP의 setBin은 같은 파일을 여�
 | 모션 | setVisualKeyframe | x / y / width / height / rotation / opacity |
 | 자막 스타일 | setSubtitleStyle | 자막 트랙 글꼴·크기·색, background(글자 길이에 맞춘 줄별 배경 상자: color #rrggbbaa·paddingX·paddingY·radius) |
 | 트랙 음소거·숨김·이름 | setTrackFlags | muted / hidden / name(1~40자) |
-| 전환 | addTransition | 인접 클립 디졸브 추가 |
+| 전환 | addTransition | 인접 클립 디졸브, 한쪽 clip ID만 주면 페이드 인·아웃 |
 | 빈 멤버 지정 | setBin | name과 assetIds 배열, 빈 삭제는 null |
 | 타임라인 | createTimeline, switchTimeline, renameTimeline, saveTimeline, loadTimeline, deleteTimeline | name. 만들기는 settings, 이름 변경은 to |
 | 소스 구간 이동·교체 | slipClip, replaceSource | clipId와 frames 또는 assetId |

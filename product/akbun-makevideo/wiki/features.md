@@ -9,6 +9,8 @@
 | Media Pool: files | `#pool-files`, `#asset-search`, `#btn-import`, `#btn-remove-unused` | Files of the open bin. Import puts new files in that bin |
 | Program monitor zoom | `#monitor-zoom-out`, `#monitor-zoom-label`, `#monitor-zoom-in` | Zoom out, return to Fit, zoom in |
 | Timeline tools | `#timeline-toolbar` | Icons with their names on hover |
+| Transition | `.timeline-transition`, `.transition-handle`, `add-transition` | A dissolve where clips touch, a fade at a free edge. The handle drags the length |
+| Snapping | `#btn-magnet`, `#menu-snap`, `toggle-snap` (N) | Switches the magnet, also during a drag |
 | New layer | `[data-add-layer]`, `.lane.new-track.top` | Click adds an empty video track on top. Dropping text, a shape, media or a clip on the row makes the track and puts it there |
 | Tracks and subtitles menu | `#btn-tracks` | Add a video, audio or subtitle track, import or export SRT |
 | Other outputs | `#deliver-more`, `#deliver-timeline`, `#deliver-srt` | Open timeline as FCPXML plus one SRT per subtitle track, the first subtitle track as SRT, or a video file to YouTube |

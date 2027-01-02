@@ -284,7 +284,8 @@ button.icon.on {
    one. Its clips stop answering the pointer and lose most of their colour,
    which is enough to say "not this one" without a second layer of marks. */
 .lane.locked .clip,
-.lane.locked .timeline-transition {
+.lane.locked .timeline-transition,
+.lane.locked .transition-handle {
   filter: saturate(0.35);
   pointer-events: none;
 }
@@ -335,8 +336,28 @@ button.icon.on {
   color: var(--transition-ink);
   font-size: 9px;
   line-height: 18px;
+  white-space: nowrap;
   text-align: center;
   pointer-events: none;
+}
+
+/* The edge that sets the length. It is the only part that takes the pointer. */
+.transition-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 8px;
+  max-width: 100%;
+  background: linear-gradient(90deg, var(--transition-ink) 0 2px, transparent 2px);
+  pointer-events: auto;
+  cursor: ew-resize;
+}
+
+.transition-handle.end {
+  right: 0;
+  left: auto;
+  background: linear-gradient(270deg, var(--transition-ink) 0 2px, transparent 2px);
 }
 
 .keyframe-dot {

@@ -430,7 +430,7 @@ test('a visual item is found with the track it rides on', () => {
   assert.strictEqual(L.findVisualItem(project, 'missing'), null);
 });
 
-test('add transition picks the free cut nearest the playhead at the default length', () => {
+test('add transition picks the free clip edge nearest the playhead at the default length', () => {
   const clip = (id, start, length) => ({ id, assetId: 'a', start, in: 0, out: length, speed: 1 });
   const project = {
     settings: { width: 1920, height: 1080, rate: { num: 30, den: 1 } },
@@ -444,7 +444,24 @@ test('add transition picks the free cut nearest the playhead at the default leng
   // The cut at 120 is nearer, and a 10-frame clip caps the length.
   assert.deepStrictEqual(L.defaultTransitionAt(project, 110, 1, null), { op: 'addTransition', fromClipId: 'b', toClipId: 'c', duration: 10 });
   project.transitions.push({ fromClipId: 'a', toClipId: 'b' }, { fromClipId: 'b', toClipId: 'c' });
-  assert.strictEqual(L.defaultTransitionAt(project, 70, 0.5, null), null, 'c and d do not touch, and the others are taken');
+  // Both cuts are taken, and what is left are edges with nothing beside them.
+  assert.deepStrictEqual(L.defaultTransitionAt(project, 110, 0.5, null), { op: 'addTransition', fromClipId: 'c', toClipId: '', duration: 10 });
+  assert.deepStrictEqual(L.defaultTransitionAt(project, 5, 0.5, null), { op: 'addTransition', fromClipId: '', toClipId: 'a', duration: 15 });
+  assert.strictEqual(L.edgeTransition(project, 'b', 'start', 0.5), null);
+});
+
+test('a fade covers the edge of its one clip and needs no second picture', () => {
+  const lane = track('t1', 'video', 'V1', [clip('c1', 'v', 30, 0, 60)]);
+  const project = projectOf([VIDEO], [lane]);
+  const fadeIn = { id: 'x1', trackId: 't1', fromClipId: '', toClipId: 'c1', duration: 15 };
+  const fadeOut = { id: 'x2', trackId: 't1', fromClipId: 'c1', toClipId: '', duration: 10 };
+  project.transitions = [fadeIn, fadeOut];
+  assert.deepStrictEqual(L.transitionSpan(project, fadeIn), { start: 30, end: 45, edge: 30 });
+  assert.deepStrictEqual(L.transitionSpan(project, fadeOut), { start: 80, end: 90, edge: 90 });
+  assert.strictEqual(L.transitionForClip(project, 'c1', 35), fadeIn);
+  assert.strictEqual(L.transitionForClip(project, 'c1', 85), fadeOut);
+  assert.strictEqual(L.transitionMaxDuration(project, fadeIn), 60);
+  assert.strictEqual(L.videoSourceCountAt(project, 35), 1);
 });
 
 test('a new subtitle stops at the next one and is refused inside one', () => {

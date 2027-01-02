@@ -89,9 +89,10 @@ function videoSourceCountAt(project, frame) {
     if (track.kind !== 'video' || track.hidden) continue;
     count += track.clips.filter((clip) => clip.start <= frame && frame < clipEnd(clip)).length;
     count += (project.transitions || []).filter((transition) => {
-      if (transition.trackId !== track.id) return false;
-      const incoming = track.clips.find((clip) => clip.id === transition.toClipId);
-      return incoming && incoming.start - transition.duration <= frame && frame < incoming.start;
+      // A fade has one clip, so only a dissolve decodes a second picture.
+      if (transition.trackId !== track.id || !transition.fromClipId || !transition.toClipId) return false;
+      const span = transitionSpan(project, transition);
+      return span && span.start <= frame && frame < span.end;
     }).length;
     count += (track.visualItems || []).filter((item) =>
       item.content && item.content.kind === 'videoOverlay' &&
@@ -101,30 +102,49 @@ function videoSourceCountAt(project, frame) {
   return count;
 }
 
+/** The frames a transition covers, and the edit point it belongs to. Between
+ *  two clips it ends at the cut. With only an incoming clip it fades in from that
+ *  clip's start, with only an outgoing one it fades out to that clip's end. */
+function transitionSpan(project, transition) {
+  const to = findClip(project, transition.toClipId);
+  const from = findClip(project, transition.fromClipId);
+  if (!transition.fromClipId) {
+    return to && { start: to.clip.start, end: to.clip.start + transition.duration, edge: to.clip.start };
+  }
+  const end = to ? to.clip.start : from && clipEnd(from.clip);
+  return end === null ? null : { start: end - transition.duration, end, edge: end };
+}
+
+/** A length the way it is typed and read, in seconds to the hundredth. */
+function transitionSeconds(frames, frameRate) {
+  return Math.round((frames / T.rateToNumber(frameRate)) * 100) / 100;
+}
+
 function transitionForClip(project, clipId, frame) {
   const candidates = (project.transitions || []).filter((transition) =>
     transition.fromClipId === clipId || transition.toClipId === clipId);
-  if (!candidates.length) return null;
-  if (!Number.isFinite(frame)) {
-    return candidates.find((transition) => transition.fromClipId === clipId) || candidates[0];
-  }
+  const outgoing = candidates.find((transition) => transition.fromClipId === clipId);
+  if (candidates.length < 2 || !Number.isFinite(frame)) return outgoing || candidates[0] || null;
+  const distance = (transition) => Math.abs(transitionSpan(project, transition).edge - frame);
   return candidates.reduce((best, transition) => {
-    const incoming = findClip(project, transition.toClipId);
-    const bestIncoming = findClip(project, best.toClipId);
-    if (!incoming) return best;
-    if (!bestIncoming) return transition;
-    const distance = Math.abs(incoming.clip.start - frame);
-    const bestDistance = Math.abs(bestIncoming.clip.start - frame);
-    if (distance !== bestDistance) return distance < bestDistance ? transition : best;
-    return transition.fromClipId === clipId ? transition : best;
+    const nearer = distance(transition) - distance(best);
+    return nearer < 0 || (nearer === 0 && transition === outgoing) ? transition : best;
   });
+}
+
+/** Whether `to`, getting more solid on top of `from`, is the whole dissolve. */
+function coversInDissolve(project, to, from) {
+  const shape = (clip) => {
+    const asset = findAsset(project, clip.assetId) || {};
+    return `${asset.width}x${asset.height}`;
+  };
+  return (to.opacity ?? 1) >= 1 && (to.blendMode || 'normal') === 'normal' && shape(to) === shape(from);
 }
 
 function transitionMaxDuration(project, transition) {
   if (!transition) return 0;
-  const from = findClip(project, transition.fromClipId);
-  const to = findClip(project, transition.toClipId);
-  return from && to ? Math.min(clipDuration(from.clip), clipDuration(to.clip)) : 0;
+  const clips = [transition.fromClipId, transition.toClipId].filter(Boolean).map((id) => findClip(project, id));
+  return clips.length && clips.every(Boolean) ? Math.min(...clips.map((found) => clipDuration(found.clip))) : 0;
 }
 
 /** Rounded up, so the constant above is a floor rather than an average: at
@@ -152,27 +172,36 @@ function tracksOf(project, kind) {
   return project.tracks.filter((track) => track.kind === kind);
 }
 
+/** The command for a transition at one edge of a clip: a dissolve where the next
+ *  clip touches it, a fade where nothing does, null where there is one already. */
+function edgeTransition(project, clipId, edge, seconds) {
+  const found = findClip(project, clipId);
+  if (!found || found.track.kind !== 'video') return null;
+  const { clip, track } = found;
+  const neighbour = track.clips.find((other) => (edge === 'start' ? clipEnd(other) === clip.start : other.start === clipEnd(clip)));
+  const [from, to] = edge === 'start' ? [neighbour, clip] : [clip, neighbour];
+  if ((project.transitions || []).some((entry) => (from && entry.fromClipId === from.id) || (to && entry.toClipId === to.id))) return null;
+  const length = Math.round((Number(seconds) || 0.5) * T.rateToNumber(rateOf(project)));
+  return {
+    op: 'addTransition',
+    fromClipId: from ? from.id : '',
+    toClipId: to ? to.id : '',
+    duration: Math.max(1, Math.min(length, ...[from, to].filter(Boolean).map(clipDuration))),
+  };
+}
+
+/** The transition for the free clip edge nearest the frame. */
 function defaultTransitionAt(project, frame, seconds, preferTrackId) {
-  const length = Math.max(1, Math.round((Number(seconds) || 0.5) * T.rateToNumber(rateOf(project))));
-  const taken = new Set((project.transitions || []).flatMap((t) => [`from:${t.fromClipId}`, `to:${t.toClipId}`]));
   let best = null;
   for (const track of tracksOf(project, 'video')) {
-    const clips = [...track.clips].sort((a, b) => a.start - b.start);
-    for (let index = 0; index + 1 < clips.length; index += 1) {
-      const from = clips[index];
-      const to = clips[index + 1];
-      if (clipEnd(from) !== to.start || taken.has(`from:${from.id}`) || taken.has(`to:${to.id}`)) continue;
-      const distance = Math.abs(to.start - frame) + (track.id === preferTrackId ? 0 : 0.5);
-      if (best && best.distance <= distance) continue;
-      best = {
-        distance,
-        command: {
-          op: 'addTransition',
-          fromClipId: from.id,
-          toClipId: to.id,
-          duration: Math.max(1, Math.min(length, clipDuration(from), clipDuration(to))),
-        },
-      };
+    if (track.locked) continue;
+    for (const clip of track.clips) {
+      for (const edge of ['start', 'end']) {
+        const distance = Math.abs((edge === 'start' ? clip.start : clipEnd(clip)) - frame) + (track.id === preferTrackId ? 0 : 0.5);
+        if (best && best.distance <= distance) continue;
+        const command = edgeTransition(project, clip.id, edge, seconds);
+        if (command) best = { distance, command };
+      }
     }
   }
   return best && best.command;
@@ -627,7 +656,11 @@ const exported = {
   initialClipFrames,
   findVisualItem,
   videoSourceCountAt,
+  coversInDissolve,
+  edgeTransition,
   transitionForClip,
+  transitionSeconds,
+  transitionSpan,
   transitionMaxDuration,
   minClipFrames,
   blankProject,
@@ -652,6 +685,7 @@ const exported = {
   clipVolumeAt,
   gapAt,
   rateOf,
+  secondsToFrames: T.secondsToFrames,
   snapTargets,
   snapTime,
   snapClipStart,

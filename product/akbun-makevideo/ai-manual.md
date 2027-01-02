@@ -106,7 +106,7 @@
 | 위치·크기·회전·불투명도 애니메이션 | setVisualKeyframe |
 | 자막 트랙 스타일·글자 길이 배경 | setSubtitleStyle (style.background) |
 | 트랙 음소거·숨김 | setTrackFlags |
-| 인접 클립 디졸브 | addTransition, setTransitionDuration, removeTransition |
+| 맞닿은 클립의 디졸브, 클립 시작·끝의 페이드(한쪽 clip ID만) | addTransition, setTransitionDuration, removeTransition |
 | 구간 표시 | addMarker, setMarker, removeMarker |
 | 영상·음성 연결과 해제 | linkClips, unlinkClips |
 | 빈 구간까지 닫으며 삭제 | rippleDelete, rippleDeleteGap |
@@ -276,7 +276,8 @@ get_project에서 받은 토큰을 아래 stateToken에 넣어 현재 타임라�
 | Shift+← / Shift+→ | 1초 이동 |
 | Home | 시작으로 이동 |
 | Cmd+B | 재생 위치에서 분할 |
-| Cmd+T | 가장 가까운 컷에 기본 디졸브 |
+| Cmd+T | 가장 가까운 클립 가장자리에 디졸브 또는 페이드 |
+| N | 자석(스냅) 켜고 끄기 |
 | Option+S | 플레이헤드에 자막 추가(자막 트랙이 없으면 생성) |
 | Shift+↑ / Shift+↓ | 이전·다음 마커 |
 | Shift+휠 / Option+휠 | 트랙 높이 / 가로 스크롤 |

@@ -240,6 +240,9 @@
           <li><button data-action="delete-clip">Delete Clip<kbd data-shortcut="delete-clip"></kbd></button></li>
           <li><button data-action="ripple-delete">Ripple Delete<kbd data-shortcut="ripple-delete"></kbd></button></li>
           <li class="sep"></li>
+          <li><button data-action="add-transition">Add Transition<kbd data-shortcut="add-transition"></kbd></button></li>
+          <li><button id="menu-snap" data-action="toggle-snap"><span>Turn Snapping Off</span><kbd data-shortcut="toggle-snap"></kbd></button></li>
+          <li class="sep"></li>
           <li class="menu-submenu">
             <button type="button" aria-haspopup="menu">AI <span aria-hidden="true">›</span></button>
             <ul class="menu-submenu-list">
@@ -628,8 +631,8 @@
             <label class="row check"><input id="pip-audio-enabled" type="checkbox" /> Play overlay audio</label>
           </div>
           <div id="transition-panel" hidden>
-            <h3>Dissolve</h3>
-            <label class="row">Duration (frames) <input id="transition-duration" type="number" min="1" step="1" /></label>
+            <h3>Transition</h3>
+            <label class="row">Length (seconds) <input id="transition-duration" type="number" min="0.01" step="0.1" /></label>
             <button id="transition-remove" type="button">Remove transition</button>
           </div>
           <div id="subtitle-panel" hidden>
@@ -846,7 +849,7 @@
           <button id="btn-split" class="icon" data-tip="Split at the playhead" aria-label="Split at the playhead" data-tip-action="split">
             <svg viewBox="0 0 20 20"><use href="#icon-split" /></svg>
           </button>
-          <button id="btn-magnet" class="icon" data-tip="Snap clips to nearby edges" aria-label="Snap clips to nearby edges">
+          <button id="btn-magnet" class="icon" type="button" data-tip="Snapping" aria-label="Snapping" aria-pressed="false" data-tip-action="toggle-snap">
             <svg viewBox="0 0 20 20"><use href="#icon-magnet" /></svg>
           </button>
           <button id="btn-delete" class="icon" data-tip="Delete the selected clip" aria-label="Delete the selected clip" data-tip-action="delete-clip">
@@ -858,7 +861,7 @@
         </div>
         <div class="capsule">
           <button id="btn-link" class="icon" type="button" data-tip="Link or unlink the clip and its sound" aria-label="Link or unlink the clip and its sound"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-link" /></svg></button>
-          <button id="btn-add-transition" class="icon" type="button" data-tip="Add the default dissolve at the cut nearest the playhead" aria-label="Add the default dissolve at the cut nearest the playhead" data-tip-action="add-transition"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-transition" /></svg></button>
+          <button id="btn-add-transition" class="icon" type="button" data-tip="Add a dissolve or fade at the clip edge nearest the playhead" aria-label="Add a dissolve or fade at the clip edge nearest the playhead" data-tip-action="add-transition"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-transition" /></svg></button>
         </div>
         <div class="capsule">
           <button id="btn-add-text" class="icon" type="button" data-tip="Add a title at the playhead, or drag it onto a video track" aria-label="Add a title at the playhead, or drag it onto a video track"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-text" /></svg></button>

@@ -373,6 +373,19 @@ pub fn fit_rect(source_width: u32, source_height: u32, out_width: u32, out_heigh
     }
 }
 
+/// Whether the incoming picture, getting more solid on top, is the whole mix.
+///
+/// It is when it hides everything under it once solid. Fading the outgoing clip
+/// as well would then let the black behind both show through, and the middle of
+/// the dissolve would dip to three quarters of the light. A picture of another
+/// shape or one that stays see-through does need the outgoing clip to fade.
+fn dissolves_by_covering(project: &Project, track: &Track, from: &Clip, entry: &crate::Transition) -> bool {
+    let shape = |clip: &Clip| project.asset(&clip.asset_id).map(|asset| (asset.width, asset.height));
+    track.clip(&entry.to_clip_id).is_some_and(|to| {
+        to.opacity >= 1.0 && to.blend_mode == BlendMode::Normal && shape(to) == shape(from)
+    })
+}
+
 /// Every clip that can draw, in paint order: video tracks in array order, so
 /// track 1 is underneath, which is the order the timeline shows and the render
 /// composites.
@@ -396,10 +409,17 @@ pub fn placements(project: &Project, out_width: u32, out_height: u32) -> Vec<Pla
             if !matches!(asset.kind, AssetKind::Video | AssetKind::Image) {
                 continue;
             }
+            let fade_in = project
+                .transitions
+                .iter()
+                .find(|entry| entry.from_clip_id.is_empty() && entry.to_clip_id == clip.id)
+                .map(|entry| entry.duration)
+                .unwrap_or(0);
             let fade_out = project
                 .transitions
                 .iter()
                 .find(|transition| transition.from_clip_id == clip.id)
+                .filter(|transition| !dissolves_by_covering(project, track, clip, transition))
                 .map(|transition| transition.duration)
                 .unwrap_or(0);
             placements.push(Placement {
@@ -417,7 +437,7 @@ pub fn placements(project: &Project, out_width: u32, out_height: u32) -> Vec<Pla
                 crop: Crop::default(),
                 flip: Flip::of(clip),
                 overlay_style: None,
-                fade_in: 0,
+                fade_in,
                 fade_out,
                 head_pad_frames: 0,
             });
@@ -425,7 +445,7 @@ pub fn placements(project: &Project, out_width: u32, out_height: u32) -> Vec<Pla
         for transition in project
             .transitions
             .iter()
-            .filter(|transition| transition.track_id == track.id)
+            .filter(|entry| entry.track_id == track.id && !entry.from_clip_id.is_empty())
         {
             let Some(incoming) = track.clip(&transition.to_clip_id) else {
                 continue;
@@ -682,6 +702,27 @@ mod tests {
     }
 
     #[test]
+    fn a_fade_is_one_clip_getting_lighter_or_darker() {
+        let mut project = project(
+            vec![video_track("V1", vec![clip("c1", "a1", 30, 0, 60)])],
+            vec![asset("a1", AssetKind::Video, 1920, 1080)],
+        );
+        for (id, from, to) in [("in", "", "c1"), ("out", "c1", "")] {
+            project.transitions.push(Transition {
+                id: id.into(),
+                track_id: "V1".into(),
+                from_clip_id: from.into(),
+                to_clip_id: to.into(),
+                duration: 10,
+                kind: TransitionKind::Dissolve,
+            });
+        }
+        let placements = placements(&project, 1920, 1080);
+        assert_eq!(placements.len(), 1);
+        assert_eq!((placements[0].fade_in, placements[0].fade_out), (10, 10));
+    }
+
+    #[test]
     fn a_dissolve_decodes_both_clips_only_before_the_boundary() {
         let mut incoming = clip("c2", "a2", 60, 30, 90);
         incoming.opacity = 0.8;
@@ -717,6 +758,27 @@ mod tests {
         assert_eq!(after.len(), 1);
         assert_eq!(after[0].clip_id, "c2");
         assert!((after[0].opacity - 0.8).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn a_dissolve_between_equal_pictures_keeps_its_light() {
+        let mut project = project(
+            vec![video_track(
+                "V1",
+                vec![clip("c1", "a1", 0, 0, 60), clip("c2", "a1", 60, 60, 120)],
+            )],
+            vec![asset("a1", AssetKind::Video, 1920, 1080)],
+        );
+        project.transitions.push(Transition {
+            id: "x1".into(),
+            track_id: "V1".into(),
+            from_clip_id: "c1".into(),
+            to_clip_id: "c2".into(),
+            duration: 20,
+            kind: TransitionKind::Dissolve,
+        });
+        let middle = layers_at(&project, 49, 1920, 1080);
+        assert_eq!((middle[0].opacity, middle[1].opacity), (1.0, 0.5));
     }
 
     #[test]

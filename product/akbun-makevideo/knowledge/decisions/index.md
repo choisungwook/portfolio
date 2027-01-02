@@ -2,6 +2,7 @@
 
 ## 목록
 
+* [전환은 편집을 막지 않고 클립을 따라간다](2027-01-transitions-never-refuse-an-edit.md) - 명령이 끝난 뒤 한 곳에서 전환을 옮기고 줄이고 빼는 결정.
 * [밖으로 내보내는 일은 모두 Deliver 페이지에 둔다](2027-01-deliver-owns-every-output.md) - Render 메뉴를 없애고 영상, 타임라인, 자막, YouTube 출력을 Deliver 한곳에 모은 결정.
 * [파형은 저장 전에도 만들고 제곱근 높이로 그린다](2027-01-waveforms-show-before-the-first-save.md) - 저장하지 않은 프로젝트의 파형은 메모리에 두고, 보통 크기의 소리도 보이게 그리기로 한 결정.
 * [겹치는 레이어는 한 트랙에 포개지 않고 위 트랙에 놓는다](2027-01-overlapping-layers-take-their-own-track.md) - 글자·도형·PiP를 비어 있는 위쪽 비디오 트랙에 놓고, 이미 겹친 항목은 트랙 안에서 줄을 나눠 보여 주기로 한 결정.

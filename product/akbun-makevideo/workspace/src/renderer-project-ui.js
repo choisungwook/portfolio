@@ -67,9 +67,20 @@ function persistSettingsInBackground() {
   });
 }
 
+/** The button and the menu both say whether snapping is on. */
+function showSnap() {
+  const on = Boolean(state.settings.snap);
+  dom.btnMagnet.classList.toggle('on', on);
+  dom.btnMagnet.setAttribute('aria-pressed', String(on));
+  dom.btnMagnet.dataset.tip = on
+    ? 'Snapping is on. Clips jump to nearby edges and the playhead'
+    : 'Snapping is off. Clips move freely';
+  el('menu-snap').firstElementChild.textContent = on ? 'Turn Snapping Off' : 'Turn Snapping On';
+}
+
 function toggleSnap() {
   state.settings.snap = !state.settings.snap;
-  dom.btnMagnet.classList.toggle('on', state.settings.snap);
+  showSnap();
   persistSettingsInBackground();
 }
 
@@ -444,7 +455,7 @@ function toggleSnap() {
       preview.setQuality(next.previewQuality);
       preview.setMuteWhileScrubbing(next.previewMuteWhileScrubbing);
       dom.previewQuality.value = next.previewQuality;
-      dom.btnMagnet.classList.toggle('on', next.snap);
+      showSnap();
       stageController.syncEditorOverlay();
       stageController.renderStageOverlay();
       stageController.drawStageVisuals();

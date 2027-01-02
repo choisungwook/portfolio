@@ -271,8 +271,12 @@ pub enum Command {
         clip_id: String,
     },
     #[serde(rename_all = "camelCase")]
+    /// Both clips make a dissolve. Without `from` it is a fade in over the start
+    /// of `to`, without `to` a fade out over the end of `from`.
     AddTransition {
+        #[serde(default)]
         from_clip_id: String,
+        #[serde(default)]
         to_clip_id: String,
         duration: i64,
         #[serde(default)]
@@ -329,10 +333,16 @@ pub enum Command {
     },
     /// Noise reduction strength for one clip's sound, 0 to turn it off.
     #[serde(rename_all = "camelCase")]
-    SetClipDenoise { clip_id: String, strength: f32 },
+    SetClipDenoise {
+        clip_id: String,
+        strength: f32,
+    },
     /// The fixed multiplier loudness levelling arrived at, 1 to take it off.
     #[serde(rename_all = "camelCase")]
-    SetClipLoudness { clip_id: String, gain: f32 },
+    SetClipLoudness {
+        clip_id: String,
+        gain: f32,
+    },
     /// Mirroring and colour correction, replaced as a whole.
     #[serde(rename_all = "camelCase")]
     SetClipPicture {
@@ -1055,3 +1065,6 @@ mod restore;
 use restore::*;
 mod timelines;
 use timelines::*;
+mod transitions;
+pub(crate) use transitions::settle_transitions;
+use transitions::*;

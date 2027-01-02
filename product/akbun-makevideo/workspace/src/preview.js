@@ -244,10 +244,15 @@ function createPreview(options) {
       if (wantsPicture) {
         entry.element.style.zIndex = String((videoTracks.indexOf(track) + 1) * 100);
         const transition = (project.transitions || []).find((item) => item.fromClipId === clip.id);
-        const transitionOpacity = transition && positionFrames >= L.clipEnd(clip) - transition.duration
+        const next = transition && L.findClip(project, transition.toClipId);
+        // The same rule as the render: a picture that covers this one is the mix.
+        const covered = next && L.coversInDissolve(project, next.clip, clip);
+        const transitionOpacity = transition && !covered && positionFrames >= L.clipEnd(clip) - transition.duration
           ? (L.clipEnd(clip) - positionFrames) / transition.duration
           : 1;
-        entry.element.style.opacity = String(clamp01(clip.opacity * transitionOpacity));
+        const fadeIn = (project.transitions || []).find((item) => !item.fromClipId && item.toClipId === clip.id);
+        const fadeInOpacity = fadeIn ? clamp01((positionFrames - clip.start + 1) / fadeIn.duration) : 1;
+        entry.element.style.opacity = String(clamp01(clip.opacity * transitionOpacity * fadeInOpacity));
         // Mirroring is cheap to approximate here. The colour correction is
         // not attempted on a playing element: it is in the composited frame
         // that replaces the element when the playhead stops.

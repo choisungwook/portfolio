@@ -35,6 +35,7 @@ project
 - Selection borders, transform handles and guides are editor state and never appear in `visualItems`.
 - `hidden` on a video track removes it from the preview, the render **and** the timeline length. `muted` silences a track but keeps its picture.
 - `gain` is a fixed multiplier on a clip's sound, set by loudness levelling and capped at 24 dB. It is separate from `volume`, which stays the 0..1 fader. `picture` mirrors the clip and corrects its colour, each value -1..1 with 0 meaning as shot. Both are left out of the file while they are at their defaults, so a project nobody levelled or corrected reads the same as before.
+- A transition with both clip IDs is a dissolve that ends at their cut. An empty `fromClipId` is a fade in over the start of `toClipId`, an empty `toClipId` a fade out over the end of `fromClipId`. `Document::apply` settles transitions after every command, in `command/transitions.rs`.
 - `locked` changes nothing about what plays or renders. It makes the document refuse any command that would alter the track's clips, visual items, subtitle style or transitions; see [the timeline model](./timeline.md).
 
 ## Versions

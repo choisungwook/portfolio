@@ -221,8 +221,9 @@
         dom.pipAudioEnabled.checked = Boolean(pip.audioEnabled);
       }
       if (transition) {
-        dom.transitionDuration.max = L.transitionMaxDuration(state.project, transition);
-        dom.transitionDuration.value = transition.duration;
+        const frameRate = L.rateOf(state.project);
+        dom.transitionDuration.max = L.transitionSeconds(L.transitionMaxDuration(state.project, transition), frameRate);
+        dom.transitionDuration.value = L.transitionSeconds(transition.duration, frameRate);
       }
       if (!text) return;
       if (subtitle) {
@@ -366,7 +367,7 @@
         transitionId: transition.id,
         duration: Math.max(1, Math.min(
           maxDuration,
-          Math.round(Number(dom.transitionDuration.value) || 1),
+          L.secondsToFrames(Number(dom.transitionDuration.value) || 0, L.rateOf(state.project)),
         )),
       }).catch((error) => reportError(error, 'transition:edit'));
     }
